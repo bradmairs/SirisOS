@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Clapperboard, Droplets, Fuel as FuelIcon, Gauge, Mountain, PackageCheck, Plus, Thermometer, Trash2, Users } from "lucide-react";
 import { Glass } from "../components/Glass";
+import { walkLine } from "../lib/walkPlan";
 import { SeenMark, today as seenToday } from "../components/Smart";
 import { PageHead } from "../components/PageHead";
 import { useResource } from "../api/resource";
@@ -40,7 +41,7 @@ export function WeekendCard() {
         </ul>
       )}
       {w.recover && <p className="muted" style={{ margin: 0, fontSize: 12 }}>Readiness says recover, so these are the easy ones.</p>}
-      {w.routes.length === 0 && best.length > 0 && <p className="muted" style={{ margin: 0, fontSize: 12 }}>Add your usual routes and each window gets one that fits.</p>}
+      {w.routes.length === 0 && best.length > 0 && !best.some((x) => x.walk) && <p className="muted" style={{ margin: 0, fontSize: 12 }}>Add your usual routes and each window gets one that fits.</p>}
     </Glass>
   );
 }
@@ -51,7 +52,8 @@ function WindowRow({ w }: { w: WeekendWindow }) {
     <li className="item">
       <span className="item__text">
         <span className="item__title">{DAY(w.date)} {ampm(w.start)}–{ampm(w.end)}</span>
-        <span className="item__subtitle">{w.conditions}, {Math.round(w.low_c)}–{Math.round(w.high_c)}°{r ? ` · ${r.name} (${r.hours} h)` : ""}</span>
+        <span className="item__subtitle">{w.conditions}, {Math.round(w.low_c)}–{Math.round(w.high_c)}°{r && !w.walk ? ` · ${r.name} (${r.hours} h)` : ""}</span>
+        {w.walk && <span className="item__subtitle"><Link to="/trails">{walkLine(w.walk)}</Link></span>}
       </span>
       {r?.link && <a className="button button--small" href={r.link} target="_blank" rel="noreferrer">Route</a>}
     </li>

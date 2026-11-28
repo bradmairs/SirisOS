@@ -4,6 +4,8 @@ import { api } from "./client";
 export interface DeviceLayout {
   order: string[];
   hidden: string[];
+  /** 12.8: pinned widgets stay where you put them: the adaptive Home doesn't reorder or tuck them away. */
+  pinned?: string[];
 }
 
 export interface HomeLayout {

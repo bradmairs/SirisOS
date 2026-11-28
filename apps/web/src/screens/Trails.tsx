@@ -12,6 +12,8 @@ import { PageHead } from "../components/PageHead";
 import { Sheet } from "../components/Sheet";
 import { undoable } from "../components/Undo";
 import { preparePhoto } from "../lib/photoPrep";
+import { walkLine } from "../lib/walkPlan";
+import { routines } from "../api/routines";
 import { drawCard, gpxPoints, shareOrSave } from "../lib/shareCard";
 
 /** SirisTrails (11.22): every walk of an hour or more and every hike, from Apple Health, on a map. */
@@ -113,6 +115,7 @@ export function TrailsScreen() {
         <OverviewMap walks={walks} onPick={setOpen} focus={focus} heat={heat} onHeat={setHeat} streets={streets} onClearStreets={() => setStreets(null)}
           wishes={(Array.isArray(wishes.data) ? wishes.data : []).filter((x) => !x.done)} />
         {d && d.where.length > 0 && <WhereCard d={d} walks={walks} onFocus={setFocus} />}
+        {d && walks.length > 0 && <PlanWalkCard />}
         {d && <RecordsCard d={d} onPick={setOpen} />}
         {d && d.repeats?.length > 0 && <RepeatsCard d={d} walks={walks} onPick={setOpen} onFocus={setFocus} />}
         {d && d.trips?.length > 0 && <TripsCard d={d} walks={walks} onFocus={setFocus} />}
@@ -468,6 +471,33 @@ function LandmarksCard({ d, walks, onFocus }: { d: Trails; walks: Walk[]; onFocu
         ))}
       </ul>
       {items.length > 6 && <button type="button" className="button button--small" style={{ alignSelf: "flex-start" }} onClick={() => setAll(!all)}>{all ? "Fewer" : `All ${items.length}`}</button>}
+    </Glass>
+  );
+}
+
+/** 12.8: the weekend's good windows outside, each with a walk: a wishlist track when there's time to get there. */
+function PlanWalkCard() {
+  const res = useResource("routines:weekend", () => routines.weekend(), { staleMs: 30 * 60_000, persist: true });
+  const w = res.data;
+  if (!w || !Array.isArray(w.windows)) return null;
+  const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { weekday: "long" });
+  const t = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "am" : "pm"}`; };
+  return (
+    <Glass as="section" className="widget" aria-label="Plan a walk">
+      <header className="widget__head"><CloudSun aria-hidden="true" /><span>Plan a walk</span><span className="widget__source">this weekend</span></header>
+      {w.windows.length === 0 ? <p className="muted" style={{ margin: 0, fontSize: 14 }}>{w.note ?? "No dry, free daylight this weekend."}</p> : (
+        <ul className="items">
+          {w.windows.map((x) => (
+            <li key={`${x.date}${x.start}`} className="item">
+              <span className="item__text">
+                <span className="item__title">{day(x.date)} {t(x.start)}{x.span_hours && x.span_hours > x.hours ? ` (good for ${x.span_hours} h)` : `–${t(x.end)}`} · {x.conditions}, {Math.round(x.low_c)}–{Math.round(x.high_c)}°</span>
+                <span className="item__subtitle">{x.walk ? walkLine(x.walk) : "Nothing on your wishlist fits: add walks you'd like to do below."}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {w.recover && <p className="muted" style={{ margin: 0, fontSize: 12 }}>Readiness says recover, so these are the easy ones.</p>}
     </Glass>
   );
 }
