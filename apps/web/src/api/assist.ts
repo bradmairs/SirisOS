@@ -24,7 +24,9 @@ export const usage = {
   setMenuHidden: (hidden: string[]) => api<Usage>("/api/v1/home/usage/menu", { method: "PUT", body: JSON.stringify({ hidden }) }),
 };
 
-export interface Pattern { id: string; text: string; try: string | null; strength: number; worse: boolean; days: number }
+export interface Pattern { id: string; text: string; try: string | null; strength: number; worse: boolean; days: number;
+  /** 12.10: the evidence */
+  hi?: number; lo?: number; n?: [number, number]; chance?: number; halves?: [number, number]; hi_label?: string; lo_label?: string; y_label?: string; unit?: string }
 export interface Patterns { at: string; patterns: Pattern[]; days: number; sources: string[] }
 export const patterns = { get: () => api<Patterns>("/api/v1/patterns") };
 

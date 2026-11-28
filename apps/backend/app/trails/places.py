@@ -244,11 +244,14 @@ def kick() -> None:
 def _both() -> None:
     """Names, then the weather (12.4), the wishlist and streets explored (12.6). Each is tracked on the Jobs page (12.7)."""
     from app import jobs
-    from app.trails import explore, weather
+    from app.trails import explore, immich, weather
 
     with jobs.track("trails"):
         for name, job in (("trails-naming", name_pending), ("trails-weather", weather.fill_pending),
-                          ("trails-wishlist", lambda: explore.complete_pending() + explore.tick()), ("trails-streets", explore.fetch_pending)):
+                          ("trails-wishlist", lambda: explore.complete_pending() + explore.tick()), ("trails-streets", explore.fetch_pending),
+                          ("trails-photos", immich.sync)):
+            if name == "trails-photos" and not immich.configured():
+                continue  # 12.10: off until Immich's address and key are set
             try:
                 with jobs.track(name) as note:
                     done = job()

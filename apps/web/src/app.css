@@ -1667,3 +1667,8 @@ section[aria-label="Map of walks"] { scroll-margin-top: 84px; }  /* below the st
 .timeline__when { font-size: 12px; white-space: nowrap; margin-left: auto; padding-left: 8px; }
 .timeline__head { flex-wrap: wrap; }
 .timeline__date { width: auto; padding: 2px 6px; font-size: 13px; margin-left: auto; }
+/* 12.10: pattern evidence */
+.pattern-evidence { display: grid; gap: 6px; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, currentColor 5%, transparent); }
+.pattern-evidence__row { display: grid; grid-template-columns: minmax(0, 1.4fr) 1fr auto; gap: 8px; align-items: center; font-size: 13px; }
+.pattern-evidence__bar { height: 8px; border-radius: 4px; background: color-mix(in srgb, currentColor 10%, transparent); overflow: hidden; }
+.pattern-evidence__bar span { display: block; height: 100%; background: #38bdf8; border-radius: 4px; }

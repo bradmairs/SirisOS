@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Compass, Lightbulb, ListChecks, Target } from "lucide-react";
 import { Glass } from "../components/Glass";
 import { useResource } from "../api/resource";
-import { away, patterns, plan, steer, type Away, type DayPlan, type Patterns, type SteerGoal } from "../api/assist";
+import { away, patterns, plan, steer, type Away, type DayPlan, type Pattern, type Patterns, type SteerGoal } from "../api/assist";
 import { inPrepFrame } from "../api/prepare";
 
 /** 11.3: the day's plan, while you were away, patterns across sections, and goals off pace. */
@@ -79,11 +79,44 @@ export function PatternsCard() {
     <Glass as="section" className="widget" aria-label="Patterns in your days">
       <header className="widget__head"><Lightbulb aria-hidden="true" /><span>Patterns in your days</span><span className="widget__source">{res.data!.days} days</span></header>
       <ul className="stack" style={{ gap: 10, margin: 0, padding: 0, listStyle: "none" }}>
-        {list.map((p) => (
-          <li key={p.id} style={{ fontSize: 14 }}>{p.text}{p.try && <span className="muted"> {p.try}</span>}</li>
-        ))}
+        {list.map((p) => <PatternRow key={p.id} p={p} />)}
       </ul>
     </Glass>
+  );
+}
+
+/** 12.10: "could be chance: 2 in 1,000" */
+export function chanceText(c: number): string {
+  if (c < 0.001) return "less than 1 in 1,000";
+  return c < 0.01 ? `${Math.max(1, Math.round(c * 1000))} in 1,000` : `${Math.round(c * 100)} in 100`;
+}
+
+/** A pattern and, tapped, its evidence: both averages as bars, how many days each, both halves, and the odds it's chance. */
+function PatternRow({ p }: { p: Pattern }) {
+  const [open, setOpen] = useState(false);
+  const has = p.hi != null && p.lo != null && !!p.n;
+  const top = has ? Math.max(Math.abs(p.hi!), Math.abs(p.lo!), 1e-9) : 1;
+  const v = (x: number) => (p.unit === "$" ? `$${Math.round(x).toLocaleString()}` : `${x.toLocaleString(undefined, { maximumFractionDigits: Math.abs(x) < 20 ? 1 : 0 })}${p.unit ? ` ${p.unit}` : ""}`);
+  const rows: [string | undefined, number, number][] = has ? [[p.hi_label, p.hi!, p.n![0]], [p.lo_label, p.lo!, p.n![1]]] : [];
+  return (
+    <li style={{ fontSize: 14 }}>
+      {p.text}{p.try && <span className="muted"> {p.try}</span>}
+      {has && <button type="button" className="icon-link" style={{ marginLeft: 6, fontSize: 12 }} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Hide evidence" : "Evidence"}</button>}
+      {has && open && (
+        <div className="pattern-evidence">
+          {rows.map(([label, val, n]) => (
+            <div key={label ?? String(val)} className="pattern-evidence__row">
+              <span>{label ? label[0].toUpperCase() + label.slice(1) : ""} <span className="muted">({n} days)</span></span>
+              <span className="pattern-evidence__bar" aria-hidden="true"><span style={{ width: `${(Math.abs(val) / top) * 100}%` }} /></span>
+              <b>{v(val)}</b>
+            </div>
+          ))}
+          <p className="muted" style={{ margin: 0, fontSize: 12 }}>
+            From {p.days} days. {p.halves ? "It shows in both halves of that time. " : ""}{p.chance != null ? `Could be chance: ${chanceText(p.chance)} (shuffling the days gives a gap this big that often).` : ""}
+          </p>
+        </div>
+      )}
+    </li>
   );
 }
 
