@@ -74,7 +74,7 @@ def test_the_wishlist_ticks_itself_off(monkeypatch) -> None:
     monkeypatch.setattr(explore.httpx, "Client", Client)
     c = TestClient(app)
     hits = c.get("/api/v1/trails/wishlist/search?q=creek", headers=AUTH).json()
-    assert hits == [{"osm": "R42", "name": "Creek Trail", "kind": "track", "where": "Victoria, Australia", "lat": -37.79, "lon": 145.0}]
+    assert hits == [{"osm": "R42", "name": "Creek Trail", "kind": "track", "where": "Victoria, Australia", "near": None, "lat": -37.79, "lon": 145.0}]
     wish = c.post("/api/v1/trails/wishlist", headers=AUTH, json={"osm": "R42"}).json()
     assert wish["km"] == 2.0 and wish["ascent_m"] == 60 and wish["highest_m"] == 150
     assert wish["done"]["name"] == "Ballarat walk"                                  # the walk already covers it
@@ -148,3 +148,33 @@ def test_a_track_added_while_overpass_is_busy_is_completed_later(monkeypatch) ->
     assert explore.complete_pending() == 1
     w = explore.load_wishes()[0]
     assert w["km"] == 3.3 and "whole_pending" not in w and len(w["lines"]) == 3
+
+
+def test_each_search_result_is_measured_so_you_can_pick_the_right_one(monkeypatch) -> None:
+    walks_in(n=1)  # home is where the walks start (-37.8, 145.0)
+    calls = {"lookup": 0}
+    line = [[145.5, -37.5 + i * 0.005] for i in range(21)]                    # 10 km north, ~35 km from home
+
+    def polite(client, method, url, **kw):
+        calls["lookup"] += 1
+        return Answer([{"osm_type": "relation", "osm_id": 9, "name": "Ridge Track", "category": "route", "type": "hiking", "lat": "-37.45", "lon": "145.5",
+                        "address": {"state": "Victoria", "country": "Australia"}, "geojson": {"type": "LineString", "coordinates": line}}])
+
+    class Client:
+        def __init__(self, *a, **k): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def get(self, url, params=None):
+            n = len(params["latitude"].split(","))
+            return Answer({"elevation": [400 + 30 * i for i in range(n)]})       # steadily up
+
+    monkeypatch.setattr(places, "_polite", polite)
+    monkeypatch.setattr(explore.httpx, "Client", Client)
+    explore._measured.clear()
+    c = TestClient(app)
+    p = c.get("/api/v1/trails/wishlist/preview?osm=R9", headers=AUTH).json()
+    assert p["km"] == 11.1 and p["ascent_m"] == 600 and (p["lowest_m"], p["highest_m"]) == (400, 1000)
+    assert p["whole"] and 30 < p["from_home_km"] < 60 and p["drive_min"] > 0 and len(p["shape"][0]) >= 2
+    assert c.post("/api/v1/trails/wishlist", headers=AUTH, json={"osm": "R9"}).json()["ascent_m"] == 600
+    assert calls["lookup"] == 1                                                  # added from what was just measured
+    assert c.get("/api/v1/trails/wishlist/preview?osm=bad", headers=AUTH).status_code == 422

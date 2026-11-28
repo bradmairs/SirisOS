@@ -53,7 +53,10 @@ export interface StreetsSuburb { locality: string; region: string | null; countr
   streets?: number; walked?: number; km?: number; km_walked?: number; share?: number; fetched?: string }
 export interface StreetsDetail { locality: string; region: string | null; boundary: [number, number][][]; streets: number; walked: number;
   km: number; km_walked: number; share: number; lines: { name: string; line: [number, number][]; walked: boolean }[] }
-export interface WishHit { osm: string; name: string; kind: "track" | "peak" | "park" | "place"; where: string; lat: number; lon: number }
+export interface WishHit { osm: string; name: string; kind: "track" | "peak" | "park" | "place"; where: string; near?: string | null; lat: number; lon: number }
+/** 12.10.1: a search result measured, to tell same-named trails apart */
+export interface WishPreview { osm: string; kind: WishHit["kind"]; km: number | null; ascent_m: number | null; highest_m: number | null; lowest_m: number | null;
+  whole: boolean; pieces: number; area_km2?: number | null; shape: [number, number][][]; closed: boolean; from_home_km: number | null; drive_min: number | null }
 export interface Wish { id: string; osm: string; name: string; kind: WishHit["kind"]; where: string; center: [number, number]; lines: [number, number][][];
   area: [number, number][][]; km: number | null; ascent_m: number | null; highest_m: number | null; added: string;
   done: { walk: string; name: string; start: string } | null }
@@ -94,6 +97,7 @@ export const trails = {
   street: (slug: string) => api<StreetsDetail>(`${T}/streets/${slug}`),
   wishlist: () => api<Wish[]>(`${T}/wishlist`),
   searchWishes: (q: string) => api<WishHit[]>(`${T}/wishlist/search?q=${encodeURIComponent(q)}`),
+  previewWish: (osm: string) => api<WishPreview>(`${T}/wishlist/preview?osm=${osm}`),
   addWish: (osm: string) => api<Wish>(`${T}/wishlist`, { method: "POST", body: JSON.stringify({ osm }) }),
   removeWish: (id: string) => api<{ ok: boolean }>(`${T}/wishlist/${id}`, { method: "DELETE" }),
   importStatus: () => api<TrailsImport>(`${T}/import`),

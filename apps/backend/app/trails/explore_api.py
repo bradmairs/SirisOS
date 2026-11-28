@@ -5,6 +5,7 @@
     GET    /api/v1/trails/streets/{slug}       one suburb's streets, walked or not, for the map
     GET    /api/v1/trails/wishlist             walks you want to do (ticked off by themselves when you do them)
     GET    /api/v1/trails/wishlist/search?q=   tracks, peaks and parks from OpenStreetMap
+    GET    /api/v1/trails/wishlist/preview?osm=   a result measured: length, climb, top, how far, its outline
     POST   /api/v1/trails/wishlist             {osm: "R1234"}
     DELETE /api/v1/trails/wishlist/{id}
 """
@@ -52,6 +53,16 @@ def wishlist_search(q: str = Query(min_length=2, max_length=120)) -> list[dict[s
         return explore.search(q)
     except (httpx.HTTPError, ValueError):
         raise HTTPException(status_code=502, detail="OpenStreetMap's search didn't answer. Try again in a minute.") from None
+
+
+@router.get("/wishlist/preview")
+def wishlist_preview(osm: str = Query(pattern=r"^[NWR]\d{1,12}$")) -> dict[str, Any]:
+    try:
+        return explore.preview(osm)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    except httpx.HTTPError:
+        raise HTTPException(status_code=502, detail="OpenStreetMap didn't answer.") from None
 
 
 class Wish(BaseModel):

@@ -13,3 +13,15 @@ describe("SirisTrails 12.4", () => {
       .toBe("🌦️ Drizzle · 18–24°C · wind 12 km/h");
   });
 });
+
+import { wishNumbers } from "./Trails";
+
+describe("wishlist search results, measured (12.10.1)", () => {
+  it("says how long, how much climb, how high and how far", () => {
+    const p = { osm: "R1", kind: "track" as const, km: 11.2, ascent_m: 640, highest_m: 923, lowest_m: 380, whole: true, pieces: 1, shape: [], closed: false, from_home_km: 95, drive_min: 100 };
+    expect(wishNumbers(p)).toBe("11.2 km · ↑640 m · 380–923 m · 1h 40m drive");
+    expect(wishNumbers({ ...p, whole: false, km: 0.4, ascent_m: null, highest_m: null, drive_min: 0 })).toBe("0.4 km (this section) · near home");
+    expect(wishNumbers({ ...p, from_home_km: 8000, drive_min: 9000 })).toContain("8,000 km away");
+    expect(wishNumbers("busy")).toBe("Measuring…");
+  });
+});

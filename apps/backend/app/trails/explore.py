@@ -328,8 +328,9 @@ def search(q: str) -> list[dict[str, Any]]:
                 continue
             seen_tracks.add(key)
         where = ", ".join(x for x in (addr.get("state") or addr.get("region"), addr.get("country")) if x)
+        near = next((addr.get(k) for k in ("village", "town", "suburb", "hamlet", "city", "municipality", "county") if addr.get(k)), None)
         out.append({"osm": f"{h['osm_type'][0].upper()}{h['osm_id']}", "name": h.get("name") or h.get("display_name", "").split(",")[0],
-                    "kind": _kind(h), "where": where, "lat": float(h["lat"]), "lon": float(h["lon"])})
+                    "kind": _kind(h), "where": where, "near": near if near != h.get("name") else None, "lat": float(h["lat"]), "lon": float(h["lon"])})
     return out
 
 
@@ -372,14 +373,62 @@ def _whole_track(client: httpx.Client, osm: str, hit: dict[str, Any]) -> list[li
     return [w for w in ways if len(w) > 1] or None
 
 
-def add_wish(osm: str) -> dict[str, Any]:
+PREVIEW_HOURS = 6
+_measured: dict[str, tuple[float, dict[str, Any]]] = {}
+
+
+ELEVATION_POINTS = 300  # Open-Meteo takes 100 a request: three requests at most
+
+
+def _elevations(client: httpx.Client, pieces: list[list[list[float]]], budget: int = ELEVATION_POINTS) -> list[list[float]]:
+    """Heights along each piece (`budget` points in all, shared by length), from Open-Meteo's elevation service."""
+    lengths = [max(1.0, _length_m([(p[0], p[1]) for p in l])) for l in pieces]
+    total = sum(lengths)
+    picks = []
+    for l, m in zip(pieces, lengths):
+        n = max(2, min(len(l), round(budget * m / total)))
+        step = max(1, (len(l) - 1) / (n - 1))
+        picks.append([l[min(len(l) - 1, round(i * step))] for i in range(n)])
+    while sum(len(x) for x in picks) > budget:  # many short pieces: thin the longest
+        longest = max(picks, key=len)
+        del longest[len(longest) // 2]
+    flat = [p for x in picks for p in x]
+    eles: list[Any] = []
+    for i in range(0, len(flat), 100):
+        chunk = flat[i:i + 100]
+        r = client.get(ELEVATION, params={"latitude": ",".join(f"{p[0]:.5f}" for p in chunk), "longitude": ",".join(f"{p[1]:.5f}" for p in chunk)})
+        r.raise_for_status()
+        got = r.json().get("elevation") or []
+        eles += got + [None] * (len(chunk) - len(got))
+    out, i = [], 0
+    for x in picks:
+        out.append([float(e) for e in eles[i:i + len(x)] if e is not None])
+        i += len(x)
+    return out
+
+
+def _area_km2(ring: list[list[float]]) -> float:
+    """A ring's area on a flat local grid (shoelace)."""
+    if len(ring) < 3:
+        return 0.0
+    lat0 = sum(p[0] for p in ring) / len(ring)
+    xy = [(p[1] * 111.32 * math.cos(math.radians(lat0)), p[0] * 110.54) for p in ring]
+    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(xy, xy[1:] + xy[:1]))) / 2
+
+
+def measure(osm: str) -> dict[str, Any]:
+    """Everything about a place on OpenStreetMap a wish needs: its whole line (a track piece stands for the whole track),
+    length, climb (each piece's, added up), highest and lowest point. Kept PREVIEW_HOURS, so adding what you just
+    looked at is instant."""
+    import time as _time
+
     from app.trails import places
 
     if not re.fullmatch(r"[NWR]\d{1,12}", osm or ""):
         raise ValueError("That isn't an OpenStreetMap place.")
-    items = load_wishes()
-    if any(w["osm"] == osm for w in items):
-        raise ValueError("That's already on your wishlist.")
+    hit = _measured.get(osm)
+    if hit and _time.time() - hit[0] < PREVIEW_HOURS * 3600:
+        return hit[1]
     with _client() as client:
         got = places._polite(client, "GET", LOOKUP, params={"osm_ids": osm, "format": "jsonv2", "polygon_geojson": 1,
                                                             "polygon_threshold": 0.00005, "addressdetails": 1}).json() or []
@@ -387,23 +436,62 @@ def add_wish(osm: str) -> dict[str, Any]:
             raise ValueError("OpenStreetMap doesn't know that place.")
         h = got[0]
         geo = h.get("geojson") or {}
-        whole = _whole_track(client, osm, h) if osm.startswith("W") and _kind(h) == "track" else None
-        pending = osm.startswith("W") and _kind(h) == "track" and whole is None  # Overpass busy: the whole track is found later
+        kind = _kind(h)
+        whole = _whole_track(client, osm, h) if osm.startswith("W") and kind == "track" else None
+        pending = osm.startswith("W") and kind == "track" and whole is None  # Overpass busy: the whole track is found later
         pieces = whole or _lines(geo)
         lines = [_thin(l, max(20, 1500 // max(1, len(pieces)))) for l in pieces]
         rings = [_thin(r, 300) for r in _rings(geo)]
-        kind = _kind(h)
         length = round(sum(_length_m([(p[0], p[1]) for p in l]) for l in lines) / 1000, 1) if lines else None
+        length = length if length and length >= 0.05 else None
+        ascent = highest = lowest = None
         try:
-            ascent, highest = _climb(client, [p for l in lines for p in l]) if lines else _climb(client, [[float(h["lat"]), float(h["lon"])]] * 2)
+            if lines:
+                heights = _elevations(client, lines)
+                ascent = int(sum(service.climb(x)[0] for x in heights))
+                every = [e for x in heights for e in x]
+                highest, lowest = (int(max(every)), int(min(every))) if every else (None, None)
+            elif not rings:  # a peak or a spot: its height (a park's edge says nothing about its hills)
+                spot = [float(h["lat"]), float(h["lon"])]
+                every = [e for x in _elevations(client, [[spot, spot]], 2) for e in x]
+                highest = int(max(every)) if every else None
         except (httpx.HTTPError, ValueError):
-            ascent, highest = None, None
+            pass
     addr = h.get("address") or {}
-    wish = {"id": "x_" + secrets.token_hex(5), "osm": osm, "name": h.get("name") or h.get("display_name", "").split(",")[0], "kind": kind,
-            "where": ", ".join(x for x in (addr.get("state") or addr.get("region"), addr.get("country")) if x),
-            "center": [float(h["lat"]), float(h["lon"])], "lines": lines, "area": rings, "km": length,
-            "ascent_m": ascent if lines else None, "highest_m": highest, "added": datetime.now(timezone.utc).isoformat(timespec="seconds"), "done": None,
-            **({"whole_pending": 1} if pending else {})}
+    out = {"osm": osm, "name": h.get("name") or h.get("display_name", "").split(",")[0], "kind": kind,
+           "where": ", ".join(x for x in (addr.get("state") or addr.get("region"), addr.get("country")) if x),
+           "center": [float(h["lat"]), float(h["lon"])], "lines": lines, "area": rings, "km": length,
+           "ascent_m": ascent, "highest_m": highest, "lowest_m": lowest, "whole": not pending, "pieces": len(lines),
+           "area_km2": round(sum(_area_km2(r) for r in rings), 1) if rings and not lines else None}
+    _measured[osm] = (_time.time(), out)
+    return out
+
+
+def preview(osm: str) -> dict[str, Any]:
+    """What the search shows under a result: length, climb, top and bottom, how far from home, and its outline."""
+    from app.trails import insights, plan
+
+    m = measure(osm)
+    walks = service.load()["walks"]
+    home = insights.home(walks, max((w["start"] for w in walks), default=None)) if walks else None
+    shape = [service.simplify([[p[0], p[1]] for p in l], max(8, 120 // max(1, len(m["lines"])))) for l in m["lines"]] or \
+            [service.simplify(r, 60) for r in m["area"]]
+    return {k: m.get(k) for k in ("osm", "kind", "km", "ascent_m", "highest_m", "lowest_m", "whole", "pieces", "area_km2")} | {
+        "shape": shape, "closed": not m["lines"] and bool(m["area"]),
+        "from_home_km": round(insights._km(home, m["center"])) if home else None,
+        "drive_min": plan.drive_minutes(home, m["center"]) if home else None}
+
+
+def add_wish(osm: str) -> dict[str, Any]:
+    if not re.fullmatch(r"[NWR]\d{1,12}", osm or ""):
+        raise ValueError("That isn't an OpenStreetMap place.")
+    if any(w["osm"] == osm for w in load_wishes()):
+        raise ValueError("That's already on your wishlist.")
+    m = measure(osm)
+    wish = {"id": "x_" + secrets.token_hex(5), **{k: m[k] for k in ("osm", "name", "kind", "where", "center", "lines", "area", "km", "highest_m", "lowest_m")},
+            "ascent_m": m["ascent_m"] if m["lines"] else None, "added": datetime.now(timezone.utc).isoformat(timespec="seconds"), "done": None,
+            **({} if m["whole"] else {"whole_pending": 1})}
+    _measured.pop(osm, None)
     with _lock:
         items = load_wishes()
         items.append(wish)
@@ -415,7 +503,9 @@ def add_wish(osm: str) -> dict[str, Any]:
 def _shape(client: httpx.Client, pieces: list[list[tuple[float, float]]]) -> dict[str, Any]:
     lines = [_thin(l, max(20, 1500 // max(1, len(pieces)))) for l in pieces]
     try:
-        ascent, highest = _climb(client, [p for l in lines for p in l])
+        heights = _elevations(client, lines)
+        every = [e for x in heights for e in x]
+        ascent, highest = int(sum(service.climb(x)[0] for x in heights)), (int(max(every)) if every else None)
     except (httpx.HTTPError, ValueError):
         ascent, highest = None, None
     return {"lines": lines, "km": round(sum(_length_m([(p[0], p[1]) for p in l]) for l in lines) / 1000, 1), "ascent_m": ascent, "highest_m": highest}

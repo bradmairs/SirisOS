@@ -4,7 +4,7 @@ import "leaflet/dist/leaflet.css";
 import { Camera, CloudSun, Download, Flame, Map as MapIcon, Star, Route as RouteIcon, Footprints, Luggage, MapPin, MapPinned, Merge, Mountain, Pencil, Repeat, Scissors, Share2, Trash2, Trophy, Upload, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useResource } from "../api/resource";
-import { trails, type Landmark, type RepeatRoute, type StreetsDetail, type Wish, type WishHit, type TrailRecord, type TrailPhoto, type TrailWeather, type Trails, type TrailsImport, type Walk, type WalkDetail } from "../api/trails";
+import { trails, type Landmark, type RepeatRoute, type StreetsDetail, type Wish, type WishHit, type WishPreview, type TrailRecord, type TrailPhoto, type TrailWeather, type Trails, type TrailsImport, type Walk, type WalkDetail } from "../api/trails";
 import { AsOf } from "../components/AsOf";
 import { Glass } from "../components/Glass";
 import { LatestThenGrouped } from "../components/Grouped";
@@ -531,12 +531,52 @@ function StreetsCard({ onShow, showing }: { onShow: (s: StreetsDetail | null) =>
   );
 }
 
+/** 12.10.1: "11.2 km · ↑640 m · 380–923 m · 1h 40m drive" */
+export function wishNumbers(p: WishPreview | "busy" | "failed" | undefined): string {
+  if (!p || p === "busy") return "Measuring…";
+  if (p === "failed") return "Couldn't measure it just now";
+  const drive = p.drive_min == null ? null : p.drive_min === 0 ? "near home" : p.drive_min >= 60 ? `${Math.floor(p.drive_min / 60)}h ${String(p.drive_min % 60).padStart(2, "0")}m drive` : `${p.drive_min} min drive`;
+  return [p.km != null ? `${p.km} km${p.whole ? "" : " (this section)"}` : null, p.area_km2 ? `${p.area_km2.toLocaleString()} km² area` : null, p.ascent_m != null && p.km != null ? `↑${p.ascent_m.toLocaleString()} m` : null,
+    p.highest_m != null ? (p.lowest_m != null && p.lowest_m !== p.highest_m ? `${p.lowest_m.toLocaleString()}–${p.highest_m.toLocaleString()} m` : `${p.highest_m.toLocaleString()} m high`) : null,
+    drive, p.from_home_km != null && p.from_home_km > 300 ? `${p.from_home_km.toLocaleString()} km away` : null].filter(Boolean).join(" · ") || "No line or height on OpenStreetMap";
+}
+
+/** Its outline, north up: tells a loop from a there-and-back, and one Cathedral Range from another. */
+function WishShape({ p, icon }: { p: WishPreview | "busy" | "failed" | undefined; icon: string }) {
+  if (!p || typeof p === "string" || !p.shape.length || p.shape.every((l) => l.length < 2)) return <span className="wish-hit__shape wish-hit__shape--icon" aria-hidden="true">{icon}</span>;
+  const pts = p.shape.flat();
+  const lat0 = pts.reduce((a, x) => a + x[0], 0) / pts.length, k = Math.cos((lat0 * Math.PI) / 180);
+  const xs = pts.map((x) => x[1] * k), ys = pts.map((x) => x[0]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const s = 40 / Math.max(maxX - minX, maxY - minY, 1e-9), ox = (48 - (maxX - minX) * s) / 2, oy = (48 - (maxY - minY) * s) / 2;
+  const path = p.shape.map((l) => l.map((x, i) => `${i ? "L" : "M"}${(ox + (x[1] * k - minX) * s).toFixed(1)},${(oy + (maxY - x[0]) * s).toFixed(1)}`).join("") + (p.closed ? "Z" : "")).join("");
+  return (
+    <svg className="wish-hit__shape" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
+      <path d={path} fill={p.closed ? "color-mix(in srgb, #a855f7 20%, transparent)" : "none"} stroke="#a855f7" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 const KIND_ICON: Record<WishHit["kind"], string> = { track: "🥾", peak: "⛰️", park: "🌳", place: "📍" };
 
 /** 12.6: walks you want to do: found on OpenStreetMap, ticked off by themselves when you walk them. */
 function WishlistCard({ wishes, onChanged, onPick }: { wishes: Wish[]; onChanged: () => void; onPick: (id: string) => void }) {
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<WishHit[] | null>(null);
+  const [previews, setPreviews] = useState<Record<string, WishPreview | "busy" | "failed">>({});
+  useEffect(() => {  // 12.10.1: measure each result in turn (OpenStreetMap asks for one request at a time)
+    if (!hits?.length) return;
+    let live = true;
+    void (async () => {
+      for (const h of hits) {
+        if (!live) return;
+        setPreviews((m) => ({ ...m, [h.osm]: m[h.osm] && m[h.osm] !== "failed" ? m[h.osm] : "busy" }));
+        try { const pv = await trails.previewWish(h.osm); if (live) setPreviews((m) => ({ ...m, [h.osm]: pv })); }
+        catch { if (live) setPreviews((m) => ({ ...m, [h.osm]: "failed" })); }
+      }
+    })();
+    return () => { live = false; };
+  }, [hits]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function find(e: React.FormEvent) {
@@ -563,9 +603,14 @@ function WishlistCard({ wishes, onChanged, onPick }: { wishes: Wish[]; onChanged
           {hits.length === 0 && <li className="muted" style={{ fontSize: 13 }}>Nothing by that name on OpenStreetMap.</li>}
           {hits.map((h) => (
             <li key={h.osm}>
-              <button type="button" className="item item--button" disabled={busy} onClick={() => void add(h)}>
-                <span aria-hidden="true">{KIND_ICON[h.kind]}</span>
-                <span className="item__text"><span className="item__title">{h.name}</span><span className="item__subtitle">{h.where || h.kind} · add to the wishlist</span></span>
+              <button type="button" className="item item--button wish-hit" disabled={busy} onClick={() => void add(h)} aria-label={`Add ${h.name} to the wishlist`}>
+                <WishShape p={previews[h.osm]} icon={KIND_ICON[h.kind]} />
+                <span className="item__text">
+                  <span className="item__title">{h.name}</span>
+                  <span className="item__subtitle">{[h.near ? `near ${h.near}` : null, h.where || h.kind].filter(Boolean).join(", ")}</span>
+                  <span className="item__subtitle wish-hit__numbers">{wishNumbers(previews[h.osm])}</span>
+                </span>
+                <span className="wish-hit__add" aria-hidden="true">Add</span>
               </button>
             </li>
           ))}
