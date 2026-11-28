@@ -73,6 +73,7 @@ const HealthScreen = lazy(() => loadHealth().then((m) => ({ default: m.HealthScr
 const LifeScreen = lazy(() => loadLife().then((m) => ({ default: m.LifeScreen })));
 const BudgetScreen = lazy(() => loadBudget().then((m) => ({ default: m.BudgetScreen })));
 const TaxScreen = lazy(() => import("./screens/Tax").then((m) => ({ default: m.TaxScreen })));
+const TimelineScreen = lazy(() => import("./screens/Timeline").then((m) => ({ default: m.TimelineScreen })));
 const JobsScreen = lazy(() => import("./screens/Jobs").then((m) => ({ default: m.JobsScreen })));
 const TrailsScreen = lazy(() => import("./screens/Trails").then((m) => ({ default: m.TrailsScreen })));
 const WeekScreen = lazy(() => import("./screens/Routines").then((m) => ({ default: m.WeekScreen })));
@@ -228,6 +229,7 @@ function Shell({ user, onSignOut }: { user: string; onSignOut: () => void }) {
           <Route path="/inbox" element={<InboxScreen />} />
           <Route path="/status" element={<StatusScreen />} />
           <Route path="/jobs" element={<JobsScreen />} />
+          <Route path="/timeline" element={<TimelineScreen />} />
           <Route path="/homelab" element={<HomeLabScreen />} />
           <Route path="/handbook" element={<HandbookScreen />} />
           <Route path="/sections" element={<SectionsUseScreen />} />

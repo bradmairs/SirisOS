@@ -9,6 +9,10 @@ Read only, and one of the routes SirisAI's service key opens (service_key.py). T
 - **meals**: the dinners planned lately, and when `q` was last on the plan.
 - **goals**: this year's goals, how far along, the pace, and a step for any that's behind.
 - **plan**: today's plan.
+- **day** (12.9): everything that happened in a period (default today) from every section's timeline: walks,
+  workouts, spending, dinners, tasks done, trips, habits. Any section that adds to the timeline is here too.
+- **search** (12.9): every time `q` comes up in the timeline in the last year ("when did I last go to Bunnings",
+  "when did I last do legs"), newest first. The journal is never included in either.
 - **walks** (12.6): SirisTrails' walks and hikes in a period (default this year), or every one matching `q` (a name,
   place, peak, park or track), with distance, time, climb and the weather.
 """
@@ -20,7 +24,7 @@ from typing import Any
 
 from app.hub.service import Hub
 
-TOPICS = ("spending", "budget", "subscriptions", "meals", "goals", "plan", "walks")
+TOPICS = ("spending", "budget", "subscriptions", "meals", "goals", "plan", "walks", "day", "search")
 
 
 def period(name: str | None, today: date, start: str | None = None, end: str | None = None) -> tuple[date, date, str]:
@@ -107,6 +111,19 @@ async def answer(hub: Hub, topic: str, today: date, now: Any, q: str | None = No
         from app.assist import dayplan
 
         return await dayplan.today(hub, now)
+    if topic == "day":
+        from app import timeline
+
+        s, e, label = period(name or ("today" if not (start or end) else None), today, start, end) if (name or start or end) else (today, today, "today")
+        evs = timeline.events(s, e, include_private=False)
+        return {"period": label, "from": s.isoformat(), "to": e.isoformat(), "count": len(evs), "events": evs[:150],
+                "sections": [x["label"] for x in timeline.sources() if not x["private"]]}
+    if topic == "search":
+        from app import timeline
+
+        if not q:
+            raise ValueError("search needs q: the words to look for")
+        return timeline.search(q, today, include_private=False)
     if topic == "walks":
         from datetime import datetime, timezone
 
