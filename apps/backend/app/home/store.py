@@ -17,6 +17,7 @@ WidgetId = str
 class DeviceLayout(BaseModel):
     order: list[WidgetId] = Field(default_factory=list, max_length=200)
     hidden: list[WidgetId] = Field(default_factory=list, max_length=200)
+    pinned: list[WidgetId] = Field(default_factory=list, max_length=200)  # 12.8: kept in place and never tucked away by the adaptive Home
 
 
 class HomeLayout(BaseModel):
@@ -46,6 +47,7 @@ def save(layout: HomeLayout) -> HomeLayout:
     for device in (layout.phone, layout.desktop):
         device.order = _clean(device.order)
         device.hidden = _clean(device.hidden)
+        device.pinned = _clean(device.pinned)
     layout.updated_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     json_store.write(_path(), layout.model_dump())
     return layout

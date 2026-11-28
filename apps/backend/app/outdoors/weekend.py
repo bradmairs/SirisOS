@@ -1,4 +1,4 @@
-"""The weekend planner (10.4): on Thursday, the best windows on Saturday and Sunday for a run, hike, ride or
+"""The weekend planner (10.4; 12.8 adds a walk from SirisTrails to each window, see trails/plan.py): on Thursday, the best windows on Saturday and Sunday for a run, hike, ride or
 walk, from the hourly forecast, your free time in the calendar and your readiness, each with one of your routes.
 
 - **A good hour**: in daylight (sunrise to sunset), dry (rain chance under 30%, under 0.3 mm), not too cold or
@@ -89,6 +89,7 @@ def windows(hours: list[dict[str, Any]], sun: list[dict[str, Any]], days: list[d
                 return
             for i in range(0, len(run), 4):  # long good stretches are split into up-to-4-hour windows
                 part = run[i:i + 4]
+                span = len(run) - i  # 12.8: good hours from here to the end of the stretch (a long walk can use them all)
                 if len(part) < 1:
                     continue
                 temps = [h["temperature_c"] for h in part]
@@ -99,7 +100,7 @@ def windows(hours: list[dict[str, Any]], sun: list[dict[str, Any]], days: list[d
                     - max(h.get("wind_kmh") or 0 for h in part) * 0.4 + (10 if morning else 0) + len(part) * 2
                 out.append({"date": d.isoformat(), "start": start[11:16], "end": end_dt.strftime("%H:%M"), "hours": len(part),
                             "low_c": round(min(temps)), "high_c": round(max(temps)), "rain_chance": max(h.get("rain_chance_percent") or 0 for h in part),
-                            "conditions": part[len(part) // 2].get("conditions"), "score": round(score, 1)})
+                            "conditions": part[len(part) // 2].get("conditions"), "score": round(score, 1), "span_hours": span})
 
         for h in todays:
             t = h["time"][:16]
@@ -141,6 +142,14 @@ async def plan(hub: Hub, today: date) -> dict[str, Any]:
     best = sorted(found, key=lambda w: -w["score"])[:3]
     for w in best:
         w["route"] = pick_route(doc["routes"], w["hours"], recover)
+    try:  # 12.8: a walk from SirisTrails for each window (a wishlist track when there's time to get there)
+        import asyncio
+
+        from app.trails import plan as walk_plan
+
+        await asyncio.to_thread(walk_plan.fill, best, recover)
+    except Exception:  # noqa: BLE001 - the windows stand without
+        pass
     best.sort(key=lambda w: (w["date"], w["start"]))
     note = None
     if not found:
@@ -156,7 +165,12 @@ def describe(w: dict[str, Any]) -> str:
     def hm(t: str) -> str:
         h, m = int(t[:2]), int(t[3:])
         return f"{h % 12 or 12}{':%02d' % m if m else ''}{'am' if h < 12 else 'pm'}"
-    route = f": {w['route']['name']} ({w['route']['hours']:g} h)" if w.get("route") else ""
+    walk = w.get("walk")
+    if walk:  # 12.8
+        drive = f", {walk['drive_min'] // 60}h {walk['drive_min'] % 60:02d}m away" if walk["drive_min"] >= 60 else f", {walk['drive_min']} min away" if walk["drive_min"] else ""
+        route = f": {walk['name']}{' (on your wishlist' + drive + ')' if walk['source'] == 'wishlist' else drive}"
+    else:
+        route = f": {w['route']['name']} ({w['route']['hours']:g} h)" if w.get("route") else ""
     return f"{d:%a} {hm(w['start'])}–{hm(w['end'])}, {(w.get('conditions') or 'fine').lower()}, {w['low_c']}–{w['high_c']}°{route}"
 
 

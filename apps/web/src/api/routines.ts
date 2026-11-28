@@ -7,7 +7,12 @@ const put = (body: unknown): RequestInit => ({ method: "PUT", body: JSON.stringi
 
 export type RouteKind = "run" | "hike" | "ride" | "walk" | "other";
 export interface WeekendRoute { id: string; name: string; kind: RouteKind; hours: number; km: number | null; link: string | null; notes: string }
-export interface WeekendWindow { date: string; start: string; end: string; hours: number; low_c: number; high_c: number; rain_chance: number; conditions: string; score: number; route: WeekendRoute | null }
+/** 12.8: a walk from SirisTrails for the window: a wishlist track, or a route you repeat. */
+export interface WindowWalk { source: "wishlist" | "favourite"; id: string; name: string; kind: string; km: number | null; ascent_m: number | null;
+  walk_hours: number; drive_min: number; where?: string | null; times?: number; walk?: string;
+  weather_there?: { low_c: number | null; high_c: number | null; rain_chance: number | null; wind_kmh: number | null; sky: string; icon: string; ok: boolean } | null }
+export interface WeekendWindow { date: string; start: string; end: string; hours: number; low_c: number; high_c: number; rain_chance: number; conditions: string; score: number;
+  route: WeekendRoute | null; span_hours?: number; walk?: WindowWalk }
 export interface Weekend { days: string[]; windows: WeekendWindow[]; routes: WeekendRoute[]; readiness: { score: number; band: string } | null; recover: boolean; note: string | null }
 
 export interface Garden { on: boolean; protocol: string | null; last_watered: string | null; water?: boolean; why?: string; hot?: boolean; coming_mm?: number; past_mm?: number; high_c?: number | null; unavailable?: boolean }

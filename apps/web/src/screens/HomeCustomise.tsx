@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Eye, EyeOff, RotateCcw } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, RotateCcw, Pin, PinOff } from "lucide-react";
 import type { DeviceLayout } from "../api/home";
 import { move } from "../api/home";
 import { Sheet } from "../components/Sheet";
@@ -45,9 +45,14 @@ export function HomeCustomise({ device, sections, layout, onChange, onClose }: {
     const order = sections.flatMap((s) => (s === section ? moved : s.slots.map((slot) => slot.id)));
     onChange({ ...layout, order });
   }
+  const pinned = new Set(layout.pinned ?? []);
+  function pin(id: string) {
+    const next = pinned.has(id) ? (layout.pinned ?? []).filter((x) => x !== id) : [...(layout.pinned ?? []), id];
+    onChange({ ...layout, order: layout.order.length ? layout.order : allIds, pinned: next });
+  }
   function toggle(id: string) {
     const next = hidden.has(id) ? layout.hidden.filter((h) => h !== id) : [...layout.hidden, id];
-    onChange({ order: layout.order.length ? layout.order : allIds, hidden: next });
+    onChange({ ...layout, order: layout.order.length ? layout.order : allIds, hidden: next });
   }
 
   return (
@@ -74,6 +79,10 @@ export function HomeCustomise({ device, sections, layout, onChange, onClose }: {
                   <button type="button" className="icon-link" disabled={i === section.slots.length - 1} onClick={() => reorder(section, slot.id, 1)} aria-label={`Move ${slot.label} down`}>
                     <ArrowDown size={16} aria-hidden="true" />
                   </button>
+                  <button type="button" className="icon-link" onClick={() => pin(slot.id)} aria-pressed={pinned.has(slot.id)}
+                    aria-label={`${pinned.has(slot.id) ? "Unpin" : "Pin"} ${slot.label}`} title="Pinned cards stay where you put them">
+                    {pinned.has(slot.id) ? <Pin size={16} aria-hidden="true" /> : <PinOff size={16} aria-hidden="true" style={{ opacity: 0.45 }} />}
+                  </button>
                   <button type="button" className="icon-link" onClick={() => toggle(slot.id)} aria-pressed={!off} aria-label={`${off ? "Show" : "Hide"} ${slot.label}`}>
                     {off ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                   </button>
@@ -84,7 +93,7 @@ export function HomeCustomise({ device, sections, layout, onChange, onClose }: {
         </section>
       ))}
       <div className="row" style={{ justifyContent: "space-between", marginTop: 18 }}>
-        <button type="button" className="button button--small" onClick={() => onChange({ order: [], hidden: [] })}>
+        <button type="button" className="button button--small" onClick={() => onChange({ order: [], hidden: [], pinned: [] })}>
           <RotateCcw size={15} aria-hidden="true" /> Reset
         </button>
         <button type="button" className="button button--small button--primary" onClick={onClose}>Done</button>

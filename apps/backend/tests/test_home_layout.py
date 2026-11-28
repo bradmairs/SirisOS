@@ -27,8 +27,8 @@ def client(tmp_path, monkeypatch):
 def test_layout_starts_empty_and_needs_sign_in(client):
     assert client.get("/api/v1/home/layout").status_code == 401
     body = client.get("/api/v1/home/layout", headers=_auth()).json()
-    assert body["phone"] == {"order": [], "hidden": []}
-    assert body["desktop"] == {"order": [], "hidden": []}
+    assert body["phone"] == {"order": [], "hidden": [], "pinned": []}
+    assert body["desktop"] == {"order": [], "hidden": [], "pinned": []}
 
 
 def test_layout_is_saved_per_device_and_cleaned(client, tmp_path):
@@ -37,8 +37,8 @@ def test_layout_is_saved_per_device_and_cleaned(client, tmp_path):
         "desktop": {"order": ["app:reviewer"]},
     })
     assert put.status_code == 200
-    assert put.json()["phone"] == {"order": ["weather", "clock"], "hidden": ["server"]}
+    assert put.json()["phone"] == {"order": ["weather", "clock"], "hidden": ["server"], "pinned": []}
     assert put.json()["updated_at"]
     again = client.get("/api/v1/home/layout", headers=_auth()).json()
-    assert again["desktop"] == {"order": ["app:reviewer"], "hidden": []}
+    assert again["desktop"] == {"order": ["app:reviewer"], "hidden": [], "pinned": []}
     assert (tmp_path / "home-layout.json").exists()

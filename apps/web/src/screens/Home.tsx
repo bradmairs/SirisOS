@@ -155,6 +155,13 @@ function arrangeSlots(slots: Slot[], layout: DeviceLayout) {
   return { all: ordered, shown: ordered.filter((s) => !hidden.has(s.id)) };
 }
 
+/** 12.8: sort by use, but pinned widgets keep their own places. */
+export function keepPinned<T extends { id: string }>(slots: T[], by: ((a: T, b: T) => number) | null, pins: Set<string>): T[] {
+  if (!by) return slots;
+  const moving = slots.filter((s) => !pins.has(s.id)).sort(by);
+  return slots.map((s) => (pins.has(s.id) ? s : moving.shift()!));
+}
+
 export function AppGrid({ apps, onOpen, layout = "grid" }: { apps: HubApp[]; onOpen: (app: HubApp) => void; layout?: "grid" | "strip" }) {
   return (
     <div className={`app-grid${layout === "strip" ? " app-grid--strip" : ""}`}>
@@ -334,9 +341,10 @@ export function Home() {
   // 11.3: Home learns what you use: cards you never tap are tucked away, ones you tap rise (assist/homeuse.py).
   const learned = usageRes.data?.on ? usageRes.data.phases?.[phase] ?? {} : {};
   const tucked = (id: string) => !!learned[id]?.tucked;
-  const leftOut = (id: string) => adapt && !showAll && !id.startsWith("loading-") && (hiddenNow(id, dayHidden) || quiet(id) || tucked(id));
+  const pins = new Set(layout.pinned ?? []);  // 12.8: pinned cards are never tucked away or moved by the adapting
+  const leftOut = (id: string) => adapt && !showAll && !id.startsWith("loading-") && !pins.has(id) && (hiddenNow(id, dayHidden) || quiet(id) || tucked(id));
   const byUse = (a: Slot, b: Slot) => (learned[b.id]?.score ?? 0) - (learned[a.id]?.score ?? 0);
-  const daySections = sectionList.map((sec) => ({ ...sec, slots: { ...sec.slots, shown: sec.slots.shown.filter((slot) => !leftOut(slot.id)).sort(adapt ? byUse : () => 0) } }));
+  const daySections = sectionList.map((sec) => ({ ...sec, slots: { ...sec.slots, shown: keepPinned(sec.slots.shown.filter((slot) => !leftOut(slot.id)), adapt ? byUse : null, pins) } }));
   const leftOutCount = sectionList.reduce((n, sec) => n + sec.slots.shown.filter((slot) => leftOut(slot.id)).length, 0);
   // The part of the day decides which section leads (3.1); widgets inside keep your order.
   const order = sectionOrder(phase, ctx);
