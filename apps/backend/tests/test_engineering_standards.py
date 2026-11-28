@@ -145,3 +145,32 @@ def test_search_ranks_across_the_whole_library_not_whichever_came_first(tmp_path
     hits = es._search("critical storm duration", None, False, 2).hits
     assert hits[0].document.title == "Doc 3"
     assert len(es._search("", None, False, 2).hits) == 2
+
+
+def test_a_pdf_opens_from_a_plain_link_for_the_home_screen_app(tmp_path, monkeypatch) -> None:
+    """12.11.1: the iPhone home-screen app opens PDFs in its own browser, which can't sign in: a read-only link token."""
+    import time
+    from types import SimpleNamespace
+
+    from fastapi.testclient import TestClient
+
+    from app.api import engineering_standards as es
+    from app.entrypoint import app
+    from tests.test_hub import AUTH
+
+    monkeypatch.setattr(es, "LIBRARY_ROOT", tmp_path)
+    monkeypatch.setattr(es, "extract_standard_pages", lambda path: SimpleNamespace(
+        pages=[{"page": 1, "text": "Pits"}], indexed=True, extraction_method="native", ocr_attempted=False, ocr_error=None))
+    signed_in = TestClient(app, headers=AUTH)
+    made = signed_in.post("/api/v1/engineering/standards", files={"file": ("am6.pdf", b"%PDF-1.4 pit", "application/pdf")},
+                          data={"title": "Mixing tank pit", "authority": "MRWA"}).json()
+    token = signed_in.get("/api/v1/engineering/standards/file-link").json()["token"]
+    anyone = TestClient(app)
+    r = anyone.get(f"/api/v1/engineering/standards/{made['id']}/file", params={"link": token})
+    assert r.status_code == 200 and r.content == b"%PDF-1.4 pit" and r.headers["content-disposition"].startswith("inline")
+    assert anyone.get(f"/api/v1/engineering/standards/{made['id']}/file").status_code == 401                  # no token, no PDF
+    assert anyone.get(f"/api/v1/engineering/standards/{made['id']}/file", params={"link": token[:-1] + ("1" if token[-1] == "0" else "0")}).status_code == 401
+    old, _ = es.make_file_link(now=time.time() - 13 * 3600)
+    assert not es.file_link_ok(old)                                                                            # 12 hours
+    assert anyone.get("/api/v1/engineering/standards/file-link").status_code == 401
+    assert anyone.get("/api/v1/engineering/standards", params={"link": token}).status_code == 401              # opens PDFs only

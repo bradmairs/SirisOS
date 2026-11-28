@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useFileLink } from "./standardsLink";
 import { useSearchParams } from "react-router-dom";
 import { Archive, ArchiveRestore, ExternalLink, FileUp, Pencil, RefreshCcw, Search } from "lucide-react";
 import { standards, type StandardDocument, type StandardHit, type StandardUpdates } from "../../api/engineering";
@@ -8,6 +9,7 @@ import { Sheet } from "../../components/Sheet";
 import { StandardPageSheet, standardLabel } from "./StandardSheets";
 
 export function Standards() {
+  const link = useFileLink();
   const [query, setQuery] = useState("");
   const [archived, setArchived] = useState(false);
   const [hits, setHits] = useState<StandardHit[] | null>(null);
@@ -65,9 +67,15 @@ export function Standards() {
                   </Glass>
                 )}
                 <span className="spacer" />
-                <button className="icon-link" onClick={() => standards.openFile(d.id, h.page ?? undefined)} aria-label={`Open ${d.title} PDF`}>
-                  <ExternalLink size={16} />
-                </button>
+                {link ? (
+                  <a className="icon-link" href={standards.fileUrl(d.id, link, h.page ?? undefined)} target="_blank" rel="noopener" aria-label={`Open ${d.title} PDF`}>
+                    <ExternalLink size={16} />
+                  </a>
+                ) : (
+                  <button className="icon-link" onClick={() => standards.openFile(d.id, h.page ?? undefined)} aria-label={`Open ${d.title} PDF`}>
+                    <ExternalLink size={16} />
+                  </button>
+                )}
                 <button className="icon-link" onClick={() => setEditing(d)} aria-label={`Edit details of ${d.title}`}>
                   <Pencil size={16} />
                 </button>
