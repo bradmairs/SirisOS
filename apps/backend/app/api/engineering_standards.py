@@ -328,6 +328,47 @@ class StandardChange(BaseModel):
     source_pattern: str | None = Field(default=None, max_length=200)
 
 
+# 12.11.1: a PDF opened from the iPhone home-screen app opens in its own browser, which can't send the sign-in header
+# (and can't read the app's blob: links: a blank page). So the library gets a read-only link token: it opens standards'
+# PDFs only, for FILE_LINK_HOURS, and nothing else.
+FILE_LINK_HOURS = 12
+
+
+def _link_key() -> bytes:
+    import hashlib
+
+    return hashlib.sha256(f"sirisos-standards-file:{jwt_secret()}".encode()).digest()
+
+
+def make_file_link(now: float | None = None) -> tuple[str, int]:
+    import hashlib
+    import hmac
+    import time
+
+    expires = int((now or time.time()) + FILE_LINK_HOURS * 3600)
+    mac = hmac.new(_link_key(), f"standards-file:{expires}".encode(), hashlib.sha256).hexdigest()[:40]
+    return f"{expires}.{mac}", expires
+
+
+def file_link_ok(token: str | None, now: float | None = None) -> bool:
+    import hashlib
+    import hmac
+    import time
+
+    if not token or not re.fullmatch(r"\d{9,12}\.[0-9a-f]{40}", token):
+        return False
+    expires, mac = token.split(".")
+    good = hmac.new(_link_key(), f"standards-file:{expires}".encode(), hashlib.sha256).hexdigest()[:40]
+    return hmac.compare_digest(mac, good) and int(expires) > (now or time.time())
+
+
+@router.get("/file-link")
+async def file_link(authorization: Annotated[str | None, Header()] = None) -> dict[str, object]:
+    _authenticate(authorization)
+    token, expires = make_file_link()
+    return {"token": token, "expires": datetime.fromtimestamp(expires, timezone.utc).isoformat(timespec="seconds")}
+
+
 @router.get("/updates")
 async def update_status(authorization: Annotated[str | None, Header()] = None) -> dict:
     """11.21: when the library was last checked for new versions, what changed, and what couldn't be checked."""
@@ -452,11 +493,13 @@ async def standard_page(document_id: str, page: int, authorization: Annotated[st
 
 
 @router.get("/{document_id}/file")
-async def download_standard(document_id: str, authorization: Annotated[str | None, Header()] = None) -> FileResponse:
-    _authenticate(authorization)
+async def download_standard(document_id: str, authorization: Annotated[str | None, Header()] = None,
+                            link: Annotated[str | None, Query(max_length=80)] = None) -> FileResponse:
+    if not file_link_ok(link):
+        _authenticate(authorization)
     metadata = _load_metadata(document_id)
     directory, _, _ = _paths(document_id)
     pdf_path = directory / metadata["filename"]
     if not pdf_path.exists():
         raise HTTPException(status_code=404, detail="Standard file not found.")
-    return FileResponse(pdf_path, media_type="application/pdf", filename=metadata["filename"])
+    return FileResponse(pdf_path, media_type="application/pdf", filename=metadata["filename"], content_disposition_type="inline")

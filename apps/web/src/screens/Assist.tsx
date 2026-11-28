@@ -101,7 +101,7 @@ function PatternRow({ p }: { p: Pattern }) {
   return (
     <li style={{ fontSize: 14 }}>
       {p.text}{p.try && <span className="muted"> {p.try}</span>}
-      {has && <button type="button" className="icon-link" style={{ marginLeft: 6, fontSize: 12 }} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Hide evidence" : "Evidence"}</button>}
+      {has && <button type="button" className="pattern-evidence__toggle" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Hide evidence" : "Evidence"}</button>}
       {has && open && (
         <div className="pattern-evidence">
           {rows.map(([label, val, n]) => (

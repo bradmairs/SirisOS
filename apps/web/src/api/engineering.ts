@@ -146,7 +146,11 @@ export const standards = {
   archive: (id: string) => api<StandardDocument>(`${E}/standards/${encodeURIComponent(id)}`, { method: "DELETE" }),
   restore: (id: string) => api<StandardDocument>(`${E}/standards/${encodeURIComponent(id)}/restore`, { method: "POST" }),
   page: (id: string, page: number) => api<StandardPage>(`${E}/standards/${encodeURIComponent(id)}/pages/${page}`),
-  /** The PDF needs the bearer token, so fetch it and open a blob URL. */
+  /** 12.11.1: a read-only link token for the PDFs (12 hours), so each opens as an ordinary link, which works from the
+   *  iPhone home-screen app (it opens PDFs in its own browser, which can't sign in or read blob: links). */
+  fileLink: () => api<{ token: string; expires: string }>(`${E}/standards/file-link`),
+  fileUrl: (id: string, token: string, page?: number) => `${E}/standards/${encodeURIComponent(id)}/file?link=${token}${page ? `#page=${page}` : ""}`,
+  /** Without a link token (it's still loading): fetch the PDF and open a blob URL. */
   async openFile(id: string, page?: number) {
     const target = window.open("", "_blank");
     const blob = await (await request(`${E}/standards/${encodeURIComponent(id)}/file`)).blob();

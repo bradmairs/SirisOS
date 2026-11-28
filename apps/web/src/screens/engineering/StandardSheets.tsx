@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useFileLink } from "./standardsLink";
 import { ExternalLink, Search } from "lucide-react";
 import { standards, type StandardDocument, type StandardPage } from "../../api/engineering";
 import { Glass } from "../../components/Glass";
@@ -10,6 +11,7 @@ export function standardLabel(d: StandardDocument): string {
 
 /** One indexed page of a standard, with a link to the PDF at that page. */
 export function StandardPageSheet({ documentId, page, onClose }: { documentId: string; page: number; onClose: () => void }) {
+  const link = useFileLink();
   const [data, setData] = useState<StandardPage | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -27,9 +29,15 @@ export function StandardPageSheet({ documentId, page, onClose }: { documentId: s
             <p className="muted" style={{ margin: "4px 0 0" }}>{data.citation}</p>
           </div>
           <pre className="page-text">{data.text || "This page has no extracted text."}</pre>
-          <Glass as="button" variant="tint" shape="pill" interactive className="button" onClick={() => standards.openFile(documentId, page)}>
-            Open PDF at page {page} <ExternalLink aria-hidden="true" />
-          </Glass>
+          {link ? (
+            <a className="button" href={standards.fileUrl(documentId, link, page)} target="_blank" rel="noopener" style={{ textDecoration: "none" }}>
+              Open PDF at page {page} <ExternalLink aria-hidden="true" />
+            </a>
+          ) : (
+            <Glass as="button" variant="tint" shape="pill" interactive className="button" onClick={() => standards.openFile(documentId, page)}>
+              Open PDF at page {page} <ExternalLink aria-hidden="true" />
+            </Glass>
+          )}
         </div>
       )}
     </Sheet>
