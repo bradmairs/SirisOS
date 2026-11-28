@@ -7,7 +7,10 @@ lifted. A pattern is only said when it's clear and keeps up:
 
 - at least 21 days with both numbers, with at least 7 on each side of the split;
 - the difference is meaningful: at least a third of that number's usual day-to-day spread;
-- it shows in both the first and the second half of the period, the same way round.
+- it shows in both the first and the second half of the period, the same way round;
+- (12.10) it's unlikely to be chance: shuffling which days were "hi" and which "lo" SHUFFLES times gives a difference
+  this big under 0.3% of the time. That share is shown with each pattern ("could be chance: 2 in 100"), with both
+  averages, how many days each, and that it held in both halves.
 
 Each comes in plain words with the two averages and one thing to try. A weekly card on Home shows the strongest, and a
 new one sends one notification on a Sunday.
@@ -28,6 +31,8 @@ MIN_PAIRS = 21
 MIN_SIDE = 7
 MIN_EFFECT = 0.35
 CACHE_HOURS = 6
+SHUFFLES = 2000
+MAX_CHANCE = 0.003  # about a dozen pairs are checked at once: kept strict so a chance result is rare across all of them
 
 # x on a day, y on the same day (lag 0) or the next (lag 1); "split" is how x is divided: "any" (some vs none) or "median".
 PAIRS: list[dict[str, Any]] = [
@@ -58,6 +63,16 @@ PAIRS: list[dict[str, Any]] = [
     {"id": "hrv-lift", "x": "heart_rate_variability", "y": "lifted_kg", "lag": 0, "split": "median",
      "hi": "on high-HRV days", "lo": "on low-HRV days", "y_label": "you lifted", "unit": " kg", "bad": "down",
      "try": "Save heavy sessions for mornings when HRV is up; keep low-HRV days light."},
+    # 12.10: walks from SirisTrails
+    {"id": "walk-sleep", "x": "walked", "y": "sleep_hours", "lag": 1, "split": "any",
+     "hi": "after a walk of an hour or more", "lo": "after other days", "y_label": "you slept", "unit": " h", "bad": "down",
+     "try": "Keep longer walks earlier in the day if they leave you wired."},
+    {"id": "walk-mood", "x": "walked", "y": "mood", "lag": 0, "split": "any",
+     "hi": "on days with a long walk", "lo": "on other days", "y_label": "your mood was", "unit": "", "bad": "down",
+     "try": "Notice what else was going on those days."},
+    {"id": "walk-hrv", "x": "walked", "y": "heart_rate_variability", "lag": 1, "split": "any",
+     "hi": "after a long walk", "lo": "after other days", "y_label": "your HRV next morning", "unit": " ms", "bad": "down",
+     "try": "Follow a big walk with an easy day."},
     {"id": "drinks-mood", "x": "alcohol_drinks", "y": "mood", "lag": 1, "split": "any",
      "hi": "after drinking", "lo": "after a day without", "y_label": "your mood the next day", "unit": "", "bad": "down",
      "try": "Note how you feel the morning after, and see if it's worth it."},
@@ -106,12 +121,37 @@ def find(series: dict[str, dict[str, float]], days: list[str]) -> list[dict[str,
         if not first or not second or (first[0] > 0) != (whole[0] > 0) or (second[0] > 0) != (whole[0] > 0):
             continue
         d, hi, lo, n_hi, n_lo = whole
+        chance = _chance(pairs, side, hi - lo, p["id"])
+        if chance > MAX_CHANCE:
+            continue
         direction = "up" if hi > lo else "down"
         fmt = (lambda v: f"${v:,.0f}") if p.get("money") else (lambda v: f"{v:,.1f}{p['unit']}" if abs(v) < 20 else f"{v:,.0f}{p['unit']}")
         text = f"{p['hi'][0].upper() + p['hi'][1:]}, {p['y_label']} {fmt(hi)} on average, against {fmt(lo)} {p['lo']}."
         out.append({"id": p["id"], "text": text, "try": p["try"] if direction == p["bad"] else None, "strength": round(abs(d), 2),
-                    "worse": direction == p["bad"], "days": len(pairs), "hi": round(hi, 2), "lo": round(lo, 2), "n": [n_hi, n_lo]})
+                    "worse": direction == p["bad"], "days": len(pairs), "hi": round(hi, 2), "lo": round(lo, 2), "n": [n_hi, n_lo],
+                    "chance": round(chance, 3), "halves": [round(first[0], 2), round(second[0], 2)], "hi_label": p["hi"], "lo_label": p["lo"],
+                    "y_label": p["y_label"], "unit": "$" if p.get("money") else p["unit"].strip()})
     return sorted(out, key=lambda r: (not r["worse"], -r["strength"]))
+
+
+def _chance(rows: list[tuple[str, float, float]], side: Any, diff: float, seed: str) -> float:
+    """How often shuffling the days' labels gives a difference at least this big (a permutation test). Seeded by the
+    pattern, so the same numbers always give the same answer."""
+    import random
+
+    ys = [y for _, _, y in rows]
+    n_hi = sum(1 for _, x, _ in rows if side(x))
+    if not 0 < n_hi < len(ys):
+        return 1.0
+    rng = random.Random(seed)
+    total = sum(ys)
+    hits = 0
+    for _ in range(SHUFFLES):
+        pick = rng.sample(ys, n_hi)
+        s = sum(pick)
+        if abs(s / n_hi - (total - s) / (len(ys) - n_hi)) >= abs(diff) - 1e-12:
+            hits += 1
+    return (hits + 1) / (SHUFFLES + 1)
 
 
 async def _series(hub: Hub, today: date) -> tuple[dict[str, dict[str, float]], list[str]]:
@@ -168,6 +208,17 @@ async def _series(hub: Hub, today: date) -> tuple[dict[str, dict[str, float]], l
             series["late_workout"], series["lifted_kg"] = late, lifted
     except Exception:  # noqa: BLE001
         pass
+    try:  # 12.10: days with a walk of an hour or more (or a hike) from SirisTrails
+        from app.timeline import events
+
+        walked = {d: 0.0 for d in days}
+        for e in events(start, today, include_private=False, kinds={"walk"}):
+            if e["day"] in walked:
+                walked[e["day"]] = 1.0
+        if any(walked.values()):
+            series["walked"] = walked
+    except Exception:  # noqa: BLE001
+        pass
     return series, days
 
 
@@ -178,7 +229,8 @@ async def current(hub: Hub, now: datetime, fresh: bool = False) -> dict[str, Any
     series, days = await _series(hub, now.date())
     found = find(series, days)
     doc = {"at": now.isoformat(timespec="minutes"), "patterns": found, "days": DAYS,
-           "sources": sorted(k for k in ("sleep_hours", "heart_rate_variability", "busy_minutes", "spent", "lifted_kg", "alcohol_drinks", "caffeine_mg") if series.get(k)),
+           "sources": sorted(k for k in ("sleep_hours", "heart_rate_variability", "busy_minutes", "spent", "lifted_kg", "alcohol_drinks", "caffeine_mg", "walked", "mood") if series.get(k)),
+           "checked": [{"id": p["id"], "x": p["x"], "y": p["y"]} for p in PAIRS if series.get(p["x"]) and series.get(p["y"])],
            "said": doc.get("said", {})}
     json_store.write(_path(), doc)
     return doc

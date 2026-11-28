@@ -41,6 +41,7 @@ JOBS: dict[str, tuple[str, str, int, str | None]] = {
     "trails-weather": ("Walk weather", "Looks up the weather on each walk (Open-Meteo).", 600, "trails"),
     "trails-wishlist": ("Wishlist", "Finishes looking up tracks and ticks off ones you've walked.", 600, "trails"),
     "trails-streets": ("Streets explored", "Looks up a suburb's streets (OpenStreetMap), one a run.", 600, "trails"),
+    "trails-photos": ("Walk photos from Immich", "Adds the photos you took on each walk from Immich (off until SIRISOS_IMMICH_URL and _API_KEY are set).", 600, "trails"),
 }
 _lock = threading.Lock()
 _mem: dict[str, dict[str, Any]] = {}
@@ -142,6 +143,9 @@ def _enabled() -> dict[str, bool]:
     for name, (_, _, _, parent) in JOBS.items():
         if parent:
             out[name] = out.get(parent, True)
+    from app.trails import immich
+
+    out["trails-photos"] = out.get("trails", True) and immich.configured()
     return out
 
 

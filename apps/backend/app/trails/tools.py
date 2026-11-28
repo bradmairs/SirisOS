@@ -306,6 +306,9 @@ def remove_photo(walk_id: str, photo_id: str) -> None:
         walk = _find(doc, walk_id)
         if not any(p["id"] == photo_id for p in walk.get("photos") or []):
             raise KeyError(photo_id)
+        gone = next(p for p in walk["photos"] if p["id"] == photo_id)
+        if gone.get("immich"):  # 12.10: not brought back from Immich
+            walk["immich_removed"] = [*(walk.get("immich_removed") or []), gone["immich"]][-200:]
         walk["photos"] = [p for p in walk["photos"] if p["id"] != photo_id]
         service._save(doc)
         photo_path(walk_id, photo_id).unlink(missing_ok=True)

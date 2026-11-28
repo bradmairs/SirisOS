@@ -56,6 +56,8 @@ services:
       # to read the engineering library and app states here.
       SIRISAI_USER: ${SIRISAI_USER:-}
       SIRISOS_SERVICE_KEY: ${SIRISOS_SERVICE_KEY:-}
+      SIRISOS_IMMICH_URL: ${SIRISOS_IMMICH_URL:-}
+      SIRISOS_IMMICH_API_KEY: ${SIRISOS_IMMICH_API_KEY:-}
       SIRISOS_ATTENTION_STATE_PATH: /app/data/attention-state.json
       SIRISOS_BACKUP_HOUR: ${SIRISOS_BACKUP_HOUR:-3}
       SIRISOS_BACKUP_STANDARDS: ${SIRISOS_BACKUP_STANDARDS:-0}
