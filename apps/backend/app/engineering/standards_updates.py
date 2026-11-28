@@ -238,8 +238,12 @@ def start(only: str | None = None) -> bool:
 async def loop(every: float = 1800.0) -> None:
     while True:
         try:
-            if due(datetime.now(timezone.utc)):
-                await asyncio.to_thread(run)
+            from app import jobs
+
+            with jobs.track("standards") as note:  # 12.7
+                if due(datetime.now(timezone.utc)):
+                    await asyncio.to_thread(run)
+                    note["detail"] = "Checked every standard's source"
         except asyncio.CancelledError:
             raise
         except Exception as exc:  # noqa: BLE001 - the loop never dies

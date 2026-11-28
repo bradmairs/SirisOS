@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AsOf } from "../components/AsOf";
 import { ApplePayCard } from "./ApplePayCard";
 import { SplitCard } from "./BudgetSplit";
 import { ChevronDown, ChevronUp, Mail, PiggyBank, Plus, Table2, Trash2, Wallet } from "lucide-react";
@@ -218,7 +219,7 @@ export function BudgetScreen() {
       {t.income + t.expenses + t.savings + t.spending > 0 && (
         <div className="budget-charts">
           <Glass as="section" className="widget" aria-label="Where it goes">
-            <header className="widget__head"><Wallet aria-hidden="true" /><span>Where it goes</span></header>
+            <header className="widget__head"><Wallet aria-hidden="true" /><span>Where it goes</span><AsOf feed="bank" prefix="bank import" /></header>
             <div className="budget-donut">
               <Donut data={parts} format={fmt} center={show(over ? -t.left : Math.max(0, t.left))} centerLabel={over ? "over budget" : "left over"} />
               <Legend items={parts.map((p) => ({ label: p.label, color: p.color, value: `${fmt(p.value)}${t.income ? ` · ${Math.round((100 * p.value) / per(t.income, period))}%` : ""}` }))} />

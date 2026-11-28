@@ -158,6 +158,12 @@ async def collect(hub: Hub, now: datetime) -> list[dict[str, Any]]:
     except Exception as exc:  # noqa: BLE001 - one source never stops the others
         logger.info("Push: inbox unavailable: %s", exc)
     out += brief_message(now)
+    try:  # 12.7: a background job keeps failing, or data stopped coming in
+        from app import jobs
+
+        out += jobs.push_messages(now)
+    except Exception as exc:  # noqa: BLE001
+        logger.info("Push: jobs unavailable: %s", exc)
     try:  # 11.21: a standard in the library has a new version
         from app.engineering import standards_updates
 
@@ -395,7 +401,10 @@ async def run_once(hub: Hub, now: datetime | None = None) -> int:
 async def loop() -> None:
     while True:
         try:
-            await run_once(get_hub())
+            from app import jobs
+
+            with jobs.track("push"):  # 12.7
+                await run_once(get_hub())
         except Exception as exc:  # noqa: BLE001 - keep the loop alive
             logger.warning("Push loop failed: %s", exc)
         await asyncio.sleep(INTERVAL_SECONDS)

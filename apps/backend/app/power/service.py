@@ -196,21 +196,24 @@ async def loop(get_hub) -> None:
 
     while True:
         try:
-            u = await usage(get_hub())
-            if u and u.get("configured") and (u.get("meters") or u.get("power") or u.get("house_watts") is not None):
-                doc = load()
-                from datetime import datetime
+            from app import jobs
 
-                from app.brief.service import zone
+            with jobs.track("power"):  # 12.7
+                u = await usage(get_hub())
+                if u and u.get("configured") and (u.get("meters") or u.get("power") or u.get("house_watts") is not None):
+                    doc = load()
+                    from datetime import datetime
 
-                record(doc, u, tasks.today(), time.time(), datetime.now(zone()).hour)
-                save(doc)
-                from app.maintenance import service as maintenance
+                    from app.brief.service import zone
 
-                maintenance.sample_usage(u, time.time())  # jobs that come due by use (6.2)
-                from app.standby import service as standby
+                    record(doc, u, tasks.today(), time.time(), datetime.now(zone()).hour)
+                    save(doc)
+                    from app.maintenance import service as maintenance
 
-                await standby.run(get_hub(), datetime.now(zone()))  # plugs off overnight and when away (6.4)
+                    maintenance.sample_usage(u, time.time())  # jobs that come due by use (6.2)
+                    from app.standby import service as standby
+
+                    await standby.run(get_hub(), datetime.now(zone()))  # plugs off overnight and when away (6.4)
         except Exception as exc:  # noqa: BLE001 - keep sampling
             logger.info("Power sample failed: %s", exc)
         await asyncio.sleep(SAMPLE_SECONDS)

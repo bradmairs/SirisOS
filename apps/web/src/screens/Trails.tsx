@@ -5,6 +5,7 @@ import { Camera, CloudSun, Download, Flame, Map as MapIcon, Star, Route as Route
 import { Link } from "react-router-dom";
 import { useResource } from "../api/resource";
 import { trails, type Landmark, type RepeatRoute, type StreetsDetail, type Wish, type WishHit, type TrailRecord, type TrailPhoto, type TrailWeather, type Trails, type TrailsImport, type Walk, type WalkDetail } from "../api/trails";
+import { AsOf } from "../components/AsOf";
 import { Glass } from "../components/Glass";
 import { LatestThenGrouped } from "../components/Grouped";
 import { PageHead } from "../components/PageHead";
@@ -122,7 +123,7 @@ export function TrailsScreen() {
         {d && walks.length === 0 && <GettingStarted />}
         {walks.length > 0 && (
           <Glass as="section" className="widget" aria-label="Walks">
-            <header className="widget__head"><Footprints aria-hidden="true" /><span>Walks and hikes</span></header>
+            <header className="widget__head"><Footprints aria-hidden="true" /><span>Walks and hikes</span><AsOf feed="walks" prefix="newest" /></header>
             {/* 12.3: the latest 5, then all of them by year, like the other lists */}
             <LatestThenGrouped items={walks} label="walks and hikes" latest={5} by="year" newest={(a, b) => b.start.localeCompare(a.start)}
               category={(w) => w.start.slice(0, 4)} groupOrder={(a, b) => b.localeCompare(a)}

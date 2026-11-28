@@ -782,8 +782,11 @@ async def resend_loop(get_hub: Any) -> None:
     """Every five minutes, send SirisAI what it missed while it was down (8.6)."""
     while True:
         try:
-            if any(s.ai_pending for s in store.load().sessions):
-                await resend_pending(get_hub())
+            from app import jobs
+
+            with jobs.track("gym-resend"):  # 12.7
+                if any(s.ai_pending for s in store.load().sessions):
+                    await resend_pending(get_hub())
         except Exception as exc:  # noqa: BLE001 - keep trying
             log.warning("Couldn't resend workouts to SirisAI: %s", exc)
         await asyncio.sleep(RESEND_EVERY_S)

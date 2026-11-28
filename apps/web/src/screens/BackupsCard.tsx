@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AsOf } from "../components/AsOf";
 import { Archive, Download, RotateCcw, Save } from "lucide-react";
 import { useResource } from "../api/resource";
 import { backups, type Backup } from "../api/backups";
@@ -41,7 +42,7 @@ export function BackupsCard() {
   const hour = new Date(2000, 0, 1, data.nightly_hour).toLocaleTimeString(undefined, { hour: "numeric" });
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="SirisOS backups">
-      <header className="widget__head"><Archive aria-hidden="true" /><span>SirisOS backups</span>
+      <header className="widget__head"><Archive aria-hidden="true" /><span>SirisOS backups</span><AsOf feed="backup" prefix="newest" />
         <button type="button" className="button button--small" style={{ marginLeft: "auto" }} disabled={busy !== null}
           onClick={() => run("now", async () => `Backed up ${(await backups.create()).files} files.`)}>
           <Save size={14} aria-hidden="true" /> {busy === "now" ? "Backing up…" : "Back up now"}
