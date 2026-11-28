@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AsOf } from "../components/AsOf";
 import { Link } from "react-router-dom";
 import { CalendarClock, Lightbulb, Repeat, TrendingDown } from "lucide-react";
 import { Glass } from "../components/Glass";
@@ -24,7 +25,7 @@ export function CashFlowCard() {
   const days = Array.isArray(cf.days) ? cf.days : [];
   return (
     <Glass as="section" className="widget" aria-label="Until pay day">
-      <header className="widget__head"><CalendarClock aria-hidden="true" /><span>{cf.next_pay ? "Until pay day" : "The month ahead"}</span>
+      <header className="widget__head"><CalendarClock aria-hidden="true" /><span>{cf.next_pay ? "Until pay day" : "The month ahead"}</span><AsOf feed="bank" prefix="bank import" />
         {cf.next_pay && <span className="widget__source">Pay {SHORT(cf.next_pay)}</span>}
       </header>
       {!cf.ready || !cf.low ? <p className="muted" style={{ margin: 0, fontSize: 13 }}>{cf.why}</p> : (
@@ -171,7 +172,7 @@ export function MoneyTightCard() {
   if (!cf || !cf.ready || !cf.warn || !cf.low) return null;
   return (
     <Glass as="section" className="widget" aria-label="Money before pay">
-      <header className="widget__head"><CalendarClock aria-hidden="true" /><span>Money before pay</span><Link to="/budget" className="widget__source">Budget</Link></header>
+      <header className="widget__head"><CalendarClock aria-hidden="true" /><span>Money before pay</span><AsOf feed="bank" prefix="bank import" /><Link to="/budget" className="widget__source">Budget</Link></header>
       <p style={{ margin: 0 }} className="tone-critical">⚠ Down to about {money(cf.low.balance, cf.currency)} on {DAY(cf.low.date)}{cf.next_pay ? `, before pay on ${DAY(cf.next_pay)}` : ""}.</p>
     </Glass>
   );

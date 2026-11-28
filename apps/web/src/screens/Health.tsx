@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AsOf } from "../components/AsOf";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { Activity, BatteryMedium, BedDouble, Database, Dumbbell, Gauge, HeartPulse, Lightbulb, Moon, NotebookPen, Flame, Scale, Target, ThermometerSun, TrendingUp } from "lucide-react";
 import { BAND_TONE, health, kJ, type Energy, type Goal, type SleepWeek, type Strain, type Health, type LogKind, type Point, type Readiness, type Trend, type Vital } from "../api/health";
@@ -118,7 +119,7 @@ export function ReadinessWidget() {
   if (!r) return null;
   return (
     <Glass as="section" className="widget" aria-label="Readiness">
-      <header className="widget__head"><Gauge aria-hidden="true" /><span>Readiness</span><Link to="/health" className="widget__source">Health</Link></header>
+      <header className="widget__head"><Gauge aria-hidden="true" /><span>Readiness</span><AsOf feed="health" /><Link to="/health" className="widget__source">Health</Link></header>
       <div className="row readiness-row"><ReadinessRing r={r} size={96} /><p style={{ margin: 0, fontSize: 14 }}>{r.advice}</p></div>
       <p className="muted" style={{ margin: 0, fontSize: 13 }}>{r.summary}{r.early ? " · Early days: it sharpens after a week of data." : ""}</p>
       {e && <><div className="widget__head energy__label"><BatteryMedium aria-hidden="true" /><span>Energy now</span></div><EnergyMeter e={e} compact /></>}
@@ -206,7 +207,7 @@ function TodayView({ h }: { h: Health }) {
         </div>
       )}
       <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Readiness today">
-        <header className="widget__head"><Gauge aria-hidden="true" /><span>Readiness</span></header>
+        <header className="widget__head"><Gauge aria-hidden="true" /><span>Readiness</span><AsOf feed="health" /></header>
         {r ? (
           <>
             <div className="row readiness-row">

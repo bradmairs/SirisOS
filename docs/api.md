@@ -538,6 +538,13 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/hub/upkeep/update` | Update both apps now (6.4): asks SirisAI's updater (deploy/updater.sh) for the latest release; it rebuilds and restarts SirisAI and SirisOS, and rolls back on its own if they don't come back healthy. |
 | `GET /api/v1/hub/widgets` |  |
 
+### `/api/v1/jobs`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/jobs` |  |
+| `GET /api/v1/jobs/feeds` |  |
+
 ### `/api/v1/lab`
 
 | Route | What it does |

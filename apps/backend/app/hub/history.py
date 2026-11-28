@@ -117,7 +117,10 @@ async def sampler(hub_getter) -> None:  # noqa: ANN001 - a function returning th
     while True:
         await asyncio.sleep(SAMPLE_EVERY_SECONDS)
         try:
-            hub = hub_getter()
-            await asyncio.gather(*(hub.status(c, fresh=True) for c in hub.connectors if c.configured and not c.launch_only))
+            from app import jobs
+
+            with jobs.track("status"):  # 12.7
+                hub = hub_getter()
+                await asyncio.gather(*(hub.status(c, fresh=True) for c in hub.connectors if c.configured and not c.launch_only))
         except Exception as exc:  # noqa: BLE001 - keep sampling
             logger.warning("Status sampler failed: %s", exc)

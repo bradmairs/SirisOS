@@ -75,7 +75,12 @@ def items(now: datetime | None = None) -> list[dict[str, Any]]:
 async def loop(get_hub: Any) -> None:
     while True:
         try:
-            record(await answering(get_hub()))
+            from app import jobs
+
+            with jobs.track("watch") as note:  # 12.7
+                up = await answering(get_hub())
+                record(up)
+                note["detail"] = "SirisAI answered" if up else "SirisAI didn't answer"
         except Exception as exc:  # noqa: BLE001 - keep watching
             logger.warning("SirisAI watch failed: %s", exc)
         await asyncio.sleep(EVERY_S)

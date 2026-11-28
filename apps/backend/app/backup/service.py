@@ -347,11 +347,16 @@ async def loop(every: float = 900.0) -> None:
     """Make the nightly backup; checked every 15 minutes."""
     while True:
         try:
-            if due():
-                made = await asyncio.to_thread(create, "nightly")
-                await asyncio.to_thread(copy_out, made["name"])
-            if check_due():
-                await asyncio.to_thread(check)
+            from app import jobs
+
+            with jobs.track("backup") as note:  # 12.7
+                if due():
+                    made = await asyncio.to_thread(create, "nightly")
+                    await asyncio.to_thread(copy_out, made["name"])
+                    note["detail"] = f"Made {made['name']}"
+                if check_due():
+                    await asyncio.to_thread(check)
+                    note["detail"] = "Test-restored the newest backup"
         except asyncio.CancelledError:
             raise
         except Exception as exc:  # noqa: BLE001 - the loop never dies

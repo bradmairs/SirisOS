@@ -242,17 +242,19 @@ def kick() -> None:
 
 
 def _both() -> None:
-    """Names, then the weather (12.4), the wishlist and streets explored (12.6)."""
-    from app.trails import weather
+    """Names, then the weather (12.4), the wishlist and streets explored (12.6). Each is tracked on the Jobs page (12.7)."""
+    from app import jobs
+    from app.trails import explore, weather
 
-    from app.trails import explore
-
-    name_pending()
-    for label, job in (("weather", weather.fill_pending), ("wishlist", explore.complete_pending), ("wishlist", explore.tick), ("streets", explore.fetch_pending)):  # 12.4, 12.6
-        try:
-            job()
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("Walk %s failed: %s", label, exc)
+    with jobs.track("trails"):
+        for name, job in (("trails-naming", name_pending), ("trails-weather", weather.fill_pending),
+                          ("trails-wishlist", lambda: explore.complete_pending() + explore.tick()), ("trails-streets", explore.fetch_pending)):
+            try:
+                with jobs.track(name) as note:
+                    done = job()
+                    note["detail"] = f"{done} done" if done else "Nothing to do"
+            except Exception as exc:  # noqa: BLE001 - one job failing never stops the others
+                logger.warning("Walk job %s failed: %s", name, exc)
 
 
 def _name_pending(limit: int, overpass_limit: int) -> int:

@@ -87,9 +87,13 @@ async def loop() -> None:
     await asyncio.sleep(FIRST_WAIT_S)
     while True:
         try:
-            now = datetime.now(zone())
-            if due(now, last()):
-                await run_once(now.date().isoformat())
+            from app import jobs
+
+            with jobs.track("selftest") as note:  # 12.7
+                now = datetime.now(zone())
+                if due(now, last()):
+                    await run_once(now.date().isoformat())
+                    note["detail"] = "Ran today's self-test"
         except Exception as exc:  # noqa: BLE001 - try again tomorrow's way: next check
             logger.warning("Self-test failed to run: %s", exc)
         await asyncio.sleep(CHECK_EVERY_S)
