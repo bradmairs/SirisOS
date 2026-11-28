@@ -20,7 +20,7 @@ export const SECTIONS: SectionGroup[] = [
   { heading: "Daily", sections: [
     { id: "tasks", label: "Tasks", Icon: ListTodo, tabs: [{ to: "/tasks", label: "Tasks" }, { to: "/projects", label: "Projects" }] },
     { id: "gym", label: "SirisGym", Icon: Dumbbell, tabs: [{ to: "/gym", label: "SirisGym" }] },
-    { id: "reviews", label: "Reviews", Icon: MoonStar, tabs: [{ to: "/wrapup", label: "Tonight" }, { to: "/review", label: "This week" }, { to: "/year", label: "This year" }] },
+    { id: "reviews", label: "Reviews", Icon: MoonStar, tabs: [{ to: "/wrapup", label: "Tonight" }, { to: "/timeline", label: "Timeline" }, { to: "/review", label: "This week" }, { to: "/year", label: "This year" }] },
   ] },
   { heading: "You", sections: [
     { id: "health", label: "Health", Icon: HeartPulse, tabs: [{ to: "/health", label: "Health" }, { to: "/fitness", label: "Fitness" }, { to: "/trails", label: "SirisTrails" }] },

@@ -854,6 +854,14 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/terminal/run` | Run a shortcut on the host its ticket was unlocked for (the ticket works once). |
 | `POST /api/v1/terminal/unlock` |  |
 
+### `/api/v1/timeline`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/timeline` |  |
+| `GET /api/v1/timeline/search` |  |
+| `GET /api/v1/timeline/sources` |  |
+
 ### `/api/v1/trails`
 
 | Route | What it does |
