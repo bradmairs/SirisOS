@@ -250,6 +250,7 @@ roadmap, Sprints 0.4 to 1.0, is archived in
 11.16.0: Ask Siris from anywhere: the Action Button or "Hey Siri, Ask Siris" runs a Shortcut that asks SirisAI and speaks the answer, with its own key (never approves anything)
 11.17.0: Apple Pay taps into the budget from an iPhone Shortcuts automation (own key; a CSV replaces them, nothing counts twice)
 12.12.0: smarter SirisOS: failing jobs and a notification log, repeating tasks noticed, slipping tasks triaged, what changed with undo, the week's dinners suggested, home watch, getting sick eases the day, Home by where you are, personal news
+12.13.0: Fix it on Needs You cards (restart a service, back up now, Ask SirisAI); a chat model outage no longer reads as worse tool choice
 
 ## Terminal (ADR 113)
 

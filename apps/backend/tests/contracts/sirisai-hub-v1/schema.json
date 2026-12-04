@@ -33,6 +33,12 @@
     "whereabouts": {
       "$ref": "#/$defs/Whereabouts"
     },
+    "fix_request": {
+      "$ref": "#/$defs/FixRequest"
+    },
+    "fix": {
+      "$ref": "#/$defs/FixResult"
+    },
     "brief": {
       "$ref": "#/$defs/Brief"
     },
@@ -1645,6 +1651,81 @@
         "configured"
       ],
       "title": "EnergyUsage",
+      "type": "object"
+    },
+    "FixRequest": {
+      "additionalProperties": false,
+      "description": "4.37: a problem card from SirisOS (an app down or degraded) for SirisAI to fix (POST /siris/hub/v1/fix).",
+      "properties": {
+        "title": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "body": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Body",
+          "type": "string"
+        },
+        "app": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "App"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "title": "FixRequest",
+      "type": "object"
+    },
+    "FixResult": {
+      "additionalProperties": false,
+      "description": "4.37: what Fix it did. `fixed` false keeps the card; `ask` is a question for a chat with SirisAI to look further.",
+      "properties": {
+        "fixed": {
+          "title": "Fixed",
+          "type": "boolean"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Steps",
+          "type": "array"
+        },
+        "ask": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ask"
+        }
+      },
+      "required": [
+        "fixed",
+        "message"
+      ],
+      "title": "FixResult",
       "type": "object"
     },
     "Forecast": {
