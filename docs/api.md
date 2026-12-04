@@ -221,6 +221,8 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/brief/dismiss` |  |
 | `GET /api/v1/brief/history` | Every kept brief (60 days), newest first: date, weekday and headline. |
 | `GET /api/v1/brief/history/{day}` |  |
+| `POST /api/v1/brief/news/forget` |  |
+| `GET /api/v1/brief/news/learned` | 12.15: the interests the brief has learned from the stories you open (each opened twice or more). |
 | `POST /api/v1/brief/news/opened` | 12.12: a story opened from the brief, so similar ones rank higher. |
 | `GET /api/v1/brief/status` |  |
 
@@ -441,6 +443,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/gym/image-search` | 9.7: pictures in the library to choose from. |
 | `POST /api/v1/gym/import` |  |
 | `GET /api/v1/gym/last` | What you lifted last time for each exercise (9.0): its working sets and the day. For an empty workout, an exercise added mid-workout or a swap, which have no plan to bring last time with them. `exclude` leaves out the workout being edited. |
+| `PUT /api/v1/gym/lift-goals` |  |
 | `GET /api/v1/gym/links` |  |
 | `POST /api/v1/gym/links` | Point the routine's exercise at the one your history is under (8.7), or say it's different. |
 | `POST /api/v1/gym/measurements` |  |
@@ -448,6 +451,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/gym/merge` | Merge one of your exercises into another; a copy of the file is kept first. |
 | `GET /api/v1/gym/merges` |  |
 | `POST /api/v1/gym/merges/{merge_id}/undo` | Unmerge (8.6): the exercise and its sets come back. A copy of the file is kept first. |
+| `POST /api/v1/gym/missed` |  |
 | `GET /api/v1/gym/morning` | The morning card: today's workout and readiness, and what it takes to start it. |
 | `GET /api/v1/gym/muscle-trends` |  |
 | `GET /api/v1/gym/next-block` |  |
@@ -460,6 +464,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `DELETE /api/v1/gym/photos/{photo_id}` |  |
 | `GET /api/v1/gym/photos/{photo_id}` |  |
 | `GET /api/v1/gym/plan` |  |
+| `POST /api/v1/gym/plateaus/{exercise_id}` |  |
 | `GET /api/v1/gym/plates` |  |
 | `GET /api/v1/gym/protein` | Today's protein against a target from your bodyweight (Apple Health, via SirisAI) and whether you trained. |
 | `DELETE /api/v1/gym/rest` |  |
@@ -467,6 +472,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/gym/routines` |  |
 | `DELETE /api/v1/gym/routines/{routine_id}` |  |
 | `PUT /api/v1/gym/routines/{routine_id}` |  |
+| `POST /api/v1/gym/running/move` |  |
 | `POST /api/v1/gym/schedule` | A gym slot in the calendar (6.93): the first free gap that day (early, lunch, after work, then any time), shown first (dry_run) and added on a second tap, through SirisAI's calendar. |
 | `GET /api/v1/gym/sessions` |  |
 | `POST /api/v1/gym/sessions` |  |
@@ -478,6 +484,8 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/gym/sessions/{session_id}/review` | Your call on an imported day too big to be one workout. It's never deleted: "real" counts it, "wrong" keeps it out. |
 | `PUT /api/v1/gym/sessions/{session_id}/sets` | Correct one exercise's working sets in a saved workout (8.7), in order, e.g. a 210 kg squat that was 21 or 70. Warm-ups and the rest of the workout stay as they were. |
 | `PUT /api/v1/gym/settings` |  |
+| `GET /api/v1/gym/smart` | Plateaus, weak spots, lift goals, the week with running, a missed workout and yesterday's soreness. |
+| `POST /api/v1/gym/soreness` |  |
 | `GET /api/v1/gym/strength` |  |
 | `GET /api/v1/gym/swap` |  |
 | `GET /api/v1/gym/templates` |  |

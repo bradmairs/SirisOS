@@ -554,7 +554,7 @@ def test_set_times_go_to_sirisai_and_the_effort_comes_back(client, monkeypatch):
     client.post("/api/v1/gym/sessions", headers=AUTH, json=s)
     sent = next(j for p, j in posted if p == "/siris/health/gym/session")
     assert sent["id"] == "s1" and sent["sets"][1] == {"exercise": "bench-press", "name": "Bench Press", "set": 1, "type": "normal", "weight": 80.0, "reps": 8,
-                                                     "seconds": None, "rpe": 8.0, "at": "2026-11-02T07:04:40+00:00", "group": None}
+                                                     "seconds": None, "rpe": 8.0, "rir": None, "at": "2026-11-02T07:04:40+00:00", "group": None}
     assert sent["sets"][0]["type"] == "warmup" and sent["sets"][0]["set"] == 0
     e = client.get("/api/v1/gym/sessions/s1/effort", headers=AUTH).json()
     assert e["linked"] and asked == ["/siris/health/gym/session/s1/analysis"]

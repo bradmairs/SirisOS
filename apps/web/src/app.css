@@ -1690,3 +1690,16 @@ section[aria-label="Map of walks"] { scroll-margin-top: 84px; }  /* below the st
 .inbox-row__note { white-space: pre-line; }
 .inbox-fixed { margin: 0 0 8px; font-size: 14px; }
 .smart-sub { display: flex; align-items: center; gap: 6px; margin: 10px 0 2px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.75; }
+
+/* 12.15: Links at the top of desktop Home */
+.links-strip { margin-top: 14px; padding: 12px 16px; }
+.links-strip__groups { display: grid; gap: 8px; }
+.links-strip__group { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.links-strip__name { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.7; min-width: 90px; }
+.links-strip__links { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+.links-strip__link { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: inherit; }
+.links-strip__dot { width: 7px; height: 7px; border-radius: 50%; }
+.links-strip__dot--up { background: #22c55e; }
+.links-strip__dot--down { background: #ef4444; }
+.gym-cheer { margin: 8px 0 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, #facc15 18%, transparent); font-weight: 600; }
+.gym-rir { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, #60a5fa 14%, transparent); display: grid; gap: 8px; }

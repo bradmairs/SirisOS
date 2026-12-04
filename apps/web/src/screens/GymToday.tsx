@@ -11,6 +11,7 @@ import { Sheet } from "../components/Sheet";
 import { GymCoachCard, NigglesCard } from "./GymCards";
 import { LinkHistoryCard, RecoveryCard, repeatWorkout } from "./GymReview";
 import { EffortCard } from "./GymExercises";
+import { GymSmartCards } from "./GymSmart";
 import { fmtDay, startWorkout } from "./GymShared";
 
 /** SirisGym's Today tab (split out of Gym.tsx in 8.9). */
@@ -135,6 +136,7 @@ export function TodayView({ g, onChange }: { g: Gym; onChange: () => void }) {
           <Link to="/gym/workout" className="button button--primary" style={{ alignSelf: "flex-start" }}>Carry on</Link>
         </Glass>
       )}
+      <GymSmartCards exercises={g.exercises} onChange={onChange} part="prompts" />
       {g.sick && g.sick.length > 0 && (
         <p className="gym-ready gym-ready--recover" role="status">
           <BatteryLow size={14} aria-hidden="true" /> You may be getting sick ({g.sick.join(", ")}): a rest day is best. If you train, it's a set fewer and 5% lighter.
@@ -204,6 +206,7 @@ export function TodayView({ g, onChange }: { g: Gym; onChange: () => void }) {
           )}
         </div>
       </Glass>
+      <GymSmartCards exercises={g.exercises} onChange={onChange} part="insights" />
       <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="This week">
         <header className="widget__head"><Flame aria-hidden="true" /><span>This week</span></header>
         <div className="metrics">

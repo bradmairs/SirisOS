@@ -34,6 +34,9 @@ def data(monkeypatch, tmp_path):
     from app.tasks import service as tasks
 
     monkeypatch.setattr(tasks, "today", lambda: TODAY)
+    from app.smart import api2
+
+    monkeypatch.setattr(api2, "_local", lambda: datetime(TODAY.year, TODAY.month, TODAY.day, 10, tzinfo=zone()))  # not the real clock
     return tmp_path
 
 

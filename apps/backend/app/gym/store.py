@@ -47,6 +47,7 @@ class SetLog(BaseModel):
     # 8.8: "amrap" (as many reps as possible) and "restpause" (a set taken past failure with short breaks).
     type: Literal["normal", "warmup", "drop", "failure", "amrap", "restpause"] = "normal"
     rpe: float | None = Field(default=None, ge=1, le=10)
+    rir: int | None = Field(default=None, ge=0, le=5)  # 12.15: reps left in the tank, from "How many more could you have done?"
     at: str | None = Field(default=None, max_length=40)  # when it was ticked done (6.96), to line it up with the Watch's heart rate
 
 
@@ -302,6 +303,13 @@ class GymDoc(BaseModel):
     nudges: dict[str, float] = Field(default_factory=dict)
     # Sessions whose start wasn't a time (8.7), kept as they were rather than breaking every page or being deleted.
     quarantined: list[dict[str, Any]] = Field(default_factory=list, max_length=200)
+    # 12.15 (app/gym/smarter.py): plateau changes tried, lift goals, next-day soreness, missed-day decisions, and
+    # days moved ("move the week back a day": date -> routine day index).
+    plateaus: list[dict[str, Any]] = Field(default_factory=list, max_length=200)
+    lift_goals: list[dict[str, Any]] = Field(default_factory=list, max_length=20)
+    soreness: list[dict[str, Any]] = Field(default_factory=list, max_length=2000)
+    missed: dict[str, str] = Field(default_factory=dict)
+    day_moves: dict[str, int] = Field(default_factory=dict)
 
 
 HELD_SETS = 60

@@ -252,6 +252,7 @@ roadmap, Sprints 0.4 to 1.0, is archived in
 12.12.0: smarter SirisOS: failing jobs and a notification log, repeating tasks noticed, slipping tasks triaged, what changed with undo, the week's dinners suggested, home watch, getting sick eases the day, Home by where you are, personal news
 12.13.0: Fix it on Needs You cards (restart a service, back up now, Ask SirisAI); a chat model outage no longer reads as worse tool choice
 12.14.0: check it live, Fix it learns, done for you, usually comes next, did you mean to?, the week's power, an early night, a year ago, how decisions turned out, ask your life, weekend picks, trip mode
+12.15.0: SirisGym effort against each exercise, reps left, plateau breaker, weak spots, lift goals, gym and running, missed workouts, soreness, gym in Ask your life; Links on desktop Home; the brief learns from what you open
 
 ## Terminal (ADR 113)
 
