@@ -1,7 +1,7 @@
 import { api, json } from "./client";
 
 export type TaskGroup = "overdue" | "today" | "week" | "later" | "someday";
-export type Repeat = "none" | "daily" | "weekdays" | "weekly" | "fortnightly" | "monthly";
+export type Repeat = "none" | "daily" | "weekdays" | "weekly" | "fortnightly" | "monthly" | "every";
 
 export interface TaskItem {
   id: string;
@@ -11,6 +11,8 @@ export interface TaskItem {
   due: string | null;
   time: string | null;
   repeat: Repeat;
+  /** 12.12: with repeat "every", how many days apart. */
+  every_days?: number | null;
   group: TaskGroup;
   snoozed_until?: string | null;
   note?: string;

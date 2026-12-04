@@ -135,7 +135,12 @@ export function TodayView({ g, onChange }: { g: Gym; onChange: () => void }) {
           <Link to="/gym/workout" className="button button--primary" style={{ alignSelf: "flex-start" }}>Carry on</Link>
         </Glass>
       )}
-      {g.readiness?.band && g.readiness.band !== "Steady" && (
+      {g.sick && g.sick.length > 0 && (
+        <p className="gym-ready gym-ready--recover" role="status">
+          <BatteryLow size={14} aria-hidden="true" /> You may be getting sick ({g.sick.join(", ")}): a rest day is best. If you train, it's a set fewer and 5% lighter.
+        </p>
+      )}
+      {!g.sick?.length && g.readiness?.band && g.readiness.band !== "Steady" && (
         <p className={`gym-ready gym-ready--${g.readiness.band.toLowerCase()}`} role="status">
           {g.readiness.band === "Recover" ? <BatteryLow size={14} aria-hidden="true" /> : <Activity size={14} aria-hidden="true" />}
           {g.readiness.band === "Recover" ? ` Readiness ${g.readiness.score ?? ""}: today's plan is a set lighter and 5% easier.` : ` Readiness ${g.readiness.score ?? ""}: you're primed, a good day to push.`}

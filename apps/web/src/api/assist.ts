@@ -9,7 +9,9 @@ export const capture = {
 };
 
 export interface PlanBlock { start: string; end: string; minutes: number; kind: "deep" | "quick" | "normal" | "errand" | "set" | "goal"; title: string; task_id: string | null; area: string | null; goal?: string }
-export interface DayPlan { date: string; readiness: number | null; until: string; blocks: PlanBlock[]; left: { id: string; title: string; why: string }[]; free_minutes: number; tasks: number; events: { start: string; end: string }[] }
+export interface DayPlan { date: string; readiness: number | null; until: string; blocks: PlanBlock[]; left: { id: string; title: string; why: string }[]; free_minutes: number; tasks: number; events: { start: string; end: string }[];
+  /** 12.12: the signs, when SirisAI thinks you're likely getting sick (the plan is a low-readiness one). */
+  sick?: string[] | null }
 export const plan = { today: () => api<DayPlan>("/api/v1/plan/today") };
 
 export interface Usage { on: boolean; phases: Record<string, Record<string, { score: number; tucked: boolean; seen_days: number; taps: number }>>;

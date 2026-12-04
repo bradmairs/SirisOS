@@ -5,6 +5,7 @@ import { useResource } from "../api/resource";
 import { dueLabel, GROUP_LABEL, homeLists, tasks, type HomeLists, type TaskGroup, type TaskItem, type TaskList } from "../api/tasks";
 import { Glass } from "../components/Glass";
 import { useShowMore } from "../components/ShowMore";
+import { RepeatsCard, SlippingCard, WhatChanged } from "./SmartCards";
 
 const ORDER: TaskGroup[] = ["overdue", "today", "week", "later", "someday"];
 const SOURCE_ICON = { sirisos: ListTodo, siris: BrainCircuit, reminder: Sparkles } as const;
@@ -54,7 +55,7 @@ export function TaskRow({ task, onChanged, compact }: { task: TaskItem; onChange
         {(sub || !compact) && (
           <div className="item__subtitle task__sub">
             <Icon size={12} aria-label={SOURCE_LABEL[task.source]} />
-            {task.repeat !== "none" && <Repeat2 size={12} aria-label={`Repeats ${task.repeat}`} />}
+            {task.repeat !== "none" && <Repeat2 size={12} aria-label={`Repeats ${task.repeat === "every" ? `every ${task.every_days} days` : task.repeat}`} />}
             <span>{sub || SOURCE_LABEL[task.source]}</span>
           </div>
         )}
@@ -89,6 +90,9 @@ export function TaskRow({ task, onChanged, compact }: { task: TaskItem; onChange
               })}>
               {task.area === "work" ? <Briefcase size={12} aria-hidden="true" /> : <House size={12} aria-hidden="true" />} {task.area === "work" ? "Work" : "Personal"}
             </button>
+          )}
+          {task.source === "sirisos" && !compact && (
+            <WhatChanged icon refKey={task.id.startsWith("sirisos:") ? task.id : `sirisos:${task.id}`} label={task.title} onUndone={() => onChanged(`Undone on “${task.title}”`)} />
           )}
           {task.source === "sirisos" && !compact && (
             <button type="button" className="icon-link" disabled={busy} aria-label={`Delete ${task.title}`} title="Delete"
@@ -139,6 +143,11 @@ export function TasksScreen() {
   useEffect(() => {
     document.title = "Tasks · SirisOS";
   }, []);
+  // 12.12: a notification about slipping or repeating tasks opens Tasks at that card.
+  const view = new URLSearchParams(window.location.search).get("view");
+  useEffect(() => {
+    if (view) window.setTimeout(() => document.getElementById(view)?.scrollIntoView({ block: "start", behavior: "smooth" }), 300);
+  }, [view]);
 
   const changed = (message: string) => {
     setNote(message);
@@ -206,7 +215,9 @@ export function TasksScreen() {
         {!data && !res.error && <div className="skeleton" style={{ height: 160 }} aria-label="Loading tasks" />}
         {!data && res.error && <p className="tone-critical">{res.error}</p>}
         {data && ORDER.every((g) => data.counts[g] === 0) && <p className="muted">No tasks. Add one above, or say “remind me to…” in quick capture.</p>}
+        <SlippingCard onChanged={() => res.reload(true).catch(() => undefined)} />
         {data && ORDER.filter((g) => data.counts[g] > 0).map((g) => <Group key={g} group={g} items={data.groups[g]} onChanged={changed} />)}
+        <RepeatsCard onChanged={() => res.reload(true).catch(() => undefined)} />
         <HomeListsCard />
       </div>
     </>

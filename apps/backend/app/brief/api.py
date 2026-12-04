@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 
 from app.auth import require_user
 from app.brief import history, service
@@ -45,3 +46,20 @@ def get_past_brief(day: str) -> dict[str, Any]:
     if brief is None:
         raise HTTPException(status_code=404, detail="No brief kept for that day.")
     return {**brief, "changes": history.changes(history.previous(day), brief)}
+
+
+class OpenedStory(BaseModel):
+    title: str = Field(default="", max_length=300)
+    topic: str = Field(default="", max_length=120)
+    source: str = Field(default="", max_length=120)
+    part: str | None = Field(default=None, max_length=40)
+    matches: list[str] = Field(default_factory=list, max_length=10)
+
+
+@router.post("/news/opened")
+def news_opened(body: OpenedStory) -> dict[str, Any]:
+    """12.12: a story opened from the brief, so similar ones rank higher."""
+    from app.brief import news
+
+    doc = news.opened(body.model_dump())
+    return {"opened": doc.get("opened", 0)}

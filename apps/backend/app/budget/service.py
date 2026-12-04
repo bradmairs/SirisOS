@@ -136,6 +136,12 @@ def save(body: dict[str, Any]) -> dict[str, Any]:
     doc["history"] = sorted(history, key=lambda h: h["month"])[-36:]
     doc["updated_at"] = datetime.now(timezone.utc).isoformat()
     json_store.write(_path(), doc)
+    try:  # 12.12: what changed, line by line
+        from app.smart import history as changes
+
+        changes.budget_change(old, doc)
+    except Exception:  # noqa: BLE001 - the budget is saved either way
+        pass
     return {**doc, "totals": totals(doc), "pay_days": pay_days(doc, today())}
 
 

@@ -161,7 +161,7 @@ async def collect(hub: Hub, on: date | None = None, include_work: bool | None = 
             continue
         due = date.fromisoformat(t.due) if t.due else None
         items.append({"id": f"sirisos:{t.id}", "source": "sirisos", "title": t.title, "detail": t.notes or None,
-                      "due": t.due, "time": t.time, "repeat": t.repeat, "group": group_of(due, on),
+                      "due": t.due, "time": t.time, "repeat": t.repeat, "every_days": t.every_days, "group": group_of(due, on),
                       "area": area_of(t.title, t.notes, t.area), "area_set": t.area is not None})
 
     def order(i: dict[str, Any]) -> tuple:
@@ -197,7 +197,18 @@ def add(task: store.Task) -> store.Task:
     task.created_at = task.created_at or store.now()
     doc.tasks.append(task)
     store.save(doc)
+    _changed(None, task)
     return task
+
+
+def _changed(before: store.Task | None, after: store.Task, by: str = "you", why: str = "") -> None:
+    """12.12: what changed on a task, for its history (never stops the change itself)."""
+    try:
+        from app.smart import history
+
+        history.task_change(before, after, by, why)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _own(doc: store.TasksDocument, task_id: str) -> store.Task:
@@ -210,9 +221,10 @@ def _own(doc: store.TasksDocument, task_id: str) -> store.Task:
 def update(task_id: str, changes: dict[str, Any]) -> store.Task:
     doc = store.load()
     t = _own(doc, task_id)
-    merged = store.Task.model_validate({**t.model_dump(), **{k: v for k, v in changes.items() if k in ("title", "due", "time", "notes", "repeat", "area")}})
+    merged = store.Task.model_validate({**t.model_dump(), **{k: v for k, v in changes.items() if k in ("title", "due", "time", "notes", "repeat", "area", "every_days")}})
     doc.tasks = [merged if x.id == t.id else x for x in doc.tasks]
     store.save(doc)
+    _changed(t, merged)
     return merged
 
 
@@ -236,14 +248,17 @@ async def _complete(hub: Hub, task_id: str, *, note: str | None = None, title: s
     if task_id.startswith("sirisos:"):
         doc = store.load()
         t = _own(doc, task_id)
+        before = t.model_copy()
         if t.repeat != "none":
             base = date.fromisoformat(t.due) if t.due else today()
-            nxt = store.next_due(max(base, today()) if base < today() else base, t.repeat)
+            nxt = store.next_due(max(base, today()) if base < today() else base, t.repeat, t.every_days)
             t.due, t.reminded_for = nxt.isoformat(), None
             store.save(doc)
+            _changed(before, t, "SirisOS", "done: the repeat rolled on")
             return {"id": task_id, "action": "repeated", "next_due": t.due}
         t.done_at = store.now()
         store.save(doc)
+        _changed(before, t, "you", "done")
         return {"id": task_id, "action": "done"}
     if task_id.startswith("siris:"):
         note_title, _, task_text = task_id[len("siris:"):].partition("|")
@@ -259,7 +274,11 @@ def snooze(task_id: str, until: date) -> dict[str, Any]:
     doc = store.load()
     if task_id.startswith("sirisos:"):
         t = _own(doc, task_id)
+        before = t.model_copy()
+        if t.due and until.isoformat() > t.due:
+            t.snoozes += 1  # 12.12: put off again
         t.due, t.reminded_for = until.isoformat(), None
+        _changed(before, t, "you", "snoozed")
     else:
         doc.overlays[task_id] = store.Overlay(snoozed_until=until.isoformat())
     store.save(doc)

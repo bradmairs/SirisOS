@@ -72,6 +72,8 @@ export interface Gym {
   /** 11.14: what session notes asked for, to approve. */
   note_actions?: NoteAction[];
   held?: Summary[]; muscles?: MuscleWeek[]; deload?: Deload; readiness?: { score: number | null; band: string | null } | null;
+  /** 12.12: SirisAI thinks you're likely getting sick (the signs); a rest day is suggested. */
+  sick?: string[] | null;
   /** 8.7: each exercise's heaviest working set in the last year (the typo check), how recovered each muscle is,
    * how many routine exercises could link to your history, and sessions set aside with a start that wasn't a time. */
   recent_max?: Record<string, number>; recovery?: Recovery[]; links?: number; quarantined?: number; block?: BlockStatus | null;

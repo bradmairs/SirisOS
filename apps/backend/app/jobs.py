@@ -48,6 +48,22 @@ _mem: dict[str, dict[str, Any]] = {}
 _last_save = 0.0
 
 
+# 12.12: each source of notifications, checked every minute with the notifications (push/notifier._source). One that
+# fails shows here with its error, and on Home, instead of the reminder quietly not coming.
+REMINDERS: dict[str, str] = {
+    "inbox": "Inbox alerts", "jobs": "Job and feed alerts", "standards": "Standards updates", "wrapup": "Wrap up your day",
+    "review": "Weekly review", "work": "Wrap up work", "timesheet": "Timesheet reminder", "cashflow": "Money before pay",
+    "travel": "Trips", "goals": "Goals", "bins": "Bin night", "weekend": "Weekend outside", "garden": "Garden",
+    "fuel": "Fuel on the way", "bedroom": "Bedroom before bed", "internet": "Slow internet", "catchups": "Catch-ups",
+    "price-rises": "Price rises", "goals-steer": "Goals that slip", "patterns": "Patterns", "recap": "Monthly recap",
+    "tasks": "Tasks at their time", "maintenance": "Jobs around the house", "network": "New network devices",
+    "nudges": "Nudges", "pay-reminders": "Pay day reminders", "renewals": "Renewals", "mind": "Mind",
+    "gym": "SirisGym reminders", "career": "Career", "extras": "12.12's checks", "home-watch": "Something's not right at home",
+    "stale-tasks": "Tasks that keep slipping", "repeats": "Things that repeat",
+}
+for _name, _label in REMINDERS.items():
+    JOBS[f"reminder-{_name}"] = (f"Reminder: {_label}", "Works out whether this notification is due.", 60, "push")
+
 def _path():
     return json_store.data_path("SIRISOS_JOBS_PATH", "jobs.json")
 

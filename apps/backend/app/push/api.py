@@ -21,6 +21,7 @@ Smarter notifications (10.6, push/smart.py):
     POST   /api/v1/push/active           {device, endpoint?, label?, focus_until?}: the app is open; returns in-app banners
     GET    /api/v1/push/smart            the week by kind, the cap, on or off
     PUT    /api/v1/push/smart            {on?, cap?}
+    GET    /api/v1/push/log              ?days=7: each notification and what happened to it, with why (12.12)
     PUT    /api/v1/push/smart/kinds/{kind}  {mode: auto, normal, roundup or off}
 """
 
@@ -205,6 +206,14 @@ def active(body: ActiveIn) -> dict[str, Any]:
     from app.push import smart
 
     return {"inapp": smart.heartbeat(body.device, body.endpoint, body.label, body.focus_until, _now())}
+
+
+@router.get("/log")
+def get_log(days: int = 7) -> dict[str, Any]:
+    """12.12: the notification log: each notification of the last week and what happened to it, with why."""
+    from app.push import smart
+
+    return {"items": smart.log_view(_now(), max(1, min(days, 30)))}
 
 
 @router.get("/smart")

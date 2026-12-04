@@ -1,4 +1,4 @@
-import { api } from "./client";
+import { api, json } from "./client";
 import type { Tone } from "./types";
 
 export interface BriefStatus {
@@ -16,6 +16,8 @@ export interface BriefStory {
   source: string;
   published: string | null;
   topic: string;
+  /** 12.12: which part of a mixed topic it's from (Games, Marvel, DC, Celebrities). */
+  part?: string;
   /** Interests from Siris this story mentions. */
   matches: string[];
 }
@@ -71,6 +73,8 @@ export interface PastBrief {
 }
 
 export const brief = {
+  /** 12.12: a story you opened, so the brief learns what you read. */
+  opened: (s: BriefStory) => api<{ ok: boolean }>("/api/v1/brief/news/opened", json({ title: s.title, topic: s.topic, source: s.source, part: s.part ?? null, matches: s.matches.slice(0, 10) })),
   get: (fresh = false) => api<Brief>(`/api/v1/brief${fresh ? "?fresh=true" : ""}`),
   status: () => api<BriefStatus>("/api/v1/brief/status"),
   dismiss: () => api<BriefStatus>("/api/v1/brief/dismiss", { method: "POST" }),

@@ -9,10 +9,13 @@ push service says is gone is dropped.
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+
 import re
 
 import asyncio
 import logging
+import time
 import os
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
@@ -139,10 +142,26 @@ def gym_week_message(now: datetime) -> list[dict[str, Any]]:
     return [message(f"gym:week:{now.date().isoformat()}", "brief", msg["title"], msg["body"], "/gym")]
 
 
+@contextmanager
+def _source(name: str):
+    """12.12: each source of notifications reports in, like a background job: a failure shows on the Jobs page with
+    its error, and on Home, instead of only going to the log (the fuel reminder could stop without anyone knowing)."""
+    from app import jobs
+
+    started = time.monotonic()
+    try:
+        yield
+    except Exception as exc:  # noqa: BLE001 - one source never stops the others
+        logger.info("Push: %s unavailable: %s", name, exc)
+        jobs.finished(f"reminder-{name}", False, time.monotonic() - started, f"{type(exc).__name__}: {exc}"[:400])
+    else:
+        jobs.finished(f"reminder-{name}", True, time.monotonic() - started)
+
+
 async def collect(hub: Hub, now: datetime) -> list[dict[str, Any]]:
     """Every notification that applies right now, sent or not."""
     out: list[dict[str, Any]] = []
-    try:
+    with _source("inbox"):
         items = (await attention.inbox(hub))["items"]
         out += inbox_messages(items)
         # 7.9: SirisAI sends its own wind-down alert; remember it so SirisOS's bedtime nudge doesn't say it again.
@@ -155,129 +174,119 @@ async def collect(hub: Hub, now: datetime) -> list[dict[str, Any]]:
                 out = [m for m in out if m["key"] not in wind]
             else:
                 push_store.mark_sent([f"sirisai-wind-down:{day}"])
-    except Exception as exc:  # noqa: BLE001 - one source never stops the others
-        logger.info("Push: inbox unavailable: %s", exc)
     out += brief_message(now)
-    try:  # 12.7: a background job keeps failing, or data stopped coming in
+    with _source("jobs"):  # 12.7: a background job keeps failing, or data stopped coming in
         from app import jobs
 
         out += jobs.push_messages(now)
-    except Exception as exc:  # noqa: BLE001
-        logger.info("Push: jobs unavailable: %s", exc)
-    try:  # 11.21: a standard in the library has a new version
+    with _source("standards"):  # 11.21: a standard in the library has a new version
         from app.engineering import standards_updates
 
         out += standards_updates.push_messages(now)
-    except Exception as exc:  # noqa: BLE001
-        logger.info("Push: standards updates unavailable: %s", exc)
-    try:
+    from app.brief.service import zone as _local_zone
+
+    with _source("wrapup"):
         from app.wrapup import service as wrapup
 
         out += wrapup.push_message(now)
+    with _source("review"):
         from app.review import service as review
 
         out += review.push_message(now)
+    with _source("work"):
         from app.work import service as work
 
         out += work.wrapup_push(now)
-        from app.brief.service import zone as _local_zone
+    with _source("timesheet"):
         from app.work import timesheet
 
         out += timesheet.push_message(now.astimezone(_local_zone()))  # 9.9: Friday afternoon
+    with _source("cashflow"):
         from app.budget import forecast
 
         out += forecast.push_message(now.astimezone(_local_zone()))  # 10.1: money tight before pay
+    with _source("travel"):
         from app.travel import service as travel
 
         out += travel.push_message(now.astimezone(_local_zone()))  # 10.2: out-of-office before a trip
+    with _source("goals"):
         from app.goals import service as goals
 
         out += goals.push_message(now)
-    except Exception as exc:  # noqa: BLE001
-        logger.info("Push: wrap-up unavailable: %s", exc)
-    try:  # 10.4: weekend, garden, fuel, bins, bedroom, slow internet, catch-ups
-        from app.household import bedroom, bins
-        from app.outdoors import fuel, garden, weekend
-        from app.routines import catchups, lab
+    # 10.4: weekend, garden, fuel, bins, bedroom, slow internet, catch-ups
+    from app.household import bedroom, bins
+    from app.outdoors import fuel, garden, weekend
+    from app.routines import catchups, lab
 
-        local = now.astimezone(_zone())
+    local = now.astimezone(_zone())
+    with _source("bins"):
         out += bins.push_message(local)
-        for job in (weekend.push_message, garden.push_message, fuel.push_message, bedroom.push_message, lab.push_message, catchups.push_message):
-            try:
-                out += await job(hub, local)
-            except Exception as exc:  # noqa: BLE001 - one never stops the rest
-                logger.info("Push: %s unavailable: %s", job.__module__, exc)
-    except Exception as exc:  # noqa: BLE001
-        logger.info("Push: 10.4 routines unavailable: %s", exc)
-    try:  # 11.3: a repeating charge's price went up; a goal that's slipping (Monday evening); a pattern worth knowing (weekly)
-        from app.assist import goals_steer, patterns
+    for name, job in (("weekend", weekend.push_message), ("garden", garden.push_message), ("fuel", fuel.push_message),
+                      ("bedroom", bedroom.push_message), ("internet", lab.push_message), ("catchups", catchups.push_message)):
+        with _source(name):
+            out += await job(hub, local)
+    # 11.3: a repeating charge's price went up; a goal that's slipping (Monday evening); a pattern worth knowing (weekly)
+    with _source("price-rises"):
         from app.budget import forecast as _forecast
 
-        local = now.astimezone(_zone())
         out += _forecast.price_rise_messages(local)
-        for job in (goals_steer.push_message, patterns.push_message):
-            try:
-                out += await job(hub, local)
-            except Exception as exc:  # noqa: BLE001
-                logger.info("Push: %s unavailable: %s", job.__module__, exc)
-    except Exception as exc:  # noqa: BLE001
-        logger.info("Push: 11.3 assist unavailable: %s", exc)
-    try:  # 10.2: last month's recap, filed in Siris on the 1st
+    from app.assist import goals_steer, patterns
+
+    for name, job in (("goals-steer", goals_steer.push_message), ("patterns", patterns.push_message)):
+        with _source(name):
+            out += await job(hub, local)
+    with _source("recap"):  # 10.2: last month's recap, filed in Siris on the 1st
         from app.recap import service as recap
 
         out += await recap.push_message(hub, now.astimezone(_zone()))
-    except Exception as exc:  # noqa: BLE001
-        logger.info("Push: recap unavailable: %s", exc)
-    try:
+    with _source("tasks"):
         out += task_messages(now)
-    except Exception as exc:  # noqa: BLE001
-        logger.info("Push: tasks unavailable: %s", exc)
-    try:
+    with _source("maintenance"):
         from app.maintenance import service as maintenance
 
         out += maintenance.push_messages(now)
-    except Exception as exc:  # noqa: BLE001
-        logger.info("Push: maintenance unavailable: %s", exc)
-    try:
+    with _source("network"):
         from app.netwatch import service as netwatch
 
         out += await netwatch.check(hub)
-    except Exception as exc:  # noqa: BLE001
-        logger.info("Push: network watch unavailable: %s", exc)
-    try:
+    with _source("nudges"):
         from app.nudges import service as nudges
 
         out += await nudges.messages(hub, now)
-    except Exception as exc:  # noqa: BLE001
-        logger.info("Push: nudges unavailable: %s", exc)
-    try:  # 9.5: SirisAI's pay day reminders roll on to the next pay day (it only calls SirisAI when one changes)
+    with _source("pay-reminders"):  # 9.5: SirisAI's pay day reminders roll on to the next pay day (it only calls SirisAI when one changes)
         from app.budget import service as budget
 
         await budget.sync_pay_reminders(hub)
-    except Exception as exc:  # noqa: BLE001
-        logger.info("Push: pay day reminders unavailable: %s", exc)
-    try:
+    with _source("renewals"):
         from app.renewals import service as renewals
 
         out += renewals.push_messages(now.astimezone(_zone()))
-    except Exception as exc:  # noqa: BLE001
-        logger.info("Push: renewals unavailable: %s", exc)
-    try:
+    with _source("mind"):
         from app.mind import service as mind
 
         if nudges_on():
             out += mind.push_message(now)
-    except Exception as exc:  # noqa: BLE001
-        logger.info("Push: mind unavailable: %s", exc)
-    try:
+    with _source("gym"):
         out += gym_measure_message(now)
-    except Exception as exc:  # noqa: BLE001
-        logger.info("Push: gym measurements unavailable: %s", exc)
     # 8.9: the gym week is part of the Sunday review's push and page now, so it isn't a push of its own.
-    try:
+    with _source("career"):
         out += career_messages(career_store.load(), now.date())
-    except Exception as exc:  # noqa: BLE001
-        logger.info("Push: career unavailable: %s", exc)
+    with _source("extras"):  # 12.12: something not right at home, tasks that keep slipping, things that repeat
+        out += await extras(hub, now)
+    return out
+
+
+async def extras(hub: Hub, now: datetime) -> list[dict[str, Any]]:
+    """12.12's notifications, each its own source."""
+    out: list[dict[str, Any]] = []
+    local = now.astimezone(_zone())
+    from app.smart import homewatch, repeats, stale
+
+    # Getting sick has no notification here: SirisAI sends it (insights.check_sick); SirisOS's Home, day plan and
+    # SirisGym act on it.
+    for name, job in (("home-watch", homewatch.push_messages), ("stale-tasks", stale.push_messages), ("repeats", repeats.push_messages)):
+        with _source(name):
+            out += await job(hub, local)
     return out
 
 

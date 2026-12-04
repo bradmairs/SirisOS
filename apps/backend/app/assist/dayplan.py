@@ -161,6 +161,9 @@ async def today(hub: Hub, now: datetime) -> dict[str, Any]:
         busy.append((s.hour * 60 + s.minute if s.date() == day else 0, f.hour * 60 + f.minute if f.date() == day else 24 * 60))
     health = await sirisai_api.get(hub, "/siris/hub/v1/health/overview", timeout=10.0) or {}
     readiness = (health.get("readiness") or {}).get("score") if isinstance(health.get("readiness"), dict) else None
+    sick = health.get("getting_sick") if isinstance(health.get("getting_sick"), dict) else None
+    if sick and sick.get("level") == "likely":
+        readiness = min(readiness if readiness is not None else 100, 35)  # 12.12: getting sick plans like a low-readiness day
     sch = schedule.load()
     t = sch.weekend if day.weekday() >= 5 else sch.weekday
     from app.work import service as work_service
@@ -173,4 +176,5 @@ async def today(hub: Hub, now: datetime) -> dict[str, Any]:
     step = await goals_steer.step_for_today(hub, day)
     out = plan(items, busy, now.hour * 60 + now.minute, work=work, end=end, readiness=readiness, goal_step=step)
     return {"date": day.isoformat(), "readiness": readiness, "until": _hm(end), **out, "tasks": len(items),
+            "sick": (sick or {}).get("today") if sick and sick.get("level") == "likely" else None,
             "events": [{"start": _hm(s), "end": _hm(e)} for s, e in sorted(busy)]}

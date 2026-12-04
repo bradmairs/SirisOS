@@ -194,6 +194,8 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/brain/map.html` | Siris' living mind map, drawn fresh from the vault by SirisAI. The PWA renders it in a sandboxed iframe, so it never sees the SirisAI key. |
 | `POST /api/v1/brain/not-related` | Dismiss a "could be linked" suggestion so it isn't suggested again. |
 | `GET /api/v1/brain/note` | One note with its links and backlinks, to review or unlink its connections. |
+| `GET /api/v1/brain/note/history` |  |
+| `POST /api/v1/brain/note/restore` |  |
 | `POST /api/v1/brain/purge` | Permanently remove a note that's already deleted. |
 | `GET /api/v1/brain/recent` | The most recently updated Siris notes (titles), for Get ready for offline. |
 | `POST /api/v1/brain/restore` | Undo a delete: the note returns where it was, with its connections. |
@@ -213,6 +215,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/brief/dismiss` |  |
 | `GET /api/v1/brief/history` | Every kept brief (60 days), newest first: date, weekday and headline. |
 | `GET /api/v1/brief/history/{day}` |  |
+| `POST /api/v1/brief/news/opened` | 12.12: a story opened from the brief, so similar ones rank higher. |
 | `GET /api/v1/brief/status` |  |
 
 ### `/api/v1/budget`
@@ -497,6 +500,13 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/health/sources` | The data inspector (6.93): each metric that day, every source's value and which one counts (from SirisAI 4.17). |
 | `GET /api/v1/health/today` |  |
 
+### `/api/v1/history`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/history` |  |
+| `POST /api/v1/history/{change_id}/undo` |  |
+
 ### `/api/v1/home`
 
 | Route | What it does |
@@ -510,6 +520,8 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/home/usage` |  |
 | `PUT /api/v1/home/usage` |  |
 | `PUT /api/v1/home/usage/menu` | 11.11: the sections the side menu leaves out (Home can't be). |
+| `GET /api/v1/home/watch` |  |
+| `POST /api/v1/home/watch/normal` |  |
 
 ### `/api/v1/homelab`
 
@@ -631,6 +643,8 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/meals/shopping` |  |
 | `POST /api/v1/meals/shopping` |  |
 | `PUT /api/v1/meals/staples` |  |
+| `GET /api/v1/meals/suggest` |  |
+| `POST /api/v1/meals/suggest/accept` |  |
 | `GET /api/v1/meals/tonight` | Tonight's dinner: Mealie's plan when it's set up (so one planned in Mealie shows too), else what was planned here. |
 | `DELETE /api/v1/meals/{on}` |  |
 | `PUT /api/v1/meals/{on}` |  |
@@ -729,6 +743,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/push/digest` |  |
 | `PUT /api/v1/push/digest` |  |
 | `GET /api/v1/push/key` |  |
+| `GET /api/v1/push/log` | 12.12: the notification log: each notification of the last week and what happened to it, with why. |
 | `POST /api/v1/push/seen` | Cards on screen: their notifications won't be sent (and any waiting are dropped). |
 | `GET /api/v1/push/smart` |  |
 | `PUT /api/v1/push/smart` |  |
@@ -824,10 +839,15 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/tasks/lists` | Home Assistant's to-do lists (a shopping list, chores), through SirisAI. |
 | `POST /api/v1/tasks/lists/{entity_id}/done` |  |
 | `POST /api/v1/tasks/lists/{entity_id}/items` |  |
+| `GET /api/v1/tasks/repeats` |  |
+| `DELETE /api/v1/tasks/repeats/{sid}` |  |
+| `POST /api/v1/tasks/repeats/{sid}` |  |
+| `GET /api/v1/tasks/slipping` |  |
 | `DELETE /api/v1/tasks/{task_id}` |  |
 | `PATCH /api/v1/tasks/{task_id}` |  |
 | `POST /api/v1/tasks/{task_id}/done` |  |
 | `POST /api/v1/tasks/{task_id}/snooze` |  |
+| `POST /api/v1/tasks/{task_id}/triage` |  |
 
 ### `/api/v1/tax`
 

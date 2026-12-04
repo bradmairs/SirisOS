@@ -4,6 +4,7 @@ import { ChefHat, ExternalLink, ShoppingCart, Trash2, UtensilsCrossed } from "lu
 import { Glass } from "../components/Glass";
 import { useResource } from "../api/resource";
 import { meals, type MealWeek, type Recipe, type Shopping } from "../api/meals";
+import { SuggestWeek } from "./SmartCards";
 
 /**
  * Meals (10.2): the week's dinners, from your Mealie recipes when Mealie is set up (and in Mealie's own meal plan),
@@ -211,6 +212,7 @@ export function MealsScreen() {
         )}
         {error && <p className="tone-warning" role="status" style={{ margin: 0, fontSize: 13 }}>{error}</p>}
       </Glass>
+      {w && w.days.some((d) => !d.dinner) && <SuggestWeek start={start} onAccepted={() => res.reload(true).catch(() => undefined)} />}
       <ShoppingCard start={start} />
     </div>
   );

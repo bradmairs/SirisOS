@@ -54,6 +54,7 @@ LABELS = {
     "bins": "Bin night", "garden": "Garden", "bedroom": "Bedroom before bed", "weekend": "Weekend outside",
     "catchup": "Catch-ups", "internet-slow": "Slow internet", "netdev": "New network devices", "career": "Career",
     "gym": "SirisGym", "push-check": "Weekly 'still working' check",
+    "home-watch": "Something's not right at home", "stale-tasks": "Tasks that keep slipping", "repeats": "Things that repeat",
 }
 _HHMM = re.compile(r"(?:T|\b)([01]\d|2[0-3]):([0-5]\d)")
 
@@ -274,6 +275,44 @@ def _log(doc: dict[str, Any], key: str, what: str, now: datetime | None = None) 
     doc["log"] = [*doc["log"], {"key": key, "what": what, "at": _iso(now or datetime.now(timezone.utc))}][-800:]
 
 
+def _titles(doc: dict[str, Any], msgs: list[dict[str, Any]]) -> None:
+    """12.12: what each notification said, for the notification log (only keys still in the log are kept)."""
+    titles = doc.setdefault("titles", {})
+    for m in msgs:
+        if m.get("key") and m.get("title"):
+            titles[m["key"]] = str(m["title"])[:140]
+    if len(titles) > 900:
+        keep = {e["key"] for e in doc["log"]}
+        doc["titles"] = {k: v for k, v in titles.items() if k in keep}
+
+
+# What each step in the log means, in words (12.12).
+WHY = {
+    "pushed": "Sent to your phone", "opened": "Opened", "ignored": "Sent, not opened", "seen": "Not sent: you'd seen it in the app",
+    "off": "Not sent: this kind is turned off", "in the app": "Shown as a banner in the app instead (you were using it)",
+    "roundup": "Held for the roundup", "asleep: morning roundup": "Held while you were asleep, for the morning roundup",
+    "busy: after": "Held until your meeting or focus block ended", "waiting for home": "Held until someone was home",
+}
+
+
+def log_view(now: datetime, days: int = 7) -> list[dict[str, Any]]:
+    """12.12: every notification of the last `days`, newest first: what it said and each thing that happened to it, and why."""
+    doc = load()
+    cutoff = _iso(now - timedelta(days=days))
+    by: dict[str, dict[str, Any]] = {}
+    for e in doc["log"]:
+        if e["at"] < cutoff:
+            continue
+        item = by.setdefault(e["key"], {"key": e["key"], "kind": kind(e["key"]), "label": LABELS.get(kind(e["key"]), kind(e["key"]).replace("-", " ").capitalize()),
+                                        "title": (doc.get("titles") or {}).get(e["key"]), "steps": []})
+        item["steps"].append({"at": e["at"], "what": e["what"], "why": WHY.get(e["what"], e["what"])})
+    out = sorted(by.values(), key=lambda x: x["steps"][-1]["at"], reverse=True)
+    for item in out:
+        item["outcome"] = item["steps"][-1]["why"]
+        item["at"] = item["steps"][-1]["at"]
+    return out
+
+
 # -- the routing ------------------------------------------------------------------------------------------------------
 
 async def still_true(hub: Any, msgs: list[dict[str, Any]], today: date) -> list[dict[str, Any]]:
@@ -331,6 +370,7 @@ async def route(hub: Any, fresh: list[dict[str, Any]], now: datetime) -> tuple[l
     _ignored(doc, now)
     released = await still_true(hub, seen_filter(doc, _release(doc, now), now), now.date())
     candidates = fresh + released
+    _titles(doc, candidates)
     send, roundup = [], []
     local = now
     for m in candidates:

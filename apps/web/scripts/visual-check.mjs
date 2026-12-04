@@ -175,6 +175,11 @@ const FIXTURES = [
       { id: "a3", name: "Super", kind: "super", balance: 58837.5, as_of: "2026-10-31", per_month: 610 },
       { id: "a4", name: "Car loan", kind: "loan", balance: 4000, as_of: "2026-11-01", per_month: -350 }] }],
   ["/api/v1/budget", budgetFixture],
+  // 12.12's cards
+  ["/api/v1/tasks/slipping", { items: [{ id: "sirisos:z", title: "Book the car service", due: "2026-10-20", snoozes: 5, why: "Snoozed 5 times, and 5 weeks overdue", step: "Look up times for the car service" }] }],
+  ["/api/v1/tasks/repeats", { items: [{ id: "r1", source: "tasks", key: "haircut", title: "Haircut", every_days: 49, gap: "7 weeks", next: "2026-12-25", last: "2026-11-06", times: 3, why: "You've done it 3 times, about every 7 weeks." }] }],
+  ["/api/v1/home/watch", { alerts: [{ key: "cold:sensor.freezer", kind: "cold", entity: "sensor.freezer", title: "The freezer is warming up", body: "-9 °C, usually about -18 °C.", since: "2026-11-05T05:00:00Z", urgent: false }], watching: 6, learned: { power: 24, cold: 2, doors: 2 } }],
+  ["/api/v1/push/log", { items: [{ key: "fuel:2026-11-05", kind: "fuel", label: "Fuel", title: "Fill up today: 1.79 at Ampol", outcome: "Sent", at: "2026-11-05T05:00:00Z", steps: [{ at: "2026-11-05T05:00:00Z", what: "sent", why: "Sent" }] }] }],
   ["/api/v1/tasks/lists", { lists: [{ entity_id: "todo.shopping_list", name: "Shopping list", items: [{ summary: "Milk", status: "needs_action" }, { summary: "Sourdough", status: "needs_action" }, { summary: "Eggs", status: "completed" }] }] }],
   ["/api/v1/life/things", thingsFixture],
   ["/api/v1/life/people", peopleFixture],

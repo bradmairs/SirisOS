@@ -249,6 +249,7 @@ roadmap, Sprints 0.4 to 1.0, is archived in
 11.15.0: a wall display with its own key, Undo instead of Are you sure, the recap with the gym, goals, sections and renewals, a privacy check in CI
 11.16.0: Ask Siris from anywhere: the Action Button or "Hey Siri, Ask Siris" runs a Shortcut that asks SirisAI and speaks the answer, with its own key (never approves anything)
 11.17.0: Apple Pay taps into the budget from an iPhone Shortcuts automation (own key; a CSV replaces them, nothing counts twice)
+12.12.0: smarter SirisOS: failing jobs and a notification log, repeating tasks noticed, slipping tasks triaged, what changed with undo, the week's dinners suggested, home watch, getting sick eases the day, Home by where you are, personal news
 
 ## Terminal (ADR 113)
 

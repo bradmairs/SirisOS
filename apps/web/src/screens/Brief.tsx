@@ -77,10 +77,10 @@ function Row({ title, subtitle, tone = "neutral" }: { title: string; subtitle?: 
 }
 
 function Story({ story }: { story: BriefStory }) {
-  const meta = [story.source, ago(story.published)].filter(Boolean).join(" · ");
+  const meta = [story.part, story.source, ago(story.published)].filter(Boolean).join(" · ");
   return (
     <li>
-      <a className="item brief-story" href={story.url} target="_blank" rel="noreferrer">
+      <a className="item brief-story" href={story.url} target="_blank" rel="noreferrer" onClick={() => { void briefApi.opened(story).catch(() => undefined); }}>
         <span className="item__text">
           <span className="brief-story__title">{story.title}</span>
           <span className="item__subtitle" style={{ display: "block" }}>

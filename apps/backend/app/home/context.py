@@ -11,6 +11,7 @@ When each starts, and what it shows, is the schedule (app/home/schedule.py): by 
 weekdays are morning 5:00, work 8:30, evening 16:30, wind down 20:00, night 23:00, and
 weekends morning 5:00, daytime 10:00, evening 17:00, wind down 20:00, night 23:00.
 
+`where` (12.12) is where you are, from SirisAI's whereabouts (smart/where.py).
 `home` and `home_since` come from SirisAI's presence check (None when it isn't set up);
 today's and tomorrow's events and weather from its calendar and forecast.
 """
@@ -45,11 +46,15 @@ def _events(raw: Any) -> list[dict[str, Any]]:
 async def current(hub: Hub, now: datetime | None = None) -> dict[str, Any]:
     at = (now or datetime.now(zone())).astimezone(zone())
     day = at.date()
-    presence, calendar, forecast = await asyncio.gather(
+    presence, calendar, forecast, whereabouts = await asyncio.gather(
         sirisai_api.get(hub, "/siris/hub/v1/presence", timeout=5.0),
         sirisai_api.get(hub, "/siris/hub/v1/calendar", params={"start": day.isoformat(), "end": (day + timedelta(days=2)).isoformat()}, timeout=8.0),
         sirisai_api.get(hub, "/siris/hub/v1/forecast", params={"days": 2}, timeout=8.0),
+        _whereabouts(hub),
     )
+    from app.smart import where as where_
+
+    place = where_.place(whereabouts)
     tomorrow_top3 = (wrapup.saved(day) or {}).get("top3") or []
     plan = schedule.load()
     current_phase = schedule.phase(at, plan)
@@ -72,4 +77,14 @@ async def current(hub: Hub, now: datetime | None = None) -> dict[str, Any]:
         "events": None if calendar is None or calendar.get("guest_mode") else _events(calendar),
         "weather_today": days[0] if len(days) > 0 else None,
         "weather_tomorrow": days[1] if len(days) > 1 else None,
+        # 12.12: where you are (gym, work, driving, home, out; null when Home Assistant can't say), and the cards that lead there.
+        "where": {"place": place, "zone": (whereabouts or {}).get("zone"), "since": (whereabouts or {}).get("since"),
+                  "lead": where_.LEAD.get(place or "", [])} if place else None,
     }
+
+
+async def _whereabouts(hub: Hub) -> dict[str, Any] | None:
+    try:  # an older SirisAI without it (404) just means Home goes by the time of day
+        return await sirisai_api.get(hub, "/siris/hub/v1/whereabouts", timeout=5.0)
+    except Exception:  # noqa: BLE001
+        return None
