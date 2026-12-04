@@ -74,6 +74,7 @@ export function TripCard({ trip, onChange, full = true }: { trip: TripView; onCh
                 <label className="row" style={{ gap: 8, flex: 1, minWidth: 0 }}>
                   <input type="checkbox" checked={p.done} onChange={() => void save({ packing: trip.packing.map((x) => (x.item === p.item ? { ...x, done: !x.done } : x)) })} />
                   <span style={p.done ? { textDecoration: "line-through", opacity: 0.6 } : undefined}>{p.item}</span>
+                  {p.learned && <span className="muted" style={{ fontSize: 12 }}>from past trips</span>}
                 </label>
                 <button type="button" className="icon-link" aria-label={`Take ${p.item} off the list`} onClick={() => void save({ packing: trip.packing.filter((x) => x.item !== p.item) })}>
                   <Trash2 size={13} aria-hidden="true" />
@@ -89,6 +90,15 @@ export function TripCard({ trip, onChange, full = true }: { trip: TripView; onCh
             <button type="submit" className="button button--small"><Plus size={14} aria-hidden="true" /> Add</button>
           </form>
         </>
+      )}
+
+      {(trip.documents ?? []).length > 0 && (
+        <div role="alert">
+          <strong style={{ fontSize: 14 }} className="tone-warning">Documents to check</strong>
+          <ul className="stack" style={{ gap: 2, padding: 0, listStyle: "none", fontSize: 14 }}>
+            {(trip.documents ?? []).map((d) => <li key={d.name}>{d.name}: expires {DAY(d.expires)}. {d.why}</li>)}
+          </ul>
+        </div>
       )}
 
       {trip.bills.length > 0 && (

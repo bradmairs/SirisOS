@@ -4,7 +4,7 @@ import { usage as homeUsage, type Usage } from "../api/assist";
 import { SECTIONS, sectionFor, sectionHref } from "./Sections";
 import { AskAbout } from "./AskAbout";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { Activity, ArrowUpRight, Award, Brain, CalendarRange, ChartColumn, Dumbbell, FileText, FolderKanban, Package, Wallet, Footprints, HeartPulse, House, HousePlug, PenLine, Inbox, LayoutGrid, ListTodo, LogOut, MoonStar, Ruler, Search, ShieldCheck, Sparkles, SquareTerminal, Sunrise, X, BriefcaseBusiness, Network, Plane, UtensilsCrossed, CalendarHeart, CloudOff, ReceiptText, Mountain, Timer, History } from "lucide-react";
+import { Activity, ArrowUpRight, Award, Brain, CalendarRange, ChartColumn, Dumbbell, FileText, FolderKanban, Package, Wallet, Footprints, HeartPulse, House, HousePlug, PenLine, Inbox, LayoutGrid, ListTodo, LogOut, MoonStar, Ruler, Search, ShieldCheck, Sparkles, SquareTerminal, Sunrise, X, BriefcaseBusiness, Network, Plane, UtensilsCrossed, CalendarHeart, CloudOff, ReceiptText, Mountain, Timer, History, MessageCircleQuestion, HandHelping } from "lucide-react";
 import { openOffline } from "./SyncBar";
 import { InboxBadge } from "./Inbox";
 import type { HubApp } from "../api/types";
@@ -33,6 +33,7 @@ export const NAV: { to: string; label: string; Icon: typeof House; end: boolean;
   { to: "/things", label: "Things & People", Icon: Package, end: false, dock: false },
   { to: "/fitness", label: "Fitness", Icon: Footprints, end: false, dock: false },
   { to: "/timeline", label: "Timeline", Icon: History, end: false, dock: false },
+  { to: "/ask", label: "Ask your life", Icon: MessageCircleQuestion, end: false, dock: false },
   { to: "/trails", label: "SirisTrails", Icon: Mountain, end: false, dock: false },
   { to: "/assistant", label: "SirisAI", Icon: Sparkles, end: false },
   { to: "/brain", label: "Siris", Icon: Brain, end: false },
@@ -42,6 +43,7 @@ export const NAV: { to: string; label: string; Icon: typeof House; end: boolean;
   { to: "/career", label: "Career", Icon: Award, end: false },
   { to: "/status", label: "System Status", Icon: Activity, end: false, dock: false },
   { to: "/jobs", label: "Background jobs", Icon: Timer, end: false, dock: false },
+  { to: "/done-for-you", label: "Done for you", Icon: HandHelping, end: false, dock: false },
   { to: "/homelab", label: "Home Lab", Icon: Network, end: false, dock: false },
   { to: "/terminal", label: "Terminal", Icon: SquareTerminal, end: false, dock: false },
   { to: "/security", label: "Security", Icon: ShieldCheck, end: false, dock: false },

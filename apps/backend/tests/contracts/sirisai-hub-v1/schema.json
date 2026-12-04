@@ -36,6 +36,18 @@
     "fix_request": {
       "$ref": "#/$defs/FixRequest"
     },
+    "done_for_you": {
+      "$ref": "#/$defs/DoneForYou"
+    },
+    "undo_request": {
+      "$ref": "#/$defs/UndoRequest"
+    },
+    "undo": {
+      "$ref": "#/$defs/UndoResult"
+    },
+    "on_this_day": {
+      "$ref": "#/$defs/OnThisDay"
+    },
     "fix": {
       "$ref": "#/$defs/FixResult"
     },
@@ -1390,6 +1402,105 @@
         "days_left"
       ],
       "title": "Deadline",
+      "type": "object"
+    },
+    "DoneForYou": {
+      "additionalProperties": false,
+      "description": "4.38: what SirisAI did for you (its autonomy timeline), what can still be undone, and the fixes it learned.",
+      "properties": {
+        "guest_mode": {
+          "default": false,
+          "title": "Guest Mode",
+          "type": "boolean"
+        },
+        "summary": {
+          "default": "",
+          "title": "Summary",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/DoneItem"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "learned": {
+          "items": {
+            "$ref": "#/$defs/LearnedFix"
+          },
+          "title": "Learned",
+          "type": "array"
+        }
+      },
+      "title": "DoneForYou",
+      "type": "object"
+    },
+    "DoneItem": {
+      "additionalProperties": false,
+      "description": "4.38: one thing SirisAI did on its own.",
+      "properties": {
+        "time": {
+          "title": "Time",
+          "type": "string"
+        },
+        "local_time": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Local Time"
+        },
+        "area": {
+          "default": "misc",
+          "title": "Area",
+          "type": "string"
+        },
+        "what": {
+          "title": "What",
+          "type": "string"
+        },
+        "why": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Why"
+        },
+        "outcome": {
+          "default": "done",
+          "title": "Outcome",
+          "type": "string"
+        },
+        "undo": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Its number for POST /done-for-you/undo, while it can still be undone (2 hours).",
+          "title": "Undo"
+        }
+      },
+      "required": [
+        "time",
+        "what"
+      ],
+      "title": "DoneItem",
       "type": "object"
     },
     "EmailBrief": {
@@ -2843,6 +2954,30 @@
       "title": "LastProtocolRun",
       "type": "object"
     },
+    "LearnedFix": {
+      "additionalProperties": false,
+      "properties": {
+        "target": {
+          "title": "Target",
+          "type": "string"
+        },
+        "how": {
+          "default": "",
+          "title": "How",
+          "type": "string"
+        },
+        "fixes_this_week": {
+          "default": 0,
+          "title": "Fixes This Week",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "target"
+      ],
+      "title": "LearnedFix",
+      "type": "object"
+    },
     "ListItem": {
       "additionalProperties": false,
       "properties": {
@@ -3086,6 +3221,74 @@
         "kind"
       ],
       "title": "NetworkNode",
+      "type": "object"
+    },
+    "OnThisDay": {
+      "additionalProperties": false,
+      "description": "4.38: Siris notes and updates from this time a year ago (or 1, 3 or 6 months while the vault is young).",
+      "properties": {
+        "guest_mode": {
+          "default": false,
+          "title": "Guest Mode",
+          "type": "boolean"
+        },
+        "available": {
+          "default": true,
+          "title": "Available",
+          "type": "boolean"
+        },
+        "notes": {
+          "items": {
+            "$ref": "#/$defs/OnThisDayNote"
+          },
+          "title": "Notes",
+          "type": "array"
+        }
+      },
+      "title": "OnThisDay",
+      "type": "object"
+    },
+    "OnThisDayNote": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "when": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "When"
+        },
+        "text": {
+          "default": "",
+          "title": "Text",
+          "type": "string"
+        },
+        "ago": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ago"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "title": "OnThisDayNote",
       "type": "object"
     },
     "Outage": {
@@ -4184,6 +4387,46 @@
         "summary"
       ],
       "title": "TodoItem",
+      "type": "object"
+    },
+    "UndoRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "number": {
+          "maximum": 50,
+          "minimum": 1,
+          "title": "Number",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "number"
+      ],
+      "title": "UndoRequest",
+      "type": "object"
+    },
+    "UndoResult": {
+      "additionalProperties": false,
+      "properties": {
+        "undone": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Undone"
+        },
+        "message": {
+          "default": "",
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "title": "UndoResult",
       "type": "object"
     },
     "UpcomingEpisode": {

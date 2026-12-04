@@ -68,6 +68,7 @@ async def current() -> dict[str, Any]:
 class PackItem(BaseModel):
     item: str = Field(..., max_length=80)
     done: bool = False
+    learned: bool = False  # 12.14: added from past trips
 
 
 class TripChange(BaseModel):

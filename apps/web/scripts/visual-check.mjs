@@ -11,7 +11,7 @@ const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright")
 const PORT = 4199;
 const OUT = "visual-check";
 const PICTURE = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAkADADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDGooorgPrQooooAKKKKALvkRf3f1NHkRf3f1NS0VFzxPa1P5n95F5EX939TR5EX939TUtFFw9rU/mf3kXkRf3f1NHkRf3f1NS0UXD2tT+Z/eFFFFBmFFFFABRRRQB//9k=";
-const SCREENS = ["/", "/brief", "/health", "/health?view=mind", "/health?view=habits", "/inbox", "/tasks", "/career", "/fitness", "/fitness?view=activity", "/gym", "/gym?view=routines", "/gym?view=history", "/gym?view=progress", "/gym?view=settings", "/gym/workout", "/gym/workout#one", "/status", "/assistant", "/wrapup", "/year", "/work", "/work?wrapup=1", "/budget", "/meals", "/travel", "/things", "/life", "/homelab", "/week"];
+const SCREENS = ["/", "/brief", "/health", "/health?view=mind", "/health?view=habits", "/inbox", "/tasks", "/career", "/fitness", "/fitness?view=activity", "/gym", "/gym?view=routines", "/gym?view=history", "/gym?view=progress", "/gym?view=settings", "/gym/workout", "/gym/workout#one", "/status", "/assistant", "/wrapup", "/year", "/work", "/work?wrapup=1", "/budget", "/meals", "/travel", "/things", "/life", "/homelab", "/week", "/ask", "/done-for-you"];
 // 7.5: an iPad too (the Work page is meant to stay open on one at work).
 const SIZES = [{ name: "phone", width: 390, height: 844, mobile: true }, { name: "tablet", width: 820, height: 1180, mobile: true },
   { name: "desktop", width: 1280, height: 900, mobile: false }];
@@ -175,6 +175,20 @@ const FIXTURES = [
       { id: "a3", name: "Super", kind: "super", balance: 58837.5, as_of: "2026-10-31", per_month: 610 },
       { id: "a4", name: "Car loan", kind: "loan", balance: 4000, as_of: "2026-11-01", per_month: -350 }] }],
   ["/api/v1/budget", budgetFixture],
+  // 12.14's cards
+  ["/api/v1/smart/home", { energy: { from: "2026-10-29", to: "2026-11-04", kwh: 154, last_kwh: 126, change_pct: 22, cost: 49.28, last_cost: 40.32, estimated: false,
+    top: [{ name: "Study heater", kwh: 56, share: 36 }, { name: "Fridge", kwh: 8.4, share: 5 }], tip: "Study heater draws about 1,150 W overnight: 8.1 kWh a night, about $944 a year. Is it meant to?" },
+    year_ago: null, picks: null, together: [{ id: "a->b", a: "task:garden beds", b: "shop:bunnings", times: 4, of: 5, on: "2026-11-05", task: "Go to Bunnings",
+      text: "You usually follow \"garden beds\" tasks with paying at Bunnings: 4 of 5 times." }],
+    decisions: [{ id: "x|3 months", date: "2026-08-02", text: "Removed Authentik.", stage: "3 months", question: "3 months ago you decided: Removed Authentik. How did it turn out?" }],
+    spending: [{ id: "twice:t1", kind: "twice", shop: "netflix", date: "2026-11-03", amount: 15.99, description: "NETFLIX.COM", title: "Charged twice? $15.99 at NETFLIX.COM", why: "The same amount on 2026-11-02 and 2026-11-03." }],
+    trip_recap: null }],
+  ["/api/v1/livecheck", { ran: "2026-11-05T04:00:00Z", counts: { ok: 2, warn: 1, fail: 0, skip: 0 }, phone_done: 1,
+    results: [{ name: "Home watch", state: "ok", detail: "6 sensors from Home Assistant; learned 24 power, 2 fridge/freezer, 2 doors" }, { name: "Where you are", state: "warn", detail: "no zone: set SIRISAI_WHEREABOUTS_PERSON in SirisAI" }, { name: "Fix it", state: "ok", detail: "SirisAI can fix cards" }],
+    phone: [{ id: "offline", title: "Offline", how: "Menu → More → Offline → Get ready for offline.", ok: true, note: "" }, { id: "push", title: "A notification arrives", how: "Inbox → Notifications → Send a test." }] }],
+  ["/api/v1/done-for-you", { days: 7, count: 2, sirisai: true, summary: "SirisAI and SirisOS did 2 things for you in the last 7 days.", learned: [{ target: "Ollama", how: "restarted ollama; Ollama answers again", fixes_this_week: 1 }],
+    items: [{ id: "ai:1", who: "SirisAI", time: "2026-11-05T01:00:00Z", what: "restarted the ollama container", why: "fix it: learned, tried by itself", area: "docker", outcome: "done", undo: null },
+            { id: "log:1", who: "SirisOS", time: "2026-11-04T16:00:00Z", what: "Backed up SirisOS: sirisos-20261105-030000-nightly.tar.gz", why: "the nightly backup", area: "backups", outcome: "done", undo: null }] }],
   // 12.12's cards
   ["/api/v1/tasks/slipping", { items: [{ id: "sirisos:z", title: "Book the car service", due: "2026-10-20", snoozes: 5, why: "Snoozed 5 times, and 5 weeks overdue", step: "Look up times for the car service" }] }],
   ["/api/v1/tasks/repeats", { items: [{ id: "r1", source: "tasks", key: "haircut", title: "Haircut", every_days: 49, gap: "7 weeks", next: "2026-12-25", last: "2026-11-06", times: 3, why: "You've done it 3 times, about every 7 weeks." }] }],

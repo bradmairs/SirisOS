@@ -128,6 +128,13 @@ def _tasks(start: date, end: date) -> list[Event]:
         day = local.date().isoformat()
         if _in(day, start, end):
             out.append(_ev(local.isoformat(timespec="minutes"), day, "task", t.title, "Done", "/tasks"))
+    for r in tasks.done_log():  # 12.14: done more than 60 days ago (cleared from the list, kept by name and date)
+        if not r.get("done_at") or r.get("dropped"):
+            continue
+        local = _local(r["done_at"])
+        day = local.date().isoformat()
+        if _in(day, start, end):
+            out.append(_ev(local.isoformat(timespec="minutes"), day, "task", r["title"], "Done", "/tasks"))
     return out
 
 
