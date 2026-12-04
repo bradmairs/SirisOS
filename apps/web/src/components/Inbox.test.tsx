@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { InboxPanel, InboxScreen, applyEvent, resetInbox } from "./Inbox";
 import { jsonResponse, mockFetch, signIn, sseResponse } from "../test/helpers";
 import type { InboxItem } from "../api/types";
@@ -221,5 +221,42 @@ describe("Read it to me (9.53)", () => {
     expect(calls.some((c) => c.url.includes("/act"))).toBe(false);   // still there until "Got it"
     expect(within(row).getByRole("button", { name: "Stop" })).toBeInTheDocument();
     window.Audio = OriginalAudio;
+  });
+});
+
+describe("Fix it (12.13)", () => {
+  const TOOL_CHOICE = item({ id: "ai:9", title: "SirisAI: tool choice got worse", body: "error: ConnectError",
+    actions: [{ id: "fix", label: "Fix it", style: "primary", confirm: "Check Ollama, restart it if it isn't answering." }, { id: "acknowledge", label: "Got it", style: "secondary" }] });
+  const REVIEWER = item({ id: "os:app:reviewer:degraded", origin: "sirisos", title: "Engineering Reviewer is degraded", body: "ollama unavailable", source: "hub",
+    app: "Engineering Reviewer", actions: [{ id: "fix", label: "Fix it", style: "primary", confirm: "SirisAI checks what it needs." }] });
+
+  function Where() {
+    const loc = useLocation();
+    return <p data-testid="where">{loc.pathname}{loc.search}</p>;
+  }
+
+  it("fixes one and says what fixed it; keeps one it couldn't fix, with Ask SirisAI", async () => {
+    signIn();
+    mockFetch({
+      "/api/v1/attention/stream": () => sseResponse([{ type: "snapshot", items: [TOOL_CHOICE, REVIEWER], counts: { open: 2, urgent: 0 } }]),
+      "/api/v1/attention/ai%3A9/act": () => jsonResponse({ item: { id: "ai:9", status: "done" }, result: { fixed: true, message: "Restarted ollama, and it answers again.", steps: [] } }),
+      "/api/v1/attention/os%3Aapp%3Areviewer%3Adegraded/act": () => jsonResponse({ item: REVIEWER,
+        result: { fixed: false, message: "Tried: restarted ollama. It still isn't answering.", steps: [], ask: "Something needs fixing: Engineering Reviewer" } }),
+      "/api/v1/attention": () => jsonResponse({ items: [], counts: { open: 0, urgent: 0 } }),
+    });
+    const user = userEvent.setup();
+    render(<MemoryRouter><InboxPanel /><Routes><Route path="*" element={<Where />} /></Routes></MemoryRouter>);
+    const tc = await screen.findByRole("listitem", { name: "SirisAI: tool choice got worse" });
+    await user.click(within(tc).getByRole("button", { name: "Fix it" }));
+    await user.click(within(tc).getByRole("button", { name: "Yes" }));
+    expect(await screen.findByText("Fixed: Restarted ollama, and it answers again.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("listitem", { name: "SirisAI: tool choice got worse" })).not.toBeInTheDocument());
+
+    const rv = screen.getByRole("listitem", { name: "Engineering Reviewer is degraded" });
+    await user.click(within(rv).getByRole("button", { name: "Fix it" }));
+    await user.click(within(rv).getByRole("button", { name: "Yes" }));
+    expect(await within(rv).findByText(/still isn't answering/)).toBeInTheDocument();
+    await user.click(within(rv).getByRole("button", { name: "Ask SirisAI" }));
+    expect(screen.getByTestId("where").textContent).toBe("/assistant?q=Something%20needs%20fixing%3A%20Engineering%20Reviewer");
   });
 });

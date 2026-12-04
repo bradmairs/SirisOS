@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SeenMark } from "./Smart";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { keep, unreachable } from "../api/outbox";
 import { AlertTriangle, ArrowUpRight, Bell, CheckCircle2, Clock, Inbox as InboxIcon, Lightbulb, ShieldAlert } from "lucide-react";
 import { inbox } from "../api/hub";
@@ -22,6 +22,8 @@ interface State {
   counts: InboxCounts;
   connected: boolean;
   loaded: boolean;
+  /** 12.13: what the last Fix it did, said for a few seconds after its card goes. */
+  fixed?: string | null;
 }
 
 const SEVERITY_ORDER = { urgent: 0, attention: 1, info: 2 } as const;
@@ -124,11 +126,28 @@ export function useInbox() {
     }
     // A slow one (SirisAI 3.72) is still running: the item stays until it's done.
     if (pending(result)) return result;
+    // 12.13: Fix it that didn't fix it, or Ask SirisAI: the card stays, with what was tried.
+    const fix = fixOf(result);
+    if (fix && !fix.fixed) {
+      const updated = (result as { item?: Partial<InboxItem> }).item;
+      if (updated && action === "fix") set({ items: state.items.map((i) => (i.id === item.id ? { ...i, body: updated.body ?? i.body, actions: updated.actions ?? i.actions } : i)) });
+      return result;
+    }
     const items = state.items.filter((i) => i.id !== item.id);
-    set({ items, counts: countsOf(items) });
+    set({ items, counts: countsOf(items), ...(fix?.fixed ? { fixed: `Fixed: ${fix.message}` } : {}) });
+    if (fix?.fixed) window.setTimeout(() => { if (state.fixed) set({ fixed: null }); }, 10_000);
     return result;
   }
   return { ...snapshot, act };
+}
+
+/** What Fix it did (SirisAI 4.37 / SirisOS 12.13): fixed, what it says, and a question for SirisAI when it wasn't. */
+export interface FixResult { fixed: boolean; message: string; steps?: string[]; ask?: string | null }
+
+export function fixOf(result: unknown): FixResult | null {
+  const r = (result as { result?: Partial<FixResult> } | undefined)?.result;
+  if (!r || typeof r !== "object" || (typeof r.fixed !== "boolean" && !r.ask)) return null;
+  return { fixed: !!r.fixed, message: r.message ?? "", steps: r.steps ?? [], ask: r.ask ?? null };
 }
 
 function pending(result: unknown): string | null {
@@ -150,6 +169,8 @@ export function InboxRow({ item, onAct, focused = false }: { item: InboxItem; on
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [askQ, setAskQ] = useState<string | null>(null);
+  const navigate = useNavigate();
   // SirisAI wants its approval PIN for this action (2.46): ask, then send it with the action.
   const [needsPin, setNeedsPin] = useState<string | null>(null);
   const [pin, setPin] = useState("");
@@ -180,7 +201,23 @@ export function InboxRow({ item, onAct, focused = false }: { item: InboxItem; on
     setBusy(true);
     setError(null);
     try {
-      const still = pending(await onAct(item, action, withPin));
+      const answer = await onAct(item, action, withPin);
+      // 12.13: Ask SirisAI opens a chat about it; a fix that didn't work says what it tried.
+      const fix = fixOf(answer);
+      if (fix?.ask && action === "ask") {
+        setBusy(false);
+        setAsking(null);
+        navigate(`/assistant?q=${encodeURIComponent(fix.ask)}`);
+        return;
+      }
+      if (fix && !fix.fixed) {
+        setNote(fix.message || "That didn't fix it.");
+        setAskQ(fix.ask ?? null);
+        setBusy(false);
+        setAsking(null);
+        return;
+      }
+      const still = pending(answer);
       if (still) {
         setNote(still);
         setBusy(false);
@@ -222,7 +259,7 @@ export function InboxRow({ item, onAct, focused = false }: { item: InboxItem; on
           {link.to && <Link to={link.to} className="inbox-row__open">Open</Link>}
         </div>
         {error && <div className="inbox-row__error" role="alert">{error}</div>}
-        {note && !error && <div className="inbox-row__meta" role="status">{note}</div>}
+        {note && !error && <div className="inbox-row__meta inbox-row__note" role="status">{note}</div>}
         {needsPin ? (
           <form className="inbox-row__actions" aria-label="Approval PIN" onSubmit={(e) => { e.preventDefault(); if (pin) go(needsPin, pin); }}>
             <span className="inbox-row__ask">This needs your SirisAI approval PIN.</span>
@@ -252,6 +289,9 @@ export function InboxRow({ item, onAct, focused = false }: { item: InboxItem; on
               </button>
               )
             ))}
+            {askQ && !item.actions.some((a) => a.id === "ask") && (
+              <button type="button" className="button button--small button--primary" onClick={() => navigate(`/assistant?q=${encodeURIComponent(askQ)}`)}>Ask SirisAI</button>
+            )}
             {!item.actions.some((a) => a.id === "acknowledge" || a.id === "decline") && (
               <button type="button" className="button button--small button--quiet" disabled={busy} onClick={() => go("dismiss")} aria-label={`Dismiss ${item.title}`}>
                 Dismiss
@@ -273,10 +313,10 @@ export function isUpkeep(item: InboxItem): boolean {
 /** Home's "Needs you" section: the top few items, linking to the full inbox. 11.10: SirisAI's own upkeep notices are
  * one line at the end, opened with a tap, with "Got it" for all of them. */
 export function InboxPanel({ limit = 4 }: { limit?: number }) {
-  const { items: all, counts, act, loaded } = useInbox();
+  const { items: all, counts, act, loaded, fixed } = useInbox();
   const [openUpkeep, setOpenUpkeep] = useState(false);
   const [clearing, setClearing] = useState(false);
-  if (!loaded || all.length === 0) return null;
+  if (!loaded || (all.length === 0 && !fixed)) return null;
   const upkeep = all.filter(isUpkeep);
   const items = all.filter((i) => !isUpkeep(i));
   const gotAll = async () => {
@@ -296,6 +336,7 @@ export function InboxPanel({ limit = 4 }: { limit?: number }) {
         {counts.urgent > 0 && <span className="badge badge--urgent">{counts.urgent} urgent</span>}
         {all.length > limit && <Link to="/inbox" className="widget__more">All {all.length}</Link>}
       </header>
+      {fixed && <p className="tone-good inbox-fixed" role="status">{fixed}</p>}
       <ul className="inbox-list">
         {items.slice(0, limit).map((item) => <InboxRow key={item.id} item={item} onAct={act} />)}
       </ul>
@@ -321,7 +362,7 @@ export function InboxBadge() {
 }
 
 export function InboxScreen() {
-  const { items, act, loaded, connected } = useInbox();
+  const { items, act, loaded, connected, fixed } = useInbox();
   const [params] = useSearchParams();
   const focus = params.get("focus");
   useEffect(() => {
@@ -335,6 +376,7 @@ export function InboxScreen() {
           <h1 className="page-head__title">Inbox</h1>
         </div>
       </header>
+      {fixed && <p className="tone-good inbox-fixed" role="status" style={{ marginTop: 12 }}>{fixed}</p>}
       {loaded && items.length === 0 ? (
         <Glass className="widget empty-state">
           <CheckCircle2 aria-hidden="true" />

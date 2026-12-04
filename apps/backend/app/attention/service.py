@@ -180,10 +180,16 @@ def from_os(item: dict[str, Any]) -> dict[str, Any]:
         "app": item.get("app") or "SirisOS",
         "url": item.get("url"),
         "link": None,
-        "actions": [],
+        "actions": _offer(item),  # 12.13: Fix it, Back up now, Ask SirisAI (attention/fixes.py)
         "created_at": _now(),
         "updated_at": _now(),
     }
+
+
+def _offer(item: dict[str, Any]) -> list[dict[str, Any]]:
+    from app.attention import fixes
+
+    return fixes.offer(item)
 
 
 def from_ai(item: dict[str, Any]) -> dict[str, Any]:
@@ -291,6 +297,11 @@ def push_items() -> list[dict[str, Any]]:
 
 async def os_items(hub: Hub) -> list[dict[str, Any]]:
     dismissed = set(_dismissed())
+    return [from_os(i) for i in await own_raw(hub) if f"os:{i['key']}" not in dismissed]
+
+
+async def own_raw(hub: Hub) -> list[dict[str, Any]]:
+    """SirisOS's own items before dismissals, as raised (12.13: Fix it looks one up by its key)."""
     from app import selftest
     from app.hub import watch
 
@@ -303,7 +314,7 @@ async def os_items(hub: Hub) -> list[dict[str, Any]]:
     except Exception:  # noqa: BLE001 - the server check never stops the inbox
         server = []
     mine = [i for i in own_items(apps) if not (silent and i["key"].startswith("app:sirisai:"))]  # the one alert says it better
-    return [from_os(i) for i in mine + silent + server + backup_items() + push_items() + selftest.items() if f"os:{i['key']}" not in dismissed]
+    return mine + silent + server + backup_items() + push_items() + selftest.items()
 
 
 async def inbox(hub: Hub) -> dict[str, Any]:

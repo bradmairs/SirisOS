@@ -1685,3 +1685,7 @@ section[aria-label="Map of walks"] { scroll-margin-top: 84px; }  /* below the st
 .diff--add { background: color-mix(in srgb, #22c55e 14%, transparent); }
 .diff--del { background: color-mix(in srgb, #ef4444 14%, transparent); text-decoration: line-through; opacity: 0.85; }
 .smart-card .item__subtitle, .smart-card .item__title { white-space: normal; overflow: visible; text-overflow: clip; }
+
+/* 12.13: Fix it */
+.inbox-row__note { white-space: pre-line; }
+.inbox-fixed { margin: 0 0 8px; font-size: 14px; }

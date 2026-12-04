@@ -80,11 +80,30 @@ async def _relay_ai(hub: Hub, item_id: str, action: str, edited: str | None = No
     return {"item": service.from_ai(body["item"]), "result": body.get("result")}
 
 
+async def _fix_own(hub: Hub, item_id: str, key: str, action: str) -> dict[str, Any]:
+    """12.13: Fix it / Ask SirisAI on one of SirisOS's own cards. Fixed: it's put away (it comes back if it breaks
+    again, as its key holds its state). Not fixed: it stays, with what was tried."""
+    from app.attention import fixes
+
+    item = next((i for i in await service.own_raw(hub) if i["key"] == key), None)
+    if item is None:
+        raise HTTPException(status_code=404, detail="That's not on the list any more.")
+    if action not in {a["id"] for a in fixes.offer(item)}:
+        raise HTTPException(status_code=422, detail="That card has no fix to try.")
+    out = await fixes.run(hub, item, action)
+    if out["fixed"]:
+        service.dismiss_local(item_id)
+        return {"item": {**service.from_os(item), "status": "done"}, "result": out}
+    return {"item": service.from_os(item), "result": out}
+
+
 @router.post("/{item_id}/act")
 async def act(item_id: str, request: ActRequest, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     origin, _, rest = item_id.partition(":")
     if origin == "ai" and rest.isdigit():
         return await _relay_ai(hub, rest, request.action, request.body, request.pin)
+    if origin == "os" and rest and request.action in ("fix", "ask"):
+        return await _fix_own(hub, item_id, rest, request.action)
     if origin == "os" and rest:
         if request.action != "dismiss":
             raise HTTPException(status_code=422, detail="SirisOS's own items can only be dismissed.")
