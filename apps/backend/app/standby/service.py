@@ -110,4 +110,11 @@ async def run(hub: Hub, now: datetime) -> dict[str, Any]:
         doc["off_by_us"] = sorted(set(doc["off_by_us"]) | set(done_off))
     doc["period"] = period
     save(doc)
+    if done_off or done_on:  # 12.14: in Done for you
+        from app.smart import donefor
+
+        if done_off:
+            donefor.log(f"Turned off {', '.join(done_off)}", "standby: " + ("overnight" if period == "night" else "nobody's home"), "power")
+        if done_on:
+            donefor.log(f"Turned {', '.join(done_on)} back on", "standby: the night or the time away is over", "power")
     return {"period": period, "turned_off": done_off, "turned_on": done_on}

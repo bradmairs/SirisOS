@@ -23,6 +23,7 @@ import { GoalsPromptCard } from "./GoalsPrompt";
 import { DebriefCard } from "./DebriefCard";
 import { ReviewCard } from "./ReviewCard";
 import { HereCard, HomeWatchCard, NotWorkingCard, TakeItEasyCard, leadFirst } from "./SmartCards";
+import { EarlyNightCard, SmartHomeCards } from "./SmartCards2";
 import { BrainTodayWidget, CaptureWidget, ResurfaceWidget } from "./DayWidgets";
 import { FitnessWidget } from "./FitnessWidget";
 import { CareerWidget } from "./CareerWidget";
@@ -420,6 +421,8 @@ export function Home() {
       {!hideMine && <NotWorkingCard />}
       {!hideMine && <HomeWatchCard />}
       {!hideMine && <TakeItEasyCard />}
+      {!hideMine && <EarlyNightCard />}
+      {!hideMine && <SmartHomeCards />}
       {adapt && !hideMine && <HereCard where={ctx?.where ?? null} />}
       {!hideMine && <ReviewCard />}
       {adapt && !hideMine && <MorningGymCard />}

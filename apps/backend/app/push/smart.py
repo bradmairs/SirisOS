@@ -55,6 +55,7 @@ LABELS = {
     "catchup": "Catch-ups", "internet-slow": "Slow internet", "netdev": "New network devices", "career": "Career",
     "gym": "SirisGym", "push-check": "Weekly 'still working' check",
     "home-watch": "Something's not right at home", "stale-tasks": "Tasks that keep slipping", "repeats": "Things that repeat",
+    "spending": "Did you mean to?", "together": "Usually comes next", "energy-story": "Your week's power", "picks": "This weekend's picks",
 }
 _HHMM = re.compile(r"(?:T|\b)([01]\d|2[0-3]):([0-5]\d)")
 

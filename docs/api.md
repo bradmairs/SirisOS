@@ -83,6 +83,12 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/ask/key` |  |
 | `POST /api/v1/ask/key` | A new Ask key (11.16), shown once; the old one stops working. |
 
+### `/api/v1/ask-your-life`
+
+| Route | What it does |
+| --- | --- |
+| `POST /api/v1/ask-your-life` |  |
+
 ### `/api/v1/assistant`
 
 | Route | What it does |
@@ -301,6 +307,27 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | Route | What it does |
 | --- | --- |
 | `POST /api/v1/command` |  |
+
+### `/api/v1/decisions`
+
+| Route | What it does |
+| --- | --- |
+| `POST /api/v1/decisions/answer` |  |
+| `GET /api/v1/decisions/follow-ups` |  |
+| `POST /api/v1/decisions/later` |  |
+
+### `/api/v1/done-for-you`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/done-for-you` |  |
+| `POST /api/v1/done-for-you/undo` |  |
+
+### `/api/v1/energy`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/energy/story` |  |
 
 ### `/api/v1/engineering`
 
@@ -611,6 +638,14 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `PUT /api/v1/links` |  |
 | `GET /api/v1/links/status` | {link id: {up, status, ms}} for every link. LAN apps often use self-signed certificates, so certificates aren't verified here. |
 
+### `/api/v1/livecheck`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/livecheck` |  |
+| `POST /api/v1/livecheck/run` |  |
+| `POST /api/v1/livecheck/{check_id}` |  |
+
 ### `/api/v1/machine`
 
 | Route | What it does |
@@ -654,6 +689,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | Route | What it does |
 | --- | --- |
 | `GET /api/v1/memories` | SirisAI's own memories (what `remember` saved), newest or best-matching first. |
+| `GET /api/v1/memories/year-ago` |  |
 | `DELETE /api/v1/memories/{memory_id}` | Delete one of SirisAI's memories. There's no undo. |
 | `PUT /api/v1/memories/{memory_id}` | Correct one of SirisAI's memories (7.2, SirisAI 4.4). |
 
@@ -695,6 +731,12 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | Route | What it does |
 | --- | --- |
 | `GET /api/v1/patterns` |  |
+
+### `/api/v1/picks`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/picks` |  |
 
 ### `/api/v1/plan`
 
@@ -823,6 +865,20 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/siris-projects/{title}/restore` |  |
 | `POST /api/v1/siris-projects/{title}/tasks` | Plain words like the Tasks screen ("send levels friday"); the project's name goes in the notes, so it shows on this page. |
 
+### `/api/v1/smart`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/smart/home` |  |
+
+### `/api/v1/spending`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/spending/checks` |  |
+| `POST /api/v1/spending/checks/{finding_id}/cancel` |  |
+| `POST /api/v1/spending/checks/{finding_id}/fine` |  |
+
 ### `/api/v1/standby`
 
 | Route | What it does |
@@ -883,6 +939,14 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/timeline/search` |  |
 | `GET /api/v1/timeline/sources` |  |
 
+### `/api/v1/together`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/together` |  |
+| `DELETE /api/v1/together/{rule_id:path}` |  |
+| `POST /api/v1/together/{rule_id:path}/task` |  |
+
 ### `/api/v1/trails`
 
 | Route | What it does |
@@ -928,6 +992,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/travel` |  |
 | `POST /api/v1/travel` |  |
 | `GET /api/v1/travel/current` |  |
+| `GET /api/v1/travel/recap` |  |
 | `DELETE /api/v1/travel/{trip_id}` |  |
 | `PATCH /api/v1/travel/{trip_id}` |  |
 

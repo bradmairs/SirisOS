@@ -171,6 +171,19 @@ async def _training_today(hub: Any) -> dict[str, Any] | None:
             "why": s.get("why"), "level": (o.get("recovery") or {}).get("level")}
 
 
+async def _sleep_debt(hub: Hub) -> dict[str, Any] | None:
+    """12.14: the day plan's early night, when last week's sleep debt asks for one."""
+    from app.assist import dayplan
+    from app.health import service as health_service
+    from app.home import schedule
+
+    h = await health_service.overview(hub)
+    t = schedule.load()
+    now = datetime.now(zone())
+    winddown = t.weekend.winddown if now.weekday() >= 5 else t.weekday.winddown
+    return dayplan._sleep(h, dayplan._m(winddown), [], now)  # noqa: SLF001
+
+
 def _gym_today(day: date, readiness: dict[str, Any] | None) -> dict[str, Any] | None:
     """SirisGym's day (6.93): the next routine day with what to lift, adjusted for readiness or a deload."""
     from app.gym import coach, store as gym_store
@@ -331,6 +344,10 @@ def compose(at: datetime, user: str, parts: dict[str, Any], failed: list[str]) -
     if "sleep_hours" in metrics:
         health_lines.append(f"Slept {metrics['sleep_hours']['latest']:.1f} h")
     health_lines += [str(n) for n in (health.get("notes") or [])][:2]
+    debt = parts.get("sleep_debt")
+    if debt:  # 12.14: a sleep debt protects an early night (assist/dayplan.py)
+        health_lines.insert(0, f"{debt['debt_h']:g} h short on sleep this week: tonight's plan winds down at {debt['winddown']}"
+                            + (f"; {debt['late'][0]['title']} runs past it, move it if you can" if debt.get("late") else "") + ".")
 
     summary = insights.get("summary") or {}
     brain = {
@@ -475,6 +492,7 @@ class BriefService:
                 parts["readiness"], parts["energy"] = now_health.get("readiness"), now_health.get("energy")
                 parts["training"] = await _safe("training", _training_today(hub), failed)
                 parts["gym"] = _gym_today(at.date(), parts.get("readiness"))
+                parts["sleep_debt"] = await _safe("sleep", _sleep_debt(hub), failed)  # 12.14
             parts["news"] = await _safe(
                 "news",
                 news_service.stories(shared_client(), ai.note_body if ai else no_note, hot, fresh=fresh),

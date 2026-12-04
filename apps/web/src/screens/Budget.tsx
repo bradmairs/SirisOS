@@ -9,6 +9,7 @@ import {
 } from "../api/budget";
 import { Glass } from "../components/Glass";
 import { WhatChanged } from "./SmartCards";
+import { SpendingChecksBudget } from "./SmartCards2";
 import { BalancesCard, SpendingCard } from "./BudgetActuals";
 import { CashFlowCard, RecurringCard, SuggestionsCard } from "./BudgetAhead";
 import { Donut, Legend, LineChart, RankBars, ShareBar, TargetBars, type Datum } from "../components/Charts";
@@ -201,6 +202,7 @@ export function BudgetScreen() {
           ))}
         </div>
       </header>
+      <SpendingChecksBudget />
 
       <Glass as="section" className="widget budget-tiles" aria-label="Totals">
         <Tile label="Income" value={show(t.income)} sub={noun} />

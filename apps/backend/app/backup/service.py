@@ -354,6 +354,9 @@ async def loop(every: float = 900.0) -> None:
                     made = await asyncio.to_thread(create, "nightly")
                     await asyncio.to_thread(copy_out, made["name"])
                     note["detail"] = f"Made {made['name']}"
+                    from app.smart import donefor
+
+                    donefor.log(f"Backed up SirisOS: {made['name']}", "the nightly backup", "backups")
                 if check_due():
                     await asyncio.to_thread(check)
                     note["detail"] = "Test-restored the newest backup"

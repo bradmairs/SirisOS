@@ -30,6 +30,7 @@ DOOR_KEPT = 40           # open spells kept per door
 NIGHT = (23, 5)
 STREAK = 3
 QUIET_HOURS = 6
+AWAY_DOOR_MIN = 5        # 12.14: on a trip, a door open this long is worth saying
 
 
 def _path():
@@ -83,8 +84,10 @@ def _streak(doc: dict[str, Any], key: str, hit: bool) -> int:
     return n
 
 
-def check(sensors: list[dict[str, Any]], local: datetime, doc: dict[str, Any] | None = None) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """One look at the sensors: learn from them, and return (doc, new alerts)."""
+def check(sensors: list[dict[str, Any]], local: datetime, doc: dict[str, Any] | None = None,
+          away: bool = False) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """One look at the sensors: learn from them, and return (doc, new alerts). 12.14: `away` (on a trip) is stricter:
+    a door open AWAY_DOOR_MIN minutes is worth saying, and high power counts at any hour, not just at night."""
     doc = doc if doc is not None else load()
     now = local.astimezone(timezone.utc)
     hour = str(local.hour)
@@ -126,7 +129,7 @@ def check(sensors: list[dict[str, Any]], local: datetime, doc: dict[str, Any] | 
             bar = max(2 * usual, usual + 300) if usual is not None else None
             if bar is not None and normal.get("value"):
                 bar = max(bar, normal["value"] * 1.25)
-            hit = bar is not None and _night(local.hour) and v > bar
+            hit = bar is not None and (_night(local.hour) or away) and v > bar
             if _streak(doc, f"power:{eid}", hit) >= STREAK:
                 a = _alert(doc, f"power:{eid}:{local.date().isoformat()}", "power", eid, "Power's high tonight",
                            f"{name} is at {v:,.0f} W; at this hour it's usually about {usual:,.0f} W. Something left on?", now, v)
@@ -162,8 +165,10 @@ def check(sensors: list[dict[str, Any]], local: datetime, doc: dict[str, Any] | 
                 bar = max(20.0, 3 * longest) if longest is not None else 60.0
                 if normal.get("value"):
                     bar = max(bar, normal["value"] * 1.5)
+                if away:
+                    bar = AWAY_DOOR_MIN
                 if mins > bar:
-                    a = _alert(doc, f"door:{eid}:{since[:16]}", "door", eid, f"{name} is still open",
+                    a = _alert(doc, f"door:{eid}:{since[:16]}", "door", eid, f"{name} is open while you're away" if away else f"{name} is still open",
                                f"Open {mins:.0f} minutes; it's usually closed again within {max(1, round(longest)) if longest else 20}.", now, round(mins))
                     if a:
                         new.append(a)
@@ -217,7 +222,9 @@ async def push_messages(hub: Any, local: datetime) -> list[dict[str, Any]]:
     if not body or body.get("guest_mode") or not body.get("available", True):
         json_store.write(_path(), doc)
         return []
-    doc, new = check(body.get("sensors") or [], local, doc)
+    from app.smart import tripmode
+
+    doc, new = check(body.get("sensors") or [], local, doc, away=tripmode.away(local.date()))
     json_store.write(_path(), doc)
     from app.push.notifier import message
 

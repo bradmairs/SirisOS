@@ -20,7 +20,7 @@ export const SECTIONS: SectionGroup[] = [
   { heading: "Daily", sections: [
     { id: "tasks", label: "Tasks", Icon: ListTodo, tabs: [{ to: "/tasks", label: "Tasks" }, { to: "/projects", label: "Projects" }] },
     { id: "gym", label: "SirisGym", Icon: Dumbbell, tabs: [{ to: "/gym", label: "SirisGym" }] },
-    { id: "reviews", label: "Reviews", Icon: MoonStar, tabs: [{ to: "/wrapup", label: "Tonight" }, { to: "/timeline", label: "Timeline" }, { to: "/review", label: "This week" }, { to: "/year", label: "This year" }] },
+    { id: "reviews", label: "Reviews", Icon: MoonStar, tabs: [{ to: "/wrapup", label: "Tonight" }, { to: "/timeline", label: "Timeline" }, { to: "/ask", label: "Ask" }, { to: "/review", label: "This week" }, { to: "/year", label: "This year" }] },
   ] },
   { heading: "You", sections: [
     { id: "health", label: "Health", Icon: HeartPulse, tabs: [{ to: "/health", label: "Health" }, { to: "/fitness", label: "Fitness" }, { to: "/trails", label: "SirisTrails" }] },
@@ -39,7 +39,7 @@ export const SECTIONS: SectionGroup[] = [
     { id: "links", label: "Links", Icon: LayoutGrid, tabs: [{ to: "/links", label: "Links" }] },
   ] },
   { heading: "Server", sections: [
-    { id: "server", label: "Server", Icon: Server, tabs: [{ to: "/status", label: "Status" }, { to: "/jobs", label: "Jobs" }, { to: "/homelab", label: "Home Lab" }, { to: "/terminal", label: "Terminal" }, { to: "/handbook", label: "Handbook" }, { to: "/security", label: "Security" }] },
+    { id: "server", label: "Server", Icon: Server, tabs: [{ to: "/status", label: "Status" }, { to: "/jobs", label: "Jobs" }, { to: "/done-for-you", label: "Done for you" }, { to: "/homelab", label: "Home Lab" }, { to: "/terminal", label: "Terminal" }, { to: "/handbook", label: "Handbook" }, { to: "/security", label: "Security" }] },
   ] },
 ];
 

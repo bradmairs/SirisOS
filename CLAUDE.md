@@ -8,6 +8,20 @@ Read [README.md](README.md) (the handover) and [docs/roadmap.md](docs/roadmap.md
 - **Merge to main automatically**: open the pull request, wait for CI to go green, then mark it ready and merge it (squash) without asking. Fix red CI first; never merge red.
 - Merging a `VERSION` change tags `v<version>` and publishes the GitHub release by itself (`.github/workflows/release.yml`).
 
+## Suggestions: don't offer one again once Brad has passed it over (his rule since 2026-12-04)
+
+When Brad picks from a list of suggestions, the ones he didn't pick are declined: don't suggest them again, or anything
+close to them, unless he brings it up himself. Add each round's declined ones here. Declined so far:
+
+- SirisGym: interval timers, tempo, mobility, suggestions for an empty workout, workout pace, an iPhone companion app.
+- Work: a timesheet export, CPD from the timesheet.
+- 2026-12-04, first round: meeting prep just before an event; "tomorrow, ready tonight" (a checklist for tomorrow at
+  wrap-up); a tax time pack (receipts matched to bank lines); the iPhone's Focus driving SirisOS.
+- 2026-12-04, second round: learning how long things take; big bills saved for in advance; protecting next week's focus
+  time; "can I afford this?".
+- 2026-12-04, third round: an evening plan for tomorrow (a repeat of "tomorrow, ready tonight", which is what prompted
+  this rule); bills before they hit (warnings before a bill and price changes); medication and supplement reminders.
+
 ## Checks before pushing
 
 - Backend: `cd apps/backend && pytest -q`

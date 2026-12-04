@@ -251,6 +251,7 @@ roadmap, Sprints 0.4 to 1.0, is archived in
 11.17.0: Apple Pay taps into the budget from an iPhone Shortcuts automation (own key; a CSV replaces them, nothing counts twice)
 12.12.0: smarter SirisOS: failing jobs and a notification log, repeating tasks noticed, slipping tasks triaged, what changed with undo, the week's dinners suggested, home watch, getting sick eases the day, Home by where you are, personal news
 12.13.0: Fix it on Needs You cards (restart a service, back up now, Ask SirisAI); a chat model outage no longer reads as worse tool choice
+12.14.0: check it live, Fix it learns, done for you, usually comes next, did you mean to?, the week's power, an early night, a year ago, how decisions turned out, ask your life, weekend picks, trip mode
 
 ## Terminal (ADR 113)
 

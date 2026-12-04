@@ -4,11 +4,13 @@ import { api } from "./client";
 export interface TripDay { date: string; conditions: string; high_c: number | null; low_c: number | null; rain_chance: number | null; uv: number | null }
 export interface Trip {
   id: string; destination: string; place: string | null; country: string; start: string; end: string; notes: string; ooo_done: boolean;
-  packing: { item: string; done: boolean }[];
+  packing: { item: string; done: boolean; learned?: boolean }[];
 }
 export interface TripView extends Trip {
   days_to_go: number; nights: number; away: boolean; weather: { days: TripDay[]; note: string | null };
   bills: { date: string; name: string; amount: number | null; kind: "charge" | "renewal" }[]; ooo_day: string; packed: number; to_pack: number;
+  /** 12.14: documents that run out during the trip, or a passport with under six months left when you're back. */
+  documents?: { name: string; expires: string; why: string }[];
 }
 
 const T = "/api/v1/travel";

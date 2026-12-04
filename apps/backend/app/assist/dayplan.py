@@ -138,6 +138,38 @@ def plan(tasks: list[dict[str, Any]], busy: list[tuple[int, int]], now_min: int,
     return {"blocks": blocks, "left": left, "free_minutes": sum(e - s for s, e in free)}
 
 
+SLEEP_DEBT_H = 3.0     # hours short over the last week before tonight is protected
+EARLIER_MIN = {3.0: 45, 5.0: 75}
+
+
+def _sleep(health: dict[str, Any], end: int, events: list[Any], now: datetime) -> dict[str, Any] | None:
+    """12.14: when the last week's sleep debt (SirisAI's bedtime advice) is SLEEP_DEBT_H or more, wind down earlier
+    (45 minutes, 75 from 5 hours) and say which of tonight's events run past it."""
+    bed = health.get("bedtime") if isinstance(health.get("bedtime"), dict) else None
+    try:
+        sl = health.get("sleep") if isinstance(health.get("sleep"), dict) else {}
+        debt = float((bed or {}).get("debt_7d") or sl.get("debt_7d") or 0)
+    except (TypeError, ValueError):
+        return None
+    if debt < SLEEP_DEBT_H:
+        return None
+    earlier = max(m for h, m in EARLIER_MIN.items() if debt >= h)
+    winddown = max(end - earlier, 19 * 60)
+    late = []
+    for e in events:
+        if not isinstance(e, dict) or e.get("all_day") or "T" not in str(e.get("start")):
+            continue
+        try:
+            s = datetime.fromisoformat(str(e["start"]).replace("Z", "+00:00")).astimezone(now.tzinfo)
+            f = datetime.fromisoformat(str(e.get("end") or e["start"]).replace("Z", "+00:00")).astimezone(now.tzinfo)
+        except ValueError:
+            continue
+        if s.date() == now.date() and (f.hour * 60 + f.minute > winddown or f.date() > now.date()):
+            late.append({"title": str(e.get("title") or e.get("summary") or "An event")[:80], "start": _hm(s.hour * 60 + s.minute),
+                         "end": _hm(f.hour * 60 + f.minute) if f.date() == now.date() else "after midnight"})
+    return {"debt_h": round(debt, 1), "winddown": _hm(winddown), "bedtime": (bed or {}).get("bedtime"), "earlier_min": end - winddown, "late": late[:3]}
+
+
 async def today(hub: Hub, now: datetime) -> dict[str, Any]:
     from app.home import schedule
     from app.tasks import service as tasks
@@ -171,10 +203,14 @@ async def today(hub: Hub, now: datetime) -> dict[str, Any]:
     own = work_service.day_hours(day.weekday())  # 11.10: each day's own working hours, or none on a day off
     work = (_m(own[0]), _m(own[1])) if own else None
     end = _m(t.winddown)
+    sleep = _sleep(health, end, cal.get("events") or [], now)  # 12.14: a sleep debt protects an early night
+    if sleep:
+        end = _m(sleep["winddown"])
     from app.assist import goals_steer
 
     step = await goals_steer.step_for_today(hub, day)
     out = plan(items, busy, now.hour * 60 + now.minute, work=work, end=end, readiness=readiness, goal_step=step)
     return {"date": day.isoformat(), "readiness": readiness, "until": _hm(end), **out, "tasks": len(items),
             "sick": (sick or {}).get("today") if sick and sick.get("level") == "likely" else None,
+            "sleep": sleep,
             "events": [{"start": _hm(s), "end": _hm(e)} for s, e in sorted(busy)]}

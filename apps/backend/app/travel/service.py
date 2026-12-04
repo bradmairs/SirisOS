@@ -132,6 +132,9 @@ async def add(destination: str, start: date, end: date, notes: str = "") -> dict
             "start": start.isoformat(), "end": end.isoformat(), "notes": notes.strip()[:500], "ooo_done": False, "packing": []}
     wx = (await weather(trip, date.today()))["days"]  # noqa: DTZ011 (only for the list's first guess)
     trip["packing"] = [{"item": i, "done": False} for i in packing(trip, wx)]
+    from app.smart import tripmode
+
+    tripmode.add_learned(trip)  # 12.14: what you packed on earlier trips
     trips = load()
     trips.append(trip)
     save(trips)
@@ -197,8 +200,17 @@ async def view(trip: dict[str, Any], today: date) -> dict[str, Any]:
     wx = await weather(trip, today)
     start, end = date.fromisoformat(trip["start"]), date.fromisoformat(trip["end"])
     return {**trip, "days_to_go": (start - today).days, "nights": (end - start).days, "away": start <= today <= end,
-            "weather": wx, "bills": bills_during(trip), "ooo_day": ooo_day(trip),
+            "weather": wx, "bills": bills_during(trip), "ooo_day": ooo_day(trip), "documents": _documents(trip),
             "packed": sum(1 for p in trip["packing"] if p["done"]), "to_pack": len(trip["packing"])}
+
+
+def _documents(trip: dict[str, Any]) -> list[dict[str, Any]]:
+    from app.smart import tripmode
+
+    try:
+        return tripmode.documents(trip)
+    except Exception:  # noqa: BLE001 - the trip shows without them
+        return []
 
 
 def current(today: date) -> dict[str, Any] | None:
