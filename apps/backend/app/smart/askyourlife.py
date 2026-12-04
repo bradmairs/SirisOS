@@ -51,8 +51,31 @@ CONDITIONS: list[tuple[re.Pattern[str], str, str]] = [  # (words, series, side: 
     (re.compile(r"\b(more coffee|lots of coffee|had coffee)\b", re.I), "caffeine_mg", "high"),
     (re.compile(r"\b(lots of steps|walked a lot|big days? on my feet)\b", re.I), "steps", "high"),
 ]
-LAST = re.compile(r"^\s*when did i last (.+?)\??\s*$", re.I)
-SPEND_ON = re.compile(r"\bspen[dt](?:ing)?\s+(?:on|at)\s+([a-z' &-]+?)(?:\s+(?:in|on|during|when|after|this|last|per|a|each|over|since)\b|[?.]|$)", re.I)
+SPEND_WORDS = ("spend", "spent", "spending")
+SPEND_STOP = {"in", "on", "during", "when", "after", "this", "last", "per", "a", "each", "over", "since", "by", "for", "the"}
+
+
+def _spent_on(q: str) -> str | None:
+    """"spent on eating out in weeks…" -> "eating out": the words after "spend on/at", up to a word like "in"."""
+    words = q.lower().replace("?", " ").replace(".", " ").split()
+    for i, w in enumerate(words[:-2]):
+        if w in SPEND_WORDS and words[i + 1] in ("on", "at"):
+            out = []
+            for x in words[i + 2:]:
+                if x in SPEND_STOP and out:
+                    break
+                if x not in SPEND_STOP:
+                    out.append(x)
+            return " ".join(out[:4]) or None
+    return None
+
+
+def _last_what(q: str) -> str | None:
+    """"When did I last service the car?" -> "service the car"."""
+    words = q.strip().rstrip("?").split()
+    if len(words) > 4 and [w.lower() for w in words[:4]] == ["when", "did", "i", "last"]:
+        return " ".join(words[4:])
+    return None
 NEXT_DAY = {"sleep_hours", "heart_rate_variability", "resting_heart_rate"}
 LABELS = {m[1]: (m[2], m[3]) for m in MEASURES} | {"walked": ("walks", ""), "late_workout": ("late workouts", "")}
 
@@ -77,9 +100,13 @@ def _group(q: str) -> str:
 def parse(question: str) -> dict[str, Any] | None:
     """The question as a query, by the rules; None when they can't place it."""
     q = question.strip()
-    m = LAST.match(q)
-    if m:
-        return {"kind": "last", "what": re.sub(r"^(go to|do|have|get|got|had|went to|visit(ed)?)\s+", "", m.group(1).strip(), flags=re.I)}
+    what = _last_what(q)
+    if what:
+        lead = {"go", "to", "do", "have", "get", "got", "had", "went", "visit", "visited"}
+        words = what.split()
+        while len(words) > 1 and words[0].lower() in lead:
+            words = words[1:]
+        return {"kind": "last", "what": " ".join(words)}
     rest = q
     cond = None
     for pattern, series, side in CONDITIONS:
@@ -95,8 +122,7 @@ def parse(question: str) -> dict[str, Any] | None:
             break
     if measure is None:
         return None
-    spend_on = SPEND_ON.search(q)
-    target = spend_on.group(1).strip() if measure == "spent" and spend_on else None
+    target = _spent_on(q) if measure == "spent" else None
     kind = "compare" if cond else "total"
     return {"kind": kind, "measure": measure, "on": target, "condition": cond, "group": _group(q), "days": _period(q)}
 
