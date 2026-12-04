@@ -71,11 +71,13 @@ from app.recap.api import router as recap_router
 from app.routines.api import router as routines_router
 from app.assist.api import router as assist_router
 from app.week.api import router as week_router
+from app.smart.api import router as smart_router
 
 # app.main owns health and sign-in. Every feature router is mounted here so
 # production startup has one explicit registry, and CI can guard against
 # shipping an unregistered API module (ADR 106: hub + engineering module; ADR 108: daily brief; ADR 109: search; ADR 111: career).
 for router in (
+    smart_router,
     hub_router,
     home_router,
     brief_router,

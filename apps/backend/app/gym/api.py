@@ -142,7 +142,15 @@ async def _read_health(hub: Hub) -> dict[str, Any]:
     if not body and not series:
         return {}
     return {"readiness": body.get("readiness"), "recent": body.get("readiness_recent") or [],
+            "sick": _sick(body.get("getting_sick")),
             "weight_kg": latest, "weight_date": latest_date, "weight_series": series[-60:]}
+
+
+def _sick(gs: Any) -> list[str] | None:
+    """12.12: the signs, when SirisAI thinks you're likely getting sick (its 2-of-3 rule); else None."""
+    if isinstance(gs, dict) and gs.get("level", "likely") == "likely" and gs.get("today"):
+        return [str(x) for x in gs["today"]]
+    return None
 
 
 def _low(h: dict[str, Any]) -> int:
@@ -185,6 +193,7 @@ async def overview(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
         "niggles": [n.model_dump() for n in coach.active_niggles(doc)],
         "note_actions": notes.open_actions(doc),  # 11.14: what session notes asked for
         "readiness": {k: (h.get("readiness") or {}).get(k) for k in ("score", "band")} if h.get("readiness") else None,
+        "sick": h.get("sick"),  # 12.12: likely getting sick: a rest day is suggested
         "recent_max": service.recent_max(doc, today),  # 8.7: the typo check while logging
         "recovery": coach.recovery(doc, datetime.now(timezone.utc)),
         "links": len(tidy.history_links(doc)),
@@ -690,7 +699,8 @@ async def plan(routine: str, day: int | None = Query(default=None, ge=0, le=13),
         if not spared and p.exercise in here.swaps and here.swaps[p.exercise] in names:  # this gym doesn't have it (8.8)
             gym_swap = {"from": p.exercise, "gym": here.name}
             p = p.model_copy(update={"exercise": here.swaps[p.exercise]})
-        sets, sug = coach.adjust(p, service.suggest(doc, p, gym), doc, h.get("readiness"), deloading, mode)
+        ready = {"band": "Recover", "score": "getting sick"} if h.get("sick") and mode != "tired" else h.get("readiness")  # 12.12
+        sets, sug = coach.adjust(p, service.suggest(doc, p, gym), doc, ready, deloading, mode)
         nudge = doc.nudges.get(p.exercise)  # 11.14: a step up or down a session note asked for, used once
         if nudge and sug.get("weight"):
             fit = lambda w, x=p.exercise: service.loadable(doc, x, w)  # noqa: E731
@@ -719,8 +729,10 @@ async def plan(routine: str, day: int | None = Query(default=None, ge=0, le=13),
     band = (h.get("readiness") or {}).get("band")
     note = (f"Short on time: the first {len(todays)} of {len(d.exercises)} exercises." if mode == "short" and len(todays) < len(d.exercises)
             else "Tired: a set fewer and 5% lighter on each." if mode == "tired" else None)
+    if h.get("sick") and not note:  # 12.12
+        note = f"You may be getting sick ({', '.join(h['sick'])}): a rest day is best. If you train, it's a set fewer and 5% lighter."
     return {"routine": r.id, "day": i, "title": f"{r.name}: {d.name}", "gym": doc.settings.gym(gym).id, "exercises": out, "deload": deloading, "mode": mode, "mode_note": note,
-            "readiness": {"score": (h.get("readiness") or {}).get("score"), "band": band} if band else None}
+            "readiness": {"score": (h.get("readiness") or {}).get("score"), "band": band} if band else None, "sick": h.get("sick")}
 
 
 @router.get("/warmups")

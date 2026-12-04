@@ -8,6 +8,7 @@ import { NoteBody } from "../components/NoteBody";
 import { DeleteNoteButton } from "./BrainDelete";
 import { NoteConnections } from "./NoteConnections";
 import { EditNoteButton, NoteEditor } from "./NoteEdit";
+import { NoteHistoryButton } from "./SmartCards";
 
 const LINKS_SHOWN = 12;
 
@@ -84,6 +85,7 @@ export function NoteHit({ hit, onOpen, onDeleted, start = false }: {
       <div className="row note-actions">
         <EditNoteButton onClick={() => { setOpen(true); setSaved(null); setEditing(true); }} />
         <NoteConnections title={hit.title} />
+        <NoteHistoryButton title={hit.title} onRestored={() => { setOpen(true); void note.reload(true).catch(() => undefined); }} />
         <DeleteNoteButton title={hit.title} onDeleted={onDeleted} />
       </div>
     </Glass>

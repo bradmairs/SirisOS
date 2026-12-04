@@ -89,6 +89,8 @@ export interface HomeContext {
   wrapped_up: boolean;
   top3: string[];
   tomorrow_top3: string[];
+  /** 12.12: where you are (Home Assistant's zone, or driving), and the Home cards that lead there. */
+  where?: { place: "gym" | "work" | "driving" | "home" | "out"; zone: string | null; since: string | null; lead: string[] } | null;
 }
 
 export const homeContext = () => api<HomeContext>("/api/v1/home/context");

@@ -5,6 +5,7 @@ import { useResource } from "../api/resource";
 import { ago, jobsApi, type Job } from "../api/jobs";
 import { Glass } from "../components/Glass";
 import { PageHead } from "../components/PageHead";
+import { NotificationLog } from "./SmartCards";
 
 /** 12.7: everything SirisOS does in the background, and how fresh the data from outside is. */
 
@@ -78,6 +79,7 @@ export function JobsScreen() {
             </ul>
           </Glass>
         )}
+        <NotificationLog />
       </div>
     </>
   );

@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from app.services import json_store
 
-Repeat = Literal["none", "daily", "weekdays", "weekly", "fortnightly", "monthly"]
+Repeat = Literal["none", "daily", "weekdays", "weekly", "fortnightly", "monthly", "every"]
 
 
 class Task(BaseModel):
@@ -23,11 +23,16 @@ class Task(BaseModel):
     time: str | None = Field(default=None, pattern=r"^\d{2}:\d{2}$")
     notes: str = Field(default="", max_length=2000)
     repeat: Repeat = "none"
+    every_days: int | None = Field(default=None, ge=1, le=730)  # 12.12: with repeat "every", e.g. a haircut every 49 days
     # Work or personal, for Home's work hours and evenings (4.9); None lets service.area_of guess.
     area: Literal["work", "personal"] | None = None
     created_at: str = ""
     done_at: str | None = None
     reminded_for: str | None = None  # the due date+time a notification already went out for
+    # 12.12: how many times it's been put off, and when it was last triaged ("keeps slipping"); `dropped` is let go.
+    snoozes: int = 0
+    triaged: str | None = None
+    dropped: bool = False
 
 
 class Overlay(BaseModel):
@@ -50,17 +55,37 @@ def load() -> TasksDocument:
 def save(doc: TasksDocument) -> TasksDocument:
     # Done one-off tasks are kept 60 days, for the wrap-up and the weekly review.
     cutoff = (datetime.now(timezone.utc) - timedelta(days=60)).isoformat()
+    gone = [t for t in doc.tasks if t.done_at and t.done_at < cutoff]
     doc.tasks = [t for t in doc.tasks if not t.done_at or t.done_at >= cutoff]
+    if gone:
+        _log_done(gone)
     json_store.write(_path(), doc.model_dump())
     return doc
+
+
+def _done_path():
+    return json_store.data_path("SIRISOS_TASKS_DONE_PATH", "tasks-done.json")
+
+
+def _log_done(tasks: list[Task]) -> None:
+    """12.12: one-off tasks done long ago, kept as title and date so repeats can still be noticed."""
+    rows = json_store.read(_done_path(), {}).get("done", [])
+    rows += [{"title": t.title, "done_at": t.done_at, "dropped": bool(t.dropped)} for t in tasks if t.repeat == "none"]
+    json_store.write(_done_path(), {"done": rows[-3000:]})
+
+
+def done_log() -> list[dict]:
+    return json_store.read(_done_path(), {}).get("done", [])
 
 
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def next_due(due: date, repeat: Repeat) -> date:
-    """The next occurrence after `due` (monthly keeps the day, clamped to month end)."""
+def next_due(due: date, repeat: Repeat, every_days: int | None = None) -> date:
+    """The next occurrence after `due` (monthly keeps the day, clamped to month end; "every" is every_days later)."""
+    if repeat == "every":
+        return due + timedelta(days=every_days or 30)
     if repeat == "daily":
         return due + timedelta(days=1)
     if repeat == "weekdays":

@@ -22,6 +22,7 @@ import { FocusCard } from "./FocusCard";
 import { GoalsPromptCard } from "./GoalsPrompt";
 import { DebriefCard } from "./DebriefCard";
 import { ReviewCard } from "./ReviewCard";
+import { HereCard, HomeWatchCard, NotWorkingCard, TakeItEasyCard, leadFirst } from "./SmartCards";
 import { BrainTodayWidget, CaptureWidget, ResurfaceWidget } from "./DayWidgets";
 import { FitnessWidget } from "./FitnessWidget";
 import { CareerWidget } from "./CareerWidget";
@@ -342,13 +343,16 @@ export function Home() {
   const learned = usageRes.data?.on ? usageRes.data.phases?.[phase] ?? {} : {};
   const tucked = (id: string) => !!learned[id]?.tucked;
   const pins = new Set(layout.pinned ?? []);  // 12.8: pinned cards are never tucked away or moved by the adapting
-  const leftOut = (id: string) => adapt && !showAll && !id.startsWith("loading-") && !pins.has(id) && (hiddenNow(id, dayHidden) || quiet(id) || tucked(id));
+  // 12.12: where you are leads: at the gym, at work or driving, those cards come first and aren't tucked away.
+  const lead = adapt ? ctx?.where?.lead ?? [] : [];
+  const leftOut = (id: string) => adapt && !showAll && !id.startsWith("loading-") && !pins.has(id) && !lead.includes(id) && (hiddenNow(id, dayHidden) || quiet(id) || tucked(id));
   const byUse = (a: Slot, b: Slot) => (learned[b.id]?.score ?? 0) - (learned[a.id]?.score ?? 0);
-  const daySections = sectionList.map((sec) => ({ ...sec, slots: { ...sec.slots, shown: keepPinned(sec.slots.shown.filter((slot) => !leftOut(slot.id)), adapt ? byUse : null, pins) } }));
+  const daySections = sectionList.map((sec) => ({ ...sec, slots: { ...sec.slots, shown: leadFirst(keepPinned(sec.slots.shown.filter((slot) => !leftOut(slot.id)), adapt ? byUse : null, pins), lead) } }));
   const leftOutCount = sectionList.reduce((n, sec) => n + sec.slots.shown.filter((slot) => leftOut(slot.id)).length, 0);
   // The part of the day decides which section leads (3.1); widgets inside keep your order.
   const order = sectionOrder(phase, ctx);
-  const sections = adapt ? [...daySections].sort((a, b) => order.indexOf(a.title) - order.indexOf(b.title)) : daySections;
+  const leads = (sec: (typeof daySections)[number]) => sec.slots.shown.some((slot) => lead.includes(slot.id)) ? 0 : 1;
+  const sections = adapt ? [...daySections].sort((a, b) => (lead.length ? leads(a) - leads(b) : 0) || order.indexOf(a.title) - order.indexOf(b.title)) : daySections;
   const editableSource = sectionList;
   // Placeholders aren't widgets you can arrange.
   const editable: SectionInfo[] = editableSource.map(({ title, slots }) => ({
@@ -413,6 +417,10 @@ export function Home() {
 
       {!hideMine && <GoalsPromptCard />}
       {!hideMine && <DebriefCard />}
+      {!hideMine && <NotWorkingCard />}
+      {!hideMine && <HomeWatchCard />}
+      {!hideMine && <TakeItEasyCard />}
+      {adapt && !hideMine && <HereCard where={ctx?.where ?? null} />}
       {!hideMine && <ReviewCard />}
       {adapt && !hideMine && <MorningGymCard />}
       {adapt && phase === "work" && !hideMine && <WorkHomeCard />}

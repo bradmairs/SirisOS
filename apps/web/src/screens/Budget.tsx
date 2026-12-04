@@ -8,6 +8,7 @@ import {
   savingsProjection, totals, type Budget, type Every, type Line, type Period, type Section,
 } from "../api/budget";
 import { Glass } from "../components/Glass";
+import { WhatChanged } from "./SmartCards";
 import { BalancesCard, SpendingCard } from "./BudgetActuals";
 import { CashFlowCard, RecurringCard, SuggestionsCard } from "./BudgetAhead";
 import { Donut, Legend, LineChart, RankBars, ShareBar, TargetBars, type Datum } from "../components/Charts";
@@ -190,6 +191,9 @@ export function BudgetScreen() {
           <p className="page-head__eyebrow" role="status">{status || "Your plan, per " + period}</p>
           <h1 className="page-head__title">Budget</h1>
         </div>
+        <WhatChanged refKey="kind:budget" label="Budget" onUndone={() => {
+          budget.get().then((b) => { budget.draft.clear(); dirty.current = false; setPlan({ currency: b.currency, income: b.income, sections: b.sections }); setStatus("Undone"); }).catch(() => undefined);
+        }} />
         <div className="segmented" role="group" aria-label="Show per">
           {PERIODS.map((p) => (
             <button key={p.id} type="button" className={`segmented__item${period === p.id ? " segmented__item--on" : ""}`} aria-pressed={period === p.id}
