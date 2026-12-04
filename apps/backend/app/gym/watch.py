@@ -21,7 +21,8 @@ from typing import Any
 from app.gym import service
 from app.gym.store import GymDoc, Session, counted
 
-KEEP = ("effort", "peak_hr", "avg_hr", "recovery_bpm", "settle_s", "peak_share")
+KEEP = ("effort", "peak_hr", "avg_hr", "recovery_bpm", "settle_s", "peak_share", "effort_basis", "usual_top", "method")
+METHOD = 2     # 12.15 (SirisAI 4.39): effort against each exercise's usual top; workouts scored before are asked about again
 EASY = 5.0     # a Watch effort at or under this: the weight barely raised heart rate
 HARD = 8.5     # at or over this: close to your maximum
 MIN_REST, MAX_REST = 45, 300
@@ -114,10 +115,16 @@ def fitter(doc: GymDoc) -> list[str]:
     return out[:6]
 
 
-def pending(doc: GymDoc, today_iso: str, days: int = 14) -> list[Session]:
+def pending(doc: GymDoc, today_iso: str, days: int = 60) -> list[Session]:
     """Recent workouts with set times that SirisAI hasn't given a verdict on yet."""
     from datetime import date, timedelta
 
     since = (date.fromisoformat(today_iso) - timedelta(days=days)).isoformat()
-    return [s for s in doc.sessions if not s.effort and service.day_of(s.started_at) >= since
+    return [s for s in doc.sessions if (not s.effort or _old(s)) and service.day_of(s.started_at) >= since
             and any(x.at for e in s.entries for x in e.sets)][-5:]
+
+
+def _old(s: Session) -> bool:
+    """Kept before 12.15 (scored against your maximum heart rate): worth asking SirisAI again, once. A verdict kept since
+    has "method" (None from a SirisAI older than 4.39), so it isn't asked about again and again."""
+    return any("method" not in (v or {}) for v in (s.effort or {}).values())

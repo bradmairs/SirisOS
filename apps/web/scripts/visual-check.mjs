@@ -175,6 +175,13 @@ const FIXTURES = [
       { id: "a3", name: "Super", kind: "super", balance: 58837.5, as_of: "2026-10-31", per_month: 610 },
       { id: "a4", name: "Car loan", kind: "loan", balance: 4000, as_of: "2026-11-01", per_month: -350 }] }],
   ["/api/v1/budget", budgetFixture],
+  // 12.15: SirisGym gets smarter
+  ["/api/v1/gym/smart", { plateaus: { offers: [{ exercise: "bench-press", name: "Bench Press", best: 102, recent: 101, change: { kind: "reps", text: "5s: 4 to 6 reps a set, heavier" },
+    text: "Bench Press hasn't moved in 3 workouts (best estimated 1RM 101 against 102 before). For 3 weeks: 5s: 4 to 6 reps a set, heavier." }], trying: [], finished: [] },
+    weak_spots: [{ id: "push-pull", text: "Pushing outweighs pulling: 84 sets of chest, shoulders and triceps to 12 of back and biceps in eight weeks.", fix: "Barbell Row", why: "Rounded shoulders and sore shoulders often start here." }],
+    goals: [{ exercise: "bench-press", name: "Bench Press", target: 110, by: "2027-03-01", now: 101, projected: 112, per_week_needed: 0.7, state: "on pace", text: "Bench Press: 110 kg by 1 Mar. Now about 101. On pace for 112." }],
+    running: null, missed: { date: "2026-11-04", day_index: 0, name: "Push", text: "Push on Wednesday didn't happen.", impact: "Skipping it means this week misses 9 sets of chest, 3 sets of shoulders." },
+    soreness: { date: "2026-11-04", session: "s1", muscles: ["chest", "triceps"] }, sore_prone: {} }],
   // 12.14's cards
   ["/api/v1/smart/home", { energy: { from: "2026-10-29", to: "2026-11-04", kwh: 154, last_kwh: 126, change_pct: 22, cost: 49.28, last_cost: 40.32, estimated: false,
     top: [{ name: "Study heater", kwh: 56, share: 36 }, { name: "Fridge", kwh: 8.4, share: 5 }], tip: "Study heater draws about 1,150 W overnight: 8.1 kWh a night, about $944 a year. Is it meant to?" },

@@ -74,7 +74,10 @@ export interface PastBrief {
 
 export const brief = {
   /** 12.12: a story you opened, so the brief learns what you read. */
-  opened: (s: BriefStory) => api<{ ok: boolean }>("/api/v1/brief/news/opened", json({ title: s.title, topic: s.topic, source: s.source, part: s.part ?? null, matches: s.matches.slice(0, 10) })),
+  // keepalive (12.15): opening a story leaves the app on an iPhone, and the request still has to arrive.
+  opened: (s: BriefStory) => api<{ ok: boolean }>("/api/v1/brief/news/opened", { ...json({ title: s.title, topic: s.topic, source: s.source, part: s.part ?? null, matches: s.matches.slice(0, 10) }), keepalive: true }),
+  learned: () => api<{ opened: number; interests: string[] }>("/api/v1/brief/news/learned"),
+  forget: (term: string) => api<{ opened: number; interests: string[] }>("/api/v1/brief/news/forget", json({ term })),
   get: (fresh = false) => api<Brief>(`/api/v1/brief${fresh ? "?fresh=true" : ""}`),
   status: () => api<BriefStatus>("/api/v1/brief/status"),
   dismiss: () => api<BriefStatus>("/api/v1/brief/dismiss", { method: "POST" }),

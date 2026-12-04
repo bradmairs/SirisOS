@@ -63,3 +63,24 @@ def news_opened(body: OpenedStory) -> dict[str, Any]:
 
     doc = news.opened(body.model_dump())
     return {"opened": doc.get("opened", 0)}
+
+
+@router.get("/news/learned")
+def news_learned() -> dict[str, Any]:
+    """12.15: the interests the brief has learned from the stories you open (each opened twice or more)."""
+    from app.brief import news
+
+    doc = news.learned()
+    return {"opened": doc.get("opened", 0), "interests": news.interests(doc, n=30)}
+
+
+class ForgetTerm(BaseModel):
+    term: str = Field(min_length=1, max_length=80)
+
+
+@router.post("/news/forget")
+def news_forget(body: ForgetTerm) -> dict[str, Any]:
+    from app.brief import news
+
+    doc = news.forget(body.term)
+    return {"opened": doc.get("opened", 0), "interests": news.interests(doc, n=30)}

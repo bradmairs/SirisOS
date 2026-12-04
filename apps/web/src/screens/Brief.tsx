@@ -76,11 +76,39 @@ function Row({ title, subtitle, tone = "neutral" }: { title: string; subtitle?: 
   );
 }
 
+/** 12.15: counted once per story per visit, however it's opened (a tap, a middle-click, a long-press to open). */
+const counted = new Set<string>();
+function opened(story: BriefStory) {
+  if (counted.has(story.url)) return;
+  counted.add(story.url);
+  void briefApi.opened(story).catch(() => counted.delete(story.url));
+}
+
+/** What the brief has learned from the stories you open, each one with × to forget it. */
+export function LearnedInterests() {
+  const [data, setData] = useState<{ opened: number; interests: string[] } | null>(null);
+  useEffect(() => { briefApi.learned().then(setData).catch(() => setData(null)); }, []);
+  if (!data || !Array.isArray(data.interests) || !data.interests.length) return null;
+  return (
+    <div className="brief-learned" aria-label="What the brief has learned">
+      <p className="muted" style={{ margin: "0 0 6px", fontSize: 13 }}>Learned from the {data.opened} stories you've opened: these come first, and are searched for.</p>
+      <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+        {data.interests.map((t) => (
+          <span key={t} className="chip">{t}
+            <button type="button" className="icon-link" aria-label={`Forget ${t}`} onClick={() => { briefApi.forget(t).then(setData).catch(() => undefined); }}>×</button>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Story({ story }: { story: BriefStory }) {
   const meta = [story.part, story.source, ago(story.published)].filter(Boolean).join(" · ");
   return (
     <li>
-      <a className="item brief-story" href={story.url} target="_blank" rel="noreferrer" onClick={() => { void briefApi.opened(story).catch(() => undefined); }}>
+      <a className="item brief-story" href={story.url} target="_blank" rel="noreferrer" onClick={() => opened(story)} onAuxClick={() => opened(story)}
+        onContextMenu={() => opened(story)}>
         <span className="item__text">
           <span className="brief-story__title">{story.title}</span>
           <span className="item__subtitle" style={{ display: "block" }}>
@@ -356,6 +384,7 @@ export function BriefView({ onClose, day }: { onClose?: () => void; day?: string
               Picked from your {brief.news.interests_from.startsWith("default") ? brief.news.interests_from : `“${brief.news.interests_from}” note`} and the interests linked from your own note.
             </p>
           )}
+          {!brief.guest_mode && <LearnedInterests />}
 
           {brief.guest_mode && (
             <p className="muted brief-footnote">Guest mode is on, so your calendar, email, health and notes are left out.</p>

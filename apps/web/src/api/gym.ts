@@ -11,6 +11,8 @@ export interface GoodSessions {
   scored: number; health: boolean; note: string | null;
 }
 export interface SetLog { reps?: number | null; weight?: number | null; seconds?: number | null; km?: number | null; done: boolean; type: "normal" | "warmup" | "drop" | "failure" | "amrap" | "restpause"; rpe?: number | null;
+  /** 12.15: reps left in the tank, from "How many more could you have done?" */
+  rir?: number | null;
   /** When it was ticked done (6.96), to line it up with the Watch's heart rate. */
   at?: string | null;
   /** 11.9: last session's numbers (or the suggestion), shown faintly in the empty boxes; a tick without typing uses them.
@@ -102,7 +104,9 @@ export interface Plan { routine: string; day: number; title: string; gym?: strin
   /** 8.7: your best estimated 1RM (a new one gets a badge as you log) and heaviest set in the last year (the typo check). */
   best_e1rm?: number | null; recent_max?: number | null;
   /** 8.8: form cues, and a swap this gym always needs. */
-  cues?: string; gym_swap?: { from: string; gym: string } })[];
+  cues?: string; gym_swap?: { from: string; gym: string };
+  /** 12.15: ask how many more reps were left after its last set; the best at each rep count; a plateau change being tried. */
+  ask_rir?: boolean; rep_records?: Record<string, number>; breaker?: string })[];
   mode?: DayMode; mode_note?: string | null }
 export interface GymRecord { exercise: string; name: string; kind: string; text: string }
 export interface ExerciseImageInfo { source: "library" | "yours"; id?: string; name?: string; frames: number; chosen?: boolean }
@@ -154,7 +158,25 @@ async function importFile<T>(file: File, unit: ImportUnit, choices?: Record<stri
   const r = await request(`${G}/import`, { method: "POST", body });
   return (await r.json()) as T;
 }
+/** 12.15: SirisGym gets smarter. */
+export interface GymSmart {
+  plateaus: { offers: { exercise: string; name: string; best: number; recent: number; change: { kind: string; text: string }; text: string }[];
+    trying: { exercise: string; until: string; change: { text: string } }[]; finished: { exercise: string; text: string }[] };
+  weak_spots: { id: string; text: string; fix: string | null; why: string }[];
+  goals: { exercise: string; name: string; target: number; by: string; now: number | null; projected: number | null; per_week_needed: number | null; state: string; text: string }[];
+  running: { clashes: { date: string; day: string; run: string; text: string; move_to: string | null; day_index: number }[]; run_km: number; gym_days: number; heavy: boolean; text: string } | null;
+  missed: { date: string; day_index: number; name: string; text: string; impact: string } | null;
+  soreness: { date: string; session: string; muscles: string[] } | null;
+  sore_prone: Record<string, number>;
+}
+
 export const gym = {
+  smart: () => api<GymSmart>(`${G}/smart`),
+  breaker: (exercise: string, decline = false) => api<unknown>(`${G}/plateaus/${encodeURIComponent(exercise)}`, json({ decline })),
+  setLiftGoals: (goals: { exercise: string; target: number; by: string }[]) => api<{ goals: GymSmart["goals"] }>(`${G}/lift-goals`, { ...json(goals), method: "PUT" }),
+  missed: (action: "today" | "shift" | "skip") => api<{ text: string }>(`${G}/missed`, json({ action })),
+  soreness: (levels: Record<string, "none" | "bit" | "very">) => api<unknown>(`${G}/soreness`, json({ levels })),
+  moveForRun: (date: string, to: string, day_index: number) => api<unknown>(`${G}/running/move`, json({ date, to, day_index })),
   get: () => api<Gym>(G),
   settings: (s: GymSettings) => api<GymSettings>(`${G}/settings`, { method: "PUT", body: JSON.stringify(s) }),
   addExercise: (e: Pick<Exercise, "name" | "primary" | "secondary" | "equipment" | "kind">) => api<Exercise>(`${G}/exercises`, json(e)),

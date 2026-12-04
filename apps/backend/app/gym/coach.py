@@ -151,7 +151,10 @@ def recovery(doc: GymDoc, now: datetime) -> list[dict[str, Any]]:
         if len(last) == 2 * len(RECOVERY_HOURS):
             break
     out = []
+    from app.gym import smarter
+
     for m, need in RECOVERY_HOURS.items():
+        need = need * smarter.recovery_factor(doc, m)  # 12.15: a muscle that's usually very sore the next day needs longer
         best = None  # (ready, when, hours, via): the least recovered
         for how, needs in (("main", need), ("helper", need / 2)):
             when = last.get((m, how))
@@ -476,7 +479,7 @@ def timeline(doc: GymDoc, s: Session) -> dict[str, Any]:
                 continue
             n += x.type != "warmup"
             sets.append({"exercise": e.exercise, "name": names.get(e.exercise, {}).get("name", e.exercise), "set": n if x.type != "warmup" else 0,
-                         "type": x.type, "weight": x.weight, "reps": x.reps, "seconds": x.seconds, "rpe": x.rpe, "at": x.at, "group": e.group})
+                         "type": x.type, "weight": x.weight, "reps": x.reps, "seconds": x.seconds, "rpe": x.rpe, "rir": x.rir, "at": x.at, "group": e.group})
     return {"id": s.id, "title": s.title, "started_at": s.started_at, "ended_at": s.ended_at, "sets": sets}
 
 

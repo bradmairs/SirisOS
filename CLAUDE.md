@@ -21,6 +21,7 @@ close to them, unless he brings it up himself. Add each round's declined ones he
   time; "can I afford this?".
 - 2026-12-04, third round: an evening plan for tomorrow (a repeat of "tomorrow, ready tonight", which is what prompted
   this rule); bills before they hit (warnings before a bill and price changes); medication and supplement reminders.
+- 2026-12-05, SirisGym: a picture to share after a workout.
 
 ## Checks before pushing
 

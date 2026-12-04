@@ -24,6 +24,7 @@ import { DebriefCard } from "./DebriefCard";
 import { ReviewCard } from "./ReviewCard";
 import { HereCard, HomeWatchCard, NotWorkingCard, TakeItEasyCard, leadFirst } from "./SmartCards";
 import { EarlyNightCard, SmartHomeCards } from "./SmartCards2";
+import { LinksStrip } from "../components/LinksStrip";
 import { BrainTodayWidget, CaptureWidget, ResurfaceWidget } from "./DayWidgets";
 import { FitnessWidget } from "./FitnessWidget";
 import { CareerWidget } from "./CareerWidget";
@@ -392,6 +393,7 @@ export function Home() {
         <Sparkles aria-hidden="true" />
         <input className="ask-bar__input" placeholder="Ask SirisAI anything…" value={ask} onChange={(e) => setAsk(e.target.value)} aria-label="Ask SirisAI" />
       </Glass>
+      {!phone && <LinksStrip />}
 
       {phone && apps && apps.length > 0 && (
         <section className="app-suite" aria-label="Siris App Suite">

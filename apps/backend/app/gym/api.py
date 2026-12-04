@@ -74,7 +74,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from app.auth import require_user
-from app.gym import builder, coach, good, images, importer, notes, service, store, templates, tidy, watch
+from app.gym import builder, coach, good, images, importer, notes, service, smarter, store, templates, tidy, watch
 from app.hub import sirisai_api
 from app.hub.service import Hub, get_hub
 from app.tasks import service as tasks
@@ -691,7 +691,9 @@ async def plan(routine: str, day: int | None = Query(default=None, ge=0, le=13),
     out = []
     warmed: set[str] = set()
     todays = d.exercises[:coach.short_day(len(d.exercises))] if mode == "short" else d.exercises
+    ask = smarter.ask_rir(doc, [x.exercise for x in todays], tasks.today())  # 12.15: "how many more could you have done?"
     for p in todays:
+        p, breaker = smarter.apply_breaker(doc, p)  # 12.15: a plateau change being tried
         spared = coach.spare(doc, p.exercise, gym)  # a sore spot (7.1): swap to something that spares it
         if spared and spared["swap"]:
             p = p.model_copy(update={"exercise": spared["swap"]})
@@ -715,6 +717,14 @@ async def plan(routine: str, day: int | None = Query(default=None, ge=0, le=13),
             extra["rest_learned"] = learned
         if gym_swap:
             extra["gym_swap"] = gym_swap
+        if breaker:
+            extra["breaker"] = breaker
+        if p.exercise in ask:
+            extra["ask_rir"] = True
+        extra["rep_records"] = smarter.rep_records(doc, p.exercise)  # 12.15: the best at each rep count, to celebrate a new one
+        goal = smarter.goal_note(doc, p.exercise, tasks.today())
+        if goal:
+            sug = {**sug, "why": f"{sug['why']} {goal}"}
         cue = doc.cues.get(p.exercise) or library.CUES.get(p.exercise)
         if cue:
             extra["cues"] = cue
@@ -1509,3 +1519,90 @@ def voice_log_from_siri(body: Spoken, x_sirisgym_key: str | None = Header(defaul
         raise HTTPException(status_code=422, detail=f"I didn't catch a set in \"{body.text}\". Try \"100 by 5\".")
     voice.add(body.text, parsed)
     return {"say": f"Got it: {voice.said(parsed)}. It goes into your workout when SirisGym's open.", "parsed": parsed}
+
+
+# -- 12.15: SirisGym gets smarter (app/gym/smarter.py) --
+
+class BreakerRequest(BaseModel):
+    decline: bool = False
+
+
+class LiftGoal(BaseModel):
+    exercise: str = Field(min_length=1, max_length=60)
+    target: float = Field(gt=0, le=1000)
+    by: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
+class MissedRequest(BaseModel):
+    action: Literal["today", "shift", "skip"]
+
+
+class SorenessRequest(BaseModel):
+    levels: dict[str, Literal["none", "bit", "very"]]
+
+
+class MoveRequest(BaseModel):
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    to: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    day_index: int = Field(ge=0, le=13)
+
+
+@router.get("/smart")
+def smart_overview() -> dict[str, Any]:
+    """Plateaus, weak spots, lift goals, the week with running, a missed workout and yesterday's soreness."""
+    doc = store.load()
+    out = smarter.overview(doc, tasks.today())
+    store.save(doc)  # a finished plateau change gets its outcome
+    return out
+
+
+@router.post("/plateaus/{exercise_id}")
+def plateau_breaker(exercise_id: str, body: BreakerRequest) -> dict[str, Any]:
+    doc = store.load()
+    try:
+        p = smarter.start_breaker(doc, exercise_id, tasks.today(), body.decline)
+    except KeyError:
+        raise _missing("stalled lift") from None
+    store.save(doc)
+    return p
+
+
+@router.put("/lift-goals")
+def lift_goals(goals: list[LiftGoal]) -> dict[str, Any]:
+    doc = store.load()
+    names = service.exercises(doc)
+    if any(g.exercise not in names for g in goals):
+        raise HTTPException(status_code=422, detail="An exercise in a goal isn't one SirisGym knows.")
+    doc.lift_goals = [g.model_dump() for g in goals][:20]
+    store.save(doc)
+    return {"goals": smarter.goal_view(doc, tasks.today())}
+
+
+@router.post("/missed")
+def missed_workout(body: MissedRequest) -> dict[str, Any]:
+    doc = store.load()
+    try:
+        out = smarter.decide_missed(doc, tasks.today(), body.action)
+    except KeyError:
+        raise _missing("missed workout") from None
+    store.save(doc)
+    return out
+
+
+@router.post("/soreness")
+def soreness(body: SorenessRequest) -> dict[str, Any]:
+    doc = store.load()
+    try:
+        smarter.rate_soreness(doc, tasks.today(), body.levels)
+    except KeyError:
+        raise _missing("workout to rate") from None
+    store.save(doc)
+    return {"prone": smarter.prone(doc)}
+
+
+@router.post("/running/move")
+def move_for_running(body: MoveRequest) -> dict[str, Any]:
+    doc = store.load()
+    smarter.move_day(doc, body.date, body.to, body.day_index)
+    store.save(doc)
+    return {"ok": True}

@@ -189,7 +189,69 @@ def opened(story: dict[str, Any]) -> dict[str, Any]:
         v = str(story.get(field_) or "")[:80]
         if v:
             doc[key][v] = doc[key].get(v, 0) + 1
+    # 12.15: the names and subjects in the title ("Marvel Rivals", "Proxmox"), by topic, so the brief learns
+    # interests from what you open, not only from the Siris interests a story happens to mention.
+    topic = str(story.get("topic") or "")[:80]
+    interests = doc.setdefault("interests", {})
+    by_topic = doc.setdefault("by_topic", {})
+    for term in title_terms(str(story.get("title") or "")):
+        interests[term] = interests.get(term, 0) + 1
+        if topic:
+            by_topic.setdefault(topic, {})[term] = by_topic.setdefault(topic, {}).get(term, 0) + 1
+    if len(interests) > MAX_INTERESTS:  # keep the strongest
+        doc["interests"] = dict(sorted(interests.items(), key=lambda kv: -kv[1])[:MAX_INTERESTS])
     doc["opened"] = doc.get("opened", 0) + 1
+    json_store.write(_learn_path(), doc)
+    return doc
+
+
+MAX_INTERESTS = 300
+LEARNED_AT = 2          # opened this many times before it counts as an interest
+_TITLE_STOP = {"the", "a", "an", "and", "or", "of", "to", "in", "on", "for", "with", "at", "by", "from", "as", "is", "are", "was", "be", "how",
+               "why", "what", "who", "new", "after", "over", "into", "its", "it", "this", "that", "his", "her", "their", "you", "your", "says",
+               "could", "will", "can", "may", "has", "have", "just", "now", "more", "first", "out", "up", "about", "news", "report", "update",
+               "video", "watch", "live", "photos", "exclusive", "breaking", "review", "trailer", "season", "episode", "best", "top", "year",
+               "week", "day", "today", "australia", "australian", "melbourne", "victoria", "says", "set", "gets", "get", "make", "makes"}
+
+
+_NOT_NAMES = {"january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december",
+              "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "i", "we", "he", "she", "they"}
+
+
+def title_terms(title: str) -> list[str]:
+    """The names in a headline, lowercased: runs of capitalised words ("Marvel Rivals", "Daredevil: Born Again" ->
+    "daredevil born again"), without everyday words, months or days. The source after " - " is left off."""
+    head = title.rsplit(" - ", 1)[0]
+    out: list[str] = []
+    run: list[str] = []
+    for w in [x.strip("'\"‘’“”.,:;!?()[]") for x in head.split()] + [""]:
+        low = w.lower()
+        if w and (w[0].isupper() or w[0].isdigit() and run) and low not in _TITLE_STOP and low not in _NOT_NAMES:
+            run.append(w)
+            continue
+        if run:
+            out.append(" ".join(run[:3]).lower())
+            run = []
+    seen: set[str] = set()
+    return [t for t in out if len(t) >= 3 and not (t in seen or seen.add(t))][:5]
+
+
+def interests(doc: dict[str, Any] | None = None, topic: str | None = None, n: int = 20) -> list[str]:
+    """What you've opened enough to count as an interest, strongest first (for one topic, or all)."""
+    doc = doc or learned()
+    pool = (doc.get("by_topic") or {}).get(topic, {}) if topic else (doc.get("interests") or {})
+    return [t for t, c in sorted(pool.items(), key=lambda kv: -kv[1]) if c >= LEARNED_AT and t not in (doc.get("forgotten") or [])][:n]
+
+
+def forget(term: str) -> dict[str, Any]:
+    """Stop counting a learned interest (Brief → What the brief has learned → ×)."""
+    from app.services import json_store
+
+    doc = learned()
+    t = term.strip().lower()
+    doc.setdefault("forgotten", [])
+    if t not in doc["forgotten"]:
+        doc["forgotten"].append(t)
     json_store.write(_learn_path(), doc)
     return doc
 
@@ -249,6 +311,7 @@ def rank(stories: list[Story], topics: list[Topic], vocab: set[str], now: dateti
     weight = {t.name: t.weight for t in topics}
     learn = learn or {}
     terms, sources, parts = learn.get("terms") or {}, learn.get("sources") or {}, learn.get("parts") or {}
+    liked = interests(learn, n=40) if learn else []
     for s in stories:
         text = s.title.lower()
         s.matches = sorted({v for v in vocab if re.search(r"(?<!\w)" + re.escape(v) + r"(?!\w)", text)},
@@ -265,6 +328,10 @@ def rank(stories: list[Story], topics: list[Topic], vocab: set[str], now: dateti
             s.score += 0.1
         if s.part and parts.get(s.part):
             s.score += 0.05 * min(parts[s.part], 4)
+        mine = [t for t in liked if re.search(r"(?<!\w)" + re.escape(t) + r"(?!\w)", text)]
+        if mine:  # 12.15: interests learned from what you've opened
+            s.score += 0.2 * min(len(mine), 2)
+            s.matches = sorted({*s.matches, *mine[:2]}, key=lambda v: (-len(v), v))
     return sorted(stories, key=lambda s: -s.score)
 
 
@@ -351,8 +418,10 @@ class NewsService:
             bodies = dict(zip(linked, await asyncio.gather(*(load_note(n) for n in linked)))) if linked else {}
             extra_terms: list[str] = []
             feeds: list[tuple[str, str | None, str]] = []
+            learnt = learned()
             for t in topics:
                 terms = specifics([bodies.get(n) for n in t.links[:2]])
+                terms += [x for x in interests(learnt, t.name, 2) if x not in terms]  # 12.15: learned from what you open
                 extra_terms += terms
                 if t.parts:
                     feeds += [(t.name, label, google_news_url(q)) for label, q in t.parts]

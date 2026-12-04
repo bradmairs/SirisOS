@@ -36,6 +36,8 @@ export function GymWorkoutScreen() {
   const [menu, setMenu] = useState<number | null>(null);  // the exercise whose ⋯ is open (8.7)
   const [notes, setNotes] = useState<Set<number>>(new Set());  // exercises whose note box is open
   const [removing, setRemoving] = useState<number | null>(null);  // 11.9: the exercise whose sets show a remove button
+  const [rirAsk, setRirAsk] = useState<{ ei: number; name: string } | null>(null);  // 12.15: "How many more could you have done?"
+  const [cheer, setCheer] = useState<string | null>(null);  // 12.15: a new best at a rep count
   const [listening, setListening] = useState(false);
   const [more, setMore] = useState(false);  // 11.14: RPE and set types for this workout, when Settings keeps them tucked away
   const [swapping, setSwapping] = useState<number | null>(null);
@@ -341,6 +343,7 @@ export function GymWorkoutScreen() {
         {p?.suggest.last_note && <p className="muted" style={{ margin: 0, fontSize: 12 }}>Last time's note: {p.suggest.last_note}</p>}
         {p?.niggle && <p className="tone-warning" style={{ margin: 0, fontSize: 12 }}>{p.niggle.why}{p.niggle.from ? ` (instead of ${byId.get(p.niggle.from)?.name ?? p.niggle.from})` : ""}</p>}
         {p?.rest_learned && <p className="muted" style={{ margin: 0, fontSize: 12 }}>Rest {p.rest_learned.seconds} s, not {p.rest_learned.planned}: {p.rest_learned.why}</p>}
+        {p?.breaker && <p className="tone-good" style={{ margin: 0, fontSize: 12 }}>{p.breaker}</p>}
         {removing === ei && (
           <div className="row gym-removing" role="status">
             <span className="muted" style={{ fontSize: 13 }}>Tap a set's bin to remove it.</span>
@@ -353,6 +356,15 @@ export function GymWorkoutScreen() {
             const entries = s.entries.map((e, i) => (i === ei ? { ...e, sets: changeSet(e.sets, si, patch) } : e));
             update({ ...s, entries });
             if (patch.done) {
+              const done = entries[ei].sets[si];
+              const rec = newRepRecord(p?.rep_records, done.weight, done.reps);  // 12.15: a new best at this many reps
+              if (rec && done.type !== "warmup") {
+                setCheer(`Best ${rec.reps}-rep ${ex?.name ?? entry.exercise} ever: ${done.weight} ${unit}`);
+                window.setTimeout(() => setCheer(null), 6000);
+              }
+              if (p?.ask_rir && allWorkingDone(entries[ei].sets) && !entries[ei].sets.some((x) => x.rir != null)) {
+                setRirAsk({ ei, name: ex?.name ?? entry.exercise });
+              }
               chime.prime();  // a tap, so the end of the rest can make a sound
               const t = restAfter(entries, ei);
               if (t) startRest(t, nextText(ei, si)); else { setRest(null); setOver(null); }
@@ -412,6 +424,23 @@ export function GymWorkoutScreen() {
         )}
       </div>
       {info && <p className="tone-warning" role="status">{info}</p>}
+      {cheer && <p className="gym-cheer" role="status">🏆 {cheer}</p>}
+      {rirAsk && (
+        <div className="gym-rir" role="group" aria-label="Reps left">
+          <span>{rirAsk.name}: how many more could you have done?</span>
+          <div className="row" style={{ gap: 6 }}>
+            {[0, 1, 2, 3, 4].map((n) => (
+              <button key={n} type="button" className="chip chip--button" onClick={() => {
+                const e = s.entries[rirAsk.ei];
+                const last = lastWorkingIndex(e.sets);
+                if (last >= 0) update({ ...s, entries: s.entries.map((x, i) => (i === rirAsk.ei ? { ...x, sets: changeSet(x.sets, last, { rir: n }) } : x)) });
+                setRirAsk(null);
+              }}>{n === 4 ? "4+" : n}</button>
+            ))}
+            <button type="button" className="chip chip--button button--quiet" onClick={() => setRirAsk(null)}>Skip</button>
+          </div>
+        </div>
+      )}
       {plan?.mode_note && <p className="muted" role="status" style={{ margin: "4px 0 0", fontSize: 13 }}>{plan.mode_note}</p>}
       <div className="stack" style={{ marginTop: 12 }}>
         {view === "list" ? s.entries.map((entry, ei) => renderEntry(entry, ei, false)) : s.entries.length > 0 && (
@@ -491,6 +520,25 @@ function readView(): View {
 const allDone = (e: Session["entries"][number]) => e.sets.length > 0 && e.sets.every((x) => x.done);
 
 /** The first exercise with a set still to do (or the first, when they're all done). */
+/** 12.15: the highest rep count (1, 3, 5, 8, 10, 12) this set beats your best at, or null. */
+export function newRepRecord(records: Record<string, number> | undefined, weight?: number | null, reps?: number | null): { reps: number } | null {
+  if (!records || !weight || !reps) return null;
+  for (const n of [12, 10, 8, 5, 3, 1]) {
+    if (reps >= n && weight > (records[String(n)] ?? 0) && records[String(n)] != null) return { reps: n };
+  }
+  return null;
+}
+
+export function allWorkingDone(sets: SetLog[]): boolean {
+  const working = sets.filter((x) => x.type !== "warmup");
+  return working.length > 0 && working.every((x) => x.done);
+}
+
+function lastWorkingIndex(sets: SetLog[]): number {
+  for (let i = sets.length - 1; i >= 0; i--) if (sets[i].type !== "warmup" && sets[i].done) return i;
+  return -1;
+}
+
 export function firstUndone(entries: Session["entries"]): number {
   const i = entries.findIndex((e) => !allDone(e));
   return i < 0 ? 0 : i;

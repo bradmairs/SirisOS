@@ -43,7 +43,7 @@ MEASURES: list[tuple[re.Pattern[str], str, str, str]] = [  # (words, series, lab
 ]
 CONDITIONS: list[tuple[re.Pattern[str], str, str]] = [  # (words, series, side: low | high | any)
     (re.compile(r"slept (badly|poorly|little|less|short)|bad sleep|short nights?|didn'?t sleep", re.I), "sleep_hours", "low"),
-    (re.compile(r"slept (well|more|long)|good sleep|long nights?", re.I), "sleep_hours", "high"),
+    (re.compile(r"slept (well|more|long)|good sleep|good night'?s sleep|long nights?", re.I), "sleep_hours", "high"),
     (re.compile(r"\b(drank|drinking|after drinks?|had a drink)\b", re.I), "alcohol_drinks", "any"),
     (re.compile(r"\b(walked|went for a walk|hiked)\b", re.I), "walked", "any"),
     (re.compile(r"\b(worked out late|late workouts?|evening workouts?)\b", re.I), "late_workout", "any"),
@@ -100,6 +100,9 @@ def _group(q: str) -> str:
 def parse(question: str) -> dict[str, Any] | None:
     """The question as a query, by the rules; None when they can't place it."""
     q = question.strip()
+    gym = _gym_parse(q)  # 12.15: SirisGym's lifts, sets and muscles
+    if gym:
+        return gym
     what = _last_what(q)
     if what:
         lead = {"go", "to", "do", "have", "get", "got", "had", "went", "visit", "visited"}
@@ -199,6 +202,8 @@ async def answer(hub: Any, question: str, today: date) -> dict[str, Any]:
                 "chart": None, "spec": None}
     if spec["kind"] == "last":
         return _last(spec, today)
+    if spec["kind"] in ("lift_on", "muscle_sets", "lift_trend"):
+        return _gym_answer(spec, today)
     from app.assist import patterns
 
     old = patterns.DAYS
@@ -287,3 +292,92 @@ def _last(spec: dict[str, Any], today: date) -> dict[str, Any]:
     ago = (today - when).days
     return {"answer": f"{when:%A %-d %B %Y} ({ago} day{'s' if ago != 1 else ''} ago): {found['title']}" + (f", {found['detail']}" if found.get("detail") else "") + ".",
             "chart": None, "spec": spec, "event": found}
+
+
+# -- 12.15: SirisGym ---------------------------------------------------------------------------------------------------------
+
+MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
+LIFT_WORDS = {"bench": "bench-press", "squat": "back-squat", "deadlift": "deadlift", "dead lift": "deadlift", "overhead press": "overhead-press",
+              "ohp": "overhead-press", "row": "barbell-row", "pull up": "pull-up", "pull-up": "pull-up", "chin up": "chin-up"}
+
+
+def _lift_in(q: str) -> str | None:
+    from app.gym import service, store
+
+    low = q.lower()
+    names = service.exercises(store.load())
+    by_name = sorted(((v["name"].lower(), k) for k, v in names.items()), key=lambda x: -len(x[0]))
+    hit = next((k for n, k in by_name if n in low), None)
+    if hit:
+        return hit
+    return next((k for w, k in sorted(LIFT_WORDS.items(), key=lambda x: -len(x[0])) if w in low and k in names), None)
+
+
+def _gym_parse(q: str) -> dict[str, Any] | None:
+    low = q.lower()
+    words = low.replace("?", " ").split()
+    if "sets" in words and ("muscle" in low or "muscles" in low):
+        return {"kind": "muscle_sets", "group": _group(q) if _group(q) != "day" else "month", "days": _period(q)}
+    lift = _lift_in(q)
+    if not lift:
+        return None
+    month = next((i + 1 for i, m in enumerate(MONTHS) if m in words or m[:3] in words), None)
+    if low.startswith("what did i") or month:
+        return {"kind": "lift_on", "lift": lift, "month": month, "last_year": "last year" in low}
+    return {"kind": "lift_trend", "lift": lift, "days": _period(q) if _period(q) != 120 else 365}
+
+
+def _gym_answer(spec: dict[str, Any], today: date) -> dict[str, Any]:
+    from app.gym import service, store
+
+    doc = store.load()
+    names = service.exercises(doc)
+    if spec["kind"] == "muscle_sets":
+        since = (today - timedelta(days=spec["days"])).isoformat()
+        sets: dict[str, float] = defaultdict(float)
+        for s in store.counted(doc):
+            if service.day_of(s.started_at) < since:
+                continue
+            for e in s.entries:
+                m = (names.get(e.exercise) or {}).get("primary")
+                if m:
+                    sets[m] += len(service.working(e.sets))
+        if not sets:
+            return {"answer": f"No workouts in the last {spec['days']} days.", "chart": None, "spec": spec}
+        months = max(spec["days"] / 30.4, 1)
+        top = sorted(sets.items(), key=lambda x: -x[1])
+        return {"answer": f"Working sets for each muscle over the last {spec['days']} days, about {sum(sets.values()) / months:.0f} a month in all. "
+                          f"Most: {top[0][0]} ({top[0][1]:.0f}); least: {top[-1][0]} ({top[-1][1]:.0f}).",
+                "chart": {"type": "bar", "points": [{"label": m.capitalize(), "value": round(v / months, 1)} for m, v in top], "unit": "sets a month"}, "spec": spec}
+    lift = spec["lift"]
+    name = names.get(lift, {}).get("name", lift)
+    rows = service.history(doc, lift)
+    if not rows:
+        return {"answer": f"You haven't done {name} in SirisGym yet.", "chart": None, "spec": spec}
+    if spec["kind"] == "lift_on":
+        month = spec.get("month")
+        if month:
+            year = today.year - 1 if spec.get("last_year") or month > today.month else today.year
+            pick = [r for r in rows if r["date"][:7] == f"{year:04d}-{month:02d}"]
+            when = f"{MONTHS[month - 1].capitalize()} {year}"
+        else:
+            pick, when = rows[-1:], "last time"
+        if not pick:
+            return {"answer": f"No {name} in {when}.", "chart": None, "spec": spec}
+        best = max(pick, key=lambda r: r["e1rm"] or 0)
+        b = best["best"]
+        return {"answer": f"{name} in {when}: best set {b.get('weight') or 0:g} kg × {b.get('reps') or 0} on {date.fromisoformat(best['date']):%-d %b}"
+                          + (f" (estimated 1RM {best['e1rm']:g})" if best["e1rm"] else "") + f", over {len(pick)} workout{'s' if len(pick) != 1 else ''}.",
+                "chart": {"type": "bar", "points": [{"label": r["date"], "value": r["e1rm"] or 0} for r in pick], "unit": "kg"}, "spec": spec}
+    since = (today - timedelta(days=spec["days"])).isoformat()
+    by: dict[str, float] = {}
+    for r in rows:
+        if r["e1rm"] and r["date"] >= since:
+            k = r["date"][:7]
+            by[k] = max(by.get(k, 0), r["e1rm"])
+    if not by:
+        return {"answer": f"No {name} in the last {spec['days']} days.", "chart": None, "spec": spec}
+    first, last = by[min(by)], by[max(by)]
+    return {"answer": f"{name}: best estimated 1RM by month over the last {spec['days']} days, from {first:g} to {last:g} kg"
+                      + (f" ({last - first:+g})." if last != first else "."),
+            "chart": {"type": "bar", "points": [{"label": k, "value": round(v, 1)} for k, v in sorted(by.items())], "unit": "kg"}, "spec": spec}

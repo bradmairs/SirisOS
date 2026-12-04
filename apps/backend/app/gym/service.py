@@ -41,7 +41,7 @@ from typing import Any
 from app.gym import library
 from app.gym.store import EntryLog, GymDoc, PlanExercise, Session, SetLog, counted, held
 
-REP_MAXES = (1, 3, 5, 10)
+REP_MAXES = (1, 3, 5, 8, 10, 12)  # 12.15: 8 and 12 too
 
 
 _ASSISTED = re.compile(r"\bassist(ed|ance)?\b", re.I)
@@ -352,6 +352,20 @@ def suggest(doc: GymDoc, plan: PlanExercise, gym_id: str | None = None) -> dict[
             out = {"weight": top, "reps": lo, "why": f"Same as last time ({top:g}) until every set reaches {lo}."}
         return {**out, "last_note": note}
     hit = all((x.get("reps") or 0) >= hi for x in at_top)
+    # 12.15: "How many more could you have done?" on the last set beats any other signal.
+    left = [x["rir"] for x in at_top if x.get("rir") is not None]
+    if left:
+        rir = left[-1]
+        tank = f"{rir} left in the tank" if rir else "nothing left in the tank"
+        if hit and rir >= 3:
+            out = {"weight": fit(top + 2 * step), "reps": lo, "why": f"Every set at {top:g} reached {hi} with {tank}: add {2 * step:g}."}
+        elif rir >= 2 and (hit or all((x.get("reps") or 0) >= lo for x in at_top)):
+            out = {"weight": fit(top + step), "reps": lo if hit else hi, "why": f"{tank.capitalize()} at {top:g}: add {step:g}."}
+        elif hit:
+            out = {"weight": fit(top + step), "reps": lo, "why": f"Every set at {top:g} reached {hi} ({tank}): add {step:g}."}
+        else:
+            out = {"weight": top, "reps": hi, "why": f"Same as last time ({top:g}): {tank}, so own it before adding."}
+        return {**out, "rir": rir, "last_note": note}
     # The Watch's verdict on last time (7.1): effort 0-10 from heart rate (and RPE, where given) and the recovery between sets.
     w = _watch(doc, rows[-1]["session"], plan.exercise)
     hr = w.get("effort") if w else None
@@ -590,6 +604,9 @@ def schedule(doc: GymDoc, routine_id: str, today: date) -> dict[str, Any] | None
         return None
     on = {wd: i for i, d in enumerate(r.days) for wd in d.weekdays}
     todays = on.get(today.weekday())
+    if today.isoformat() in doc.day_moves:  # 12.15: a day moved after a missed workout (-1: a rest day now)
+        moved = doc.day_moves[today.isoformat()]
+        todays = None if moved < 0 or moved >= len(r.days) else moved
     nxt = None
     for k in range(1, 8):
         d = today + timedelta(days=k)
