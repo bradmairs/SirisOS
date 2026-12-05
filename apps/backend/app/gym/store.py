@@ -79,7 +79,9 @@ class Session(BaseModel):
     review: Literal["", "real", "wrong"] = ""
     # The Watch's verdict per exercise id (7.1), kept from SirisAI's analysis: effort 0-10, peak and average heart
     # rate, recovery between sets and how long heart rate took to settle. Read by what to lift and the rest timer.
-    effort: dict[str, dict[str, float | None]] = Field(default_factory=dict)
+    # 12.15.1: effort_basis is a word ("personal" or "expected": whether effort is against your own usual top or an
+    # estimate), so the values are numbers or short text. A number-only type made every load of gym.json fail.
+    effort: dict[str, dict[str, float | str | None]] = Field(default_factory=dict)
     # Saved while SirisAI couldn't be reached (8.6): sent again, and analysed, once it answers.
     ai_pending: bool = False
     feel: int | None = Field(default=None, ge=1, le=5)  # how it felt, 1 (awful) to 5 (great), tapped after finishing (8.7)
