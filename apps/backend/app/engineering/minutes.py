@@ -103,16 +103,30 @@ def remove(mid: str) -> None:
 
 # -- reading a transcript ------------------------------------------------------------------------------------------
 
-VTT_TIME = re.compile(r"^\d{1,2}:\d{2}(:\d{2})?[.,]\d{3}\s+-->\s+")
-VTT_VOICE = re.compile(r"<v\s+([^>]+)>(.*?)(?:</v>|$)", re.S)
-TEAMS_DOCX_SPEAKER = re.compile(r"^(.{2,60}?)\s{2,}(\d{1,2}:\d{2}(:\d{2})?)\s*$")  # "Brad Mairs   0:03"
-SAID = re.compile(r"^([A-Z][\w'’.-]*(?: [A-Z][\w'’.()-]*){0,4}):\s+(.+)$")         # "Brad Mairs: text"
+# Patterns kept simple and bounded (no overlapping repeats), so an odd or hostile file can't make them slow.
+VTT_TIME = re.compile(r"\d{1,2}:\d{2}(?::\d{2})?[.,]\d{3} +--> ")
+VTT_VOICE = re.compile(r"<v[ \t]([^<>\n]{1,80})>([^<]*)")       # <v Brad Mairs>what was said
+TAG = re.compile(r"<[^<>]{0,200}>")
+CLOCK = re.compile(r"\d{1,2}:\d{2}(?::\d{2})?")
+SAID = re.compile(r"([A-Z][\w'’.-]{0,30}(?: [A-Z][\w'’.()-]{0,30}){0,4}): (.+)")   # "Brad Mairs: text"
+
+
+def speaker_line(line: str) -> str | None:
+    """Teams' Word transcript heads each turn "Brad Mairs   0:03" (or with a tab): the name, else None."""
+    head, _, clock = line.rstrip().rpartition(" ") if "\t" not in line else line.rstrip().rpartition("\t")
+    if not CLOCK.fullmatch(clock or ""):
+        return None
+    gap = len(head) - len(head.rstrip())
+    name = head.strip()
+    if (gap >= 1 or "\t" in line) and 2 <= len(name) <= 60:
+        return name
+    return None
 
 
 def _merge(lines: list[tuple[str, str]]) -> list[tuple[str, str]]:
     out: list[tuple[str, str]] = []
     for who, text in lines:
-        text = re.sub(r"\s+", " ", text).strip()
+        text = " ".join(text.split())
         if not text:
             continue
         if out and out[-1][0] == who:
@@ -125,17 +139,18 @@ def _merge(lines: list[tuple[str, str]]) -> list[tuple[str, str]]:
 def from_vtt(text: str) -> list[tuple[str, str]]:
     lines, who = [], ""
     for block in re.split(r"\n\s*\n", text.replace("\r", "")):
-        body = [l for l in block.split("\n") if l.strip() and not VTT_TIME.match(l) and l.strip() != "WEBVTT" and not re.fullmatch(r"[0-9a-f-]{8,}(/\d+-\d+)?|\d+", l.strip())]
+        body = [l for l in block.split("\n") if l.strip() and not VTT_TIME.match(l.strip()) and l.strip() != "WEBVTT"
+                and not re.fullmatch(r"[0-9a-f-]{8,64}(?:/\d{1,6}-\d{1,6})?|\d{1,8}", l.strip())]
         if not body:
             continue
         joined = " ".join(body)
         voices = VTT_VOICE.findall(joined)
         if voices:
             for name, said in voices:
-                lines.append((name.strip(), re.sub(r"<[^>]+>", "", said)))
+                lines.append((name.strip(), TAG.sub("", said)))
         else:
-            m = SAID.match(joined)
-            lines.append((m.group(1), m.group(2)) if m else (who, re.sub(r"<[^>]+>", "", joined)))
+            m = SAID.match(joined[:4000])
+            lines.append((m.group(1), m.group(2)) if m else (who, TAG.sub("", joined)))
     return _merge(lines)
 
 
@@ -156,11 +171,11 @@ def from_lines(paragraphs: list[str]) -> list[tuple[str, str]]:
         line = raw.strip()
         if not line:
             continue
-        m = TEAMS_DOCX_SPEAKER.match(raw.strip("﻿")) or TEAMS_DOCX_SPEAKER.match(line)
-        if m:
-            who = m.group(1).strip()
+        name = speaker_line(line.strip("﻿"))
+        if name:
+            who = name
             continue
-        s = SAID.match(line)
+        s = SAID.match(line[:4000])
         if s:
             lines.append((s.group(1), s.group(2)))
         else:
