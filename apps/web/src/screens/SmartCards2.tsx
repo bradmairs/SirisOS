@@ -33,7 +33,6 @@ export function SmartHomeCards() {
       {d.trip_recap && <TripRecapCard recap={d.trip_recap} />}
       {d.energy && <EnergyCard story={d.energy} />}
       {d.year_ago && <YearAgoCard y={d.year_ago} />}
-      {d.picks && <PicksCard p={d.picks} />}
     </>
   );
 }
@@ -236,29 +235,40 @@ export function YearAgoCard({ y }: { y: NonNullable<SmartHome["year_ago"]> }) {
 
 // -- 14. this weekend -----------------------------------------------------------------------------------------------------
 
+/** 12.15.2: the picks as an ordinary Home widget, among the others in Today (Customise Home moves or hides it). */
+export function PicksWidget() {
+  const d = useSmartHome().data;
+  return d?.picks ? <PicksCard p={d.picks} /> : null;
+}
+
+/** Compact: three to watch, two to play, two to read, each on one line; "More" shows the rest. */
 export function PicksCard({ p }: { p: NonNullable<SmartHome["picks"]> }) {
+  const [more, setMore] = useState(false);
   if (p.guest_mode || (!p.watch.length && !p.play.length && !p.read.length)) return null;
+  const n = (k: number, all: number) => (more ? all : k);
+  const hidden = Math.max(0, p.watch.length - 3) + Math.max(0, p.play.length - 2) + Math.max(0, p.read.length - 2);
   return (
-    <Glass as="section" className="widget smart-card" style={card} aria-label="This weekend" id="picks">
-      <header className="widget__head"><Popcorn aria-hidden="true" /><span>This weekend</span></header>
+    <Glass as="section" className="widget picks-card" aria-label="Watch, play and read" id="picks">
+      <header className="widget__head"><Popcorn aria-hidden="true" /><span>Watch, play, read</span></header>
       {p.watch.length > 0 && <>
         <h3 className="smart-sub"><Popcorn size={14} aria-hidden="true" /> Watch</h3>
-        <ul className="items">{p.watch.slice(0, 5).map((w) => (
+        <ul className="items">{p.watch.slice(0, n(3, 5)).map((w) => (
           <li key={w.title} className="item"><span className="item__text"><span className="item__title">{w.title}{w.match ? " ★" : ""}</span>
             <span className="item__subtitle">{w.why}{w.when ? ` · ${day(w.when)}` : ""}</span></span></li>))}</ul>
       </>}
       {p.play.length > 0 && <>
         <h3 className="smart-sub"><Gamepad2 size={14} aria-hidden="true" /> Play</h3>
-        <ul className="items">{p.play.slice(0, 3).map((s) => (
+        <ul className="items">{p.play.slice(0, n(2, 3)).map((s) => (
           <li key={s.url}><a className="item item--button" href={s.url} target="_blank" rel="noreferrer" style={{ textDecoration: "none", color: "inherit" }}>
             <span className="item__text"><span className="item__title">{s.title}</span><span className="item__subtitle">{s.source}</span></span></a></li>))}</ul>
       </>}
       {p.read.length > 0 && <>
         <h3 className="smart-sub"><BookOpen size={14} aria-hidden="true" /> Read</h3>
-        <ul className="items">{p.read.slice(0, 3).map((s) => (
+        <ul className="items">{p.read.slice(0, n(2, 3)).map((s) => (
           <li key={s.url}><a className="item item--button" href={s.url} target="_blank" rel="noreferrer" style={{ textDecoration: "none", color: "inherit" }}>
             <span className="item__text"><span className="item__title">{s.title}</span><span className="item__subtitle">{s.source}</span></span></a></li>))}</ul>
       </>}
+      {hidden > 0 && <button type="button" className="show-more" style={{ alignSelf: "flex-start" }} onClick={() => setMore(!more)}>{more ? "Fewer" : "More"}</button>}
     </Glass>
   );
 }
