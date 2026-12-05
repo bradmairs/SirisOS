@@ -47,3 +47,22 @@ def test_old_subscriptions_with_everything_get_nudges():
     picked = store._upgrade({"endpoint": "https://x", "topics": ["inbox"], "v": 2})
     assert "nudges" in full["topics"] and "gym" in full["topics"] and full["v"] == 4  # and the rest timer (6.9)
     assert picked["topics"] == ["inbox"] and picked["v"] == 4
+
+
+def test_no_free_time_nudge_during_work_hours():  # 12.18
+    work = (9 * 60 + 30, 17 * 60)
+    assert service.pick(AT, events=[], due=["Look into drone stuff"], bedtime=None, bedtime_text=None, sent_today=0, work=work) == []
+    # Before work: free only until work starts.
+    [n] = service.pick(AT.replace(hour=8, minute=0), events=[], due=["x"], bedtime=None, bedtime_text=None, sent_today=0, work=work)
+    assert n["title"] == "You've got 90 free minutes"
+    assert service.pick(AT.replace(hour=9, minute=0), events=[], due=["x"], bedtime=None, bedtime_text=None, sent_today=0, work=work) == []
+    # After work it's fine.
+    assert service.pick(AT.replace(hour=17, minute=30), events=[ev("19:00", "20:00")], due=["x"], bedtime=None, bedtime_text=None,
+                        sent_today=0, work=work)
+
+
+def test_free_words():
+    assert service.free_words(55) == "You've got 55 free minutes"
+    assert service.free_words(125) == "You've got 2 free hours"
+    assert service.free_words(540) == "You've got 9 free hours"
+    assert service.free_words(230) == "You've got over 3 free hours"

@@ -72,8 +72,16 @@ def free_stretch(now: datetime, events: list[dict[str, Any]]) -> int | None:
     return minutes if minutes >= FREE_MINUTES else None
 
 
+def free_words(minutes: int) -> str:
+    """"You've got 55 free minutes", "You've got 2 free hours", "You've got over 3 free hours" (12.18: not "540 free minutes")."""
+    if minutes < 120:
+        return f"You've got {minutes} free minutes"
+    hours = minutes // 60
+    return f"You've got {hours} free hours" if minutes - hours * 60 < 20 or hours < 3 else f"You've got over {hours} free hours"
+
+
 def pick(now: datetime, *, events: list[dict[str, Any]] | None, due: list[str], bedtime: str | None, bedtime_text: str | None,
-         sent_today: int, quiet: tuple[int, int] | None = None) -> list[dict[str, Any]]:
+         sent_today: int, quiet: tuple[int, int] | None = None, work: tuple[int, int] | None = None) -> list[dict[str, Any]]:
     """The nudges that fit right now (pure, for testing). `due` is what's due
     (home jobs first, then tasks); `bedtime` is "HH:MM"."""
     from app.push.notifier import message
@@ -94,11 +102,16 @@ def pick(now: datetime, *, events: list[dict[str, Any]] | None, due: list[str], 
                                    bedtime_text or f"Bed by {bedtime} keeps you on track for tomorrow.", "/health?view=sleep", "normal"))
         except ValueError:
             pass
-    if not out and not is_quiet(now.hour, quiet) and events is not None and due:
+    mins = now.hour * 60 + now.minute
+    at_work = work is not None and work[0] <= mins < work[1]  # 12.18: never during your working hours (Work → Hours)
+    if not out and not at_work and not is_quiet(now.hour, quiet) and events is not None and due:
         free = free_stretch(now, events)
+        if free and work is not None and mins < work[0]:
+            free = min(free, work[0] - mins)  # free only until work starts
+            free = free if free >= FREE_MINUTES else None
         if free:
             more = f" (and {len(due) - 1} more)" if len(due) > 1 else ""
-            out.append(message(f"nudge:{day}:free:{now.hour}", "nudges", f"You've got {free} free minutes",
+            out.append(message(f"nudge:{day}:free:{now.hour}", "nudges", free_words(free),
                                f"{due[0]} is due{more}. A good time for it?", "/tasks", "normal"))
     return out[:1]
 
@@ -132,4 +145,8 @@ async def messages(hub: Any, now: datetime) -> list[dict[str, Any]]:
             bed, bed_text = b.get("bedtime"), b.get("text")
         except Exception:  # noqa: BLE001
             pass
-    return pick(now, events=cal["events"], due=jobs + due_tasks, bedtime=bed, bedtime_text=bed_text, sent_today=sent_today)
+    from app.work import service as work
+
+    own = work.day_hours(now.weekday())
+    hours = (int(own[0][:2]) * 60 + int(own[0][3:]), int(own[1][:2]) * 60 + int(own[1][3:])) if own else None
+    return pick(now, events=cal["events"], due=jobs + due_tasks, bedtime=bed, bedtime_text=bed_text, sent_today=sent_today, work=hours)

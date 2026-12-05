@@ -74,6 +74,7 @@ from app.assist.api import router as assist_router
 from app.week.api import router as week_router
 from app.smart.api import router as smart_router
 from app.smart.api2 import router as smart2_router
+from app.everyday.api import router as everyday_router
 
 # app.main owns health and sign-in. Every feature router is mounted here so
 # production startup has one explicit registry, and CI can guard against
@@ -81,6 +82,7 @@ from app.smart.api2 import router as smart2_router
 for router in (
     smart_router,
     smart2_router,
+    everyday_router,
     hub_router,
     home_router,
     brief_router,

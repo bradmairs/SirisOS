@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, RotateCcw } from "lucide-react";
 import { AUTO_DOCK, DAY_HIDDEN, DAY_WIDGETS, DOCK_CHOICES, SECTION_ORDER, move, schedule, type DayPhase, type DayTimes, type HomeSchedule } from "../api/home";
+import { Link } from "react-router-dom";
 import { Sheet } from "../components/Sheet";
 
 const DEFAULT: HomeSchedule = {
@@ -96,6 +97,10 @@ export function HomeTimes({ onClose, onSaved }: { onClose: () => void; onSaved: 
                 onWeekday={(v) => setTime("weekday", key, v)} onWeekend={(v) => setTime("weekend", key, v)} />
             ))}
           </div>
+          <p className="muted" style={{ margin: "8px 0 0", fontSize: 13 }}>
+            Work and home time follow each day's own working hours once you set them (12.18).{" "}
+            <Link to="/work?hours=edit">Set work hours for each day</Link>
+          </p>
           {PARTS.map(({ phase, label }) => {
             const hidden = plan.hidden[phase] ?? [];
             const showing = DAY_WIDGETS.filter((w) => !hidden.includes(w.id)).length;

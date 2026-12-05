@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { ProjectVisits } from "../components/ProjectVisits";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { CalendarDays, CheckCircle2, Circle, FolderKanban, Link2, Plus, Trash2 } from "lucide-react";
 import { useResource } from "../api/resource";
@@ -168,6 +169,7 @@ export function ProjectScreen() {
       {error && !data && <div className="error-banner" role="alert">{error}</div>}
       {!data && loading && <div className="skeleton" style={{ height: 240, marginTop: 16 }} />}
       {data && <ProjectBody page={data} text={text} setText={setText} busy={busy} add={add} tick={tick} finish={finish} note={note} />}
+      {data && <ProjectVisits project={data.title} />}
       {data && (
         <button type="button" className="icon-link" style={{ margin: "16px 6px 0" }} disabled={busy} onClick={remove}>
           <Trash2 size={14} aria-hidden="true" /> Delete project

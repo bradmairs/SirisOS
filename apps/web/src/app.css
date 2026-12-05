@@ -1755,3 +1755,23 @@ section[aria-label="Map of walks"] { scroll-margin-top: 84px; }  /* below the st
   .minutes-actions__row > :nth-child(4) { grid-row: 2; grid-column: 3; }
   .minutes-actions__row > :nth-child(5) { grid-row: 2; grid-column: 4; }
 }
+
+/* 12.18: read later, return windows, site visits, gift ideas, places, breach watch */
+.brief-story-row { display: flex; align-items: flex-start; gap: 2px; }
+.brief-story-row > .brief-story { flex: 1; min-width: 0; }
+.brief-story__save { flex: none; margin-top: 10px; color: var(--ink-3); }
+.brief-story__save[aria-pressed="true"] { color: var(--brain); }
+.read-later__item { display: flex; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line, rgba(127,127,127,.15)); }
+.read-later__item:first-child { border-top: 0; }
+.read-later__summary { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+.everyday-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.everyday-row .item__subtitle { white-space: normal; }
+.everyday-row { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; padding: 8px 0;
+  border-top: 1px solid var(--line, rgba(127,127,127,.15)); }
+.everyday-row:first-child { border-top: 0; }
+.everyday-row__main { flex: 1 1 220px; min-width: 0; }
+.everyday-row__actions { flex: 0 1 auto; min-width: 0; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.places-map { height: 340px; border-radius: 14px; overflow: hidden; }
+.site-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 6px; }
+.site-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; }
+.site-actions textarea, .site-actions input { width: 100%; }

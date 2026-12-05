@@ -280,13 +280,17 @@ async def extras(hub: Hub, now: datetime) -> list[dict[str, Any]]:
     """12.12's notifications, each its own source."""
     out: list[dict[str, Any]] = []
     local = now.astimezone(_zone())
+    from app.everyday import appliances, breach, gifts, places, readlater, returns
     from app.smart import energy, homewatch, media, repeats, spending, stale, together
 
     # Getting sick has no notification here: SirisAI sends it (insights.check_sick); SirisOS's Home, day plan and
     # SirisGym act on it.
     for name, job in (("home-watch", homewatch.push_messages), ("stale-tasks", stale.push_messages), ("repeats", repeats.push_messages),
                       ("spending", spending.push_messages), ("together", together.push_messages),   # 12.14
-                      ("energy-story", energy.push_messages), ("picks", media.push_messages)):
+                      ("energy-story", energy.push_messages), ("picks", media.push_messages),
+                      # 12.18
+                      ("read-later", readlater.push_messages), ("returns", returns.push_messages), ("appliance", appliances.push_messages),
+                      ("gifts", gifts.push_messages), ("places", places.push_messages), ("breach", breach.push_messages)):
         with _source(name):
             out += await job(hub, local)
     return out

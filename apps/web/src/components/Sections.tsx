@@ -28,10 +28,10 @@ export const SECTIONS: SectionGroup[] = [
   ] },
   { heading: "Home & life", sections: [
     { id: "household", label: "Household", Icon: HousePlug, tabs: [{ to: "/week", label: "Around the week" }, { to: "/meals", label: "Meals" }, { to: "/house", label: "Smart Home" }] },
-    { id: "life", label: "Life Admin", Icon: FileText, tabs: [{ to: "/life", label: "Life Admin" }, { to: "/travel", label: "Trips" }, { to: "/things", label: "Things & People" }] },
+    { id: "life", label: "Life Admin", Icon: FileText, tabs: [{ to: "/life", label: "Life Admin" }, { to: "/travel", label: "Trips" }, { to: "/things", label: "Things & People" }, { to: "/gifts", label: "Gift ideas" }, { to: "/places", label: "Places" }] },
   ] },
   { heading: "Work", sections: [
-    { id: "work", label: "Work", Icon: BriefcaseBusiness, tabs: [{ to: "/work", label: "Work" }, { to: "/engineering", label: "Engineering" }, { to: "/career", label: "Career" }] },
+    { id: "work", label: "Work", Icon: BriefcaseBusiness, tabs: [{ to: "/work", label: "Work" }, { to: "/site-visit", label: "Site visit" }, { to: "/engineering", label: "Engineering" }, { to: "/career", label: "Career" }] },
   ] },
   { heading: "Siris", sections: [
     { id: "assistant", label: "SirisAI", Icon: Sparkles, tabs: [{ to: "/assistant", label: "SirisAI" }] },

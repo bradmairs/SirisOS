@@ -183,10 +183,27 @@ def save(schedule: Schedule) -> Schedule:
     return schedule
 
 
+def _work_hours(weekday: int) -> tuple[str, str] | str | None:
+    """12.18: Work's hours for this weekday when you've set them: (start, end), "off", or None (not set)."""
+    try:
+        from app.work import service as work
+
+        own = work.settings().get("hours_by_day")
+    except Exception:  # noqa: BLE001
+        return None
+    if not (isinstance(own, list) and len(own) == 7):
+        return None
+    d = own[weekday]
+    return (d["start"], d["end"]) if isinstance(d, dict) and d.get("start") and d.get("end") else "off"
+
+
 def phase(at: datetime, schedule: Schedule | None = None) -> str:
+    own = _work_hours(at.weekday()) if schedule is None else None
     s = schedule or load()
-    weekend = at.weekday() >= 5
+    weekend = at.weekday() >= 5 if own is None else own == "off"
     t = s.weekend if weekend else s.weekday
+    if isinstance(own, tuple):  # 12.18: the day's own working hours (Work → Hours) set when work starts and ends
+        t = t.model_copy(update={"day": own[0], "evening": own[1]})
     now = at.hour * 60 + at.minute
     if now < _minutes(t.morning) or now >= _minutes(t.night):
         return "night"

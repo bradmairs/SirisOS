@@ -74,6 +74,12 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/access` |  |
 | `GET /api/v1/access/stream` |  |
 
+### `/api/v1/appliances`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/appliances` |  |
+
 ### `/api/v1/ask`
 
 | Route | What it does |
@@ -212,6 +218,15 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/brain/skip-link` | Skip a "could be linked" suggestion: off this week's list and not suggested again (11.5). |
 | `GET /api/v1/brain/today` |  |
 | `POST /api/v1/brain/unlink` | Disconnect two notes both ways; nothing automatic links them again. |
+
+### `/api/v1/breach-watch`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/breach-watch` |  |
+| `POST /api/v1/breach-watch/check` |  |
+| `POST /api/v1/breach-watch/emails` |  |
+| `POST /api/v1/breach-watch/emails/remove` |  |
 
 ### `/api/v1/brief`
 
@@ -394,6 +409,16 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/garden` |  |
 | `PUT /api/v1/garden` |  |
 | `POST /api/v1/garden/watered` |  |
+
+### `/api/v1/gifts`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/gifts` |  |
+| `POST /api/v1/gifts/birthday` |  |
+| `POST /api/v1/gifts/given` |  |
+| `POST /api/v1/gifts/ideas` |  |
+| `POST /api/v1/gifts/remove` |  |
 
 ### `/api/v1/glance`
 
@@ -755,6 +780,16 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | --- | --- |
 | `GET /api/v1/picks` |  |
 
+### `/api/v1/places`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/places` |  |
+| `GET /api/v1/places/last` |  |
+| `POST /api/v1/places/settings` |  |
+| `DELETE /api/v1/places/{place_id}` |  |
+| `POST /api/v1/places/{place_id}` |  |
+
 ### `/api/v1/plan`
 
 | Route | What it does |
@@ -812,6 +847,15 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/push/test` |  |
 | `POST /api/v1/push/unsubscribe` |  |
 
+### `/api/v1/read-later`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/read-later` |  |
+| `POST /api/v1/read-later` |  |
+| `DELETE /api/v1/read-later/{item_id}` |  |
+| `POST /api/v1/read-later/{item_id}/read` |  |
+
 ### `/api/v1/recap`
 
 | Route | What it does |
@@ -834,6 +878,13 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | --- | --- |
 | `GET /api/v1/resurface` |  |
 | `POST /api/v1/resurface/respond` |  |
+
+### `/api/v1/returns`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/returns` |  |
+| `POST /api/v1/returns/{receipt_id}` |  |
 
 ### `/api/v1/review`
 
@@ -881,6 +932,26 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/siris-projects/{title}/done` |  |
 | `POST /api/v1/siris-projects/{title}/restore` |  |
 | `POST /api/v1/siris-projects/{title}/tasks` | Plain words like the Tasks screen ("send levels friday"); the project's name goes in the notes, so it shows on this page. |
+
+### `/api/v1/site-visit`
+
+| Route | What it does |
+| --- | --- |
+| `DELETE /api/v1/site-visit` |  |
+| `GET /api/v1/site-visit` |  |
+| `POST /api/v1/site-visit/finish` |  |
+| `POST /api/v1/site-visit/memo` |  |
+| `POST /api/v1/site-visit/note` |  |
+| `POST /api/v1/site-visit/photo` |  |
+| `POST /api/v1/site-visit/save` |  |
+| `POST /api/v1/site-visit/start` |  |
+
+### `/api/v1/site-visits`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/site-visits` |  |
+| `GET /api/v1/site-visits/{visit_id}/photos/{photo_id}` |  |
 
 ### `/api/v1/smart`
 

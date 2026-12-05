@@ -11,7 +11,7 @@ Every notification SirisOS would send passes through `route` first:
 4. **One device:** a push goes to the device used most recently, not all of them. Urgent ones go everywhere.
 5. **Asleep or busy:** between tonight's bedtime and waking (Health), non-urgent ones wait for the morning roundup;
    during a calendar event or a focus block they wait until it ends.
-6. **Home things at home:** bins, garden and bedroom notifications wait until someone's home (SirisAI presence).
+6. **Home things at home:** bins, garden, bedroom and appliance (12.18) notifications wait until someone's home (SirisAI presence).
 7. **Learns what's ignored:** five pushes of a kind in a row that weren't opened (or seen in the app) move that kind
    to the roundup. Each kind can be set to normal, roundup only or off; the week's numbers are in the report.
 8. **A daily cap and replacing:** at most `cap` non-urgent pushes a day (the rest wait for a roundup), and a newer
@@ -43,7 +43,7 @@ EXPLICIT = ("task", "fuel", "nudge", "sirisai-wind-down", "travel", "push-check"
 # is on Home from 6pm the evening before with the same key as the 5:30am push, so seeing it on Tuesday evening dropped
 # Wednesday morning's reminder.
 EXPLICIT_SEEN_HOURS = 2
-HOME_ONLY = ("bins", "garden", "bedroom")
+HOME_ONLY = ("bins", "garden", "bedroom", "appliance")  # 12.18: the washing's done waits for someone home
 # One notification per item: these never replace each other on the lock screen.
 PER_ITEM = ("inbox", "task", "renewal", "homejob")
 LABELS = {
@@ -56,6 +56,8 @@ LABELS = {
     "gym": "SirisGym", "push-check": "Weekly 'still working' check",
     "home-watch": "Something's not right at home", "stale-tasks": "Tasks that keep slipping", "repeats": "Things that repeat",
     "spending": "Did you mean to?", "together": "Usually comes next", "energy-story": "Your week's power", "picks": "This weekend's picks",
+    "read-later": "Read later digest", "returns": "Return windows closing", "appliance": "Appliances finishing", "gifts": "Birthdays and gift ideas",
+    "breach": "Data breaches",
 }
 _HHMM = re.compile(r"(?:T|\b)([01]\d|2[0-3]):([0-5]\d)")
 

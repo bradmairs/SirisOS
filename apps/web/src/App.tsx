@@ -74,6 +74,9 @@ const LifeScreen = lazy(() => loadLife().then((m) => ({ default: m.LifeScreen })
 const BudgetScreen = lazy(() => loadBudget().then((m) => ({ default: m.BudgetScreen })));
 const TaxScreen = lazy(() => import("./screens/Tax").then((m) => ({ default: m.TaxScreen })));
 const DoneForYouScreen = lazy(() => import("./screens/SmartCards2").then((m) => ({ default: m.DoneForYouScreen })));
+const SiteVisitScreen = lazy(() => import("./screens/SiteVisit").then((m) => ({ default: m.SiteVisitScreen })));
+const GiftsScreen = lazy(() => import("./screens/Gifts").then((m) => ({ default: m.GiftsScreen })));
+const PlacesScreen = lazy(() => import("./screens/Places").then((m) => ({ default: m.PlacesScreen })));
 const AskLifeScreen = lazy(() => import("./screens/SmartCards2").then((m) => ({ default: m.AskLifeScreen })));
 const TimelineScreen = lazy(() => import("./screens/Timeline").then((m) => ({ default: m.TimelineScreen })));
 const JobsScreen = lazy(() => import("./screens/Jobs").then((m) => ({ default: m.JobsScreen })));
@@ -234,6 +237,9 @@ function Shell({ user, onSignOut }: { user: string; onSignOut: () => void }) {
           <Route path="/timeline" element={<TimelineScreen />} />
           <Route path="/done-for-you" element={<DoneForYouScreen />} />
           <Route path="/ask" element={<AskLifeScreen />} />
+          <Route path="/site-visit" element={<SiteVisitScreen />} />
+          <Route path="/gifts" element={<GiftsScreen />} />
+          <Route path="/places" element={<PlacesScreen />} />
           <Route path="/homelab" element={<HomeLabScreen />} />
           <Route path="/handbook" element={<HandbookScreen />} />
           <Route path="/sections" element={<SectionsUseScreen />} />

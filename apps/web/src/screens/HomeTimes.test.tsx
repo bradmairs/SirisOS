@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { HomeTimes } from "./HomeTimes";
 import { jsonResponse, mockFetch, signIn } from "../test/helpers";
 
@@ -19,7 +20,7 @@ describe("<HomeTimes />", () => {
     const calls = mockFetch({ "/api/v1/home/schedule": (_u, init) => jsonResponse(init.method === "PUT" ? JSON.parse(String(init.body)) : PLAN) });
     const onSaved = vi.fn(), onClose = vi.fn();
     const user = userEvent.setup();
-    render(<HomeTimes onClose={onClose} onSaved={onSaved} />);
+    render(<MemoryRouter><HomeTimes onClose={onClose} onSaved={onSaved} /></MemoryRouter>);
     const work = await screen.findByLabelText("Work · Daytime, weekdays");
     expect(work).toHaveValue("08:30");
     fireEvent.change(work, { target: { value: "09:00" } });   // jsdom types into time fields one segment at a time
@@ -40,7 +41,7 @@ describe("<HomeTimes />", () => {
     signIn();
     const calls = mockFetch({ "/api/v1/home/schedule": () => jsonResponse({ ...PLAN, weekday: { ...PLAN.weekday, evening: "08:00" } }) });
     const user = userEvent.setup();
-    render(<HomeTimes onClose={() => undefined} onSaved={() => undefined} />);
+    render(<MemoryRouter><HomeTimes onClose={() => undefined} onSaved={() => undefined} /></MemoryRouter>);
     await user.click(await screen.findByRole("button", { name: "Save" }));
     expect(screen.getByRole("alert")).toHaveTextContent("start after the one before it");
     expect(calls.some((c) => c.init.method === "PUT")).toBe(false);
