@@ -14,6 +14,7 @@ Kept in site-visits.json, the photos and recordings in site-visits/<visit>/.
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 from datetime import date, datetime, timedelta
@@ -151,12 +152,19 @@ async def add_memo(hub: Any, audio: bytes, filename: str = "memo.webm", content_
 
 
 def photo_path(visit_id: str, photo_id: str):
-    if not re.fullmatch(r"[0-9a-f]{12}", visit_id) or not re.fullmatch(r"[0-9a-f]{12}", photo_id):
+    """The file of a photo the visits know about. The path is built from the stored ids, never the request's, and
+    checked to be inside the site visits folder."""
+    doc = _load()
+    visits = [*doc["visits"], *([doc["active"]] if doc["active"] else [])]
+    visit = next((v for v in visits if v["id"] == visit_id), None)
+    photo = next((p for p in (visit or {}).get("photos", []) if p["id"] == photo_id), None)
+    if visit is None or photo is None or not re.fullmatch(r"[0-9a-f]{12}", str(visit["id"])) or not re.fullmatch(r"[0-9a-f]{12}", str(photo["id"])):
         raise KeyError("No such photo.")
-    p = json_store.data_path("SIRISOS_SITE_VISITS_DIR", "site-visits") / visit_id / f"{photo_id}.jpg"
-    if not p.exists():
+    base = os.path.realpath(json_store.data_path("SIRISOS_SITE_VISITS_DIR", "site-visits"))
+    full = os.path.realpath(os.path.join(base, str(visit["id"]), f"{photo['id']}.jpg"))
+    if not full.startswith(base + os.sep) or not os.path.isfile(full):
         raise KeyError("No such photo.")
-    return p
+    return full
 
 
 def _clock(iso: str) -> str:

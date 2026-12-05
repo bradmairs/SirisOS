@@ -96,9 +96,9 @@ export function PlacesScreen() {
                     </li>
                   ))}
                 </ul>
-                <label className="row" style={{ gap: 8, fontSize: 13 }}>
+                <label className="row" style={{ gap: 8, fontSize: 13, alignItems: "flex-start" }}>
                   <input type="checkbox" checked={data.osm} onChange={(e) => act(() => placesApi.osm(e.target.checked))} />
-                  <span>Name places from OpenStreetMap (sends each new place's location to OpenStreetMap's Nominatim)</span>
+                  <span style={{ flex: "1 1 0", minWidth: 0, overflowWrap: "anywhere" }}>Name places from OpenStreetMap (sends each new place's location to OpenStreetMap's Nominatim)</span>
                 </label>
               </Glass>
             )}

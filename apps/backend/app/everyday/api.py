@@ -125,8 +125,8 @@ async def return_windows(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
 
     try:
         return {"windows": await returns.current(hub, _local().date())}
-    except sirisai_api.SirisAIError as exc:
-        return {"windows": [], "unavailable": str(exc)}
+    except sirisai_api.SirisAIError:
+        return {"windows": [], "unavailable": "SirisAI didn't answer, so the receipts couldn't be read."}
 
 
 @router.post("/returns/{receipt_id}")
