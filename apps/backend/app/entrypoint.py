@@ -62,6 +62,7 @@ from app.life.api import router as life_router
 from app.budget.api import router as budget_router, tap_router as budget_tap_router
 from app.tax.api import router as tax_router
 from app.jobs_api import router as jobs_router
+from app.engineering.minutes_api import router as minutes_router
 from app.timeline_api import router as timeline_router
 from app.trails.api import router as trails_router
 from app.trails.explore_api import router as trails_explore_router
@@ -127,6 +128,7 @@ for router in (
     budget_tap_router,
     tax_router,
     jobs_router,  # 12.7
+    minutes_router,  # 12.17
     timeline_router,  # 12.9
     trails_explore_router,  # 12.6: before /{walk_id}
     trails_router,
@@ -183,6 +185,12 @@ async def lifespan(application):
             from app.engineering import standards_updates
 
             tasks.append(asyncio.create_task(standards_updates.loop()))  # 11.21: new versions of standards, weekly
+        try:  # 12.17: minutes that were being written when SirisOS stopped
+            from app.engineering import minutes as meeting_minutes
+
+            meeting_minutes.resume_unfinished()
+        except Exception:  # noqa: BLE001
+            pass
         from app.trails import places as trail_places
 
         if trail_places.enabled():

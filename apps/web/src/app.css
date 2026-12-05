@@ -1731,3 +1731,27 @@ section[aria-label="Map of walks"] { scroll-margin-top: 84px; }  /* below the st
 @media (min-width: 2600px) {
   .widget-grid { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); }
 }
+
+/* 12.17: meeting minutes */
+.minutes-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 10px; }
+.minutes-fields label { display: grid; gap: 4px; font-size: 12.5px; color: var(--ink-2); }
+.minutes-fields__wide { grid-column: 1 / -1; }
+.minutes-transcript { display: grid; gap: 8px; }
+.minutes-progress { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 10%, transparent); overflow: hidden; }
+.minutes-progress span { display: block; height: 100%; background: var(--accent, #38bdf8); transition: width 0.4s; }
+.minutes-bar { min-height: 0; }
+.minutes-item { display: grid; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--hairline, rgba(255,255,255,.08)); }
+.minutes-actions { display: grid; gap: 6px; }
+.minutes-actions__head, .minutes-actions__row { display: grid; grid-template-columns: 26px minmax(0, 1fr) 150px 110px 110px 32px; gap: 6px; align-items: start; }
+.minutes-actions__head { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); }
+@media (max-width: 700px) {
+  .minutes-actions__head { display: none; }
+  .minutes-actions__row .field { padding-left: 10px; padding-right: 8px; }
+  .minutes-actions__row { grid-template-columns: 22px minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 32px; padding-bottom: 8px; border-bottom: 1px solid var(--hairline, rgba(255,255,255,.08)); }
+  .minutes-actions__row > :nth-child(1) { grid-row: 1; grid-column: 1; }
+  .minutes-actions__row > :nth-child(2) { grid-row: 1; grid-column: 2 / 5; }
+  .minutes-actions__row > :nth-child(6) { grid-row: 1; grid-column: 5; }
+  .minutes-actions__row > :nth-child(3) { grid-row: 2; grid-column: 2; }
+  .minutes-actions__row > :nth-child(4) { grid-row: 2; grid-column: 3; }
+  .minutes-actions__row > :nth-child(5) { grid-row: 2; grid-column: 4; }
+}
