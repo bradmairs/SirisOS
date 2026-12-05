@@ -104,7 +104,7 @@ export function PlacesScreen() {
             )}
             {data.spends.length > 0 && (
               <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Cafés and restaurants from the bank">
-                <header className="widget__head"><UtensilsCrossed aria-hidden="true" /><span>Cafés and restaurants, from the bank</span></header>
+                <header className="widget__head"><UtensilsCrossed aria-hidden="true" /><span>Eating out</span><span className="widget__source">from the bank</span></header>
                 <ul className="everyday-list">
                   {data.spends.slice(0, 40).map((s) => (
                     <li key={s.name} className="everyday-row"><span className="everyday-row__main">{s.name}
