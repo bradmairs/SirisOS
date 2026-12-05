@@ -343,6 +343,15 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/engineering/calculations/{calculation_id}/pdf` |  |
 | `GET /api/v1/engineering/calculators` |  |
 | `POST /api/v1/engineering/calculators/{calculator_id}/run` |  |
+| `GET /api/v1/engineering/minutes` |  |
+| `POST /api/v1/engineering/minutes` |  |
+| `DELETE /api/v1/engineering/minutes/{mid}` |  |
+| `GET /api/v1/engineering/minutes/{mid}` |  |
+| `PATCH /api/v1/engineering/minutes/{mid}` |  |
+| `GET /api/v1/engineering/minutes/{mid}/docx` |  |
+| `POST /api/v1/engineering/minutes/{mid}/learn` |  |
+| `GET /api/v1/engineering/minutes/{mid}/link` |  |
+| `POST /api/v1/engineering/minutes/{mid}/redo` |  |
 | `GET /api/v1/engineering/sirishydro/evidence` |  |
 | `GET /api/v1/engineering/sirishydro/history` |  |
 | `DELETE /api/v1/engineering/sirishydro/history/{record_id}` |  |

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, Route, Routes } from "react-router-dom";
-import { BookOpen, Calculator, ChevronRight, Droplets, FolderOpen, type LucideIcon } from "lucide-react";
+import { BookOpen, Calculator, ChevronRight, Droplets, FolderOpen, NotebookPen, type LucideIcon } from "lucide-react";
 import type { HubApp } from "../api/types";
 import { Glass } from "../components/Glass";
 import { PageHead } from "../components/PageHead";
@@ -8,6 +8,7 @@ import { AppGrid, useApps } from "./Home";
 import { AppSheet } from "./AppSheet";
 import { CalculatorScreen, Calculators } from "./engineering/Calculators";
 import { Hydro } from "./engineering/Hydro";
+import { MinutesList, MinutesScreen } from "./engineering/Minutes";
 import { ProjectScreen, Projects } from "./engineering/Projects";
 import { Standards } from "./engineering/Standards";
 
@@ -15,6 +16,7 @@ const TOOLS: { to: string; title: string; detail: string; Icon: LucideIcon; hue:
   { to: "hydro", title: "SirisHydro", detail: "Ask your standards library, with citations", Icon: Droplets, hue: "#38bdf8" },
   { to: "calculators", title: "Calculators", detail: "Manning, Rational Method, headloss, pumps, buoyancy…", Icon: Calculator, hue: "#fbbf24" },
   { to: "standards", title: "Standards", detail: "Upload, search and cite authority standards", Icon: BookOpen, hue: "#2dd4bf" },
+  { to: "minutes", title: "Meeting minutes", detail: "A Teams transcript into minutes and actions, as a Word document", Icon: NotebookPen, hue: "#f472b6" },
   { to: "projects", title: "Projects", detail: "Group calculations and the standards behind them", Icon: FolderOpen, hue: "#a78bfa" },
 ];
 
@@ -26,6 +28,8 @@ export function Engineering() {
       <Route path="calculators" element={<Calculators />} />
       <Route path="calculators/:id" element={<CalculatorScreen />} />
       <Route path="standards" element={<Standards />} />
+      <Route path="minutes" element={<MinutesList />} />
+      <Route path="minutes/:id" element={<MinutesScreen />} />
       <Route path="projects" element={<Projects />} />
       <Route path="projects/:id" element={<ProjectScreen />} />
     </Routes>
