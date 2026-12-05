@@ -33,7 +33,7 @@ def keep(s: Session, analysis: dict[str, Any]) -> bool:
     """Keep SirisAI's per-exercise verdict on the session. True when it changed."""
     if not analysis.get("linked"):
         return False
-    out: dict[str, dict[str, float | None]] = {}
+    out: dict[str, dict[str, float | str | None]] = {}
     names = {e.exercise for e in s.entries}
     for e in analysis.get("exercises") or []:
         key = e.get("id") or e.get("exercise")

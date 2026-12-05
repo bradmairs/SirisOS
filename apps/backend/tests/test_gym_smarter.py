@@ -204,3 +204,18 @@ def test_workouts_scored_before_are_rescored_once():
     assert watch.pending(doc, TODAY.isoformat()) == [s]
     assert watch.keep(s, {"linked": True, "exercises": [{"id": "bench-press", "effort": 9.1, "method": 2, "usual_top": 131}]})
     assert watch.pending(doc, TODAY.isoformat()) == [] and s.effort["bench-press"]["effort"] == 9.1
+
+
+def test_the_watchs_effort_basis_is_kept_and_the_workouts_still_load(tmp_path, monkeypatch) -> None:
+    """12.15.1: effort_basis is a word ("expected"); saving it made every later load of gym.json fail."""
+    from app.gym import store, watch
+
+    monkeypatch.setenv("SIRISOS_GYM_PATH", str(tmp_path / "gym.json"))
+    doc = store.load()
+    s = store.Session(id="s1", title="Push", started_at="2026-12-04T07:00:00+11:00",
+                      entries=[store.EntryLog(exercise="arnold-press", sets=[store.SetLog(weight=20, reps=10, done=True)])])
+    doc.sessions.append(s)
+    assert watch.keep(s, {"linked": True, "exercises": [{"id": "arnold-press", "effort": 7.2, "effort_basis": "expected", "method": 2}]})
+    store.save(doc)
+    again = store.load()
+    assert again.sessions[0].effort["arnold-press"]["effort_basis"] == "expected" and again.sessions[0].effort["arnold-press"]["effort"] == 7.2
