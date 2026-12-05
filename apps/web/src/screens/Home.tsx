@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useState, type ComponentType, type FormEvent, type ReactNode } from "react";
+import { PicksWidget } from "./SmartCards2";
 import { sectionFor } from "../components/Sections";
 import { WidgetBoundary } from "../components/WidgetBoundary";
 import { Link, useNavigate } from "react-router-dom";
@@ -294,6 +295,7 @@ export function Home() {
     { id: "watch", label: "Watch tonight", node: !hideMine && <WatchTonightCard /> },
     { id: "bedroom", label: "Bedroom before bed", node: !hideMine && <BedroomCard /> },
     { id: "weekend", label: "This weekend", node: !hideMine && <WeekendCard /> },
+    { id: "picks", label: "Watch, play and read", node: !hideMine && <PicksWidget /> },
     { id: "catchups", label: "Catch-ups", node: !hideMine && <CatchupsCard /> },
     { id: "timeline", label: "Today timeline", node: !hideMine && <TodayTimeline events={comingUp} /> },
     { id: "tasks", label: "Tasks", node: !hideMine && <TasksWidget delay={20} area={adapt ? taskArea : undefined} /> },
@@ -418,6 +420,7 @@ export function Home() {
         </p>
       )}
 
+      <div className="home__alerts">
       {!hideMine && <GoalsPromptCard />}
       {!hideMine && <DebriefCard />}
       {!hideMine && <NotWorkingCard />}
@@ -430,6 +433,7 @@ export function Home() {
       {adapt && !hideMine && <MorningGymCard />}
       {adapt && phase === "work" && !hideMine && <WorkHomeCard />}
       {adapt && ctx && !hideMine && <FocusCard ctx={ctx} events={hud?.next_events} parcels={siris?.parcels?.length ?? 0} inbox={siris?.attention?.open ?? 0} />}
+      </div>
 
       {sections.map(({ title, slots }) =>
         slots.shown.length > 0 && (

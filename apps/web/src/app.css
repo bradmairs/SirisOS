@@ -1703,3 +1703,31 @@ section[aria-label="Map of walks"] { scroll-margin-top: 84px; }  /* below the st
 .links-strip__dot--down { background: #ef4444; }
 .gym-cheer { margin: 8px 0 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, #facc15 18%, transparent); font-weight: 600; }
 .gym-rir { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, #60a5fa 14%, transparent); display: grid; gap: 8px; }
+
+/* 12.15.2: Links, compact */
+.links-strip { margin-top: 12px; padding: 8px 12px; }
+.links-strip__row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.links-strip__title { display: inline-flex; align-items: center; gap: 6px; flex: none; font-size: 11px; font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); text-decoration: none; }
+.links-strip__row > .links-strip__links { flex-wrap: nowrap; overflow: hidden; mask-image: linear-gradient(to right, #000 92%, transparent); }
+.links-strip__spacer { flex: 1; }
+.links-strip__more { flex: none; display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 12px; cursor: pointer; padding: 4px 6px; border-radius: 8px; }
+.links-strip__more:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.links-strip__groups { margin-top: 8px; gap: 6px; }
+.links-strip__name { font-size: 10.5px; min-width: 104px; }
+.links-chip { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 3px 9px; border-radius: 999px; font-size: 12px; line-height: 1.4; white-space: nowrap;
+  color: var(--ink-2); text-decoration: none; background: color-mix(in srgb, var(--ink) 6%, transparent); border: 1px solid color-mix(in srgb, var(--ink) 9%, transparent); }
+.links-chip:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.links-chip--down { border-color: color-mix(in srgb, #ef4444 55%, transparent); color: var(--ink); }
+.picks-card .smart-sub { margin: 2px 0 -4px; }
+.picks-card .item { padding-top: 6px; padding-bottom: 6px; }
+.picks-card .item__title, .picks-card .item__subtitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 12.15.2: wide screens (an ultrawide monitor) use the space. Ordinary desktops are unchanged: the page stays 1240 px. */
+@media (min-width: 1900px) {
+  .shell { max-width: min(calc(100vw - 340px), 2600px); padding-right: 40px; }
+  .widget-grid { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+  .home__alerts { display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); column-gap: 14px; align-items: start; }
+}
+@media (min-width: 2600px) {
+  .widget-grid { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); }
+}
