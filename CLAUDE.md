@@ -22,6 +22,8 @@ close to them, unless he brings it up himself. Add each round's declined ones he
 - 2026-12-04, third round: an evening plan for tomorrow (a repeat of "tomorrow, ready tonight", which is what prompted
   this rule); bills before they hit (warnings before a bill and price changes); medication and supplement reminders.
 - 2026-12-05, SirisGym: a picture to share after a workout.
+- 2026-12-05: snap a letter (photograph post for SirisAI to file and act on); a view for Dom (a shared household view);
+  long weekends and leave (planning leave around public holidays).
 
 ## Checks before pushing
 

@@ -64,7 +64,8 @@ def client(data, monkeypatch):
             state["undo"].append(json.loads(request.content)["number"])
             return httpx.Response(200, json={"undone": "turned off light.study", "message": "Undone: turned off light.study."})
         if path == "/siris/hub/v1/on-this-day":
-            return httpx.Response(200, json={"notes": [{"title": "Authentik", "when": "2025-12-04", "text": "Set it up.", "ago": "1 year ago"}]})
+            return httpx.Response(200, json={"notes": [{"title": "Authentik", "when": "2025-12-04", "text": "Set it up.", "ago": "1 year ago"},
+                                                                   {"title": "Drone notes", "when": "2026-11-04", "text": "x", "ago": "a month ago"}]})
         if path == "/siris/hub/v1/watch":
             return httpx.Response(200, json={"episodes": [{"series": "Daredevil: Born Again", "episode": "Ep 1", "air_date": "2026-12-05"},
                                                           {"series": "Gardening Australia", "episode": "Ep 9", "air_date": "2026-12-04"}],
@@ -202,7 +203,7 @@ def test_decisions_come_back_and_the_answer_goes_in_the_decision_log(client):
 def test_a_year_ago_this_week(client):
     c, _ = client
     body = c.get("/api/v1/memories/year-ago", headers=AUTH).json()
-    assert body["from"] == "2025-12-01" and body["notes"][0]["title"] == "Authentik"
+    assert body["from"] == "2025-12-01" and [n["title"] for n in body["notes"]] == ["Authentik"]  # 12.18: not "a month ago"
 
 
 # -- 12. ask your life ------------------------------------------------------------------------------------------------------------

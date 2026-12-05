@@ -28,6 +28,7 @@ import {
 import { brief as briefApi, type Brief, type BriefStory, type PastBrief } from "../api/brief";
 import { useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
+import { ReadLaterCard, SaveForLater } from "../components/ReadLater";
 import { Sheet } from "../components/Sheet";
 
 const BRIEF_REFRESH_MS = 10 * 60_000;
@@ -106,7 +107,7 @@ export function LearnedInterests() {
 function Story({ story }: { story: BriefStory }) {
   const meta = [story.part, story.source, ago(story.published)].filter(Boolean).join(" · ");
   return (
-    <li>
+    <li className="brief-story-row">
       <a className="item brief-story" href={story.url} target="_blank" rel="noreferrer" onClick={() => opened(story)} onAuxClick={() => opened(story)}
         onContextMenu={() => opened(story)}>
         <span className="item__text">
@@ -118,6 +119,7 @@ function Story({ story }: { story: BriefStory }) {
         </span>
         <ArrowUpRight size={15} className="brief-story__out" aria-hidden="true" />
       </a>
+      <SaveForLater story={{ url: story.url, title: story.title, source: story.source, topic: story.topic }} />
     </li>
   );
 }
@@ -384,6 +386,7 @@ export function BriefView({ onClose, day }: { onClose?: () => void; day?: string
               Picked from your {brief.news.interests_from.startsWith("default") ? brief.news.interests_from : `“${brief.news.interests_from}” note`} and the interests linked from your own note.
             </p>
           )}
+          {!brief.guest_mode && <div style={{ marginTop: 12 }}><ReadLaterCard /></div>}
           {!brief.guest_mode && <LearnedInterests />}
 
           {brief.guest_mode && (

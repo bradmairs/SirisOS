@@ -190,6 +190,9 @@ async def _stream(
 @router.post("/assistant/chat/stream", tags=["assistant"])
 async def chat_stream(request: ChatRequest, connector: SirisAIConnector = Depends(_sirisai)) -> StreamingResponse:
     """SirisAI's POST /siris/chat/stream, relayed as-is (Server-Sent Events)."""
+    from app.everyday import gifts
+
+    gifts.from_text(request.prompt, "chat")  # 12.18: "gift idea for Mum: ..." is kept on Mum
     return await _stream(connector, "/siris/chat/stream", request.model_dump(exclude_none=True))
 
 
@@ -739,4 +742,7 @@ async def brain_capture(request: CaptureRequest, connector: SirisAIConnector = D
     body = request.model_dump()
     if not body["image"]:
         body.pop("image")  # older SirisAI versions don't know the field
+    from app.everyday import gifts
+
+    gifts.from_text(request.text, "quick capture")  # 12.18
     return await _forward(connector, "POST", "/siris/brain/capture", json=body)

@@ -188,7 +188,8 @@ function Ring({ value, size = 132, stroke = 12, label, children, tone = "accent"
 /** 1. The working day as a ring: how far through 8:00 to 4:30 it is, home time, and what's done. */
 function DayCard({ w, onChange }: { w: WorkDay; onChange: () => void }) {
   const [now, setNow] = useState(() => new Date());
-  const [editing, setEditing] = useState(false);  // 11.10: each day's hours
+  const [params] = useSearchParams();
+  const [editing, setEditing] = useState(() => params.get("hours") === "edit");  // 11.10: each day's hours; 12.18: ?hours=edit from Times of day
   useEffect(() => { const t = window.setInterval(() => setNow(new Date()), 30_000); return () => window.clearInterval(t); }, []);
   const f = dayFraction(w.hours.start, w.hours.end, now);
   const left = Math.max(0, Math.round((1 - f) * ((+w.hours.end.slice(0, 2) * 60 + +w.hours.end.slice(3)) - (+w.hours.start.slice(0, 2) * 60 + +w.hours.start.slice(3)))));

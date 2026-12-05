@@ -7,6 +7,7 @@ import { life, type Bill, type Doc, type FromEmail, type Trip } from "../api/lif
 import { Glass } from "../components/Glass";
 import { categoryOf, LatestThenGrouped } from "../components/Grouped";
 import { ReceiptView } from "./ReceiptView";
+import { ReturnsCard } from "../components/ReturnsCard";
 import { SaveButton } from "../components/SaveButton";
 import { RenewalsCard } from "./RenewalsCard";
 
@@ -304,6 +305,7 @@ export function LifeScreen() {
         <DocumentsCard />
         <BillsCard />
         <RenewalsCard />
+        <ReturnsCard />
         <ReceiptsCard />
         <TravelCard />
       </div>

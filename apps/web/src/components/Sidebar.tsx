@@ -4,7 +4,7 @@ import { usage as homeUsage, type Usage } from "../api/assist";
 import { SECTIONS, sectionFor, sectionHref } from "./Sections";
 import { AskAbout } from "./AskAbout";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { Activity, ArrowUpRight, Award, Brain, CalendarRange, ChartColumn, Dumbbell, FileText, FolderKanban, Package, Wallet, Footprints, HeartPulse, House, HousePlug, PenLine, Inbox, LayoutGrid, ListTodo, LogOut, MoonStar, Ruler, Search, ShieldCheck, Sparkles, SquareTerminal, Sunrise, X, BriefcaseBusiness, Network, Plane, UtensilsCrossed, CalendarHeart, CloudOff, ReceiptText, Mountain, Timer, History, MessageCircleQuestion, HandHelping } from "lucide-react";
+import { Activity, ArrowUpRight, Award, Brain, CalendarRange, ChartColumn, Dumbbell, FileText, FolderKanban, Package, Wallet, Footprints, HeartPulse, House, HousePlug, PenLine, Inbox, LayoutGrid, ListTodo, LogOut, MoonStar, Ruler, Search, ShieldCheck, Sparkles, SquareTerminal, Sunrise, X, BriefcaseBusiness, Network, Plane, UtensilsCrossed, CalendarHeart, CloudOff, ReceiptText, Mountain, Timer, History, MessageCircleQuestion, HandHelping, Gift, MapPin, HardHat } from "lucide-react";
 import { openOffline } from "./SyncBar";
 import { InboxBadge } from "./Inbox";
 import type { HubApp } from "../api/types";
@@ -31,6 +31,8 @@ export const NAV: { to: string; label: string; Icon: typeof House; end: boolean;
   { to: "/week", label: "Around the Week", Icon: CalendarHeart, end: false, dock: false },
   { to: "/travel", label: "Trips", Icon: Plane, end: false, dock: false },
   { to: "/things", label: "Things & People", Icon: Package, end: false, dock: false },
+  { to: "/gifts", label: "Gift ideas", Icon: Gift, end: false, dock: false },
+  { to: "/places", label: "Places", Icon: MapPin, end: false, dock: false },
   { to: "/fitness", label: "Fitness", Icon: Footprints, end: false, dock: false },
   { to: "/timeline", label: "Timeline", Icon: History, end: false, dock: false },
   { to: "/ask", label: "Ask your life", Icon: MessageCircleQuestion, end: false, dock: false },
@@ -39,6 +41,7 @@ export const NAV: { to: string; label: string; Icon: typeof House; end: boolean;
   { to: "/brain", label: "Siris", Icon: Brain, end: false },
   { to: "/links", label: "Links", Icon: LayoutGrid, end: false },
   { to: "/work", label: "Work", Icon: BriefcaseBusiness, end: false, dock: false },
+  { to: "/site-visit", label: "Site visit", Icon: HardHat, end: false, dock: false },
   { to: "/engineering", label: "Engineering", Icon: Ruler, end: false, dock: false },
   { to: "/career", label: "Career", Icon: Award, end: false },
   { to: "/status", label: "System Status", Icon: Activity, end: false, dock: false },

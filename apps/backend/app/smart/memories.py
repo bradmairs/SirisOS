@@ -61,7 +61,9 @@ async def year_ago(hub: Any, today: date) -> dict[str, Any]:
     notes = []
     try:
         body = await sirisai_api.get(hub, "/siris/hub/v1/on-this-day", params={"limit": 5}, timeout=15.0) or {}
-        notes = [n for n in body.get("notes") or [] if n.get("title")]
+        # 12.18: only a year or more ago. While the vault is young, SirisAI's on-this-day also gives 1, 3 and 6 months
+        # back, and those showed under "One year ago this week" as "a month ago".
+        notes = [n for n in body.get("notes") or [] if n.get("title") and "year" in str(n.get("ago") or "")]
     except sirisai_api.SirisAIError:
         pass
     decided = []

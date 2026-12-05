@@ -7,6 +7,7 @@ import { Glass } from "../components/Glass";
 import { ShareCard } from "./ShareCard";
 import { AskCard } from "./AskCard";
 import { PhoneWidgetCard } from "./PhoneWidgetCard";
+import { BreachCard } from "../components/BreachCard";
 
 const ICON = { critical: AlertTriangle, warning: AlertTriangle, info: Info } as const;
 const TONE = { critical: "tone-critical", warning: "tone-warning", info: "muted" } as const;
@@ -101,6 +102,7 @@ export function SecurityScreen() {
           )}
         </Glass>
 
+        <BreachCard />
         <ShareCard />
         <AskCard />
         <PhoneWidgetCard />

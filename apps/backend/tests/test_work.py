@@ -141,3 +141,18 @@ def test_settings_change_the_focus_times_and_pick_the_apps(monkeypatch, tmp_path
     assert [a["id"] for a in service.apps()] == ["b", "a"], "your order; a link that's gone is skipped"
     service.save_settings({"apps": None})
     assert [a["id"] for a in service.apps()] == ["a"]
+
+
+def test_each_days_work_hours_drive_homes_times_of_day(monkeypatch, tmp_path):  # 12.18
+    monkeypatch.setenv("SIRISOS_WORK_PATH", str(tmp_path / "work.json"))
+    mon = datetime(2026, 12, 7, 7, 30)
+    assert schedule.phase(mon) == "morning" and schedule.phase(mon.replace(hour=10)) == "work"
+    days = [{"start": "07:00", "end": "15:00"}, None, None, None, None, None, {"start": "10:00", "end": "14:00"}]
+    days[1:5] = [{"start": "09:00", "end": "17:00"}] * 4
+    service.save_settings({"hours_by_day": days})
+    assert schedule.phase(mon.replace(hour=7, minute=30)) == "work"          # Monday starts at 7
+    assert schedule.phase(mon.replace(hour=15, minute=30)) == "evening"      # and finishes at 3
+    sat = datetime(2026, 12, 12, 11, 0)
+    assert schedule.phase(sat) == schedule.phase(sat, schedule.load())       # a day off: the weekend's times
+    sun = datetime(2026, 12, 13, 11, 0)
+    assert schedule.phase(sun) == "work" and schedule.phase(sun.replace(hour=14, minute=30)) == "evening"  # Sunday 10 to 2

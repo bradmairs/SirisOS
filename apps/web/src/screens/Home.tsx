@@ -25,6 +25,7 @@ import { DebriefCard } from "./DebriefCard";
 import { ReviewCard } from "./ReviewCard";
 import { HereCard, HomeWatchCard, NotWorkingCard, TakeItEasyCard, leadFirst } from "./SmartCards";
 import { EarlyNightCard, SmartHomeCards } from "./SmartCards2";
+import { SiteVisitHomeCard } from "./SiteVisit";
 import { LinksStrip } from "../components/LinksStrip";
 import { BrainTodayWidget, CaptureWidget, ResurfaceWidget } from "./DayWidgets";
 import { FitnessWidget } from "./FitnessWidget";
@@ -424,6 +425,7 @@ export function Home() {
       {!hideMine && <GoalsPromptCard />}
       {!hideMine && <DebriefCard />}
       {!hideMine && <NotWorkingCard />}
+      {!hideMine && <SiteVisitHomeCard />}
       {!hideMine && <HomeWatchCard />}
       {!hideMine && <TakeItEasyCard />}
       {!hideMine && <EarlyNightCard />}

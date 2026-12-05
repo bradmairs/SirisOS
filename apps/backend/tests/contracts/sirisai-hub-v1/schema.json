@@ -4828,13 +4828,14 @@
       "description": "4.36: a sensor worth watching for something not right at home (SirisOS 12.12 learns what's normal for it).",
       "properties": {
         "kind": {
-          "description": "power: watts; cold: a fridge or freezer temperature; door: a door, window or garage; leak: a water leak sensor; water: water flow",
+          "description": "power: watts; cold: a fridge or freezer temperature; door: a door, window or garage; leak: a water leak sensor; water: water flow; appliance (4.41): a washer's, dryer's or dishwasher's own state sensor (run, finished...)",
           "enum": [
             "power",
             "cold",
             "door",
             "leak",
-            "water"
+            "water",
+            "appliance"
           ],
           "title": "Kind",
           "type": "string"
@@ -5071,6 +5072,44 @@
           ],
           "default": null,
           "title": "Since"
+        },
+        "latitude": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "4.41: the person's latitude, when Home Assistant has it (for SirisOS's places).",
+          "title": "Latitude"
+        },
+        "longitude": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Longitude"
+        },
+        "accuracy_m": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "4.41: the GPS accuracy in metres.",
+          "title": "Accuracy M"
         }
       },
       "title": "Whereabouts",
