@@ -17,6 +17,7 @@ from tests.test_hub import AUTH, ENV
 
 TODAY = date(2026, 10, 30)  # a Friday
 posted: list[dict] = []
+sources: list[str] = []
 
 
 def days(recent_km_per_week: float = 20.0, last_night: dict | None = None) -> list[dict]:
@@ -37,6 +38,7 @@ def handler(request: httpx.Request) -> httpx.Response:
     if request.url.path == "/siris/health/metrics":
         body = json.loads(request.content)
         posted.append(body)
+        sources.append(request.headers.get("x-health-source", ""))
         names = [m.get("name") for m in (body.get("data") or {}).get("metrics") or []]
         if body.get("data") and "step_count" not in names:  # like SirisAI: nothing it uses
             return httpx.Response(422, json={"detail": "No recognised metrics (got: walking_speed)."})
@@ -51,6 +53,7 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setattr(hub_service, "transport", httpx.MockTransport(handler))
     monkeypatch.setattr(service.tasks, "today", lambda: TODAY)
     posted.clear()
+    sources.clear()
     reset_hub(ENV)
     return TestClient(app)
 
@@ -124,6 +127,19 @@ def test_health_import_with_its_own_key(client):
     client.post("/api/v1/health/import/key", headers=AUTH)
     assert client.post("/api/v1/health/import", json=body, headers={"Authorization": f"Bearer {key}"}).status_code == 401
     assert key not in json.dumps(health_import.status()) and key[:-4] not in json.dumps(health_import.status())
+
+
+def test_the_iphone_app_sends_health_with_its_session(client):
+    body = {"data": {"metrics": [{"name": "step_count", "units": "count", "data": [{"date": "2026-10-29 09:00:00 +1100", "qty": 900}]}],
+                     "workouts": []}}
+    assert client.post("/api/v1/health/import/app", json=body).status_code == 401  # signed in only, no import key
+    r = client.post("/api/v1/health/import/app", json=body, headers=AUTH)
+    assert r.status_code == 200 and r.json()["days"] == {"2026-10-29": {"steps": 9000}}
+    assert posted == [body] and sources == ["sirisos"]  # after Health Auto Export in SirisAI's priority
+    key = client.post("/api/v1/health/import/key", headers=AUTH).json()["key"]
+    client.post("/api/v1/health/import", json=body, headers={"Authorization": f"Bearer {key}"})
+    assert sources == ["sirisos", "health_auto_export"]  # the export keeps its own source
+    assert client.get("/api/v1/health/import/status", headers=AUTH).json()["attempts"][1]["status"] == 200
 
 
 def test_every_attempt_is_logged_with_why(client):

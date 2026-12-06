@@ -7,6 +7,7 @@ import { useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
 import { PageHead } from "../components/PageHead";
 import { HealthSyncCard } from "./HealthSync";
+import { HEALTH_SENDER, SHOW_HEALTH_AUTO_EXPORT } from "../features";
 import { HabitsView, MindView } from "./HealthMind";
 
 // 8.5: Fitness (activity, training load, workouts) moved to the Fitness page, with running.
@@ -65,7 +66,7 @@ export function EnergyMeter({ e, compact = false }: { e: Energy; compact?: boole
       {!compact && (
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>
           Spent {e.spent.activity} on activity, {e.spent.stress} on stress and {e.spent.awake} just being awake; got {e.regained} back resting.
-          {e.estimated ? " Estimated from the day's totals: set Health Auto Export to aggregate by hour for a live line." : ""}
+          {e.estimated ? (SHOW_HEALTH_AUTO_EXPORT ? " Estimated from the day's totals: set Health Auto Export to aggregate by hour for a live line." : " Estimated from the day's totals: open the SirisOS app on your iPhone for a live line.") : ""}
         </p>
       )}
     </div>
@@ -136,10 +137,15 @@ const ago = (iso: string) => {
 export function ImportStatus({ h }: { h: Health }) {
   const today = h.today;
   const hasToday = h.activity?.steps != null || !!h.sleep?.last_night;
-  const imp = h.sources.imports?.health_auto_export;
+  const imp = SHOW_HEALTH_AUTO_EXPORT ? h.sources.imports?.health_auto_export : (h.sources.imports?.sirisos ?? h.sources.imports?.health_auto_export);
   if (hasToday) return null;
   let msg: string;
-  if (!imp) msg = "Nothing has arrived from Health Auto Export yet, so today is empty.";
+  if (!SHOW_HEALTH_AUTO_EXPORT) {  // 12.24: the SirisOS iPhone app sends it
+    if (!imp) msg = "Nothing has arrived from Apple Health yet, so today is empty. Open the SirisOS app on your iPhone and allow Health.";
+    else if (imp.last_day && imp.last_day < today) msg = `The last sync (${ago(imp.at)}) only went up to ${imp.last_day}, so today isn't in it. Open the SirisOS app on your iPhone to send today.`;
+    else if (Date.now() - new Date(imp.at).getTime() > 2 * 3600_000) msg = `Nothing from Apple Health since ${ago(imp.at)}. iPhone only lets the SirisOS app read Health while it's unlocked: open the app to catch up.`;
+    else msg = `The last sync arrived ${ago(imp.at)} but had nothing for today yet.`;
+  } else if (!imp) msg = "Nothing has arrived from Health Auto Export yet, so today is empty.";
   else if (imp.last_day && imp.last_day < today) msg = `The last export (${ago(imp.at)}) only went up to ${imp.last_day}, so today isn't in it. In Health Auto Export, set Date Range to Default on both automations.`;
   else if (Date.now() - new Date(imp.at).getTime() > 2 * 3600_000) msg = `Nothing from Health Auto Export since ${ago(imp.at)}. iPhone only lets it send while the phone is unlocked: open the app and run the automation by hand to catch up.`;
   else msg = `The last export arrived ${ago(imp.at)} but had nothing for today yet.`;
@@ -435,7 +441,7 @@ export function FitnessView({ h }: { h: Health }) {
               </li>
             ))}
           </ul>
-        ) : <p className="muted" style={{ margin: 0, fontSize: 14 }}>No workouts yet: include Workouts in Health Auto Export.</p>}
+        ) : <p className="muted" style={{ margin: 0, fontSize: 14 }}>No workouts yet: {SHOW_HEALTH_AUTO_EXPORT ? "include Workouts in Health Auto Export." : `they come from Apple Health, through ${HEALTH_SENDER}.`}</p>}
       </Glass>
     </>
   );

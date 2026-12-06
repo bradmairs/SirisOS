@@ -7,16 +7,16 @@ import { ImportStatus } from "./Health";
 
 const base = fixture as unknown as Health;
 const empty = (imp?: object): Health => ({ ...base, today: "2026-11-01", activity: { ...base.activity!, steps: null },
-  sleep: { ...base.sleep, last_night: null }, sources: { ...base.sources, imports: imp ? { health_auto_export: imp as never } : {} } });
+  sleep: { ...base.sleep, last_night: null }, sources: { ...base.sources, imports: imp ? { sirisos: imp as never } : {} } });
 
 describe("why today is empty (6.91)", () => {
   it("says the export stops at yesterday", () => {
     render(<MemoryRouter><ImportStatus h={empty({ at: new Date().toISOString(), last_day: "2026-10-31" })} /></MemoryRouter>);
-    expect(screen.getByRole("status")).toHaveTextContent("only went up to 2026-10-31, so today isn't in it. In Health Auto Export, set Date Range to Default");
+    expect(screen.getByRole("status")).toHaveTextContent("only went up to 2026-10-31, so today isn't in it. Open the SirisOS app on your iPhone to send today.");
   });
   it("says nothing has arrived for hours", () => {
     render(<MemoryRouter><ImportStatus h={empty({ at: new Date(Date.now() - 7 * 3600_000).toISOString(), last_day: "2026-11-01" })} /></MemoryRouter>);
-    expect(screen.getByRole("status")).toHaveTextContent("Nothing from Health Auto Export since 7 hours ago");
+    expect(screen.getByRole("status")).toHaveTextContent("Nothing from Apple Health since 7 hours ago");
   });
   it("is quiet when today's data is in", () => {
     const { container } = render(<MemoryRouter><ImportStatus h={base} /></MemoryRouter>);
@@ -36,7 +36,9 @@ describe("weight on Data sync (7.91)", () => {
     mockFetch({ "/api/v1/health/import/status": () => jsonResponse({ ...status, ignored: ["body_weight_scale"] }) });
     const first = render(<MemoryRouter><HealthSyncCard health={true} /></MemoryRouter>);
     const none = await screen.findByLabelText("Weight from Apple Health");
-    expect(none).toHaveTextContent("No weight has come through yet. In Health Auto Export's Health Metrics automation, tick Weight & Body Mass");
+    expect(none).toHaveTextContent("No weight has come through yet. Weigh in");
+    expect(screen.queryByText(/Make a new key/)).toBeNull();  // 12.24: Health Auto Export's setup is hidden, not gone
+    expect(screen.getByText(/sends Apple Health and Fitness here/)).toBeInTheDocument();
     expect(none).toHaveTextContent("Sent under a name SirisAI doesn't use: body_weight_scale.");
     first.unmount();
     clearResources();

@@ -4,12 +4,14 @@ import { training, type HealthImportStatus } from "../api/training";
 import { useResource } from "../api/resource";
 import { health, type Health } from "../api/health";
 import { Glass } from "../components/Glass";
+import { SHOW_HEALTH_AUTO_EXPORT } from "../features";
 
 function copy(text: string) {
   navigator.clipboard?.writeText(text).catch(() => undefined);
 }
 
-/** Apple Health, on its own (5.5; moved to Health → Data sync in 7.23): the address and key Health Auto Export sends to, what arrived lately, a setup check and a test. */
+/** Apple Health, on its own (5.5; moved to Health → Data sync in 7.23): what arrived lately and a test. 12.24: the SirisOS
+ * iPhone app sends it; the Health Auto Export setup (address, key, check, steps) is kept but hidden (features.ts). */
 export function HealthSyncCard({ health }: { health: boolean }) {
   const res = useResource<HealthImportStatus>("health:import", () => training.importStatus(), { staleMs: 60_000 });
   const [key, setKey] = useState<string | null>(null);
@@ -25,6 +27,7 @@ export function HealthSyncCard({ health }: { health: boolean }) {
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Apple Health" id="health">
       <header className="widget__head"><HeartPulse aria-hidden="true" /><span>Apple Health, on its own</span></header>
+      {!SHOW_HEALTH_AUTO_EXPORT && <p style={{ margin: 0, fontSize: 14 }}>The <strong>SirisOS app</strong> on your iPhone sends Apple Health and Fitness here: steps, rings, heart rate, sleep and workouts, when you open it and in the background. Allow it in Settings → SirisOS → Health (or Health → your picture → Apps → SirisOS).</p>}
       <p className="muted" style={{ margin: 0, fontSize: 14 }}>
         {last ? `Last arrived ${new Date(last.at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}${last.days?.length ? ` (${last.days.length} day${last.days.length === 1 ? "" : "s"}, to ${last.days.at(-1)})` : ""}.`
           : health ? "SirisAI has health data, but none has come through here yet." : "No health data yet."}
@@ -48,6 +51,15 @@ export function HealthSyncCard({ health }: { health: boolean }) {
           </ul>
         </details>
       )}
+      {SHOW_HEALTH_AUTO_EXPORT && <HealthAutoExportSetup s={s} url={url} keyShown={key} make={make} />}
+    </Glass>
+  );
+}
+
+/** Health Auto Export's setup: hidden since 12.24 (features.ts), kept in case it comes back. */
+function HealthAutoExportSetup({ s, url, keyShown: key, make }: { s: HealthImportStatus | undefined; url: string; keyShown: string | null; make: () => void }) {
+  return (
+    <>
       <SetupCheck />
       {s && !s.attempts?.length && s.has_key && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Nothing has reached this address yet. If the app says the export failed, check SirisOS is reachable from your phone at this address (try it in Safari), and that the server is on 5.62 or later.</p>}
       <ol className="training__steps">
@@ -68,7 +80,7 @@ export function HealthSyncCard({ health }: { health: boolean }) {
           <KeyRound size={14} aria-hidden="true" /> {s?.has_key ? `Make a new key (now …${s.key_hint})` : "Make a key"}
         </button>
       )}
-    </Glass>
+    </>
   );
 }
 
@@ -119,7 +131,8 @@ function WeightLine({ s }: { s: HealthImportStatus | undefined }) {
   return (
     <p className={w ? "muted" : "tone-warning"} role="status" style={{ margin: 0, fontSize: 14 }} aria-label="Weight from Apple Health">
       {w ? `Weight: ${w.kg} kg on ${day(w.date)} is the latest that came through (SirisGym uses it).`
-        : "No weight has come through yet. In Health Auto Export's Health Metrics automation, tick Weight & Body Mass, then sync. SirisGym uses it for your protein target, strength ratios and body chart."}
+        : SHOW_HEALTH_AUTO_EXPORT ? "No weight has come through yet. In Health Auto Export's Health Metrics automation, tick Weight & Body Mass, then sync. SirisGym uses it for your protein target, strength ratios and body chart."
+          : "No weight has come through yet. Weigh in (a smart scale, or Health → Body Measurements → Weight) and open the SirisOS app. SirisGym uses it for your protein target, strength ratios and body chart."}
       {odd.length ? ` Sent under a name SirisAI doesn't use: ${odd.join(", ")}.` : ""}
     </p>
   );

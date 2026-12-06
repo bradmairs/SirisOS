@@ -36,6 +36,10 @@ The iPhone app shows this web app in a web view, so every screen is in the app f
   tried once more. With no new token (the device was unpaired), the web app signs out as usual.
 - **The bridge is `apps/web/src/api/nativeApp.ts`.** Keep `nativeSession()` and the `session` message working: phones
   on an older app rely on them.
+- **Apple Health (12.24):** the app reads HealthKit and posts Health Auto Export's JSON to
+  `POST /api/v1/health/import/app` with its device session (whole days in hours, sleep segments, workouts with heart
+  rate, activity rings). It goes the same way as an export, kept as source `sirisos`. Health Auto Export's setup is
+  hidden on the web (`SHOW_HEALTH_AUTO_EXPORT` in `apps/web/src/features.ts`), not removed.
 
 ## For the app
 
@@ -49,3 +53,4 @@ A change that's server-only (jobs, integrations, the engineering tools) doesn't 
 - [x] (12.22.0) Version handshake: app 0.1.0
 - [x] (12.21.0) SirisGym today's plan, Watch workout, saving a session: app 0.1.0
 - [x] (12.23.0) The whole of SirisOS in the app, signed in by the device: app 0.2.0
+- [ ] (12.24.0) Apple Health and Fitness sent from the app (`POST /api/v1/health/import/app`): app 0.3.0

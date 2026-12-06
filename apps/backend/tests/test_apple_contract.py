@@ -26,6 +26,7 @@ APP_ROUTES = [
     ("POST", "/api/v1/devices/session"),
     ("GET", "/api/v1/gym"),
     ("GET", "/api/v1/gym/plan"),
+    ("POST", "/api/v1/health/import/app"),
     ("POST", "/api/v1/gym/sessions"),
     ("GET", "/api/v1/updates"),
 ]

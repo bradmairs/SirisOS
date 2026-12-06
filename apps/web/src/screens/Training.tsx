@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { HEALTH_SENDER } from "../features";
 import { Link, useSearchParams } from "react-router-dom";
 import { CalendarPlus, Copy, Footprints, HeartPulse, Trophy } from "lucide-react";
 import { DISTANCES, training, type Race, type Training } from "../api/training";
@@ -90,7 +91,7 @@ function RunningView() {
         {editing && <RaceForm race={t?.plan?.race ?? null} onSave={save} onCancel={() => setEditing(false)} onDelete={t?.plan ? () => save(null) : undefined} />}
         {t?.plan && !editing && <PlanCard t={t} onEdit={() => setEditing(true)} />}
         {t?.plan && <FeedCard />}
-        <p className="muted" style={{ margin: 0, fontSize: 13 }}>Apple Health comes in through Health Auto Export: set it up and check it on <Link to="/health?view=sync" className="brief-link">Health → Data sync</Link>.</p>
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>Apple Health comes in through {HEALTH_SENDER}: check it and check it on <Link to="/health?view=sync" className="brief-link">Health → Data sync</Link>.</p>
       </div>
     </>
   );
