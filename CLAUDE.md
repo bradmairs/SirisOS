@@ -25,6 +25,19 @@ close to them, unless he brings it up himself. Add each round's declined ones he
 - 2026-12-05: snap a letter (photograph post for SirisAI to file and act on); a view for Dom (a shared household view);
   long weekends and leave (planning leave around public holidays).
 
+## The iPhone and Watch apps (Brad's rule since 2026-12-06)
+
+SirisOS has native apps in `bradmairs/SirisOS---Apple`, and Brad wants every improvement on both the server and the app,
+whichever session makes it. See [docs/apple-app.md](docs/apple-app.md).
+
+- **Never break the app's routes.** `tests/test_apple_contract.py` is the contract. A failure means phones on the
+  current app would break.
+- **Add user-facing changes to the list.** When you add or change something people use (a feature, a screen, a field the
+  app could show), add a line under "For the app" in `docs/apple-app.md`, with the version. The Apple session builds it
+  in the app.
+- **In the Apple session,** start by reading that list. Make any server change the app needs here, as its own PR and
+  version, before the app PR.
+
 ## Checks before pushing
 
 - Backend: `cd apps/backend && pytest -q`

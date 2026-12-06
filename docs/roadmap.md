@@ -257,6 +257,7 @@ roadmap, Sprints 0.4 to 1.0, is archived in
 12.19.0: sections and cards not used in three months asked about on Home (keep, remove with notifications off, not now), Bring back on Sections you use
 12.20.0: Fitness opens on Activity, Remove for running and Health goals, energy in kcal (with SirisAI 4.42)
 12.21.0: pair the SirisOS iPhone and Apple Watch apps with a code (Security → iPhone and Watch apps); each device has its own key and unpairing signs it out at once
+12.22.0: the server and the iPhone app check each other's version (handshake, devices show their app version), a contract test for the app's routes, docs/apple-app.md
 
 ## Terminal (ADR 113)
 

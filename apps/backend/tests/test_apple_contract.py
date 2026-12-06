@@ -1,0 +1,110 @@
+"""12.22: the contract with the SirisOS iPhone and Apple Watch apps (bradmairs/SirisOS---Apple).
+
+The apps are built and shipped separately (TestFlight), so a phone can run an older app than the server. These
+tests walk through what the app does, sending exactly what it sends and checking every field it reads. If one
+fails, a change here would break the app: keep the old shape, or add the new one alongside, raise
+APP_MIN_VERSION only once the app no longer needs it, and note it in docs/apple-app.md. Don't just edit the test.
+The app's side is Packages/SirisKit in SirisOS-Apple (GymModels.swift, APIClient.swift).
+"""
+
+from __future__ import annotations
+
+from datetime import date
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.devices import service as devices
+from app.entrypoint import app
+from app.security import service as security
+from app.tasks import service as tasks
+from tests.test_hub import AUTH
+
+# Each route the app calls. Removing or renaming one breaks phones that haven't updated.
+APP_ROUTES = [
+    ("POST", "/api/v1/devices/claim"),
+    ("POST", "/api/v1/devices/session"),
+    ("GET", "/api/v1/gym"),
+    ("GET", "/api/v1/gym/plan"),
+    ("POST", "/api/v1/gym/sessions"),
+    ("GET", "/api/v1/updates"),
+]
+
+
+@pytest.fixture
+def client(monkeypatch, tmp_path):
+    monkeypatch.setenv("SIRISOS_DEVICES_PATH", str(tmp_path / "devices.json"))
+    monkeypatch.setenv("SIRISOS_GYM_PATH", str(tmp_path / "gym.json"))
+    monkeypatch.setattr(tasks, "today", lambda: date(2026, 12, 1))
+    devices.reset()
+    security.reset()
+    yield TestClient(app)
+    devices.reset()
+    security.reset()
+
+
+def test_every_route_the_app_calls_is_still_here():
+    have = {(m, r.path) for r in app.routes for m in getattr(r, "methods", ()) or ()}
+    missing = [route for route in APP_ROUTES if route not in have]
+    assert not missing, f"The iPhone app calls these: {missing}"
+
+
+def _keys(obj: dict, *names: str) -> None:
+    missing = [n for n in names if n not in obj]
+    assert not missing, f"the app reads {missing} from {sorted(obj)}"
+
+
+def test_the_app_pairs_signs_in_plans_and_saves_a_workout(client):
+    code = client.post("/api/v1/devices/pair", headers=AUTH).json()["code"]
+
+    # APIClient.pair: {code, name, platform, app_version} -> ClaimResponse
+    claim = client.post("/api/v1/devices/claim", json={"code": code, "name": "iPhone", "platform": "ios", "app_version": "0.1.0"}).json()
+    _keys(claim, "device", "key", "access_token", "expires_in", "server_version", "app_min_version")
+    _keys(claim["device"], "id", "name")
+
+    # APIClient.session: {key, app_version} -> SessionToken
+    s = client.post("/api/v1/devices/session", json={"key": claim["key"], "app_version": "0.1.0"}).json()
+    _keys(s, "access_token", "expires_in", "server_version", "app_min_version")
+    bearer = {"Authorization": f"Bearer {s['access_token']}"}
+
+    # GymOverview, after a routine is chosen on the web
+    routine = client.post("/api/v1/gym/routines", headers=AUTH, json={"template": "tpl-ppl"}).json()
+    overview = client.get("/api/v1/gym", headers=bearer).json()
+    _keys(overview, "settings", "active", "routines", "recent", "streak_weeks")
+    _keys(overview["settings"], "unit", "increment", "rest_s")
+    _keys(overview["active"], "routine", "next_day")
+    _keys(overview["routines"][0], "id", "name", "days", "active")
+    _keys(overview["routines"][0]["days"][0], "name")
+
+    # GymPlan and PlanExercise
+    plan = client.get(f"/api/v1/gym/plan?routine={routine['id']}&day={overview['active']['next_day']}", headers=bearer).json()
+    _keys(plan, "routine", "day", "title", "gym", "exercises", "mode_note")
+    ex = plan["exercises"][0]
+    _keys(ex, "exercise", "name", "sets", "reps", "rest_s", "kind", "group", "suggest")
+    assert isinstance(ex["sets"], int) and isinstance(ex["reps"], str) and isinstance(ex["rest_s"], int)
+    _keys(ex["suggest"], "weight", "reps", "why")
+
+    # Workout.session, as the Watch builds it: times in UTC with "Z", each set's time, skipped exercises left out
+    workout = {"id": "4b1c9a7e-0000-4000-8000-000000000001", "title": plan["title"], "started_at": "2026-11-30T07:00:00Z",
+               "ended_at": "2026-11-30T08:00:00Z", "routine_id": plan["routine"], "day": plan["day"], "gym": plan["gym"],
+               "entries": [{"exercise": ex["exercise"], "group": ex["group"],
+                            "sets": [{"reps": 8, "weight": 60.0, "seconds": None, "done": True, "type": "normal", "at": "2026-11-30T07:05:00Z"}]}]}
+    saved = client.post("/api/v1/gym/sessions", headers=bearer, json=workout)
+    assert saved.status_code == 200, saved.text
+    _keys(saved.json(), "ai_pending")
+    # Sent again from the outbox: replaced, never doubled
+    client.post("/api/v1/gym/sessions", headers=bearer, json=workout)
+    recent = client.get("/api/v1/gym", headers=bearer).json()["recent"]
+    assert [r["id"] for r in recent].count(workout["id"]) == 1
+    _keys(recent[0], "id", "title", "started_at")
+
+
+def test_the_server_lists_each_devices_app_version_and_flags_an_old_one(client, monkeypatch):
+    code = client.post("/api/v1/devices/pair", headers=AUTH).json()["code"]
+    claim = client.post("/api/v1/devices/claim", json={"code": code, "name": "iPhone", "app_version": "0.1.0"}).json()
+    assert claim["device"]["app_version"] == "0.1.0" and claim["device"]["app_outdated"] is False
+    monkeypatch.setattr(devices, "APP_MIN_VERSION", "0.3.0")
+    client.post("/api/v1/devices/session", json={"key": claim["key"], "app_version": "0.2.9"})
+    listed = client.get("/api/v1/devices", headers=AUTH).json()["devices"][0]
+    assert listed["app_version"] == "0.2.9" and listed["app_outdated"] is True
+    assert devices.version_tuple("0.10.0") > devices.version_tuple("0.9.9")

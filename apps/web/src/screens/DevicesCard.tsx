@@ -49,7 +49,8 @@ export function DevicesCard() {
           <li key={d.id} className="item">
             <span className="item__text">
               <div className="item__title">{d.name}</div>
-              <div className="item__subtitle">paired {new Date(d.created_at).toLocaleDateString()} · {d.last_seen ? `last seen ${new Date(d.last_seen).toLocaleString()}` : "not used yet"}</div>
+              <div className="item__subtitle">{d.app_version ? `app ${d.app_version} · ` : ""}paired {new Date(d.created_at).toLocaleDateString()} · {d.last_seen ? `last seen ${new Date(d.last_seen).toLocaleString()}` : "not used yet"}</div>
+              {d.app_outdated && <div className="tone-warning" style={{ fontSize: 13 }}>This app is older than this SirisOS needs: update it from TestFlight.</div>}
             </span>
             <button type="button" className="icon-link" onClick={() => remove(d)} aria-label={`Unpair ${d.name}`}><Trash2 size={15} aria-hidden="true" /></button>
           </li>
