@@ -255,6 +255,7 @@ roadmap, Sprints 0.4 to 1.0, is archived in
 12.15.0: SirisGym effort against each exercise, reps left, plateau breaker, weak spots, lift goals, gym and running, missed workouts, soreness, gym in Ask your life; Links on desktop Home; the brief learns from what you open
 12.18.0: read later from the brief (summaries, a Saturday digest, read aloud), return windows on receipts, appliances finishing with the weather, site visit mode, gift ideas on each person, places you've been, weekly data breach watch; no free-time nudges during work, Home follows each day's work hours, a year ago only shows a year ago
 12.19.0: sections and cards not used in three months asked about on Home (keep, remove with notifications off, not now), Bring back on Sections you use
+12.20.0: Fitness opens on Activity, Remove for running and Health goals, energy in kcal (with SirisAI 4.42)
 
 ## Terminal (ADR 113)
 

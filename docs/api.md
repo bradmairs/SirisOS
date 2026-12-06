@@ -567,6 +567,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/health/export.csv` |  |
 | `GET /api/v1/health/goals` |  |
 | `POST /api/v1/health/goals` |  |
+| `DELETE /api/v1/health/goals/{goal_id}` |  |
 | `POST /api/v1/health/import` | Health Auto Export's JSON goes to SirisAI as it is (5.8): SirisAI 3.51 reads it and keeps everything (every metric, sleep, workouts) for the Health section, chat and voice. Anything else (a Shortcut's simple {date, metrics}) is passed on too. Every attempt is logged, with the reason when it fails, for the Training page. |
 | `POST /api/v1/health/import/key` |  |
 | `GET /api/v1/health/import/status` |  |

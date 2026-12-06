@@ -23,7 +23,7 @@ export function TodaysRunWidget() {
   return (
     <Glass as="section" className="widget" aria-label="Today's run">
       <header className="widget__head"><Footprints aria-hidden="true" /><span>Today's run</span>
-        <Link to="/fitness" className="widget__source">{t.plan.days_to_go} days to {t.plan.race.name}</Link></header>
+        <Link to="/fitness?view=running" className="widget__source">{t.plan.days_to_go} days to {t.plan.race.name}</Link></header>
       <div className="item__title career-wrap">{t.session ? t.session.title : t.recovery.level === "rest" ? "Rest today" : "No run planned today"}</div>
       {t.recovery.notes.length > 0 && <p className="muted" style={{ margin: 0, fontSize: 13 }}>{t.recovery.notes.join(" · ")}</p>}
       {t.this_week && <p className="muted" style={{ margin: 0, fontSize: 13 }}>This week: {t.this_week.done_km ?? 0} of {t.this_week.km} km</p>}
@@ -35,15 +35,15 @@ export function TodaysRunWidget() {
  *  workouts, moved here from Health). */
 export function TrainingScreen() {
   const [params, setParams] = useSearchParams();
-  const view = params.get("view") === "activity" ? "activity" : "running";
+  const view = params.get("view") === "running" ? "running" : "activity";  // 12.20: Activity first (Brad's choice)
   useEffect(() => { document.title = "Fitness · SirisOS"; }, []);
   return (
     <>
       <PageHead eyebrow={view === "running" ? "Running" : "Activity"} title="Fitness" />
       <div className="row career-views" role="tablist" aria-label="Fitness views">
-        {([["running", "Running"], ["activity", "Activity"]] as const).map(([id, label]) => (
+        {([["activity", "Activity"], ["running", "Running"]] as const).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={view === id} className={`chip chip--button ${view === id ? "chip--active" : ""}`}
-            onClick={() => setParams(id === "running" ? {} : { view: id }, { replace: true })}>{label}</button>
+            onClick={() => setParams(id === "activity" ? {} : { view: id }, { replace: true })}>{label}</button>
         ))}
       </div>
       {view === "running" ? <RunningView /> : <ActivityView />}

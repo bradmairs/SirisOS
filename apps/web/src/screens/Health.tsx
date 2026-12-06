@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { AsOf } from "../components/AsOf";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { Activity, BatteryMedium, BedDouble, Database, Dumbbell, Gauge, HeartPulse, Lightbulb, Moon, NotebookPen, Flame, Scale, Target, ThermometerSun, TrendingUp } from "lucide-react";
-import { BAND_TONE, health, kJ, type Energy, type Goal, type SleepWeek, type Strain, type Health, type LogKind, type Point, type Readiness, type Trend, type Vital } from "../api/health";
+import { BAND_TONE, health, kcalOf, type Energy, type Goal, type SleepWeek, type Strain, type Health, type LogKind, type Point, type Readiness, type Trend, type Vital } from "../api/health";
 import { useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
 import { PageHead } from "../components/PageHead";
@@ -245,7 +245,7 @@ function TodayView({ h }: { h: Health }) {
       <div className="widget-grid">
         <Tile title="Sleep" Icon={BedDouble} to="/health?view=sleep" big={hm(h.sleep.last_night?.hours)} sub={h.sleep.score != null ? `Sleep score ${h.sleep.score} · need ${hm(h.sleep.need)}` : `You need about ${hm(h.sleep.need)}`} />
         <Tile title="Training load" Icon={Dumbbell} to="/fitness?view=activity" big={h.activity.load.ratio != null ? h.activity.load.ratio.toFixed(2) : "–"} sub={h.activity.load.zone ? `This week against the last four: ${h.activity.load.zone}` : "Needs a few weeks of exercise data"} />
-        <Tile title="Today" Icon={Activity} to="/fitness?view=activity" big={h.activity.steps != null ? Math.round(h.activity.steps).toLocaleString() : "–"} sub={`steps · ${Math.round(h.activity.exercise_minutes ?? 0)} min exercise · ${kJ(h.activity.active_energy_kcal).toLocaleString()} kJ`} />
+        <Tile title="Today" Icon={Activity} to="/fitness?view=activity" big={h.activity.steps != null ? Math.round(h.activity.steps).toLocaleString() : "–"} sub={`steps · ${Math.round(h.activity.exercise_minutes ?? 0)} min exercise · ${kcalOf(h.activity.active_energy_kcal).toLocaleString()} kcal`} />
         {h.bedtime && <Tile title="Tonight" Icon={Moon} to="/health?view=sleep" big={h.bedtime.bedtime} sub={h.bedtime.text} />}
         {h.weight && <Tile title="Weight" Icon={Scale} to="/health?view=vitals" big={`${h.weight.trend.toFixed(1)} kg`}
           sub={`Trend, ${h.weight.per_week >= 0 ? "+" : ""}${h.weight.per_week.toFixed(2)} kg a week${h.weight.to_go_kg != null ? ` · ${h.weight.to_go_kg} kg to go${h.weight.weeks_to_goal ? `, about ${h.weight.weeks_to_goal} weeks` : ""}` : ""}`} />}
@@ -431,7 +431,7 @@ export function FitnessView({ h }: { h: Health }) {
               <li key={w.date + w.start + w.name} className="item">
                 <span className="item__dot dot-good" aria-hidden="true" />
                 <span className="item__text"><span className="item__title">{w.name}</span>
-                  <span className="item__subtitle">{[day(w.date), w.minutes && `${w.minutes} min`, w.km && `${w.km} km`, w.kcal && `${kJ(w.kcal).toLocaleString()} kJ`, w.avg_hr && `${Math.round(w.avg_hr)} bpm avg`].filter(Boolean).join(" · ")}</span></span>
+                  <span className="item__subtitle">{[day(w.date), w.minutes && `${w.minutes} min`, w.km && `${w.km} km`, w.kcal && `${kcalOf(w.kcal).toLocaleString()} kcal`, w.avg_hr && `${Math.round(w.avg_hr)} bpm avg`].filter(Boolean).join(" · ")}</span></span>
               </li>
             ))}
           </ul>
@@ -480,7 +480,7 @@ function VitalsView({ h }: { h: Health }) {
 const GOAL_METRICS: [string, string][] = [["running_km", "km run"], ["walk_run_km", "km walked or run"], ["exercise_minutes", "minutes of exercise"], ["steps", "steps"]];
 
 /** Goals tied to a health number (5.8): progress and pace, worked out by SirisAI from the data. */
-function GoalsCard() {
+export function GoalsCard() {
   const res = useResource("health:goals", () => health.goals(), { staleMs: 10 * 60_000 });
   const year = new Date().getFullYear();
   const [metric, setMetric] = useState("running_km");
@@ -488,6 +488,11 @@ function GoalsCard() {
   const [end, setEnd] = useState(`${year}-12-31`);
   const [error, setError] = useState<string | null>(null);
   const goals: Goal[] = Array.isArray(res.data?.goals) ? res.data!.goals : [];
+  async function remove(g: Goal) {  // 12.20
+    if (!window.confirm(`Stop tracking "${g.title}"?`)) return;
+    setError(null);
+    try { await health.removeGoal(g.goal_id); res.reload?.(); } catch (err) { setError(err instanceof Error ? err.message : String(err)); }
+  }
   async function add(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -509,6 +514,7 @@ function GoalsCard() {
                 <span className="career-bar" role="presentation"><span className={`career-bar__fill ${g.on_pace ? "career-bar__fill--good" : ""}`} style={{ width: `${Math.min(100, g.percent ?? 0)}%` }} /></span>
                 <span className="item__subtitle">{Math.round(g.done).toLocaleString()} so far · {g.on_pace ? "on pace" : g.needed_per_week ? `behind: ${Math.round(g.needed_per_week).toLocaleString()} a week to make it` : "behind"}</span>
               </span>
+              <button type="button" className="chip chip--button" aria-label={`Remove goal: ${g.title}`} onClick={() => void remove(g)}>Remove</button>
             </li>
           ))}
         </ul>

@@ -31,7 +31,7 @@ describe("training", () => {
       "/api/v1/health/import/status": () => jsonResponse(status),
     });
     const user = userEvent.setup();
-    render(<MemoryRouter><TrainingScreen /></MemoryRouter>);
+    render(<MemoryRouter initialEntries={["/fitness?view=running"]}><TrainingScreen /></MemoryRouter>);
     expect(await screen.findByText(/18.5 km a week lately/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Add a race" }));
     const form = screen.getByRole("region", { name: "Race" });
@@ -86,7 +86,6 @@ describe("the import log", () => {
 describe("Fitness (8.5): running and activity", () => {
   it("shows Apple Health's activity on its own tab, moved from Health", async () => {
     const { default: fixture } = await import("./__health_fixture.json");
-    const { userEvent } = await import("@testing-library/user-event").then((m) => ({ userEvent: m.default }));
     const { jsonResponse, mockFetch, signIn } = await import("../test/helpers");
     const { clearResources } = await import("../api/resource");
     signIn();
@@ -96,11 +95,11 @@ describe("Fitness (8.5): running and activity", () => {
       "/api/v1/health": () => jsonResponse(fixture),
       "/api/v1/training": () => jsonResponse(none),
     });
-    const user = userEvent.setup();
     render(<MemoryRouter><TrainingScreen /></MemoryRouter>);
     expect(await screen.findByRole("heading", { name: "Fitness" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Running" })).toHaveAttribute("aria-selected", "true");
-    await user.click(screen.getByRole("tab", { name: "Activity" }));
+    // 12.20: Activity opens first, and is the first tab.
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Activity", "Running"]);
+    expect(screen.getByRole("tab", { name: "Activity" })).toHaveAttribute("aria-selected", "true");
     expect(await screen.findByText("Outdoor Run")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Training load" })).toBeInTheDocument();
   });

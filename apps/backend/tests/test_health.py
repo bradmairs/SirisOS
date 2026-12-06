@@ -115,6 +115,10 @@ def test_logs_goals_export_report_backfill_and_delete(client, seen):
     assert goal.json()["goal"] == {"ran": "health_set_goal"}
     sent = json.loads(next(s for s in seen if s[1] == "/siris/tools/health_set_goal/run")[3])
     assert sent == {"arguments": {"metric": "running_km", "target": 1000.0, "end": "2026-12-31"}, "confirmed": True}
+    # 12.20: remove a goal.
+    assert client.delete("/api/v1/health/goals/7", headers=AUTH).json() == {"ran": "health_remove_goal"}
+    sent = json.loads(next(s for s in seen if s[1] == "/siris/tools/health_remove_goal/run")[3])
+    assert sent == {"arguments": {"goal_id": 7}, "confirmed": True}
     csv = client.get("/api/v1/health/export.csv", headers=AUTH)
     assert csv.text.startswith("date,metric") and "health.csv" in csv.headers["content-disposition"]
     assert "Health summary" in client.get("/api/v1/health/report", headers=AUTH).text
