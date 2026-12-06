@@ -201,7 +201,7 @@ export function BriefView({ onClose, day }: { onClose?: () => void; day?: string
           </Glass>
 
           {brief.changes && brief.changes.lines.length > 0 && (
-            <Glass as="section" className="widget brief-changes" style={{ minHeight: 0, marginTop: 14 }} aria-label={`Since ${brief.changes.label}`}>
+            <Glass as="section" data-feature-skip className="widget brief-changes" style={{ minHeight: 0, marginTop: 14 }} aria-label={`Since ${brief.changes.label}`}>
               <header className="widget__head">
                 <TrendingUp aria-hidden="true" />
                 <span>Since {brief.changes.label}</span>

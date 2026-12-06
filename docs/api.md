@@ -388,6 +388,14 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | --- | --- |
 | `GET /api/v1/facts` |  |
 
+### `/api/v1/features`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/features` |  |
+| `POST /api/v1/features/decide` |  |
+| `POST /api/v1/features/seen` |  |
+
 ### `/api/v1/fitness`
 
 | Route | What it does |

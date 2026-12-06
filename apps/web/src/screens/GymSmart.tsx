@@ -49,7 +49,7 @@ export function GymSmartCards({ exercises, onChange, part = "all" }: { exercises
       )}
       {prompts && d.soreness && <SorenessCard due={d.soreness} onDone={(t) => { setNote(t); refreshResource("gym:smart"); }} />}
       {insights && d.plateaus.offers.map((o) => (
-        <Glass key={o.exercise} as="section" className="widget smart-card" style={card} aria-label={`${o.name} has stalled`}>
+        <Glass key={o.exercise} as="section" data-feature-skip className="widget smart-card" style={card} aria-label={`${o.name} has stalled`}>
           <header className="widget__head"><TrendingUp aria-hidden="true" /><span>Plateau breaker</span></header>
           <p style={{ margin: 0 }}>{o.text}</p>
           <div className="row" style={{ gap: 6 }}>

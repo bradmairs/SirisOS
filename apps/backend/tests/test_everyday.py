@@ -29,6 +29,10 @@ def client(monkeypatch, tmp_path):
     from app.everyday import api
 
     monkeypatch.setattr(api, "_local", lambda: datetime(TODAY.year, TODAY.month, TODAY.day, 10, tzinfo=zone()))
+    from app.everyday import readlater, sitevisit
+
+    for mod in (readlater, sitevisit):  # stamps on TODAY, not the real clock
+        monkeypatch.setattr(mod, "now_iso", lambda: f"{TODAY.isoformat()}T00:30:00+00:00")
     state: dict = {"llm": None, "captures": [], "events": [], "docs": [], "sensors": [], "forecast": [], "where": {}, "search": []}
 
     def handler(request: httpx.Request) -> httpx.Response:

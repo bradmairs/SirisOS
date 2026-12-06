@@ -7,6 +7,9 @@
     POST /api/v1/home/usage        {events: [{phase, widget, kind: seen|tap|visit, interactive?}]}  (11.10: visit, a section opened)
     PUT  /api/v1/home/usage        {on}: learn from what I use, or not
     PUT  /api/v1/home/usage/menu   {hidden: [section ids]}: sections the side menu leaves out (11.11)
+    GET  /api/v1/features          sections and cards not used in three months, and the ones removed (12.19)
+    POST /api/v1/features/seen     {present: [{id, kind, label, section?}], used: [ids]}
+    POST /api/v1/features/decide   {id, choice: keep | remove | later | restore}
     GET  /api/v1/patterns          patterns across sections (?fresh=1 to work them out again now)
     GET  /api/v1/goals/steer       each yearly goal's pace, projected finish and, if it's behind, a step this week
     GET  /api/v1/away              after 20 hours away, what changed and what's waiting ({away: false} otherwise)
@@ -28,7 +31,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from app.assist import away, capture, dayplan, facts, goals_steer, homeuse, patterns
+from app.assist import away, capture, dayplan, facts, featureuse, goals_steer, homeuse, patterns
 from app.auth import require_user
 from app.hub.service import Hub, get_hub
 
@@ -95,7 +98,46 @@ def post_usage(body: UsageIn) -> dict[str, Any]:
     now = _now()
     phase = context.phase(now)  # 11.10: a visit's part of the day is the server's, from Times of day
     homeuse.record([{**e.model_dump(), **({"phase": phase} if e.kind == "visit" else {})} for e in body.events], now.date())
+    visits = [e.widget for e in body.events if e.kind == "visit"]
+    if visits:  # 12.19: opening a section is using it
+        featureuse.record([], visits, now.date())
     return {"ok": True}
+
+
+class FeatureIn(BaseModel):
+    id: str = Field(min_length=1, max_length=160)
+    kind: Literal["section", "sub"] = "sub"
+    label: str = Field(default="", max_length=120)
+    section: str | None = Field(default=None, max_length=120)
+
+
+class FeaturesSeen(BaseModel):
+    present: list[FeatureIn] = Field(default_factory=list, max_length=300)
+    used: list[str] = Field(default_factory=list, max_length=300)
+
+
+class FeatureChoice(BaseModel):
+    id: str = Field(min_length=1, max_length=160)
+    choice: Literal["keep", "remove", "later", "restore"]
+
+
+@router.get("/features")
+def features() -> dict[str, Any]:
+    return featureuse.overview(_now().date())
+
+
+@router.post("/features/seen")
+def features_seen(body: FeaturesSeen) -> dict[str, bool]:
+    featureuse.record([p.model_dump() for p in body.present], [u[:160] for u in body.used], _now().date())
+    return {"ok": True}
+
+
+@router.post("/features/decide")
+def features_decide(body: FeatureChoice) -> dict[str, Any]:
+    try:
+        return featureuse.decide(body.id, body.choice, _now().date())
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="SirisOS doesn't know that one.") from exc
 
 
 class MenuIn(BaseModel):

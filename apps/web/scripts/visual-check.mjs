@@ -11,7 +11,7 @@ const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright")
 const PORT = 4199;
 const OUT = "visual-check";
 const PICTURE = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAkADADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDGooorgPrQooooAKKKKALvkRf3f1NHkRf3f1NS0VFzxPa1P5n95F5EX939TR5EX939TUtFFw9rU/mf3kXkRf3f1NHkRf3f1NS0UXD2tT+Z/eFFFFBmFFFFABRRRQB//9k=";
-const SCREENS = ["/", "/brief", "/health", "/health?view=mind", "/health?view=habits", "/inbox", "/tasks", "/career", "/fitness", "/fitness?view=activity", "/gym", "/gym?view=routines", "/gym?view=history", "/gym?view=progress", "/gym?view=settings", "/gym/workout", "/gym/workout#one", "/status", "/assistant", "/wrapup", "/year", "/work", "/work?wrapup=1", "/budget", "/meals", "/travel", "/things", "/life", "/homelab", "/week", "/ask", "/done-for-you", "/site-visit", "/gifts", "/places", "/security"];
+const SCREENS = ["/", "/brief", "/health", "/health?view=mind", "/health?view=habits", "/inbox", "/tasks", "/career", "/fitness", "/fitness?view=activity", "/gym", "/gym?view=routines", "/gym?view=history", "/gym?view=progress", "/gym?view=settings", "/gym/workout", "/gym/workout#one", "/status", "/assistant", "/wrapup", "/year", "/work", "/work?wrapup=1", "/budget", "/meals", "/travel", "/things", "/life", "/homelab", "/week", "/ask", "/done-for-you", "/site-visit", "/gifts", "/places", "/security", "/sections"];
 // 7.5: an iPad too (the Work page is meant to stay open on one at work).
 const SIZES = [{ name: "phone", width: 390, height: 844, mobile: true }, { name: "tablet", width: 820, height: 1180, mobile: true },
   { name: "desktop", width: 1280, height: 900, mobile: false }];
@@ -91,6 +91,11 @@ const lab = { clients: { total: 34, online: 21 }, sources: { network: true, serv
   { id: "docker", label: "Docker", kind: "docker", parent: "server:unraid", online: true, found: "sirisai", detail: "41 of 43 containers running", parent_guessed: true },
   { id: "own:ups", label: "Eaton UPS", kind: "ups", parent: "net:sw", online: null, found: "you" }] };
 const FIXTURES = [
+  // 12.19
+  ["/api/v1/features", { counting_since: "2026-08-01", unused_days: 90, removed_ids: ["/travel"],
+    due: [{ id: "/house#Network watch", kind: "sub", label: "Network watch", section: "Smart Home", page: "/house", last_used: "2026-08-30", first_seen: "2026-08-01", idle_days: 98, decision: null },
+      { id: "/career", kind: "section", label: "Career", section: "Work", page: "/career", last_used: null, first_seen: "2026-08-01", idle_days: 127, decision: null }],
+    removed: [{ id: "/travel", kind: "section", label: "Trips", section: "Life Admin", page: "/travel", last_used: "2026-07-02", first_seen: "2026-06-01", idle_days: 157, decision: "removed", removed_on: "2026-12-01" }] }],
   // 12.18
   ["/api/v1/read-later", { unread: 2, items: [
     { id: "a1", url: "https://abc.net.au/1", title: "Council approves the new Shepparton bridge after two years", source: "ABC News", topic: "Local", added: "2026-12-04T22:00:00+00:00",

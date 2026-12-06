@@ -8,7 +8,7 @@ export function WidgetCard({ app, delay = 0, showSource = true }: { app: HubApp;
   const Icon = iconFor(app.icon);
   const widget = app.widget;
   return (
-    <Glass as="section" className="widget" style={{ animationDelay: `${delay}ms` }} aria-label={`${app.name} widget`}>
+    <Glass as="section" data-feature-skip className="widget" style={{ animationDelay: `${delay}ms` }} aria-label={`${app.name} widget`}>
       <header className="widget__head">
         <Icon style={{ color: hueFor(app.id) }} aria-hidden="true" />
         <span>{isWidget(widget) ? widget.title : app.name}</span>

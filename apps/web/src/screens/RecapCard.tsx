@@ -11,7 +11,7 @@ export function RecapCard() {
   if (!r || !r.show || typeof r.text !== "string") return null;
   const month = new Date(`${r.month}-01T00:00:00`).toLocaleDateString(undefined, { month: "long" });
   return (
-    <Glass as="section" className="widget" aria-label={`${month} in short`}>
+    <Glass as="section" data-feature-skip className="widget" aria-label={`${month} in short`}>
       <header className="widget__head"><CalendarCheck aria-hidden="true" /><span>{month} in short</span><SeenMark k={`recap:${r.month}`} />
         {r.filed_as && <span className="widget__source">In Siris</span>}
       </header>
