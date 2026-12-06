@@ -2,8 +2,11 @@
 
     POST   /api/v1/devices/pair        signed in: a pairing code {code, expires_in}; any earlier one stops
     DELETE /api/v1/devices/pair        signed in: stop the code
-    POST   /api/v1/devices/claim       {code, name, platform}: the device's key, shown once (no sign-in)
-    POST   /api/v1/devices/session     {key}: a one-hour session for the device (no sign-in)
+    POST   /api/v1/devices/claim       {code, name, platform, app_version?}: the device's key, shown once (no sign-in)
+    POST   /api/v1/devices/session     {key, app_version?}: a one-hour session for the device (no sign-in)
+
+12.22: claim and session also answer `server_version` and `app_min_version`, so the app can say which side
+needs updating. See docs/apple-app.md.
     GET    /api/v1/devices             signed in: the paired devices
     DELETE /api/v1/devices/{id}        signed in: unpair one (its session stops at once)
 
@@ -33,10 +36,18 @@ class Claim(BaseModel):
     code: str = Field(min_length=4, max_length=20)
     name: str = Field(default="", max_length=60)
     platform: str = Field(default="", max_length=20)
+    app_version: str | None = Field(default=None, max_length=20)
 
 
 class KeyIn(BaseModel):
     key: str = Field(min_length=10, max_length=200)
+    app_version: str | None = Field(default=None, max_length=20)
+
+
+def _versions() -> dict[str, str]:
+    from app.main import API_VERSION
+
+    return {"server_version": API_VERSION, "app_min_version": service.APP_MIN_VERSION}
 
 
 def _limited(request: Request) -> str:
@@ -73,13 +84,13 @@ def claim(body: Claim, request: Request) -> dict[str, Any]:
         security.failed(client)
         raise HTTPException(status_code=401, detail="That code isn't right or has run out. Make a new one in SirisOS, Security.")
     try:
-        device, key = service.add(body.name, body.platform)
+        device, key = service.add(body.name, body.platform, body.app_version)
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from None
     security.succeeded(client)
     token, expires_in = _session(AUTH_USERNAME, device.id)
     return {"device": service.public(device), "key": key, "access_token": token, "token_type": "bearer",
-            "expires_in": expires_in, "username": AUTH_USERNAME}
+            "expires_in": expires_in, "username": AUTH_USERNAME, **_versions()}
 
 
 @router.post("/session")
@@ -87,13 +98,13 @@ def session(body: KeyIn, request: Request) -> dict[str, Any]:
     from app.main import AUTH_USERNAME
 
     client = _limited(request)
-    device = service.by_key(body.key)
+    device = service.by_key(body.key, body.app_version)
     if device is None:
         security.failed(client)
         raise HTTPException(status_code=401, detail="This device isn't paired with SirisOS any more. Pair it again.")
     token, expires_in = _session(AUTH_USERNAME, device.id)
     return {"access_token": token, "token_type": "bearer", "expires_in": expires_in, "username": AUTH_USERNAME,
-            "device": service.public(device)}
+            "device": service.public(device), **_versions()}
 
 
 @router.get("", dependencies=[Depends(require_user)])

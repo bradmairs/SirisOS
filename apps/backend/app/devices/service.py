@@ -29,6 +29,9 @@ CODE_SECONDS = 600
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 CODE_LENGTH = 8
 MAX_DEVICES = 20
+# 12.22: the oldest SirisOS-Apple build this server works with. Raise it when a server change needs a newer app,
+# and the app asks to be updated (TestFlight). The app checks the other way: its own lowest SirisOS version.
+APP_MIN_VERSION = "0.1.0"
 
 
 class Device(BaseModel):
@@ -38,6 +41,7 @@ class Device(BaseModel):
     key_hash: str
     created_at: str
     last_seen: str | None = None
+    app_version: str | None = Field(default=None, max_length=20)  # 12.22: the app's version, as it last said
 
 
 def _path():
@@ -60,8 +64,21 @@ def _save(items: list[Device]) -> None:
     json_store.write(_path(), {"devices": [d.model_dump() for d in items]})
 
 
+def version_tuple(v: str | None) -> tuple[int, ...]:
+    """"0.10.2" -> (0, 10, 2); anything unreadable sorts first."""
+    try:
+        return tuple(int(x) for x in (v or "").strip().split("."))
+    except ValueError:
+        return ()
+
+
+def app_outdated(app_version: str | None) -> bool:
+    return bool(app_version) and version_tuple(app_version) < version_tuple(APP_MIN_VERSION)
+
+
 def public(d: Device) -> dict[str, Any]:
-    return {"id": d.id, "name": d.name, "platform": d.platform, "created_at": d.created_at, "last_seen": d.last_seen}
+    return {"id": d.id, "name": d.name, "platform": d.platform, "created_at": d.created_at, "last_seen": d.last_seen,
+            "app_version": d.app_version, "app_outdated": app_outdated(d.app_version)}
 
 
 # -- pairing codes: one at a time, ten minutes, used once -------------------------
@@ -101,20 +118,20 @@ def take_code(code: str) -> bool:
     return True
 
 
-def add(name: str, platform: str) -> tuple[Device, str]:
+def add(name: str, platform: str, app_version: str | None = None) -> tuple[Device, str]:
     """A new device and its key (returned this once)."""
     items = devices()
     if len(items) >= MAX_DEVICES:
         raise ValueError(f"{MAX_DEVICES} devices are paired already: remove one first.")
     key = "sdk_" + secrets.token_urlsafe(32)
     d = Device(id=secrets.token_hex(8), name=name.strip()[:60] or "Device", platform=platform.strip()[:20],
-               key_hash=_hash(key), created_at=_now())
+               key_hash=_hash(key), created_at=_now(), app_version=(app_version or "").strip()[:20] or None)
     _save(items + [d])
     return d, key
 
 
-def by_key(key: str) -> Device | None:
-    """The device this key belongs to, marked as seen now."""
+def by_key(key: str, app_version: str | None = None) -> Device | None:
+    """The device this key belongs to, marked as seen now (with the app's version, when it says)."""
     if not key.startswith("sdk_"):
         return None
     given = _hash(key)
@@ -122,6 +139,8 @@ def by_key(key: str) -> Device | None:
     found = next((d for d in items if hmac.compare_digest(d.key_hash, given)), None)
     if found is not None:
         found.last_seen = _now()
+        if app_version:
+            found.app_version = app_version.strip()[:20]
         _save(items)
     return found
 

@@ -6,6 +6,9 @@ export interface PairedDevice {
   platform: string;
   created_at: string;
   last_seen: string | null;
+  /** 12.22: the app's version, and whether it's older than this server needs. */
+  app_version?: string | null;
+  app_outdated?: boolean;
 }
 
 /** The SirisOS iPhone and Watch apps (12.21): a code pairs one, and each has its own key. */
