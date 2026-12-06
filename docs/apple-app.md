@@ -55,4 +55,4 @@ A change that's server-only (jobs, integrations, the engineering tools) doesn't 
 - [x] (12.23.0) The whole of SirisOS in the app, signed in by the device: app 0.2.0
 - [x] (12.24.0) Apple Health and Fitness sent from the app (`POST /api/v1/health/import/app`): app 0.3.0
 - [x] (12.25.0) Notifications in the app, collected from `GET /api/v1/push/app/collect`: app 0.4.0
-- [ ] (12.26.0) The workout in progress, shared (`/api/v1/gym/active`): the Watch and the iPhone log the same session, with live heart rate and calories (`PUT /api/v1/gym/active/vitals`)
+- [x] (12.26.0) The workout in progress, shared (`/api/v1/gym/active`): the Watch and the iPhone log the same session, with live heart rate and calories (`PUT /api/v1/gym/active/vitals`): app 0.5.0
