@@ -1,4 +1,4 @@
-"""12.22: the contract with the SirisOS iPhone and Apple Watch apps (bradmairs/SirisOS-Apple).
+"""12.22: the contract with the SirisOS iPhone and Apple Watch apps (bradmairs/SirisOS---Apple).
 
 The apps are built and shipped separately (TestFlight), so a phone can run an older app than the server. These
 tests walk through what the app does, sending exactly what it sends and checking every field it reads. If one

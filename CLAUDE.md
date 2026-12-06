@@ -27,7 +27,7 @@ close to them, unless he brings it up himself. Add each round's declined ones he
 
 ## The iPhone and Watch apps (Brad's rule since 2026-12-06)
 
-SirisOS has native apps in `bradmairs/SirisOS-Apple`, and Brad wants every improvement on both the server and the app,
+SirisOS has native apps in `bradmairs/SirisOS---Apple`, and Brad wants every improvement on both the server and the app,
 whichever session makes it. See [docs/apple-app.md](docs/apple-app.md).
 
 - **Never break the app's routes.** `tests/test_apple_contract.py` is the contract. A failure means phones on the

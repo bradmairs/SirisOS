@@ -1,6 +1,6 @@
 # The iPhone and Apple Watch apps
 
-The native SirisOS apps live in **`bradmairs/SirisOS-Apple`** (private). They're the SirisOS iPhone app and SirisGym on
+The native SirisOS apps live in **`bradmairs/SirisOS---Apple`** (private). They're the SirisOS iPhone app and SirisGym on
 the Apple Watch. They talk only to this server. They ship separately, through Xcode Cloud and TestFlight, so a phone can
 run an older or newer app than the server. This page is how the two stay in step, whichever session changes them.
 
