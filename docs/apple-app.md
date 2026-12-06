@@ -24,6 +24,19 @@ checks every field the app reads.
 
 Adding a route or field is always safe.
 
+## Inside the app (12.23)
+
+The iPhone app shows this web app in a web view, so every screen is in the app from the start, and native features
+(Apple Health, widgets, Siri, notifications) are added around it.
+
+- **Signing in:** before the page loads, the app writes its device session into `localStorage` (`sirisos.token`,
+  `sirisos.user`), where the web app looks for a session.
+- **Renewing:** a device session lasts an hour. On a 401, the web app posts `{type: "session"}` to
+  `window.webkit.messageHandlers.sirisos`. The app answers `{token, user}` with a fresh session, and the request is
+  tried once more. With no new token (the device was unpaired), the web app signs out as usual.
+- **The bridge is `apps/web/src/api/nativeApp.ts`.** Keep `nativeSession()` and the `session` message working: phones
+  on an older app rely on them.
+
 ## For the app
 
 A SirisOS change that should also show up in the app goes on this list, in any session (Local, Cloud or the Apple one).
@@ -35,3 +48,4 @@ A change that's server-only (jobs, integrations, the engineering tools) doesn't 
 - [x] (12.21.0) Pairing: app 0.1.0
 - [x] (12.22.0) Version handshake: app 0.1.0
 - [x] (12.21.0) SirisGym today's plan, Watch workout, saving a session: app 0.1.0
+- [ ] (12.23.0) The whole of SirisOS in the app, signed in by the device: app 0.2.0

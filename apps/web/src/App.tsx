@@ -6,10 +6,11 @@ import { SyncBar } from "./components/SyncBar";
 import { AppPresence } from "./components/Smart";
 import { WorkoutBar } from "./components/WorkoutBar";
 import { AskAbout } from "./components/AskAbout";
-import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { Menu, Mic, PenLine, Search } from "lucide-react";
 import { onUnauthorised, session } from "./api/client";
+import { inNativeApp, nativeSession } from "./api/nativeApp";
 import { Dock } from "./components/Dock";
 import { LogoMark } from "./components/Logo";
 import { useMorningBrief } from "./components/MorningBrief";
@@ -139,6 +140,20 @@ function ScreenFallback() {
 export function App() {
   const [user, setUser] = useState<string | null>(session.token() ? session.user() : null);
   useEffect(() => onUnauthorised(() => setUser(null)), []);
+  // 12.23: in the iPhone app, sign in with the app's paired-device session instead of showing Login. A token that was
+  // already tried isn't tried again, so a device that was unpaired lands on Login rather than looping.
+  const tried = useRef<string | null>(null);
+  useEffect(() => {
+    if (user !== null || !inNativeApp()) return;
+    let live = true;
+    nativeSession().then((fresh) => {
+      if (!live || !fresh || fresh.token === tried.current) return;
+      tried.current = fresh.token;
+      session.save(fresh.token, fresh.user);
+      setUser(fresh.user);
+    });
+    return () => { live = false; };
+  }, [user]);
 
   return (
     <BrowserRouter>
