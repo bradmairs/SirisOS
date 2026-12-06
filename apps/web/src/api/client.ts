@@ -1,3 +1,4 @@
+import { nativeSession } from "./nativeApp";
 import { clearResources } from "./resource";
 
 const TOKEN_KEY = "sirisos.token";
@@ -110,7 +111,7 @@ export async function request(path: string, init: RequestInit = {}): Promise<Res
   }
 }
 
-async function send(path: string, init: RequestInit = {}): Promise<Response> {
+async function send(path: string, init: RequestInit = {}, renewed = false): Promise<Response> {
   const headers = new Headers(init.headers);
   const token = session.token();
   if (token) headers.set("Authorization", `Bearer ${token}`);
@@ -127,6 +128,14 @@ async function send(path: string, init: RequestInit = {}): Promise<Response> {
     throw new ApiError(0, "Lost the connection before SirisOS answered. If that started something long, it may still be running: check back in a minute.");
   }
   if (response.status === 401 && token) {
+    // 12.23: in the iPhone app, the hour-long device session ran out: ask the app for a fresh one and try once more.
+    if (!renewed) {
+      const fresh = await nativeSession();
+      if (fresh && fresh.token !== token) {
+        session.save(fresh.token, fresh.user);
+        return send(path, init, true);
+      }
+    }
     session.clear();
     unauthorisedListeners.forEach((fn) => fn());
   }
