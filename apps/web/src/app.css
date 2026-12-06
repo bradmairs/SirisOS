@@ -1281,6 +1281,13 @@ section:has(> .widget-grid:empty) { display: none; }
   background: color-mix(in srgb, var(--accent) 16%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
 .workout-bar__text { flex: 1; min-width: 0; display: grid; font-size: 14px; }
 .workout-bar__text strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.live-vitals { display: inline-flex; align-items: center; gap: 10px; flex: none; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  font-variant-numeric: tabular-nums; background: color-mix(in srgb, var(--ink) 8%, transparent); border: 1px solid var(--hairline); }
+.live-vitals > span { display: inline-flex; align-items: center; gap: 4px; }
+.live-vitals small { font-weight: 500; opacity: 0.7; }
+.live-vitals__hr { color: #ff5a6e; }
+.live-vitals__kcal { color: #ffb347; }
+.live-vitals--top { margin-top: 6px; }
 .workout-bar__go { flex: none; font-weight: 600; font-size: 14px; color: var(--accent); }
 /* 7.9: protocol switches (on/off, and notifications) */
 .protocol__switches { display: inline-flex; align-items: center; gap: 8px; flex: none; flex-wrap: wrap; justify-content: flex-end; }

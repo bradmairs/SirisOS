@@ -18,6 +18,8 @@ type Done = { summary?: Summary; records?: GymRecord[]; offline?: boolean; ai_pe
 import { Sheet } from "../components/Sheet";
 import { useResource } from "../api/resource";
 import { FilmButton } from "./GymCards";
+import { ACTIVE_EVENT, endActive } from "../api/gymSync";
+import { LiveVitals } from "../components/LiveVitals";
 
 /** The workout in progress (6.5): log each set against last time, a rest timer after each one,
  * plates for the bar, and finish (it waits on the phone if there's no signal). */
@@ -56,6 +58,16 @@ export function GymWorkoutScreen() {
     return planned.length ? { sets: planned } : (lastRes.data?.last?.[id] ?? { sets: [] });
   };
   useEffect(() => { document.title = "Workout · SirisOS"; }, []);
+  // 12.26: changed on the Watch or another screen: show theirs. Finished or discarded there: it's over here too.
+  useEffect(() => {
+    const on = () => {
+      const a = loadActive();
+      if (!a && sRef.current && !sRef.current.editing) { setS(null); setRestState(null); navigate("/gym"); return; }
+      if (a && !a.editing) { setS(a); setRestState(loadRest(a.id)); }
+    };
+    window.addEventListener(ACTIVE_EVENT, on);
+    return () => window.removeEventListener(ACTIVE_EVENT, on);
+  }, [navigate]);
   // 8.8: the screen stays on while a workout's going (Settings can turn it off). iOS lets it go when the app's hidden,
   // so it's asked for again on coming back.
   const awake = !!s && !s.editing && (g?.settings.keep_awake ?? true);
@@ -239,13 +251,17 @@ export function GymWorkoutScreen() {
     }
     if (!window.confirm("Discard this workout?")) return;
     gym.stopRest().catch(() => {});
-    clear();
+    clear("discarded");
     navigate("/gym");
     shortcuts.run(g?.settings.shortcut_finish, "/gym", "discarded");
   }
 
   /** The workout's done with: it, its plan and its rest timer leave the phone. */
-  function clear() { if (s) savePlan(s.id, null); saveActive(null); setRest(null); }
+  function clear(how?: "finished" | "discarded") {
+    if (s) savePlan(s.id, null);
+    saveActive(null); setRest(null);
+    if (s && how && !s.editing) endActive(s.id, how);  // 12.26: over on every screen, and on the Watch
+  }
 
   async function finish() {
     if (!s) return;
@@ -257,13 +273,13 @@ export function GymWorkoutScreen() {
     if (!editing) gym.stopRest().catch(() => {});
     try {
       const r = await gym.finish(final);
-      clear();
+      clear("finished");
       setDone(r);
       if (!editing) shortcuts.run(g?.settings.shortcut_finish, "/gym", "finished");  // a correction has no Watch to stop
     } catch (e) {
       // SirisOS can't be reached (8.6): kept on the phone, sent (and so analysed by SirisAI) as soon as it's back.
       if (unreachable(e) && keep({ kind: "gym", session: final })) {
-        clear();
+        clear("finished");
         setDone({ offline: true });
         if (!editing) shortcuts.run(g?.settings.shortcut_finish, "/gym", "finished");
       } else {
@@ -406,6 +422,7 @@ export function GymWorkoutScreen() {
               : <h1 className="gym-top__title">{s.title}</h1>;
           })()}
           {s.editing ? <span className="muted">Editing a saved workout · {doneSets} sets</span> : <span className="muted"><Elapsed since={s.started_at} /> · {doneSets} sets</span>}
+          {!s.editing && <LiveVitals className="live-vitals--top" />}
         </div>
         <div className="row" style={{ gap: 8 }}>
           <button type="button" className="button" aria-label="Log a set by voice" aria-pressed={listening} disabled={listening} onClick={voice}><Mic size={16} aria-hidden="true" />{listening ? " Listening…" : ""}</button>

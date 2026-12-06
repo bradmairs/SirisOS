@@ -74,7 +74,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from app.auth import require_user
-from app.gym import builder, coach, good, images, importer, notes, service, smarter, store, templates, tidy, watch
+from app.gym import active, builder, coach, good, images, importer, notes, service, smarter, store, templates, tidy, watch
 from app.hub import sirisai_api
 from app.hub.service import Hub, get_hub
 from app.tasks import service as tasks
@@ -812,6 +812,36 @@ async def resend_loop(get_hub: Any) -> None:
         except Exception as exc:  # noqa: BLE001 - keep trying
             log.warning("Couldn't resend workouts to SirisAI: %s", exc)
         await asyncio.sleep(RESEND_EVERY_S)
+
+
+@router.get("/active")
+async def active_workout() -> dict[str, Any]:
+    """The workout in progress, if any (12.26): the same one on the phone, the PC and the Watch."""
+    return active.load()
+
+
+@router.put("/active")
+async def put_active_workout(body: active.ActivePut) -> dict[str, Any]:
+    try:
+        return active.put(body)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except active.Conflict:
+        raise HTTPException(status_code=409, detail=active.load())
+
+
+@router.delete("/active")
+async def end_active_workout(id: str | None = Query(default=None, max_length=40),
+                             how: Literal["finished", "discarded"] = "finished",
+                             by: str = Query(default="", max_length=40)) -> dict[str, Any]:
+    return active.end(id, how, by)
+
+
+@router.put("/active/vitals")
+async def active_vitals(body: active.Vitals) -> dict[str, Any]:
+    """Live heart rate and calories from the Watch, sent on by the iPhone every few seconds. Kept in memory only."""
+    active.set_vitals(body)
+    return {"ok": True}
 
 
 @router.post("/sessions")

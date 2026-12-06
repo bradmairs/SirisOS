@@ -4,6 +4,7 @@ import { NoteActionsCard } from "./GymNotes";
 import { Link, useNavigate } from "react-router-dom";
 import { Activity, BatteryLow, CalendarDays, ChevronRight, Dumbbell, Flame, HeartPulse, Pencil, Play, Repeat, Sparkles, Trash2, Trophy } from "lucide-react";
 import { useResource } from "../api/resource";
+import { useActiveWorkout } from "../api/gymSync";
 import { gym, kcal, loadActive, saveActive, type Gym, type Routine, type DayMode, type BlockChange } from "../api/gym";
 import { ShareWorkout } from "../components/WorkoutCard";
 import { Glass } from "../components/Glass";
@@ -116,7 +117,7 @@ export function FuelAndTimeCard() {
 
 export function TodayView({ g, onChange }: { g: Gym; onChange: () => void }) {
   const navigate = useNavigate();
-  const active = loadActive();
+  const active = useActiveWorkout();  // 12.26: one started on the Watch or another screen shows here too
   const routine = g.routines.find((r) => r.id === g.active?.routine);
   const next = routine?.days[g.active?.next_day ?? 0];
   const sched = g.active?.schedule ?? null;

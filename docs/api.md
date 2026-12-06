@@ -466,6 +466,10 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | Route | What it does |
 | --- | --- |
 | `GET /api/v1/gym` |  |
+| `DELETE /api/v1/gym/active` |  |
+| `GET /api/v1/gym/active` | The workout in progress, if any (12.26): the same one on the phone, the PC and the Watch. |
+| `PUT /api/v1/gym/active` |  |
+| `PUT /api/v1/gym/active/vitals` | Live heart rate and calories from the Watch, sent on by the iPhone every few seconds. Kept in memory only. |
 | `GET /api/v1/gym/anatomy` | The main muscle and helpers an exercise's name says (9.44), to fill the new-exercise form. |
 | `GET /api/v1/gym/backups` |  |
 | `POST /api/v1/gym/backups/restore` |  |

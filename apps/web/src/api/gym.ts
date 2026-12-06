@@ -383,12 +383,17 @@ export function changeSet(sets: SetLog[], si: number, patch: Partial<SetLog>): S
 }
 
 /** The workout in progress lives on this phone until it's finished (gyms are often out of signal). */
+/** 12.26: whoever keeps the workout in step with SirisOS (api/gymSync) hears each change made on this device. */
+const activeListeners = new Set<() => void>();
+export function onActiveChange(fn: () => void): () => void { activeListeners.add(fn); return () => { activeListeners.delete(fn); }; }
+const activeChanged = () => activeListeners.forEach((fn) => fn());
 const ACTIVE = "sirisos.gym.active";
 export function loadActive(): Session | null {
   try { const raw = window.localStorage.getItem(ACTIVE); return raw ? (JSON.parse(raw) as Session) : null; } catch { return null; }
 }
 export function saveActive(s: Session | null): void {
   try { if (s) window.localStorage.setItem(ACTIVE, JSON.stringify(s)); else window.localStorage.removeItem(ACTIVE); } catch { /* storage off */ }
+  if (s) activeChanged();
 }
 /** What a workout was planned from (its suggestions, last time, rest), kept on the phone beside it (8.6). It was in
  * sessionStorage, which iOS empties when it closes a Home Screen app in the background, so a reopened workout lost them. */
@@ -413,6 +418,7 @@ export function loadRest(session: string): Rest | null {
 }
 export function saveRest(r: Rest | null): void {
   try { if (r) window.localStorage.setItem(REST, JSON.stringify(r)); else window.localStorage.removeItem(REST); } catch { /* storage off */ }
+  activeChanged();
 }
 
 /** Move an exercise up or down (8.6). A superset stays together: one moved out of its group's run leaves the group,
