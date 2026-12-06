@@ -13,7 +13,7 @@ import { keepNote, keptCount } from "./offlineNotes";
 
 export const SCREENS = [
   "/", "/brief", "/inbox", "/tasks", "/projects", "/gym", "/gym?view=routines", "/gym?view=history", "/gym?view=progress",
-  "/wrapup", "/review", "/year", "/health", "/health?view=sleep", "/health?view=mind", "/health?view=habits", "/fitness", "/trails",
+  "/wrapup", "/review", "/year", "/health", "/health?view=sleep", "/health?view=mind", "/health?view=habits", "/fitness", "/fitness?view=running", "/trails",
   "/budget", "/tax", "/week", "/meals", "/house", "/life", "/travel", "/things", "/work", "/engineering", "/career", "/brain",
   "/links", "/status", "/homelab", "/handbook", "/sections", "/assistant",
 ];

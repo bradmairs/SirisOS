@@ -27,6 +27,11 @@ export function FitnessWidget({ delay = 0 }: { delay?: number }) {
     setEditing(false);
     await res.reload(true);
   }
+  async function remove() {  // 12.20: a button for it (clearing the box and saving did it before)
+    await fitness.setGoal(null);
+    setEditing(false);
+    await res.reload(true);
+  }
   return (
     <Glass as="section" className="widget" style={{ animationDelay: `${delay}ms` }} aria-label="Fitness">
       <header className="widget__head">
@@ -51,12 +56,13 @@ export function FitnessWidget({ delay = 0 }: { delay?: number }) {
       </div>
       <p className="muted" style={{ margin: 0, fontSize: 13 }}>
         {data.runs} run{data.runs === 1 ? "" : "s"} · {data.exercise_minutes} min exercise{data.steps_avg ? ` · ${data.steps_avg.toLocaleString()} steps a day` : ""}
-        {" · "}<Link to="/fitness" className="brief-link">Fitness</Link>
+        {" · "}<Link to="/fitness?view=running" className="brief-link">Fitness</Link>
       </p>
       {editing && (
         <form className="row" style={{ gap: 8 }} onSubmit={save}>
           <input className="field" inputMode="decimal" style={{ width: 110 }} value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="km a week" aria-label="Weekly running goal in km" />
           <button type="submit" className="button button--small">Save</button>
+          {data.goal_km ? <button type="button" className="button button--small" onClick={() => void remove()}>Remove goal</button> : null}
         </form>
       )}
     </Glass>

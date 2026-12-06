@@ -6,6 +6,7 @@
     POST   /api/v1/health/meal              a meal photo, for a rough estimate
     GET    /api/v1/health/goals             goals tied to a health number, with progress
     POST   /api/v1/health/goals             {"metric": "running_km", "target": 1000, "end": "2026-12-31"}
+    DELETE /api/v1/health/goals/{id}        stop tracking a goal (12.20, SirisAI 4.42)
     POST   /api/v1/health/apple-export      the Health app's export.zip, for years of history
     GET    /api/v1/health/export.csv        ?start=&end=
     GET    /api/v1/health/report            a printable summary for a doctor
@@ -16,7 +17,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, UploadFile
 from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel, Field
 
@@ -76,6 +77,14 @@ async def goals(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
 async def add_goal(body: GoalRequest, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     try:
         return {"goal": await service.tool(hub, "health_set_goal", {k: v for k, v in body.model_dump().items() if v})}
+    except sirisai_api.SirisAIError as exc:
+        raise _fail(exc) from None
+
+
+@router.delete("/goals/{goal_id}")
+async def remove_goal(goal_id: int = Path(ge=1), hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    try:
+        return await service.tool(hub, "health_remove_goal", {"goal_id": goal_id}) or {"removed": goal_id}
     except sirisai_api.SirisAIError as exc:
         raise _fail(exc) from None
 
