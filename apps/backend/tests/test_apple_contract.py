@@ -33,6 +33,10 @@ APP_ROUTES = [
     ("POST", "/api/v1/push/act"),
     ("POST", "/api/v1/push/active"),
     ("POST", "/api/v1/gym/sessions"),
+    ("GET", "/api/v1/gym/active"),
+    ("PUT", "/api/v1/gym/active"),
+    ("DELETE", "/api/v1/gym/active"),
+    ("PUT", "/api/v1/gym/active/vitals"),
     ("GET", "/api/v1/updates"),
 ]
 
@@ -95,6 +99,26 @@ def test_the_app_pairs_signs_in_plans_and_saves_a_workout(client):
                "ended_at": "2026-11-30T08:00:00Z", "routine_id": plan["routine"], "day": plan["day"], "gym": plan["gym"],
                "entries": [{"exercise": ex["exercise"], "group": ex["group"],
                             "sets": [{"reps": 8, "weight": 60.0, "seconds": None, "done": True, "type": "normal", "at": "2026-11-30T07:05:00Z"}]}]}
+    # The workout in progress (12.26): one copy for the phone, the PC and the Watch
+    none = client.get("/api/v1/gym/active", headers=bearer).json()
+    _keys(none, "session", "plan", "rest", "rev", "ended", "vitals")
+    assert none["session"] is None
+    live = {**workout, "ended_at": None}
+    put = client.put("/api/v1/gym/active", headers=bearer, json={"session": live, "plan": plan, "by": "watch", "base": none["rev"]})
+    assert put.status_code == 200, put.text
+    rev = put.json()["rev"]
+    assert put.json()["session"]["id"] == workout["id"] and put.json()["by"] == "watch" and put.json()["plan"]["routine"] == plan["routine"]
+    stale = client.put("/api/v1/gym/active", headers=bearer, json={"session": live, "by": "web", "base": rev - 1})
+    assert stale.status_code == 409 and stale.json()["detail"]["rev"] == rev  # someone changed it first: here's theirs
+    again = client.put("/api/v1/gym/active", headers=bearer, json={"session": live, "by": "web", "base": rev}).json()
+    assert again["rev"] == rev + 1 and again["plan"]["routine"] == plan["routine"]  # the plan stays unless it's sent
+    assert client.put("/api/v1/gym/active/vitals", headers=bearer, json={"session": workout["id"], "hr": 132, "kcal": 88.5}).status_code == 200
+    assert client.get("/api/v1/gym/active", headers=bearer).json()["vitals"]["hr"] == 132
+    gone = client.delete(f"/api/v1/gym/active?id={workout['id']}&how=finished&by=web", headers=bearer).json()
+    assert gone["session"] is None and gone["ended"]["id"] == workout["id"] and gone["ended"]["how"] == "finished"
+    back = client.put("/api/v1/gym/active", headers=bearer, json={"session": live, "by": "watch"})
+    assert back.status_code == 409  # a screen that missed the finish can't bring it back
+
     saved = client.post("/api/v1/gym/sessions", headers=bearer, json=workout)
     assert saved.status_code == 200, saved.text
     _keys(saved.json(), "ai_pending")
