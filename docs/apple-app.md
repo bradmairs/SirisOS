@@ -48,4 +48,4 @@ A change that's server-only (jobs, integrations, the engineering tools) doesn't 
 - [x] (12.21.0) Pairing: app 0.1.0
 - [x] (12.22.0) Version handshake: app 0.1.0
 - [x] (12.21.0) SirisGym today's plan, Watch workout, saving a session: app 0.1.0
-- [ ] (12.23.0) The whole of SirisOS in the app, signed in by the device: app 0.2.0
+- [x] (12.23.0) The whole of SirisOS in the app, signed in by the device: app 0.2.0
