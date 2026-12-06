@@ -36,6 +36,13 @@ def require_user(authorization: Annotated[str | None, Header()] = None) -> str:
             detail="Invalid or expired session.",
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
+    device = payload.get("device")
+    if device is not None:  # 12.21: a paired app's session ends the moment the device is unpaired
+        from app.devices import service as devices
+
+        if not any(d.id == device for d in devices.devices()):
+            raise HTTPException(status_code=401, detail="This device isn't paired with SirisOS any more.",
+                                headers={"WWW-Authenticate": "Bearer"})
     username = payload.get("sub")
     if not isinstance(username, str) or username != os.getenv("SIRISOS_ADMIN_USERNAME", "brad"):
         raise HTTPException(status_code=401, detail="Invalid session user.")

@@ -256,6 +256,7 @@ roadmap, Sprints 0.4 to 1.0, is archived in
 12.18.0: read later from the brief (summaries, a Saturday digest, read aloud), return windows on receipts, appliances finishing with the weather, site visit mode, gift ideas on each person, places you've been, weekly data breach watch; no free-time nudges during work, Home follows each day's work hours, a year ago only shows a year ago
 12.19.0: sections and cards not used in three months asked about on Home (keep, remove with notifications off, not now), Bring back on Sections you use
 12.20.0: Fitness opens on Activity, Remove for running and Health goals, energy in kcal (with SirisAI 4.42)
+12.21.0: pair the SirisOS iPhone and Apple Watch apps with a code (Security → iPhone and Watch apps); each device has its own key and unpairing signs it out at once
 
 ## Terminal (ADR 113)
 
