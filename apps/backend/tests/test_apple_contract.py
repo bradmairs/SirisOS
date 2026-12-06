@@ -27,6 +27,11 @@ APP_ROUTES = [
     ("GET", "/api/v1/gym"),
     ("GET", "/api/v1/gym/plan"),
     ("POST", "/api/v1/health/import/app"),
+    ("PUT", "/api/v1/push/app"),
+    ("DELETE", "/api/v1/push/app"),
+    ("GET", "/api/v1/push/app/collect"),
+    ("POST", "/api/v1/push/act"),
+    ("POST", "/api/v1/push/active"),
     ("POST", "/api/v1/gym/sessions"),
     ("GET", "/api/v1/updates"),
 ]
@@ -109,3 +114,39 @@ def test_the_server_lists_each_devices_app_version_and_flags_an_old_one(client, 
     listed = client.get("/api/v1/devices", headers=AUTH).json()["devices"][0]
     assert listed["app_version"] == "0.2.9" and listed["app_outdated"] is True
     assert devices.version_tuple("0.10.0") > devices.version_tuple("0.9.9")
+
+
+def test_the_app_collects_its_notifications(client, tmp_path, monkeypatch):
+    """12.25: no Web Push in a web view and no APNs without the paid program, so the app collects a queue."""
+    import asyncio
+
+    from app.push import notifier
+
+    monkeypatch.setenv("SIRISOS_DATA_DIR", str(tmp_path))
+    code = client.post("/api/v1/devices/pair", headers=AUTH).json()["code"]
+    claim = client.post("/api/v1/devices/claim", json={"code": code, "name": "iPhone", "platform": "ios", "app_version": "0.4.0"}).json()
+    bearer = {"Authorization": f"Bearer {claim['access_token']}"}
+
+    # NotificationSettings: {topics, label} -> {registered, topics, seq}
+    assert client.put("/api/v1/push/app", headers=AUTH, json={}).status_code == 403  # a person's sign-in has no queue
+    on = client.put("/api/v1/push/app", headers=bearer, json={"topics": ["inbox", "brief"], "label": "iPhone"}).json()
+    _keys(on, "registered", "topics", "seq")
+    assert on["registered"] and on["topics"] == ["inbox", "brief"]
+
+    msgs = [notifier.message("inbox:1", "inbox", "Approve the backup", "SirisAI asks", "/inbox", "high", "inbox:1",
+                             [{"id": "done", "title": "Done"}]),
+            notifier.message("career:x", "career", "Not for this phone")]
+    assert asyncio.run(notifier.deliver(msgs)) == 1
+
+    # AppNotification: {seq, title, body, url, key, tag, urgency, actions?, token?}
+    got = client.get("/api/v1/push/app/collect?after=0", headers=bearer).json()
+    _keys(got, "registered", "items", "seq")
+    [item] = got["items"]
+    _keys(item, "seq", "title", "body", "url", "key", "tag", "urgency", "actions", "token")
+    assert item["title"] == "Approve the backup" and item["actions"][0]["action"] == "done"
+    assert client.get(f"/api/v1/push/app/collect?after={got['seq']}", headers=bearer).json()["items"] == []
+    # The button works from the app with the token, as from the /act page.
+    assert client.post("/api/v1/push/act", json={"token": item["token"], "action": "done"}).status_code in (200, 404, 502)  # 404: no such inbox item here
+
+    assert client.delete("/api/v1/push/app", headers=bearer).json() == {"ok": True}
+    assert client.get("/api/v1/push/app", headers=bearer).json()["registered"] is False

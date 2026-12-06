@@ -9,6 +9,13 @@
     GET    /api/v1/push/digest           (10.2) the roundup: on, times, what's waiting
     PUT    /api/v1/push/digest           {on?, times?}
 
+The SirisOS iPhone app (12.25), with its device session; its queue is push/appfeed.py:
+
+    GET    /api/v1/push/app              this iPhone's notifications: registered, topics, last seq
+    PUT    /api/v1/push/app              {topics, label}: turn them on (or change topics)
+    DELETE /api/v1/push/app              turn them off
+    GET    /api/v1/push/app/collect      ?after=<seq>: what's waiting, oldest first
+
 Notification buttons (3.8), no sign-in: the signed token is the permission (push/actions.py).
 
     GET    /api/v1/push/act?t=           what the notification is, its buttons, and what was already pressed
@@ -27,10 +34,10 @@ Smarter notifications (10.6, push/smart.py):
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Annotated, Any
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from app.auth import require_user
@@ -247,3 +254,47 @@ def opened(body: OpenedIn) -> dict[str, Any]:
     from app.push import smart
 
     return {"counted": smart.opened(body.key, _now())}
+
+
+# -- the SirisOS iPhone app (12.25) -----------------------------------------------------------------------------------
+
+class AppIn(BaseModel):
+    topics: list[store.Topic] = Field(default_factory=lambda: list(store.TOPICS))
+    label: str = Field(default="", max_length=80)
+
+
+def _app_device(authorization: Annotated[str | None, Header()] = None) -> str:
+    from app.auth import device_of
+
+    device = device_of(authorization)
+    if not device:
+        raise HTTPException(status_code=403, detail="Only the SirisOS iPhone app, with its own pairing, has a notification queue.")
+    return device
+
+
+@router.get("/app")
+def app_status(device: str = Depends(_app_device)) -> dict[str, Any]:
+    from app.push import appfeed
+
+    return appfeed.status(device)
+
+
+@router.put("/app")
+def app_register(body: AppIn, device: str = Depends(_app_device)) -> dict[str, Any]:
+    from app.push import appfeed
+
+    return appfeed.register(device, list(body.topics), body.label)
+
+
+@router.delete("/app")
+def app_unregister(device: str = Depends(_app_device)) -> dict[str, Any]:
+    from app.push import appfeed
+
+    return {"ok": appfeed.unregister(device)}
+
+
+@router.get("/app/collect")
+def app_collect(after: int = 0, device: str = Depends(_app_device)) -> dict[str, Any]:
+    from app.push import appfeed
+
+    return appfeed.collect(device, after)

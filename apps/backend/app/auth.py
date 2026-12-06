@@ -50,3 +50,14 @@ def require_user(authorization: Annotated[str | None, Header()] = None) -> str:
 
 
 CurrentUser = Annotated[str, Depends(require_user)]
+
+
+def device_of(authorization: str | None) -> str | None:
+    """12.25: the paired device a session belongs to (None for a person's own sign-in). Call after require_user."""
+    try:
+        payload = jwt.decode((authorization or "").removeprefix("Bearer ").strip(), jwt_secret(), algorithms=[JWT_ALGORITHM],
+                             issuer="sirisos-api")
+    except jwt.PyJWTError:
+        return None
+    device = payload.get("device")
+    return str(device) if device else None

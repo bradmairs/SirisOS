@@ -318,7 +318,9 @@ async def deliver(messages: list[dict[str, Any]]) -> int:
     """Push each message to the subscribed devices; returns how many were sent."""
     if test_mode():
         return 0
-    subs = store.subscriptions()
+    from app.push import appfeed
+
+    subs: list[Any] = [*store.subscriptions(), *appfeed.targets()]  # 12.25: the iPhone app's queues too
     sent_keys: list[str] = []
     count = 0
     client = shared_client()
@@ -328,6 +330,10 @@ async def deliver(messages: list[dict[str, Any]]) -> int:
         targets = smart.targets([s for s in subs if msg["topic"] in s.topics or set(msg.get("topics") or ()) & set(s.topics)], msg)
         payload = payload_for(msg)
         for sub in targets:
+            if sub.endpoint.startswith(appfeed.PREFIX):
+                appfeed.add(sub.device, payload, msg["urgency"])
+                count += 1
+                continue
             try:
                 await webpush.send(client, sub.model_dump(), payload, urgency=msg["urgency"])
                 store.record(sub.endpoint)
@@ -384,7 +390,9 @@ async def check_in(now: datetime) -> int:
 
 
 async def run_once(hub: Hub, now: datetime | None = None) -> int:
-    if not store.subscriptions():
+    from app.push import appfeed
+
+    if not store.subscriptions() and not appfeed.targets():
         return 0
     now = now or datetime.now(zone())
     already = store.sent()

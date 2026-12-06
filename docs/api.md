@@ -855,6 +855,10 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/push/act` |  |
 | `POST /api/v1/push/act/opened` | A notification was tapped (from the service worker, no sign-in): only counts keys SirisOS actually pushed. |
 | `POST /api/v1/push/active` | The app is open on this device (every minute while it's on screen); returns the in-app banners waiting. |
+| `DELETE /api/v1/push/app` |  |
+| `GET /api/v1/push/app` |  |
+| `PUT /api/v1/push/app` |  |
+| `GET /api/v1/push/app/collect` |  |
 | `GET /api/v1/push/digest` |  |
 | `PUT /api/v1/push/digest` |  |
 | `GET /api/v1/push/key` |  |
