@@ -29,6 +29,7 @@ from app.push.api import router as push_router
 from app.search.api import router as search_router
 from app.siris_projects.api import router as siris_projects_router
 from app.security.api import router as security_router
+from app.devices.api import router as devices_router
 from app.tasks.api import router as tasks_router
 from app.wrapup.api import router as wrapup_router
 from app.review.api import router as review_router
@@ -90,6 +91,7 @@ for router in (
     attention_router,
     search_router,
     security_router,
+    devices_router,
     tasks_router,
     command_router,
     siris_projects_router,

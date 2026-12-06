@@ -1,0 +1,137 @@
+"""Paired devices (12.21): the SirisOS iPhone and Apple Watch apps.
+
+A native app can't use the web app's passkey without Apple checking the
+server's domain, which a home server on a private name can't offer. So a
+device is paired once instead: signed in on the web, you make a short code
+(ten minutes, used once), and the app swaps it for its own device key. The
+key is long and random, shown to the app once and kept here only as a hash.
+The app trades it for a one-hour session whenever it needs one. Taking a
+device off the list locks it out at once: app.auth checks a device's
+session against this list on every request.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import secrets
+import threading
+import time
+from datetime import datetime, timezone
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+from app.services import json_store
+
+CODE_SECONDS = 600
+# No 0/O, 1/I/L: the code is read off one screen and typed on another.
+CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+CODE_LENGTH = 8
+MAX_DEVICES = 20
+
+
+class Device(BaseModel):
+    id: str
+    name: str = Field(max_length=60)
+    platform: str = Field(default="", max_length=20)
+    key_hash: str
+    created_at: str
+    last_seen: str | None = None
+
+
+def _path():
+    return json_store.data_path("SIRISOS_DEVICES_PATH", "devices.json")
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _hash(value: str) -> str:
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+def devices() -> list[Device]:
+    return [Device.model_validate(d) for d in json_store.read(_path(), {}).get("devices", [])]
+
+
+def _save(items: list[Device]) -> None:
+    json_store.write(_path(), {"devices": [d.model_dump() for d in items]})
+
+
+def public(d: Device) -> dict[str, Any]:
+    return {"id": d.id, "name": d.name, "platform": d.platform, "created_at": d.created_at, "last_seen": d.last_seen}
+
+
+# -- pairing codes: one at a time, ten minutes, used once -------------------------
+
+_code: tuple[str, float] | None = None  # (hash of the code, expires)
+_lock = threading.Lock()
+
+
+def normalise(code: str) -> str:
+    return "".join(ch for ch in code.upper() if ch.isalnum())
+
+
+def new_code() -> str:
+    """A new pairing code. Any earlier one stops working."""
+    global _code
+    raw = "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LENGTH))
+    with _lock:
+        _code = (_hash(raw), time.monotonic() + CODE_SECONDS)
+    return f"{raw[:4]}-{raw[4:]}"
+
+
+def cancel_code() -> None:
+    global _code
+    with _lock:
+        _code = None
+
+
+def take_code(code: str) -> bool:
+    """True when the code is the live one. Right or wrong, a code is only ever tried against once it's right."""
+    global _code
+    given = _hash(normalise(code))
+    with _lock:
+        live = _code
+        if live is None or live[1] < time.monotonic() or not hmac.compare_digest(given, live[0]):
+            return False
+        _code = None
+    return True
+
+
+def add(name: str, platform: str) -> tuple[Device, str]:
+    """A new device and its key (returned this once)."""
+    items = devices()
+    if len(items) >= MAX_DEVICES:
+        raise ValueError(f"{MAX_DEVICES} devices are paired already: remove one first.")
+    key = "sdk_" + secrets.token_urlsafe(32)
+    d = Device(id=secrets.token_hex(8), name=name.strip()[:60] or "Device", platform=platform.strip()[:20],
+               key_hash=_hash(key), created_at=_now())
+    _save(items + [d])
+    return d, key
+
+
+def by_key(key: str) -> Device | None:
+    """The device this key belongs to, marked as seen now."""
+    if not key.startswith("sdk_"):
+        return None
+    given = _hash(key)
+    items = devices()
+    found = next((d for d in items if hmac.compare_digest(d.key_hash, given)), None)
+    if found is not None:
+        found.last_seen = _now()
+        _save(items)
+    return found
+
+
+def remove(device_id: str) -> bool:
+    items = devices()
+    kept = [d for d in items if d.id != device_id]
+    _save(kept)
+    return len(kept) != len(items)
+
+
+def reset() -> None:
+    cancel_code()

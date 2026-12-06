@@ -333,6 +333,17 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/decisions/follow-ups` |  |
 | `POST /api/v1/decisions/later` |  |
 
+### `/api/v1/devices`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/devices` |  |
+| `POST /api/v1/devices/claim` |  |
+| `DELETE /api/v1/devices/pair` |  |
+| `POST /api/v1/devices/pair` |  |
+| `POST /api/v1/devices/session` |  |
+| `DELETE /api/v1/devices/{device_id}` |  |
+
 ### `/api/v1/done-for-you`
 
 | Route | What it does |
