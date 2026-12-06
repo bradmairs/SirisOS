@@ -8,6 +8,8 @@ Signed in:
     POST   /api/v1/training/feed/new          a new token (the old feed stops)
     GET    /api/v1/health/import/status       whether a key is set, and the last import
     POST   /api/v1/health/import/key          a new key, shown once
+    POST   /api/v1/health/import/app          12.24: Apple Health from the SirisOS iPhone app (its device session), same
+                                              JSON as Health Auto Export, kept as source "sirisos"
 
 Public (their own key or token):
     POST   /api/v1/health/import              Apple Health data from the phone -> SirisAI
@@ -112,6 +114,23 @@ async def health_in(request: Request, hub: Hub = Depends(get_hub)) -> dict[str, 
         why = ("No Authorization header: add one with Bearer and your key." if not key
                else "The key doesn't match: copy \"Bearer …\" again from the Training page (a new key stops the old one).")
         raise fail(401, why)
+    return await _import(raw, hub, exported_source="health_auto_export")
+
+
+@router.post("/health/import/app")
+async def health_from_app(request: Request, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """12.24: the SirisOS iPhone app reads HealthKit itself and sends it here with its device session, in Health Auto
+    Export's JSON (hours of whole days, sleep segments, workouts with heart rate), so it goes the same way as an export:
+    walks to SirisTrails, the rest to SirisAI. Kept as source "sirisos", after Health Auto Export in SirisAI's
+    SIRISAI_HEALTH_SOURCE_PRIORITY, so turning that app off is what makes the iPhone app the source."""
+    return await _import(await request.body(), hub, exported_source="sirisos")
+
+
+async def _import(raw: bytes, hub: Hub, exported_source: str) -> dict[str, Any]:
+    def fail(status: int, why: str) -> HTTPException:
+        health_import.attempt(status, why, len(raw))
+        return HTTPException(status_code=status, detail=why)
+
     if len(raw) > health_import.MAX_BYTES:
         raise fail(413, "More than 50 MB: choose fewer metrics, or a shorter date range, or turn on Batch Requests.")
     try:
@@ -134,7 +153,7 @@ async def health_in(request: Request, hub: Hub = Depends(get_hub)) -> dict[str, 
         trails.strip_routes(body)
     try:
         result = await sirisai_api.post(hub, "/siris/health/metrics", json=body, timeout=180.0,
-                                        headers={"X-Health-Source": "health_auto_export" if exported else "shortcut"}) or {}
+                                        headers={"X-Health-Source": exported_source if exported else "shortcut"}) or {}
     except sirisai_api.SirisAIError as exc:
         if exported and exc.status == 422 and "No recognised metrics" in str(exc):
             health_import.note({"format": "health_auto_export", "days": {}})

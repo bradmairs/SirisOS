@@ -47,8 +47,9 @@ describe("training", () => {
     expect(screen.getByRole("link", { name: "Health → Data sync" })).toHaveAttribute("href", "/health?view=sync");
     render(<MemoryRouter><HealthSyncCard health={false} /></MemoryRouter>);
     expect(screen.queryByText("What the phone sent lately")).not.toBeInTheDocument();
-    await user.click(await screen.findByRole("button", { name: "Make a key" }));
-    expect(await screen.findByText("hk_secret123")).toBeInTheDocument();
+    // 12.24: the iPhone app sends Health; Health Auto Export's key is hidden (HealthAutoExport.test.tsx shows it still works).
+    expect(await screen.findByText(/sends Apple Health and Fitness here/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Make a key" })).not.toBeInTheDocument();
   });
 
   it("Home's card shows today's run only with a race", async () => {
