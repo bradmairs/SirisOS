@@ -46,7 +46,7 @@ export function SettingsView({ g, onChange }: { g: Gym; onChange: () => void }) 
         )}
       </Glass>
       {s.gyms.map((x) => (
-        <Glass key={x.id} as="section" className="widget" style={{ minHeight: 0 }} aria-label={`Gym: ${x.name}`}>
+        <Glass key={x.id} as="section" data-feature-skip className="widget" style={{ minHeight: 0 }} aria-label={`Gym: ${x.name}`}>
           <header className="widget__head"><Dumbbell aria-hidden="true" /><span>{x.name}{x.id === s.current_gym ? " · current" : ""}</span>
             {s.gyms.length > 1 && <button type="button" className="widget__source icon-link" aria-label={`Remove ${x.name}`}
               onClick={() => setS({ ...s, gyms: s.gyms.filter((y) => y.id !== x.id), current_gym: s.current_gym === x.id ? s.gyms.find((y) => y.id !== x.id)!.id : s.current_gym })}><Trash2 size={14} aria-hidden="true" /></button>}</header>

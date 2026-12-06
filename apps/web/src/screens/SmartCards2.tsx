@@ -277,7 +277,7 @@ export function PicksCard({ p }: { p: NonNullable<SmartHome["picks"]> }) {
 
 export function TripRecapCard({ recap }: { recap: NonNullable<SmartHome["trip_recap"]> }) {
   return (
-    <Glass as="section" className="widget smart-card" style={card} aria-label={`${recap.destination}, looking back`}>
+    <Glass as="section" data-feature-skip className="widget smart-card" style={card} aria-label={`${recap.destination}, looking back`}>
       <header className="widget__head"><Plane aria-hidden="true" /><span>{recap.destination}, looking back</span></header>
       <p style={{ margin: 0 }}>
         {recap.days} days, {day(recap.start)} to {day(recap.end)}.

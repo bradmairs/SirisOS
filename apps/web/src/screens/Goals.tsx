@@ -43,7 +43,7 @@ export function GoalsCard({ thisYear }: { thisYear: number }) {
   const list = data?.goals ?? [];
   const showForm = adding || (data?.set_them ?? false);
   return (
-    <Glass as="section" className="widget goals" style={{ minHeight: 0 }} aria-label={`${year} goals`}>
+    <Glass as="section" data-feature-skip className="widget goals" style={{ minHeight: 0 }} aria-label={`${year} goals`}>
       <header className="widget__head">
         <Target aria-hidden="true" /><span>{year} goals</span>
         <span className="row" style={{ marginLeft: "auto", gap: 2 }}>

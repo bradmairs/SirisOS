@@ -44,7 +44,7 @@ export function TripCard({ trip, onChange, full = true }: { trip: TripView; onCh
   const wx = Array.isArray(trip.weather?.days) ? trip.weather.days : [];
   const todo = trip.packing.filter((p) => !p.done);
   return (
-    <Glass as="section" className="widget" aria-label={`Trip to ${trip.destination}`}>
+    <Glass as="section" data-feature-skip className="widget" aria-label={`Trip to ${trip.destination}`}>
       <header className="widget__head"><Plane aria-hidden="true" /><span>{trip.destination}</span>
         <span className="widget__source">{when(trip)} · {trip.nights} night{trip.nights === 1 ? "" : "s"}</span>
       </header>

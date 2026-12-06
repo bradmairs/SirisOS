@@ -22,7 +22,7 @@ function Person({ p }: { p: GiftPerson }) {
   const open = p.ideas.filter((i) => !i.given);
   const given = p.ideas.filter((i) => i.given);
   return (
-    <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label={`Gift ideas for ${p.name}`}>
+    <Glass as="section" data-feature-skip className="widget" style={{ minHeight: 0 }} aria-label={`Gift ideas for ${p.name}`}>
       <header className="widget__head"><Gift aria-hidden="true" /><span>{p.name}</span>
         <button type="button" className="icon-link" style={{ marginLeft: "auto" }} aria-label={`Remove ${p.name}`}
           onClick={() => { if (window.confirm(`Remove ${p.name} and their ideas?`)) void act(() => gifts.remove(p.name)); }}><Trash2 size={15} aria-hidden="true" /></button>

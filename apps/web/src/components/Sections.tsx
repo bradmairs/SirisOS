@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { useRemoved } from "./FeatureTracker";
 import { Link, useLocation, useNavigationType } from "react-router-dom";
 import { usage as homeUsage } from "../api/assist";
 import { inPrepFrame } from "../api/prepare";
@@ -78,10 +79,12 @@ export function SectionTabs() {
   const { pathname } = useLocation();
   const hit = sectionFor(pathname);
   useEffect(() => rememberTab(pathname), [pathname]);
-  if (!hit || hit.section.tabs.length < 2) return null;
+  const removed = useRemoved();
+  const tabs = hit ? hit.section.tabs.filter((t) => !removed.has(t.to) || t === hit.tab) : [];  // 12.19: not pages you removed
+  if (!hit || tabs.length < 2) return null;
   return (
     <nav className="section-tabs" aria-label={hit.section.label}>
-      {hit.section.tabs.map((t) => (
+      {tabs.map((t) => (
         <Link key={t.to} to={t.to} className={`section-tabs__tab${t === hit.tab ? " section-tabs__tab--on" : ""}`} aria-current={t === hit.tab ? "page" : undefined}>
           {t.label}
         </Link>

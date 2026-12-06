@@ -5,6 +5,55 @@ import { usage as homeUsage, type Usage } from "../api/assist";
 import { SECTIONS } from "../components/Sections";
 import { Glass } from "../components/Glass";
 import { PageHead } from "../components/PageHead";
+import { Archive, Undo2 } from "lucide-react";
+import { features, type FeatureUse } from "../api/features";
+import { refreshResource } from "../api/resource";
+import { UnusedButtons, unusedLine } from "../components/UnusedCard";
+
+const longDay = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+
+/** 12.19: everything not used in three months, with the same choices as Home, and what you've removed. */
+function Unused() {
+  const res = useResource<FeatureUse>("features", () => features.get(), { staleMs: 60_000, persist: true });
+  const [msg, setMsg] = useState<string | null>(null);
+  const d = res.data;
+  if (!d) return null;
+  const restore = async (id: string) => {
+    try { setMsg((await features.decide(id, "restore")).text); refreshResource("features"); } catch (e) { setMsg(e instanceof Error ? e.message : "That didn't work."); }
+  };
+  return (
+    <>
+      <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Not used in three months">
+        <header className="widget__head"><Archive aria-hidden="true" /><span>Not used in three months</span></header>
+        {msg && <p className="muted" role="status" style={{ margin: 0, fontSize: 13 }}>{msg}</p>}
+        {d.due.length ? (
+          <ul className="everyday-list">
+            {d.due.map((f) => (
+              <li key={f.id} className="everyday-row">
+                <span className="everyday-row__main">{unusedLine(f)}</span>
+                <UnusedButtons f={f} onDone={setMsg} />
+              </li>
+            ))}
+          </ul>
+        ) : <p className="muted" style={{ margin: 0, fontSize: 14 }}>Nothing. {d.counting_since ? `SirisOS has been counting since ${longDay(d.counting_since)}; ` : ""}a section or card shows here once it's gone three months unused.</p>}
+      </Glass>
+      {d.removed.length > 0 && (
+        <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Removed">
+          <header className="widget__head"><Undo2 aria-hidden="true" /><span>Removed</span></header>
+          <ul className="everyday-list">
+            {d.removed.map((f) => (
+              <li key={f.id} className="everyday-row">
+                <span className="everyday-row__main">{f.label}{f.kind === "sub" && f.section ? <span className="muted"> on {f.section}</span> : null}
+                  {f.removed_on && <span className="item__subtitle" style={{ display: "block" }}>removed {longDay(f.removed_on)}</span>}</span>
+                <button type="button" className="chip chip--button" onClick={() => void restore(f.id)}>Bring back</button>
+              </li>
+            ))}
+          </ul>
+        </Glass>
+      )}
+    </>
+  );
+}
 
 const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
@@ -32,6 +81,7 @@ export function SectionsUseScreen() {
     <>
       <PageHead eyebrow={since ? `Counting since ${day(since)}` : "Counting from now"} title="Sections you use" />
       <div className="stack" style={{ marginTop: 16 }}>
+        <Unused />
         {young && <p className="muted" style={{ margin: 0, fontSize: 13 }}>
           {since ? `Only ${Math.max(1, Math.round((Date.now() - new Date(`${since}T12:00:00`).getTime()) / 86_400_000))} days counted so far` : "Nothing counted yet"}: about a month gives a fair picture before hiding much.</p>}
         <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Sections">

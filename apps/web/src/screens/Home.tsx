@@ -26,6 +26,7 @@ import { ReviewCard } from "./ReviewCard";
 import { HereCard, HomeWatchCard, NotWorkingCard, TakeItEasyCard, leadFirst } from "./SmartCards";
 import { EarlyNightCard, SmartHomeCards } from "./SmartCards2";
 import { SiteVisitHomeCard } from "./SiteVisit";
+import { UnusedCard } from "../components/UnusedCard";
 import { LinksStrip } from "../components/LinksStrip";
 import { BrainTodayWidget, CaptureWidget, ResurfaceWidget } from "./DayWidgets";
 import { FitnessWidget } from "./FitnessWidget";
@@ -432,6 +433,7 @@ export function Home() {
       {!hideMine && <SmartHomeCards />}
       {adapt && !hideMine && <HereCard where={ctx?.where ?? null} />}
       {!hideMine && <ReviewCard />}
+      {!hideMine && <UnusedCard />}
       {adapt && !hideMine && <MorningGymCard />}
       {adapt && phase === "work" && !hideMine && <WorkHomeCard />}
       {adapt && ctx && !hideMine && <FocusCard ctx={ctx} events={hud?.next_events} parcels={siris?.parcels?.length ?? 0} inbox={siris?.attention?.open ?? 0} />}

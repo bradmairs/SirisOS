@@ -1,4 +1,5 @@
 import { Fragment, useEffect } from "react";
+import { useRemoved } from "./FeatureTracker";
 import { useResource } from "../api/resource";
 import { usage as homeUsage, type Usage } from "../api/assist";
 import { SECTIONS, sectionFor, sectionHref } from "./Sections";
@@ -78,6 +79,7 @@ export function Sidebar({
   // 11.11: sections taken out of the menu on Sections you use (still in search; the one you're in still shows)
   const menu = useResource<Usage>("home:usage", () => homeUsage.get(), { staleMs: 30 * 60_000, persist: true });
   const hiddenIds = new Set(menu.data?.menu_hidden ?? []);
+  const removed = useRemoved();
   useEffect(() => {
     onClose();
   }, [location.pathname, onClose]);
@@ -122,7 +124,10 @@ export function Sidebar({
         <AskAbout variant="sidebar" />
 
         <nav className="sidebar__nav" aria-label="Screens">
-          {SECTIONS.map((g) => ({ ...g, sections: g.sections.filter((sec) => !hiddenIds.has(sec.id) || current?.section.id === sec.id) }))
+          {SECTIONS.map((g) => ({ ...g, sections: g.sections
+            // 12.19: a page you removed (Sections you use) leaves its section's tabs; a section with none left leaves the menu
+            .map((sec) => ({ ...sec, tabs: sec.tabs.filter((t) => !removed.has(t.to) || current?.tab.to === t.to) }))
+            .filter((sec) => sec.tabs.length > 0 && (!hiddenIds.has(sec.id) || current?.section.id === sec.id)) }))
             .filter((g) => g.sections.length > 0).map((g) => (
             <Fragment key={g.heading ?? "top"}>
               {g.heading && <p className="sidebar__group">{g.heading}</p>}

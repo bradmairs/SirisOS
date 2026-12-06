@@ -1,5 +1,6 @@
 import { syncPush } from "./api/push";
 import { ScrollToTop, VisitTracker, SectionTabs } from "./components/Sections";
+import { FeatureTracker } from "./components/FeatureTracker";
 import { inPrepFrame } from "./api/prepare";
 import { SyncBar } from "./components/SyncBar";
 import { AppPresence } from "./components/Smart";
@@ -221,6 +222,7 @@ function Shell({ user, onSignOut }: { user: string; onSignOut: () => void }) {
         <ScrollToTop />
         <UndoBanner />
         <VisitTracker />
+        <FeatureTracker />
         <SectionTabs />
         <Suspense fallback={<ScreenFallback />}>
         <Routes>
