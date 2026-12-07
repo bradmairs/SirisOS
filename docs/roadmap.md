@@ -258,6 +258,7 @@ roadmap, Sprints 0.4 to 1.0, is archived in
 12.20.0: Fitness opens on Activity, Remove for running and Health goals, energy in kcal (with SirisAI 4.42)
 12.21.0: pair the SirisOS iPhone and Apple Watch apps with a code (Security → iPhone and Watch apps); each device has its own key and unpairing signs it out at once
 12.22.0: the server and the iPhone app check each other's version (handshake, devices show their app version), a contract test for the app's routes, docs/apple-app.md
+12.27.0: meeting minutes read Teams' Word transcripts per speaker (attendees filled), keep every point and action (grouping only, no final rewrite), owners as full names; SirisAI 4.42.2 files learning only in same-subject notes
 
 ## Terminal (ADR 113)
 
