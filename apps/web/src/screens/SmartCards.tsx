@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, BatteryLow, Bell, Car, Dumbbell, Briefcase, History, House, Repeat, Snail, Utensils } from "lucide-react";
+import { AlertTriangle, BatteryLow, Bell, Dumbbell, Briefcase, History, House, Repeat, Snail, Utensils } from "lucide-react";
 import { ApiError } from "../api/client";
 import { refreshResource, useResource } from "../api/resource";
 import { ago, jobsApi } from "../api/jobs";
@@ -138,7 +138,6 @@ export function TakeItEasyCard() {
 const HERE: Record<string, { title: string; text: string; to: string; go: string; Icon: typeof Dumbbell }> = {
   gym: { title: "At the gym", text: "Your workout is ready.", to: "/gym", go: "Open SirisGym", Icon: Dumbbell },
   work: { title: "At work", text: "Today's meetings and work tasks are first.", to: "/work", go: "Open Work", Icon: Briefcase },
-  driving: { title: "Driving", text: "Where you're going next and fuel are first.", to: "/", go: "", Icon: Car },
 };
 
 export function HereCard({ where }: { where: HomeContext["where"] }) {
@@ -146,7 +145,7 @@ export function HereCard({ where }: { where: HomeContext["where"] }) {
   if (!h) return null;
   return (
     <Glass as="section" className="widget smart-card" style={card} aria-label={h.title}>
-      <header className="widget__head"><h.Icon aria-hidden="true" /><span>{h.title}{where?.zone && where.place !== "driving" ? ` · ${where.zone}` : ""}</span></header>
+      <header className="widget__head"><h.Icon aria-hidden="true" /><span>{h.title}{where?.zone ? ` · ${where.zone}` : ""}</span></header>
       <p style={{ margin: 0 }}>{h.text}{where?.since ? ` Since ${new Date(where.since).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}.` : ""}</p>
       {h.go && <p style={{ margin: "6px 0 0" }}><Link to={h.to}>{h.go}</Link></p>}
     </Glass>

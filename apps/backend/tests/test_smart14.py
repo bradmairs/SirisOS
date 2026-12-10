@@ -164,6 +164,10 @@ def test_the_weeks_power_story(data, monkeypatch):
     assert s["top"][0]["name"] == "Study heater" and "Study heater draws about 1,150 W overnight" in s["tip"]
     assert energy.headline(s) == "154 kWh this week ($49.28), 22% more than last week."
     assert energy.show(datetime(2026, 12, 6, 18, 30, tzinfo=zone())) and not energy.show(datetime(2026, 12, 4, 9, tzinfo=zone()))
+    # 12.28: Home and the push show it only when the week is unusual.
+    assert energy.unusual(s)
+    assert not energy.unusual({"change_pct": 4, "tip": None}) and not energy.unusual(None)
+    assert energy.unusual({"change_pct": 15, "tip": None}) and energy.unusual({"change_pct": -10, "tip": "Heater draws 1 kW overnight"})
 
 
 # -- 9. sleep debt -------------------------------------------------------------------------------------------------------------

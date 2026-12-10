@@ -319,6 +319,7 @@ export function BudgetScreen() {
                 {folded.has(s) ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronUp size={16} aria-hidden="true" />}
               </button>
             </header>
+            {folded.has(s) && <FoldedSummary lines={plan.sections[s]} total={t[s]} income={t.income} color={COLOR[s]} show={show} label={SECTION_LABEL[s]} />}
             {!folded.has(s) && <>
             <p className="muted" style={{ margin: 0, fontSize: 13 }}>{SECTION_HINT[s]}</p>
             <LineRows lines={plan.sections[s]} section={s} currency={c} onChange={(lines) => change({ ...plan, sections: { ...plan.sections, [s]: lines } })} />
@@ -342,6 +343,30 @@ export function BudgetScreen() {
         ))}
         <SplitCard savedAt={savedAt} />
       </div>
+    </div>
+  );
+}
+
+/** 12.28: a folded section isn't blank: its share of income as a bar, and its biggest lines. */
+function FoldedSummary({ lines, total, income, color, show, label }: {
+  lines: Line[]; total: number; income: number; color: string; show: (n: number) => string; label: string;
+}) {
+  const share = income > 0 ? Math.min(100, (100 * total) / income) : null;
+  const top = [...lines].map((l) => ({ l, m: monthly(l) })).filter((x) => x.m > 0).sort((a, b) => b.m - a.m).slice(0, 3);
+  if (!lines.length) return <p className="muted" style={{ margin: 0, fontSize: 13 }}>Nothing here yet. Open it to add a line.</p>;
+  return (
+    <div aria-label={`${label} in short`} style={{ display: "grid", gap: 6 }}>
+      {share != null && (
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div style={{ flex: 1, height: 6, borderRadius: 3, background: "var(--surface-2, rgba(127,127,127,.2))", overflow: "hidden" }} aria-hidden="true">
+            <div style={{ width: `${share}%`, height: "100%", background: color }} />
+          </div>
+          <span className="muted" style={{ fontSize: 13 }}>{share.toFixed(0)}% of income</span>
+        </div>
+      )}
+      <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+        {lines.length} line{lines.length === 1 ? "" : "s"}{top.length ? `: ${top.map((x) => `${x.l.name || "Unnamed"} ${show(x.m)}`).join(", ")}${lines.length > top.length ? " and more" : ""}` : ""}
+      </p>
     </div>
   );
 }

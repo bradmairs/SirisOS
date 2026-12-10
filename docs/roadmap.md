@@ -259,6 +259,7 @@ roadmap, Sprints 0.4 to 1.0, is archived in
 12.21.0: pair the SirisOS iPhone and Apple Watch apps with a code (Security → iPhone and Watch apps); each device has its own key and unpairing signs it out at once
 12.22.0: the server and the iPhone app check each other's version (handshake, devices show their app version), a contract test for the app's routes, docs/apple-app.md
 12.27.0: meeting minutes read Teams' Word transcripts per speaker (attendees filled), keep every point and action (grouping only, no final rewrite), owners as full names; SirisAI 4.42.2 files learning only in same-subject notes
+12.28.0: Places you've been removed; the power card only when the week is unusual; no Driving card; folded budget sections summarised; desktop Links most used first; more Linux in the Handbook; SirisAI 4.43.0 stops the departure heads-up on leaving
 
 ## Terminal (ADR 113)
 

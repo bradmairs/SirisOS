@@ -150,13 +150,6 @@ def _trips(start: date, end: date) -> list[Event]:
     return out
 
 
-@provider("place", "Places you've been")
-def _places(start: date, end: date) -> list[Event]:  # 12.18
-    from app.everyday import places
-
-    return places.visit_events(start, end)
-
-
 @provider("habit", "Habits")
 def _habits(start: date, end: date) -> list[Event]:
     from app.mind import service as mind

@@ -109,21 +109,6 @@ describe("SirisOS 12.18", () => {
     expect(body(calls.find((c) => c.url.endsWith("/gifts/ideas"))!.init)).toEqual({ person: "Sam", idea: "Mario Kart World" });
   });
 
-  it("finds when you last went somewhere", async () => {
-    signIn();
-    mockFetch({
-      "/api/v1/places/last": () => jsonResponse({ found: { day: "2026-11-28", what: "Sushi Train", how: "1 time on the card, $24.50", kind: "spend" } }),
-      "/api/v1/places": () => jsonResponse({ places: [{ id: "p1", name: "Saint Bob's Cafe", kind: null, lat: -36.38, lon: 145.4, visits: 3, last: "2026-12-05", first: "2026-11-01", named_by: "you" }],
-        spends: [{ name: "Sushi Train", count: 1, spent: 24.5, last: "2026-11-28", first: "2026-11-28" }], trips: [], osm: false, tracking: true }),
-    });
-    const { PlacesScreen } = await import("./Places");
-    render(<MemoryRouter><PlacesScreen /></MemoryRouter>);
-    expect(await screen.findByText("Saint Bob's Cafe")).toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText("When did I last go to"), "sushi train");
-    await userEvent.click(screen.getByRole("button", { name: "Find" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("Sushi Train (1 time on the card, $24.50)");
-  });
-
   it("watches an address for breaches and says what to change", async () => {
     signIn();
     let emails: unknown[] = [];

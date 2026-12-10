@@ -6,7 +6,7 @@ import { clearResources } from "../api/resource";
 import { jsonResponse, mockFetch, signIn } from "../test/helpers";
 import { GymSmartCards } from "./GymSmart";
 import { allWorkingDone, newRepRecord } from "./GymWorkout";
-import { LinksStrip } from "../components/LinksStrip";
+import { LinksStrip, byUse } from "../components/LinksStrip";
 import { LearnedInterests } from "./Brief";
 
 afterEach(() => { clearResources(); vi.restoreAllMocks(); });
@@ -59,6 +59,12 @@ describe("SirisGym 12.15", () => {
     render(<MemoryRouter><LinksStrip /></MemoryRouter>);
     expect(await screen.findByRole("link", { name: /Plex/ })).toHaveAttribute("href", "https://plex.local");
     expect(await screen.findByLabelText("down")).toBeInTheDocument();
+  });
+
+  it("puts the links you open most first (12.28)", () => {
+    const l = [{ id: "a" }, { id: "b" }, { id: "c" }];
+    expect(byUse(l, { c: 5, b: 2 }).map((x) => x.id)).toEqual(["c", "b", "a"]);
+    expect(byUse(l, {}).map((x) => x.id)).toEqual(["a", "b", "c"]);
   });
 
   it("shows what the brief has learned, and forgets one", async () => {

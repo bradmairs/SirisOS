@@ -1,4 +1,4 @@
-"""SirisOS 12.18: read later, return windows, appliances finishing, site visit mode, gift ideas, places you've been and
+"""SirisOS 12.18: read later, return windows, appliances finishing, site visit mode, gift ideas and
 data breach watch."""
 
 from __future__ import annotations
@@ -228,37 +228,6 @@ def test_gift_ideas_from_capture_and_a_birthday_reminder(client):
     assert sam["birthday"] == "12-19" and sam["days"] == 14
     c.post("/api/v1/gifts/given", json={"person": "Sam", "id": sam["ideas"][0]["id"]}, headers=AUTH)
     assert c.get("/api/v1/gifts", headers=AUTH).json()["people"][0]["ideas"][0]["given"] is not None
-
-
-# -- 9. places you've been ------------------------------------------------------------------------------------------------------
-
-def test_places_from_stops_the_bank_and_trips(client):
-    c, state = client
-    from app.everyday import places
-    from app.hub.service import get_hub
-
-    hub = get_hub()
-    t = local(hour=12)
-    cafe = {"available": True, "zone": "not_home", "latitude": -36.3801, "longitude": 145.4001, "accuracy_m": 10, "driving": False}
-    for where in (cafe, cafe, {**cafe, "latitude": -36.38015}, cafe, {**cafe, "latitude": -36.40, "driving": True}):
-        state["where"] = where
-        asyncio.run(places.push_messages(hub, t))
-        t += timedelta(minutes=6)
-    body = c.get("/api/v1/places", headers=AUTH).json()
-    [p] = body["places"]
-    assert p["visits"] == 1 and p["name"] is None and body["osm"] is False
-    c.post(f"/api/v1/places/{p['id']}", json={"name": "Saint Bob's Cafe"}, headers=AUTH)
-    from app.budget import actuals
-
-    doc = actuals.load()
-    doc["transactions"] = [{"id": "t1", "date": "2026-11-28", "amount": -24.5, "description": "SUSHI TRAIN SHEPPARTON", "account": "x"},
-                           {"id": "t2", "date": "2026-11-29", "amount": -80.0, "description": "WOOLWORTHS", "account": "x"}]
-    actuals.save(doc)
-    body = c.get("/api/v1/places", headers=AUTH).json()
-    assert [s["name"] for s in body["spends"]] == ["Sushi Train"]
-    assert c.get("/api/v1/places/last", params={"q": "go to saint bob's"}, headers=AUTH).json()["found"]["day"] == TODAY.isoformat()
-    out = c.post("/api/v1/ask-your-life", json={"question": "When did I last go to Sushi Train?"}, headers=AUTH).json()
-    assert "Saturday 28 November 2026" in out["answer"] and "Sushi Train" in out["answer"]
 
 
 # -- 10. data breach watch -------------------------------------------------------------------------------------------------------
