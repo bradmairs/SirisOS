@@ -7,6 +7,19 @@
     POST   /api/v1/tax/not-tax/{doc_id}  a receipt from email that isn't a tax one (`on: false` puts it back)
     PUT    /api/v1/tax/years/{fy}        `wfh_hours`, `car_km`
     GET    /api/v1/tax/export?fy=        the year's claims as a CSV for your tax return or agent
+
+The car, logbook method (12.33.0; see car.py):
+
+    GET    /api/v1/tax/car?fy=                     work use %, km, expenses, the likely deduction, past years
+    POST   /api/v1/tax/car/trips                   a work trip: `date`, `start_km`, `end_km`, `destination`, `purpose`
+    PUT    /api/v1/tax/car/trips/{id}  DELETE same
+    POST   /api/v1/tax/car/readings                an odometer reading that isn't a trip: `date`, `km`
+    DELETE /api/v1/tax/car/readings/{id}
+    PUT    /api/v1/tax/car/opening/{fy}            the odometer on 1 July: `km` (null clears it)
+    POST   /api/v1/tax/car/expenses                fuel, servicing, parts, rego, insurance (`doc_id` for a receipt kept)
+    PUT    /api/v1/tax/car/expenses/{id}
+    DELETE /api/v1/tax/car/expenses/{id}?not_car=  `not_car` for one from email that isn't the car's
+    GET    /api/v1/tax/car/export?fy=              the logbook and expenses as a CSV
 """
 
 from __future__ import annotations
@@ -20,7 +33,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from app.auth import require_user
 from app.hub import sirisai_api
 from app.hub.service import Hub, get_hub
-from app.tax import service
+from app.tax import car, service
 
 router = APIRouter(prefix="/api/v1/tax", tags=["tax"], dependencies=[Depends(require_user)])
 
@@ -40,6 +53,7 @@ async def _receipts(hub: Hub) -> tuple[list[dict[str, Any]], str | None]:
 @router.get("")
 async def year(fy: int | None = Query(None, ge=2000, le=2100), hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     receipts, problem = await _receipts(hub)
+    car.take_from_email(receipts)   # car receipts go to the car's section, not to sort here
     out = service.year(fy or service.current_fy(), receipts)
     out["categories"] = [{"id": k, "label": v["label"], "hint": v["hint"]} for k, v in service.CATEGORIES.items()]
     out["email_problem"] = problem
@@ -96,4 +110,81 @@ def export(fy: int = Query(..., ge=2000, le=2100)) -> Response:
     buf = io.StringIO()
     csv.writer(buf).writerows(service.csv_rows(fy))
     name = f"Tax claims {service.fy_label(fy)}.csv"
+    return Response(content=buf.getvalue(), media_type="text/csv", headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+# The car, logbook method (12.33.0) ------------------------------------------------------------------------------------
+
+def _try(fn, *args: Any) -> Any:
+    try:
+        return fn(*args)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Not found.") from None
+    except (ValueError, TypeError) as exc:
+        raise _bad(ValueError(str(exc))) from None
+
+
+@router.get("/car")
+async def car_year(fy: int | None = Query(None, ge=2000, le=2100), hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    receipts, problem = await _receipts(hub)
+    added = car.take_from_email(receipts)
+    out = car.year(fy or service.current_fy())
+    out["email_problem"], out["from_email_now"] = problem, added
+    return out
+
+
+@router.post("/car/trips")
+def car_add_trip(body: dict[str, Any]) -> dict[str, Any]:
+    return _try(car.add_trip, body)
+
+
+@router.put("/car/trips/{trip_id}")
+def car_change_trip(body: dict[str, Any], trip_id: str = Path(max_length=40)) -> dict[str, Any]:
+    return _try(car.change_trip, trip_id, body)
+
+
+@router.delete("/car/trips/{trip_id}")
+def car_remove_trip(trip_id: str = Path(max_length=40)) -> dict[str, bool]:
+    _try(car.remove_trip, trip_id)
+    return {"ok": True}
+
+
+@router.post("/car/readings")
+def car_add_reading(body: dict[str, Any]) -> dict[str, Any]:
+    return _try(car.add_reading, body)
+
+
+@router.delete("/car/readings/{reading_id}")
+def car_remove_reading(reading_id: str = Path(max_length=40)) -> dict[str, bool]:
+    _try(car.remove_reading, reading_id)
+    return {"ok": True}
+
+
+@router.put("/car/opening/{fy}")
+def car_opening(body: dict[str, Any], fy: int = Path(ge=2000, le=2100)) -> dict[str, bool]:
+    _try(car.set_opening, fy, body.get("km"))
+    return {"ok": True}
+
+
+@router.post("/car/expenses")
+def car_add_expense(body: dict[str, Any]) -> dict[str, Any]:
+    return _try(car.add_expense, body)
+
+
+@router.put("/car/expenses/{expense_id}")
+def car_change_expense(body: dict[str, Any], expense_id: str = Path(max_length=40)) -> dict[str, Any]:
+    return _try(car.change_expense, expense_id, body)
+
+
+@router.delete("/car/expenses/{expense_id}")
+def car_remove_expense(expense_id: str = Path(max_length=40), not_car: bool = False) -> dict[str, bool]:
+    _try(car.remove_expense, expense_id, not_car)
+    return {"ok": True}
+
+
+@router.get("/car/export")
+def car_export(fy: int = Query(..., ge=2000, le=2100)) -> Response:
+    buf = io.StringIO()
+    csv.writer(buf).writerows(car.csv_rows(fy))
+    name = f"Car logbook {service.fy_label(fy)}.csv"
     return Response(content=buf.getvalue(), media_type="text/csv", headers={"Content-Disposition": f'attachment; filename="{name}"'})

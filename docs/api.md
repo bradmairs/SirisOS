@@ -1020,6 +1020,17 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | Route | What it does |
 | --- | --- |
 | `GET /api/v1/tax` |  |
+| `GET /api/v1/tax/car` |  |
+| `POST /api/v1/tax/car/expenses` |  |
+| `DELETE /api/v1/tax/car/expenses/{expense_id}` |  |
+| `PUT /api/v1/tax/car/expenses/{expense_id}` |  |
+| `GET /api/v1/tax/car/export` |  |
+| `PUT /api/v1/tax/car/opening/{fy}` |  |
+| `POST /api/v1/tax/car/readings` |  |
+| `DELETE /api/v1/tax/car/readings/{reading_id}` |  |
+| `POST /api/v1/tax/car/trips` |  |
+| `DELETE /api/v1/tax/car/trips/{trip_id}` |  |
+| `PUT /api/v1/tax/car/trips/{trip_id}` |  |
 | `POST /api/v1/tax/claims` |  |
 | `DELETE /api/v1/tax/claims/{claim_id}` |  |
 | `PUT /api/v1/tax/claims/{claim_id}` |  |

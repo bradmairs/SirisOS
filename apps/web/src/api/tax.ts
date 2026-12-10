@@ -12,12 +12,52 @@ export interface TaxYear {
   fy: number; label: string; start: string; end: string; claims: TaxClaim[];
   by_category: { category: string; label: string; count: number; claimable: number; depreciate: number }[];
   wfh: { hours: number; rate: number; claimable: number }; car: { km: number; rate: number; cap: number; claimable: number };
+  /** 12.33.0: the car by the logbook method, from Tax → Car. */
+  car_logbook?: { work_pct: number; spent: number; deduction: number; work_km: number; total_km: number };
   work_total: number; total: number; missing_receipts: string[]; checks: { level: "ok" | "info" | "warn"; text: string }[];
   to_sort: TaxToSort[]; years: number[]; categories: { id: string; label: string; hint: string }[]; email_problem: string | null;
 }
 export type TaxClaimInput = Partial<Omit<TaxClaim, "id" | "claimable" | "treatment" | "treatment_note" | "work" | "source">>;
 
+/** The car at tax time, logbook method (12.33.0). */
+export interface CarTrip { id: string; date: string; start_km: number; end_km: number; km: number; destination?: string; purpose?: string; note?: string }
+export interface CarReading { id: string; date: string; km: number; note?: string }
+export type CarKind = "fuel" | "service" | "parts" | "registration" | "insurance" | "other";
+export interface CarExpense {
+  id: string; date: string; vendor: string; description: string; kind: CarKind; amount: number | null; doc_id?: number | null;
+  has_receipt: boolean; source: "email" | "auto" | "manual"; note?: string;
+}
+export interface CarYearSummary { fy: number; label: string; total_km: number; work_km: number; private_km: number; work_pct: number; trips: number; spent: number; deduction: number }
+export interface CarYear extends CarYearSummary {
+  opening_km: number | null; opening_from: "set" | "last year" | "first reading" | null; opening_set: number | null; latest_km: number | null;
+  work_days: number; first_trip: string | null; last_trip: string | null;
+  by_kind: { kind: CarKind; label: string; count: number; spent: number; deduction: number }[];
+  expenses: CarExpense[]; trip_list: CarTrip[]; readings: CarReading[]; no_amount: string[];
+  checks: { level: "ok" | "info" | "warn"; text: string }[]; years: number[]; history: CarYearSummary[];
+  defaults: { destination: string; purpose: string }; kinds: { id: CarKind; label: string; hint: string }[];
+  email_problem: string | null; from_email_now: number;
+}
+export type CarTripInput = Partial<Pick<CarTrip, "date" | "start_km" | "end_km" | "destination" | "purpose" | "note">>;
+export type CarExpenseInput = Partial<Pick<CarExpense, "date" | "vendor" | "description" | "kind" | "amount" | "doc_id" | "has_receipt" | "note">>;
+
 const T = "/api/v1/tax";
+const C = `${T}/car`;
+export const carTax = {
+  year: (fy?: number) => api<CarYear>(`${C}${fy ? `?fy=${fy}` : ""}`),
+  addTrip: (t: CarTripInput) => api<CarTrip>(`${C}/trips`, json(t)),
+  changeTrip: (id: string, t: CarTripInput) => api<CarTrip>(`${C}/trips/${id}`, { ...json(t), method: "PUT" }),
+  removeTrip: (id: string) => api<{ ok: boolean }>(`${C}/trips/${id}`, { method: "DELETE" }),
+  addReading: (r: { date: string; km: number; note?: string }) => api<CarReading>(`${C}/readings`, json(r)),
+  removeReading: (id: string) => api<{ ok: boolean }>(`${C}/readings/${id}`, { method: "DELETE" }),
+  setOpening: (fy: number, km: number | null) => api<{ ok: boolean }>(`${C}/opening/${fy}`, { ...json({ km }), method: "PUT" }),
+  addExpense: (e: CarExpenseInput) => api<CarExpense>(`${C}/expenses`, json(e)),
+  changeExpense: (id: string, e: CarExpenseInput) => api<CarExpense>(`${C}/expenses/${id}`, { ...json(e), method: "PUT" }),
+  removeExpense: (id: string, notCar = false) => api<{ ok: boolean }>(`${C}/expenses/${id}${notCar ? "?not_car=true" : ""}`, { method: "DELETE" }),
+  export: async (fy: number) => {
+    const r = await request(`${C}/export?fy=${fy}`);
+    return { blob: await r.blob(), name: nameFrom(r.headers.get("content-disposition"), `Car logbook ${fy}.csv`) };
+  },
+};
 export const tax = {
   year: (fy?: number) => api<TaxYear>(`${T}${fy ? `?fy=${fy}` : ""}`),
   add: (c: TaxClaimInput) => api<TaxClaim>(`${T}/claims`, json(c)),

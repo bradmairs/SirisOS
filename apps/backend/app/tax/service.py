@@ -244,9 +244,11 @@ def year(fy: int, receipts: list[dict[str, Any]] | None = None) -> dict[str, Any
         b["claimable"] = round(b["claimable"] + (c["claimable"] if c["treatment"] != "depreciate" else 0), 2)
         b["depreciate"] += c["treatment"] == "depreciate"
 
+    from app.tax import car as car_logbook   # 12.33.0: the car by the logbook method, in its own section
+    logbook = car_logbook.deduction(fy)
     immediate = [c for c in claims if c["treatment"] in ("deduct", "check")]
-    work_total = round(sum(c["claimable"] for c in immediate if c["work"]) + wfh + car, 2)
-    total = round(sum(c["claimable"] for c in immediate) + wfh + car, 2)
+    work_total = round(sum(c["claimable"] for c in immediate if c["work"]) + wfh + car + logbook["deduction"], 2)
+    total = round(sum(c["claimable"] for c in immediate) + wfh + car + logbook["deduction"], 2)
     work_items = [c for c in claims if c["work"] and c["treatment"] != "none"]
     missing = [c["id"] for c in work_items if not c.get("has_receipt")]
     small = [c for c in work_items if c["amount"] <= SMALL_ITEM]
@@ -276,7 +278,7 @@ def year(fy: int, receipts: list[dict[str, Any]] | None = None) -> dict[str, Any
         checks.append({"level": "info", "text": f"{len(deps)} item{'s' if len(deps) != 1 else ''} over $300 to depreciate: not in the total below."})
 
     not_tax_ids = set(doc["not_tax"])
-    claimed_ids = {c.get("doc_id") for c in doc["claims"] if c.get("doc_id")}
+    claimed_ids = {c.get("doc_id") for c in doc["claims"] if c.get("doc_id")} | car_logbook.doc_ids()
     to_sort = []
     for r in receipts or []:
         rid = r.get("id")
@@ -295,7 +297,7 @@ def year(fy: int, receipts: list[dict[str, Any]] | None = None) -> dict[str, Any
     return {
         "fy": fy, "label": fy_label(fy), "start": f"{fy - 1}-07-01", "end": f"{fy}-06-30",
         "claims": claims, "by_category": sorted(by_cat.values(), key=lambda b: -b["claimable"]),
-        "wfh": {"hours": hours, "rate": WFH_RATE, "claimable": wfh}, "car": {"km": km, "rate": KM_RATE, "cap": KM_CAP, "claimable": car},
+        "wfh": {"hours": hours, "rate": WFH_RATE, "claimable": wfh}, "car": {"km": km, "rate": KM_RATE, "cap": KM_CAP, "claimable": car}, "car_logbook": logbook,
         "work_total": work_total, "total": total, "missing_receipts": missing, "checks": checks, "to_sort": to_sort,
         "years": sorted({fy_of(c["date"]) for c in doc["claims"]} | {fy, current_fy()}, reverse=True),
     }
@@ -310,6 +312,10 @@ def csv_rows(fy: int) -> list[list[Any]]:
                      c.get("note", "")])
     if y["wfh"]["hours"]:
         rows.append(["", "", f"Working from home: {y['wfh']['hours']:g} hours at 70c", "Working from home (fixed rate)", "", "", f"{y['wfh']['claimable']:.2f}", "deduct", "", "", ""])
+    if y["car_logbook"]["deduction"]:
+        lb = y["car_logbook"]
+        rows.append(["", "", f"Car, logbook method: {lb['work_pct']:g}% of ${lb['spent']:,.2f}", "Car (logbook)", f"{lb['spent']:.2f}",
+                     f"{lb['work_pct']:g}", f"{lb['deduction']:.2f}", "deduct", "", "", "Details in the car logbook export"])
     if y["car"]["km"]:
         rows.append(["", "", f"Car: {min(y['car']['km'], KM_CAP):g} km at 88c", "Car (cents per km)", "", "", f"{y['car']['claimable']:.2f}", "deduct", "", "", ""])
     return rows
