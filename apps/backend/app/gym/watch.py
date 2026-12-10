@@ -59,7 +59,8 @@ def _top(s: Session, exercise: str) -> float | None:
 def rest(doc: GymDoc, exercise: str, planned: int) -> dict[str, Any] | None:
     """The rest your heart rate says this exercise needs: the middle of how long it
     took to settle after a set, over the last three linked sessions, to the next
-    15 seconds. None until there's something to go on, or with learning off."""
+    15 seconds. None until there's something to go on, with learning off, or when
+    it would be shorter than the rest you set (12.30: it only ever adds time)."""
     if not doc.settings.learn_rest:
         return None
     seen = [s.effort[exercise]["settle_s"] for s in reversed(counted(doc))
@@ -68,7 +69,9 @@ def rest(doc: GymDoc, exercise: str, planned: int) -> dict[str, Any] | None:
         return None
     mid = median(seen)
     secs = int(min(MAX_REST, max(MIN_REST, round(mid / 15) * 15)))
-    if abs(secs - planned) < 15:
+    # 12.30: only ever longer than the rest you set. It used to cut a 90 s rest to 45 s or 75 s when your heart rate
+    # settled fast, which isn't the rest you asked for.
+    if secs - planned < 15:
         return None
     n = len(seen)
     return {"seconds": secs, "planned": planned,

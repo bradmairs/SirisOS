@@ -15,6 +15,7 @@ SirisAI, never in search, notifications or "Ask about this page".
 
 from __future__ import annotations
 
+import re
 import uuid
 from collections import Counter
 from datetime import date, datetime, timedelta
@@ -421,8 +422,36 @@ def mark_habit(habit_id: str, done: bool, day: str | None = None) -> list[dict[s
     days = set(h.get("done", []))
     (days.add if done else days.discard)(d)
     h["done"] = sorted(days)[-1500:]
+    # 12.30: a day unticked by hand stays unticked, even with mindful minutes in Health that day.
+    off = set(h.get("unticked", []))
+    (off.discard if done else off.add)(d)
+    h["unticked"] = sorted(off)[-400:]
     save(doc)
     return habits()
+
+
+# 12.30: a meditation habit ticks itself on days Apple Health has mindful minutes (the Mindfulness app, Headspace,
+# Calm, or SirisOS's own breathing and grounding tools).
+MINDFUL_HABIT = re.compile(r"meditat|mindful|breath", re.I)
+
+
+def fill_from_health(health_days: list[dict[str, Any]] | None) -> int:
+    """Tick meditation habits on days with mindful minutes; returns how many days were ticked."""
+    doc = load()
+    here = {s["at"][:10] for s in doc["sessions"] if s.get("seconds", 0) >= 60}
+    mindful = {str(d.get("date")) for d in health_days or [] if ((d.get("metrics") or {}).get("mindful_minutes") or 0) >= 1} | here
+    ticked = 0
+    for h in doc["habits"]:
+        if h.get("archived") or not MINDFUL_HABIT.search(h.get("name", "")):
+            continue
+        done, off = set(h.get("done", [])), set(h.get("unticked", []))
+        new = {d for d in mindful if d and d not in done and d not in off and d <= today().isoformat()}
+        if new:
+            h["done"] = sorted(done | new)[-1500:]
+            ticked += len(new)
+    if ticked:
+        save(doc)
+    return ticked
 
 
 def change_habit(habit_id: str, name: str | None = None, archived: bool | None = None,

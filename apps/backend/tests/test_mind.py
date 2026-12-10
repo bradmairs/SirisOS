@@ -177,3 +177,17 @@ def test_a_habit_for_some_days_only(client):
     assert got["days"] == [] and got["when"] == "Every day" and got["streak"] == 1
     got = client.patch(f"/api/v1/mind/habits/{h['id']}", json={"days": [0, 1, 2, 3, 4]}).json()["habits"][0]
     assert got["when"] == "Weekdays"
+
+
+def test_mindful_minutes_tick_the_meditation_habit(client):
+    """12.30: Apple Health's mindful minutes tick a meditation habit by themselves; a day unticked by hand stays so."""
+    t = service.today()
+    hid = client.post("/api/v1/mind/habits", json={"name": "Meditate"}).json()["habits"][0]["id"]
+    client.post("/api/v1/mind/habits", json={"name": "Stretch"})
+    health = [{"date": (t - timedelta(days=i)).isoformat(), "metrics": {"mindful_minutes": m}} for i, m in ((0, 10), (1, 0), (2, 5))]
+    assert service.fill_from_health(health) == 2
+    h = {x["name"]: x for x in service.habits()}
+    assert h["Meditate"]["today"] and h["Meditate"]["streak"] == 1 and not h["Stretch"]["today"]
+    client.post(f"/api/v1/mind/habits/{hid}/check", json={"done": False})
+    assert service.fill_from_health(health) == 0
+    assert not {x["name"]: x for x in service.habits()}["Meditate"]["today"]

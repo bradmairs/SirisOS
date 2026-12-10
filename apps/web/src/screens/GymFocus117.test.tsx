@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { clearResources } from "../api/resource";
 import { saveActive, saveRest, type Gym, type Session } from "../api/gym";
+import { ACTIVE_EVENT } from "../api/gymSync";
+import { act } from "@testing-library/react";
 import { jsonResponse, mockFetch, signIn } from "../test/helpers";
 import { GymWorkoutScreen, firstUndone, nextUp } from "./GymWorkout";
 
@@ -81,5 +83,22 @@ describe("SirisGym 11.7: One at a time", () => {
     fireEvent.touchStart(head, { touches: [{ clientX: 300, clientY: 200 }] });
     fireEvent.touchEnd(head, { changedTouches: [{ clientX: 100, clientY: 210 }] });
     await waitFor(() => expect(screen.getByRole("region", { name: "Barbell Row" })).toBeInTheDocument());
+  });
+});
+
+describe("SirisGym 12.29: the Watch moves the page on", () => {
+  it("goes to the next exercise when the Watch finishes the one showing", async () => {
+    signIn();
+    localStorage.setItem("sirisos.gym.view", "focus");
+    saveActive(workout([{ exercise: "bench-press", sets: [set(80, true), set(80)] }, { exercise: "barbell-row", sets: [set(60)] }]));
+    mockFetch({ "/api/v1/gym": () => jsonResponse(GYM) });
+    render(<MemoryRouter><GymWorkoutScreen /></MemoryRouter>);
+    expect(await screen.findByRole("region", { name: "Bench Press" })).toBeInTheDocument();
+    // The Watch ticks the bench's last set: SirisOS's copy changes and the page hears of it.
+    act(() => {
+      saveActive(workout([{ exercise: "bench-press", sets: [set(80, true), set(80, true)] }, { exercise: "barbell-row", sets: [set(60)] }]));
+      window.dispatchEvent(new Event(ACTIVE_EVENT));
+    });
+    expect(await screen.findByRole("region", { name: "Barbell Row" })).toBeInTheDocument();
   });
 });

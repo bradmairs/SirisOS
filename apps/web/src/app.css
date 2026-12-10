@@ -75,7 +75,8 @@
 
 /* engineering */
 .back-link { display: inline-flex; align-items: center; gap: 2px; color: var(--accent); text-decoration: none; font-weight: 600; font-size: 15px; margin: 0 0 8px -4px; }
-.icon-link { display: inline-grid; place-items: center; width: 32px; height: 32px; flex: none; border: 0; border-radius: 50%; background: none; color: var(--ink-3); cursor: pointer; position: relative; z-index: 2; }
+.icon-link { display: inline-grid; grid-auto-flow: column; gap: 4px; place-items: center; min-width: 32px; min-height: 32px; padding: 0 4px; flex: none; border: 0; border-radius: 999px; background: none; color: var(--ink-3); font: inherit; cursor: pointer; position: relative; z-index: 2; }
+/* 12.30: at least 32 px, not exactly: an icon alone is still a 32 px circle, and a label ("Show percentages of your best", "Undo") makes it a pill that fits, instead of spilling out over what's below it. */
 .icon-link:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .excerpt { font-size: 14.5px; line-height: 1.5; color: var(--ink-2); white-space: pre-wrap; }
 .page-text { white-space: pre-wrap; font-family: var(--font); font-size: 14px; line-height: 1.55; max-height: 50dvh; overflow: auto; margin: 0; padding: 14px; border-radius: var(--r-md); background: color-mix(in srgb, var(--ink) 5%, transparent); }
@@ -232,7 +233,7 @@ html, body { overflow-x: clip; }
 .brain-chip:hover { background: rgba(167, 139, 250, 0.14); }
 .bubble__voice { float: right; margin: 3px 0 0 8px; opacity: 0.6; position: relative; z-index: 2; }
 .bubble__actions { display: flex; justify-content: flex-end; margin: 4px -8px -6px 0; position: relative; z-index: 2; }
-.bubble__actions .icon-link { width: 28px; height: 28px; }
+.bubble__actions .icon-link { width: 28px; height: 28px; min-width: 28px; min-height: 28px; padding: 0; }
 .bubble__saved { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; padding: 4px 6px; }
 
 .orb-wrap { position: relative; flex: none; transition: width 0.4s var(--spring), height 0.4s var(--spring); }

@@ -54,6 +54,15 @@ def test_the_rest_timer_learns_from_how_long_heart_rate_takes_to_settle(client, 
     assert e["rest_s"] == 90 and "rest_learned" not in e
 
 
+def test_the_learned_rest_never_cuts_the_rest_you_set(client, health):  # noqa: F811
+    """12.30: a 90 s rest came out as 45 s or 1:15 when the heart rate settled fast."""
+    rid = _routine(client, [{"exercise": "bench-press", "sets": 3, "reps": "6-8", "rest_s": 90}])
+    for i, settle in enumerate((40, 50, 45)):
+        _with_effort(client, f"s{i}", f"2026-11-0{i + 1}", [(80, 8)], {"effort": 5.0, "settle_s": settle})
+    e = client.get(f"/api/v1/gym/plan?routine={rid}", headers=AUTH).json()["exercises"][0]
+    assert e["rest_s"] == 90 and "rest_learned" not in e
+
+
 def test_fitter_at_the_same_weight(client, health):  # noqa: F811
     _with_effort(client, "s1", "2026-10-01", [(80, 8)], {"effort": 7.0, "peak_hr": 150})
     _with_effort(client, "s2", "2026-10-20", [(80, 8)], {"effort": 6.0, "peak_hr": 145})
