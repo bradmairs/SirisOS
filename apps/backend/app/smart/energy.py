@@ -88,8 +88,18 @@ def headline(s: dict[str, Any]) -> str:
     return f"{s['kwh']:g} kWh this week{cost}, {abs(s['change_pct'])}% {way} than last week." if s["change_pct"] else f"{s['kwh']:g} kWh this week{cost}, the same as last week."
 
 
+UNUSUAL_PCT = 15  # 12.28: Home and the push show the week's power only when it's this much above the week before
+
+
+def unusual(s: dict[str, Any] | None) -> bool:
+    """12.28: something worth a look: well up on last week, or a device drawing power overnight or using much more."""
+    if not s:
+        return False
+    return (s.get("change_pct") is not None and s["change_pct"] >= UNUSUAL_PCT) or bool(s.get("tip"))
+
+
 def show(local: datetime) -> bool:
-    """Sunday from 6pm to the end of Tuesday."""
+    """Sunday from 6pm to the end of Tuesday (Home also needs the week to be unusual, 12.28)."""
     wd = local.weekday()
     return (wd == PUSH_DAY and local.hour >= PUSH_HOUR) or wd in (0, 1)
 
@@ -106,9 +116,9 @@ async def push_messages(hub: Any, local: datetime) -> list[dict[str, Any]]:
     if sent.get("last") == key:
         return []
     s = story(local.date())
-    if not s:
-        return []
     json_store.write(_push_path(), {"last": key})
+    if not unusual(s):  # 12.28: an ordinary week isn't worth a notification
+        return []
     from app.push.notifier import message
 
     return [message(f"energy-story:{key}", "home", "Your week's power", headline(s) + (f" {s['tip']}" if s.get("tip") else ""), "/?view=energy")]

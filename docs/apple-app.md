@@ -56,3 +56,4 @@ A change that's server-only (jobs, integrations, the engineering tools) doesn't 
 - [x] (12.24.0) Apple Health and Fitness sent from the app (`POST /api/v1/health/import/app`): app 0.3.0
 - [x] (12.25.0) Notifications in the app, collected from `GET /api/v1/push/app/collect`: app 0.4.0
 - [x] (12.26.0) The workout in progress, shared (`/api/v1/gym/active`): the Watch and the iPhone log the same session, with live heart rate and calories (`PUT /api/v1/gym/active/vitals`): app 0.5.0
+- [ ] (12.28.0) Places you've been is gone (no `/api/v1/places` routes); Home's power card comes only when the week is unusual; no Driving card. The app shows SirisOS in its web view, so nothing to build unless a native screen used these.

@@ -1,6 +1,6 @@
 import { api, json, request } from "./client";
 
-/** SirisOS 12.18: read later, return windows, site visits, gift ideas, places you've been and breach watch. */
+/** SirisOS 12.18: read later, return windows, site visits, gift ideas and breach watch. */
 
 export interface LaterItem {
   id: string; url: string; title: string; source: string; topic: string; added: string;
@@ -22,11 +22,6 @@ export interface SiteVisitState {
 }
 export interface GiftIdea { id: string; text: string; added: string; source: string; given: string | null }
 export interface GiftPerson { name: string; birthday: string | null; ideas: GiftIdea[]; next_birthday: string | null; days: number | null }
-export interface Place { id: string; name: string | null; kind: string | null; lat: number; lon: number; visits: number; last: string; first: string; named_by: string | null }
-export interface Spend { name: string; count: number; spent: number; last: string; first: string }
-export interface TripPin { name: string; lat: number; lon: number; start: string; end: string }
-export interface Places { places: Place[]; spends: Spend[]; trips: TripPin[]; osm: boolean; tracking: boolean }
-export interface LastTime { day: string; what: string; how: string; kind: "place" | "spend" | "trip" }
 export interface Breach { name: string; domain: string; date: string; leaked: string[]; records: number | null; advice: string[]; seen: string }
 export interface BreachStatus {
   emails: { email: string; from_settings: boolean; breaches: Breach[]; error: string | null; checked: boolean }[];
@@ -75,14 +70,6 @@ export const gifts = {
   birthday: (person: string, birthday: string | null) => api<{ people: GiftPerson[] }>("/api/v1/gifts/birthday", json({ person, birthday })),
   given: (person: string, id: string, given = true) => api<{ people: GiftPerson[] }>("/api/v1/gifts/given", json({ person, id, given })),
   remove: (person: string, id?: string) => api<{ people: GiftPerson[] }>("/api/v1/gifts/remove", json({ person, id: id ?? null })),
-};
-
-export const places = {
-  get: () => api<Places>("/api/v1/places"),
-  last: (q: string) => api<{ found: LastTime | null }>(`/api/v1/places/last?q=${encodeURIComponent(q)}`),
-  rename: (id: string, name: string | null) => api<Place>(`/api/v1/places/${id}`, json({ name })),
-  forget: (id: string) => api<{ ok: boolean }>(`/api/v1/places/${id}`, { method: "DELETE" }),
-  osm: (osm: boolean) => api<{ osm: boolean }>("/api/v1/places/settings", json({ osm })),
 };
 
 export const breachWatch = {

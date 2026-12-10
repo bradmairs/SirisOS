@@ -285,17 +285,6 @@ def _last(spec: dict[str, Any], today: date) -> dict[str, Any]:
         found = timeline.search(w, today, days=400, include_private=False)["last"]
         if found:
             break
-    try:  # 12.18: places you've been, the bank's cafés and restaurants, and trips
-        from app.everyday import places
-
-        spot = places.last_time(what, today)
-    except Exception:  # noqa: BLE001
-        spot = None
-    if spot and spot.get("day") and (not found or spot["day"] >= found["day"]):
-        when = date.fromisoformat(spot["day"])
-        ago = (today - when).days
-        return {"answer": f"{when:%A %-d %B %Y} ({ago} day{'s' if ago != 1 else ''} ago): {spot['what']} ({spot['how']}).", "chart": None, "spec": spec,
-                "place": spot}
     if not found:
         return {"answer": f"I couldn't find when you last {what} in the last 400 days (tasks, walks, trips, workouts, dinners and spending).",
                 "chart": None, "spec": spec}

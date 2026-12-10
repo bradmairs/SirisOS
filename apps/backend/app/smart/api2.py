@@ -75,7 +75,7 @@ async def smart_home(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
             return default
 
     return {
-        "energy": plain(lambda: energy.story(today), None) if energy.show(local) else None,
+        "energy": _unusual_energy(today, local),
         "year_ago": await _quiet(year(), None),
         "picks": await _quiet(picks(), None),
         "decisions": await _quiet(memories.follow_ups(hub, today), []),
@@ -192,6 +192,19 @@ def spending_cancel(finding_id: str) -> dict[str, Any]:
         return spending.cancel(finding_id)
     except KeyError as exc:
         raise _missing(exc) from None
+
+
+def _unusual_energy(today: Any, local: Any) -> dict[str, Any] | None:
+    """12.28: Home's power card only when the week is unusual (well up, or a device drawing power it shouldn't)."""
+    from app.smart import energy
+
+    if not energy.show(local):
+        return None
+    try:
+        s = energy.story(today)
+    except Exception:  # noqa: BLE001
+        return None
+    return s if energy.unusual(s) else None
 
 
 # -- energy, memories, decisions --------------------------------------------------------------------------------------

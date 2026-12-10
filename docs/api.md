@@ -805,16 +805,6 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | --- | --- |
 | `GET /api/v1/picks` |  |
 
-### `/api/v1/places`
-
-| Route | What it does |
-| --- | --- |
-| `GET /api/v1/places` |  |
-| `GET /api/v1/places/last` |  |
-| `POST /api/v1/places/settings` |  |
-| `DELETE /api/v1/places/{place_id}` |  |
-| `POST /api/v1/places/{place_id}` |  |
-
 ### `/api/v1/plan`
 
 | Route | What it does |

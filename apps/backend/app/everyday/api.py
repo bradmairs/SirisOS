@@ -1,4 +1,4 @@
-"""SirisOS 12.18's API: read later, return windows, appliances, site visits, gift ideas, places and breach watch.
+"""SirisOS 12.18's API: read later, return windows, appliances, site visits, gift ideas and breach watch (places removed in 12.28).
 
     GET    /api/v1/read-later                      saved stories, unread first
     POST   /api/v1/read-later                      {url, title, source, topic}: save one (summarised)
@@ -22,11 +22,6 @@
     POST   /api/v1/gifts/birthday                  {person, birthday: MM-DD | null}
     POST   /api/v1/gifts/given                     {person, id, given}
     POST   /api/v1/gifts/remove                    {person, id?}
-    GET    /api/v1/places                          places, cafés and restaurants from the bank, trips
-    GET    /api/v1/places/last?q=                  when did I last go to...?
-    POST   /api/v1/places/settings                 {osm}
-    POST   /api/v1/places/{id}                     {name}: rename
-    DELETE /api/v1/places/{id}
     GET    /api/v1/breach-watch                    addresses and their breaches
     POST   /api/v1/breach-watch/emails             {email}
     POST   /api/v1/breach-watch/emails/remove      {email}
@@ -344,55 +339,6 @@ def gift_remove(body: Remove) -> dict[str, Any]:
 
     gifts.remove(body.person, body.id)
     return {"people": gifts.people(_local().date())}
-
-
-# -- places ---------------------------------------------------------------------------------------------------------
-
-class PlaceName(BaseModel):
-    name: str | None = Field(default=None, max_length=120)
-
-
-class PlaceSettings(BaseModel):
-    osm: bool
-
-
-@router.get("/places")
-def all_places() -> dict[str, Any]:
-    from app.everyday import places
-
-    return places.overview(_local().date())
-
-
-@router.get("/places/last")
-def place_last(q: str = Query(min_length=1, max_length=120)) -> dict[str, Any]:
-    from app.everyday import places
-
-    return {"found": places.last_time(q, _local().date())}
-
-
-@router.post("/places/settings")
-def place_settings(body: PlaceSettings) -> dict[str, Any]:
-    from app.everyday import places
-
-    return places.set_osm(body.osm)
-
-
-@router.post("/places/{place_id}")
-def rename_place(body: PlaceName, place_id: str = Path(pattern=ID)) -> dict[str, Any]:
-    from app.everyday import places
-
-    try:
-        return places.rename(place_id, body.name)
-    except KeyError as exc:
-        raise _gone(exc) from exc
-
-
-@router.delete("/places/{place_id}")
-def forget_place(place_id: str = Path(pattern=ID)) -> dict[str, bool]:
-    from app.everyday import places
-
-    places.forget(place_id)
-    return {"ok": True}
 
 
 # -- breach watch ---------------------------------------------------------------------------------------------------
