@@ -22,10 +22,10 @@ export type TaxClaimInput = Partial<Omit<TaxClaim, "id" | "claimable" | "treatme
 /** The car at tax time, logbook method (12.33.0). */
 export interface CarTrip { id: string; date: string; start_km: number | null; end_km: number | null; km: number; source?: string; destination?: string; purpose?: string; note?: string }
 export interface CarReading { id: string; date: string; km: number; note?: string }
-export type CarKind = "fuel" | "service" | "parts" | "registration" | "insurance" | "other";
+export type CarKind = "fuel" | "service" | "parts" | "registration" | "insurance" | "roadside" | "loan" | "other";
 export interface CarExpense {
   id: string; date: string; vendor: string; description: string; kind: CarKind; amount: number | null; doc_id?: number | null;
-  has_receipt: boolean; source: "email" | "auto" | "manual"; note?: string;
+  has_receipt: boolean; source: "email" | "auto" | "manual" | "upload"; note?: string; check?: boolean; read_by?: string;
 }
 export interface CarYearSummary { fy: number; label: string; total_km: number; work_km: number; private_km: number; work_pct: number; trips: number; spent: number; deduction: number }
 export interface CarYear extends CarYearSummary {
@@ -35,11 +35,19 @@ export interface CarYear extends CarYearSummary {
   expenses: CarExpense[]; trip_list: CarTrip[]; readings: CarReading[]; no_amount: string[];
   checks: { level: "ok" | "info" | "warn"; text: string }[]; years: number[]; history: CarYearSummary[];
   defaults: { destination: string; purpose: string }; kinds: { id: CarKind; label: string; hint: string }[];
+  /** 12.34.0: regular costs this year, what's still to come by 30 June, and receipts read from an upload to check. */
+  regular: CarRegularYear[]; all_regular: CarRegular[]; regular_to_come: number; year_estimate: number; deduction_by_june: number;
+  to_check: string[]; every: { id: CarEvery; label: string }[];
   email_problem: string | null; from_email_now: number;
 }
+export type CarEvery = "week" | "fortnight" | "month" | "quarter" | "half" | "year";
+export interface CarRegular { id: string; name: string; kind: CarKind; amount: number; every: CarEvery; start: string; end?: string | null; note?: string }
+export interface CarRegularYear extends CarRegular { times: number; so_far: number; to_come: number; year_total: number }
+export type CarRegularInput = Partial<Omit<CarRegular, "id">>;
+export interface CarRead { date: string | null; vendor: string; description: string; total: number | null; kind: CarKind; litres: number | null; odometer: number | null; read_by: "model" | "rules"; missing: string[] }
 export type CarTripInput = Partial<Pick<CarTrip, "date" | "start_km" | "end_km" | "km" | "destination" | "purpose" | "note">>;
 export interface CarImport { added: number; skipped: number; problems: string[]; too_many: boolean }
-export type CarExpenseInput = Partial<Pick<CarExpense, "date" | "vendor" | "description" | "kind" | "amount" | "doc_id" | "has_receipt" | "note">>;
+export type CarExpenseInput = Partial<Pick<CarExpense, "date" | "vendor" | "description" | "kind" | "amount" | "doc_id" | "has_receipt" | "note" | "check">>;
 
 const T = "/api/v1/tax";
 const C = `${T}/car`;
@@ -54,6 +62,15 @@ export const carTax = {
   setOpening: (fy: number, km: number | null) => api<{ ok: boolean }>(`${C}/opening/${fy}`, { ...json({ km }), method: "PUT" }),
   addExpense: (e: CarExpenseInput) => api<CarExpense>(`${C}/expenses`, json(e)),
   changeExpense: (id: string, e: CarExpenseInput) => api<CarExpense>(`${C}/expenses/${id}`, { ...json(e), method: "PUT" }),
+  /** A photo or PDF of a receipt: SirisAI reads it and the expense is added, filled in, to check. */
+  readReceipt: (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return api<{ expense: CarExpense; read: CarRead; same_as: CarExpense | null }>(`${C}/expenses/read`, { method: "POST", body: form });
+  },
+  addRegular: (r: CarRegularInput) => api<CarRegular>(`${C}/regular`, json(r)),
+  changeRegular: (id: string, r: CarRegularInput) => api<CarRegular>(`${C}/regular/${id}`, { ...json(r), method: "PUT" }),
+  removeRegular: (id: string) => api<{ ok: boolean }>(`${C}/regular/${id}`, { method: "DELETE" }),
   removeExpense: (id: string, notCar = false) => api<{ ok: boolean }>(`${C}/expenses/${id}${notCar ? "?not_car=true" : ""}`, { method: "DELETE" }),
   export: async (fy: number) => {
     const r = await request(`${C}/export?fy=${fy}`);

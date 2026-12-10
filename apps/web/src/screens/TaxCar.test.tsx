@@ -24,6 +24,8 @@ const YEAR: CarYear = {
   ],
   kinds: [{ id: "fuel", label: "Fuel and oil", hint: "Petrol" }, { id: "service", label: "Servicing and repairs", hint: "A service" }, { id: "parts", label: "Parts and tyres", hint: "Parts" }],
   email_problem: null, from_email_now: 0,
+  regular: [], all_regular: [], regular_to_come: 0, year_estimate: 502.4, deduction_by_june: 200.96, to_check: [],
+  every: [{ id: "month", label: "Every month" }, { id: "year", label: "Every year" }],
 };
 
 afterEach(() => clearResources());
@@ -72,5 +74,61 @@ describe("SirisOS 12.33.1: importing a logbook", () => {
     expect(within(trips).getByText(/Row 9/)).toBeInTheDocument();
     const body = JSON.parse(String(calls.find((c) => c.url === "/api/v1/tax/car/trips/import")!.init.body));
     expect(body.csv).toContain("2026-07-01,199,GVW");
+  });
+});
+
+describe("SirisOS 12.34.0: receipts read by SirisAI, and regular costs", () => {
+  it("uploads several receipts one after another and says what each was", async () => {
+    signIn();
+    let n = 0;
+    const calls = mockFetch({
+      "/api/v1/tax/car/expenses/read": () => {
+        n += 1;
+        return n === 1
+          ? jsonResponse({ expense: { ...YEAR.expenses[0], id: "car_9", source: "upload", check: true, amount: 99.4, date: "2026-09-03" }, read: { missing: [] }, same_as: null })
+          : jsonResponse({ detail: "SirisAI: The file is empty." }, 422);
+      },
+      "/api/v1/tax/car": () => jsonResponse({ ...YEAR, expenses: [{ ...YEAR.expenses[0], source: "upload", check: true, note: "52.31 L" }] }),
+    });
+    const user = userEvent.setup();
+    render(<MemoryRouter><TaxCarScreen /></MemoryRouter>);
+    const card = await screen.findByRole("region", { name: "Car receipts" });
+    expect(within(card).getByText("Check")).toBeInTheDocument();
+    expect(within(card).getByText(/read by SirisAI · 52.31 L/)).toBeInTheDocument();
+    await user.upload(within(card).getByLabelText("Receipt photos or PDFs"), [
+      new File(["x"], "fuel.jpg", { type: "image/jpeg" }), new File([""], "blank.jpg", { type: "image/jpeg" }),
+    ]);
+    expect(await within(card).findByText("Read 1 of 2. Check each one below.")).toBeInTheDocument();
+    const read = within(card).getByRole("list", { name: "What was read" });
+    expect(read).toHaveTextContent("fuel.jpg: Ampol, $99.40, 2026-09-03");
+    expect(read).toHaveTextContent("blank.jpg: SirisAI: The file is empty.");
+    expect(calls.filter((c) => c.url === "/api/v1/tax/car/expenses/read")).toHaveLength(2);
+    await user.click(within(card).getByRole("button", { name: "Ampol looks right" }));
+    await waitFor(() => expect(calls.some((c) => c.url === "/api/v1/tax/car/expenses/car_1" && c.init.method === "PUT")).toBe(true));
+  });
+
+  it("adds a regular cost and shows this year's share and the estimate to 30 June", async () => {
+    signIn();
+    const reg = { id: "reg_1", name: "RACV car insurance", kind: "insurance" as const, amount: 80, every: "month" as const, start: "2026-01-15", end: null };
+    const calls = mockFetch({
+      "/api/v1/tax/car/regular": () => jsonResponse(reg),
+      "/api/v1/tax/car": () => jsonResponse({ ...YEAR, all_regular: [reg], regular: [{ ...reg, times: 5, so_far: 400, to_come: 7, year_total: 960 }],
+        year_estimate: 1462.4, deduction_by_june: 584.96 }),
+    });
+    const user = userEvent.setup();
+    render(<MemoryRouter><TaxCarScreen /></MemoryRouter>);
+    const card = await screen.findByRole("region", { name: "Regular costs" });
+    expect(within(card).getByText("RACV car insurance · $80.00 every month")).toBeInTheDocument();
+    expect(within(card).getByText(/\$400.00 so far \(5×\), \$960.00 by 30 June/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Deduction by 30 June")).toHaveTextContent("$584.96");
+    await user.click(within(card).getByRole("button", { name: "Add" }));
+    await user.type(within(card).getByRole("textbox", { name: "Name" }), "VicRoads rego");
+    await user.selectOptions(within(card).getByRole("combobox", { name: "Kind" }), "fuel");
+    await user.type(within(card).getByRole("textbox", { name: "Each time" }), "880");
+    await user.selectOptions(within(card).getByRole("combobox", { name: "How often" }), "year");
+    await user.click(within(card).getByRole("button", { name: "Add it" }));
+    await waitFor(() => expect(calls.some((c) => c.url === "/api/v1/tax/car/regular")).toBe(true));
+    const body = JSON.parse(String(calls.find((c) => c.url === "/api/v1/tax/car/regular")!.init.body));
+    expect(body).toMatchObject({ name: "VicRoads rego", amount: 880, every: "year" });
   });
 });

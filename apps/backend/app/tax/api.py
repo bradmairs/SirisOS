@@ -18,6 +18,9 @@ The car, logbook method (12.33.0; see car.py):
     DELETE /api/v1/tax/car/readings/{id}
     PUT    /api/v1/tax/car/opening/{fy}            the odometer on 1 July: `km` (null clears it)
     POST   /api/v1/tax/car/expenses                fuel, servicing, parts, rego, insurance (`doc_id` for a receipt kept)
+    POST   /api/v1/tax/car/expenses/read           12.34.0: a photo or PDF of a receipt: SirisAI reads it, the expense is filled in
+    POST   /api/v1/tax/car/regular                 12.34.0: a regular cost: `name`, `kind`, `amount`, `every`, `start`, `end`
+    PUT    /api/v1/tax/car/regular/{id}  DELETE same
     PUT    /api/v1/tax/car/expenses/{id}
     DELETE /api/v1/tax/car/expenses/{id}?not_car=  `not_car` for one from email that isn't the car's
     GET    /api/v1/tax/car/export?fy=              the logbook and expenses as a CSV
@@ -29,7 +32,7 @@ import csv
 import io
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
+from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, Response, UploadFile
 
 from app.auth import require_user
 from app.hub import sirisai_api
@@ -178,6 +181,55 @@ def car_opening(body: dict[str, Any], fy: int = Path(ge=2000, le=2100)) -> dict[
 @router.post("/car/expenses")
 def car_add_expense(body: dict[str, Any]) -> dict[str, Any]:
     return _try(car.add_expense, body)
+
+
+MAX_RECEIPT_BYTES = 20 * 1024 * 1024
+
+
+@router.post("/car/expenses/read")
+async def car_read_receipt(file: UploadFile = File(...), hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """12.34.0: one receipt, a photo or PDF. SirisAI reads it and keeps it with your documents; the expense is added
+    filled in from it, marked to check. Several at once: the page sends them one after another."""
+    from app.tax import car_read
+
+    data = await file.read(MAX_RECEIPT_BYTES + 1)
+    if not data:
+        raise HTTPException(status_code=422, detail="The file is empty.")
+    if len(data) > MAX_RECEIPT_BYTES:
+        raise HTTPException(status_code=413, detail="That file is over 20 MB.")
+    try:
+        r = await sirisai_api.raw(hub, "POST", "/siris/documents", timeout=300.0,
+                                  files={"file": (file.filename or "receipt", data, file.content_type or "application/octet-stream")})
+    except sirisai_api.SirisAIError as exc:
+        raise HTTPException(status_code=502, detail=f"SirisAI couldn't be reached to read it: {exc}") from None
+    if r.status_code >= 400:
+        try:
+            detail = r.json().get("detail", r.text)
+        except ValueError:
+            detail = r.text[:300]
+        raise HTTPException(status_code=422 if r.status_code in (413, 422) else 502, detail=f"SirisAI: {detail}")
+    doc = r.json() if r.content else {}
+    got = await car_read.read(doc)
+    body = car_read.as_expense(doc, got)
+    twin = car.same_as(body)
+    expense = car.add_expense(body, source="upload")
+    return {"expense": expense, "read": got, "same_as": twin}
+
+
+@router.post("/car/regular")
+def car_add_regular(body: dict[str, Any]) -> dict[str, Any]:
+    return _try(car.add_regular, body)
+
+
+@router.put("/car/regular/{regular_id}")
+def car_change_regular(body: dict[str, Any], regular_id: str = Path(max_length=40)) -> dict[str, Any]:
+    return _try(car.change_regular, regular_id, body)
+
+
+@router.delete("/car/regular/{regular_id}")
+def car_remove_regular(regular_id: str = Path(max_length=40)) -> dict[str, bool]:
+    _try(car.remove_regular, regular_id)
+    return {"ok": True}
 
 
 @router.put("/car/expenses/{expense_id}")
