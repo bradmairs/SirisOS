@@ -1029,6 +1029,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/tax/car/readings` |  |
 | `DELETE /api/v1/tax/car/readings/{reading_id}` |  |
 | `POST /api/v1/tax/car/trips` |  |
+| `POST /api/v1/tax/car/trips/import` |  |
 | `DELETE /api/v1/tax/car/trips/{trip_id}` |  |
 | `PUT /api/v1/tax/car/trips/{trip_id}` |  |
 | `POST /api/v1/tax/claims` |  |

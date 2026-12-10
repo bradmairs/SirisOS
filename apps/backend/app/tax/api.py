@@ -13,6 +13,7 @@ The car, logbook method (12.33.0; see car.py):
     GET    /api/v1/tax/car?fy=                     work use %, km, expenses, the likely deduction, past years
     POST   /api/v1/tax/car/trips                   a work trip: `date`, `start_km`, `end_km`, `destination`, `purpose`
     PUT    /api/v1/tax/car/trips/{id}  DELETE same
+    POST   /api/v1/tax/car/trips/import            a CSV of trips (12.33.1): `csv`, the file's text
     POST   /api/v1/tax/car/readings                an odometer reading that isn't a trip: `date`, `km`
     DELETE /api/v1/tax/car/readings/{id}
     PUT    /api/v1/tax/car/opening/{fy}            the odometer on 1 July: `km` (null clears it)
@@ -136,6 +137,14 @@ async def car_year(fy: int | None = Query(None, ge=2000, le=2100), hub: Hub = De
 @router.post("/car/trips")
 def car_add_trip(body: dict[str, Any]) -> dict[str, Any]:
     return _try(car.add_trip, body)
+
+
+@router.post("/car/trips/import")
+def car_import_trips(body: dict[str, Any]) -> dict[str, Any]:
+    text = str(body.get("csv") or "")
+    if len(text) > 1_000_000:
+        raise HTTPException(status_code=413, detail="That file's too big (1 MB at most).")
+    return _try(car.import_trips, text)
 
 
 @router.put("/car/trips/{trip_id}")

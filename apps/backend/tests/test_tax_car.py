@@ -107,3 +107,54 @@ def test_guesses():
     assert car.guess_kind("Shell Coles Express", "") == "fuel" and car.guess_kind("VicRoads", "Registration renewal") == "registration"
     assert car.guess_kind("Bob Jane T-Marts", "") == "parts" and car.guess_kind("Budget Direct", "Your car insurance") == "insurance"
     assert car.guess_kind("Officeworks", "Monitor") is None and car.guess_kind("Netflix", "Your subscription") is None
+
+
+# 12.33.1: a logbook kept elsewhere (the ATO's myDeductions), imported, with km and no odometer readings.
+
+MYDEDUCTIONS = """Date,km,destination,purpose
+2026-07-01,199,Shepparton,Drive to Shepparton for Goulburn Valley Water
+2026-07-02,185,,
+2026-10-14,301,Shepparton,GVW secondment and Shepparton
+"""
+
+
+def test_a_logbook_imports_by_km_once_and_needs_readings_for_the_share(client):
+    r = client.post("/api/v1/tax/car/trips/import", json={"csv": MYDEDUCTIONS}).json()
+    assert r == {"added": 3, "skipped": 0, "problems": [], "too_many": False}
+    assert client.post("/api/v1/tax/car/trips/import", json={"csv": MYDEDUCTIONS}).json()["skipped"] == 3   # twice adds nothing
+    y = client.get("/api/v1/tax/car?fy=2027").json()
+    assert y["work_km"] == 685 and y["trips"] == 3
+    trip = next(t for t in y["trip_list"] if t["date"] == "2026-07-02")
+    assert trip["start_km"] is None and trip["destination"] == "Shepparton" and trip["purpose"].startswith("Work trip")
+    assert any("can't be worked out yet" in c["text"] for c in y["checks"])
+    # The 1 July reading and today's: 685 of 2,740 km.
+    client.put("/api/v1/tax/car/opening/2027", json={"km": 60000})
+    client.post("/api/v1/tax/car/readings", json={"date": "2026-10-20", "km": 62740})
+    y = client.get("/api/v1/tax/car?fy=2027").json()
+    assert (y["total_km"], y["work_pct"]) == (2740, 25)
+    assert not any("can't be worked out" in c["text"] or "after your latest" in c["text"] for c in y["checks"])
+    client.post("/api/v1/tax/car/trips", json={"date": "2026-11-10", "km": 227})
+    assert any("1 work trip is after your latest odometer reading" in c["text"] for c in client.get("/api/v1/tax/car?fy=2027").json()["checks"])
+    assert ",,199,Shepparton" in client.get("/api/v1/tax/car/export?fy=2027").text
+
+
+def test_import_reads_odometer_columns_australian_dates_and_says_what_it_skipped(monkeypatch, tmp_path):
+    monkeypatch.setenv("SIRISOS_TAX_CAR_PATH", str(tmp_path / "tax-car.json"))
+    text = ("Vehicle,ZBN313\n\nDate,Odometer start,Odometer end,Purpose\n"
+            "01/07/2026,50000,50199,GVW\n2 Jul 2026,50300,50485,GVW\nnot a date,1,2,x\n15/07/2026,500,400,backwards\n")
+    r = car.import_trips(text)
+    assert r["added"] == 2 and len(r["problems"]) == 2 and "Row 6" in r["problems"][0] and "more than the start" in r["problems"][1]
+    trips = sorted(car.load()["trips"], key=lambda t: t["date"])
+    assert [(t["date"], t["start_km"], t["km"]) for t in trips] == [("2026-07-01", 50000, 199), ("2026-07-02", 50300, 185)]
+    with pytest.raises(ValueError, match="Date column"):
+        car.import_trips("a,b\n1,2\n")
+    with pytest.raises(ValueError, match="No km"):
+        car.import_trips("Date,Purpose\n2026-07-01,x\n")
+
+
+def test_a_trip_needs_both_readings_or_the_km(client):
+    assert client.post("/api/v1/tax/car/trips", json={"date": "2026-08-01", "start_km": 100}).status_code == 422
+    assert client.post("/api/v1/tax/car/trips", json={"date": "2026-08-01"}).status_code == 422
+    trip = client.post("/api/v1/tax/car/trips", json={"date": "2026-08-01", "km": 190}).json()
+    assert trip["km"] == 190 and trip["start_km"] is None
+    assert client.put(f"/api/v1/tax/car/trips/{trip['id']}", json={"km": 195}).json()["km"] == 195

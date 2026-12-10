@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
-import { Car, Fuel, Gauge, History, Paperclip, Plus, Route, Trash2 } from "lucide-react";
+import { Car, Fuel, Gauge, History, Paperclip, Plus, Route, Trash2, Upload } from "lucide-react";
 import { useResource } from "../api/resource";
 import { carTax, type CarExpense, type CarExpenseInput, type CarKind, type CarYear } from "../api/tax";
 import { life } from "../api/life";
@@ -286,19 +286,62 @@ function ExpenseForm({ y, expense, onSaved, onCancel }: { y: CarYear; expense?: 
   );
 }
 
+/** A file's text (FileReader: works in every browser the app runs in). */
+const readText = (file: File) => new Promise<string>((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(String(reader.result ?? ""));
+  reader.onerror = () => reject(new Error("Couldn't read that file."));
+  reader.readAsText(file);
+});
+
+function ImportTrips({ onChange }: { onChange: () => void }) {
+  const picker = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<string | null>(null);
+  const [problems, setProblems] = useState<string[]>([]);
+  async function load(file: File) {
+    setBusy(true); setResult(null); setProblems([]);
+    try {
+      const r = await carTax.importTrips(await readText(file));
+      setResult(`Added ${r.added} trip${r.added === 1 ? "" : "s"}${r.skipped ? `, ${r.skipped} already here` : ""}${r.problems.length ? `, ${r.problems.length} couldn't be read` : ""}.`);
+      setProblems(r.problems);
+      if (r.added) onChange();
+    } catch (e) {
+      setResult(e instanceof Error ? e.message : "Couldn't import it.");
+    } finally { setBusy(false); if (picker.current) picker.current.value = ""; }
+  }
+  return (
+    <>
+      <input ref={picker} type="file" accept=".csv,text/csv" hidden aria-label="Logbook CSV" onChange={(e) => { const f = e.target.files?.[0]; if (f) void load(f); }} />
+      <button type="button" className="button button--small" disabled={busy} onClick={() => picker.current?.click()}>
+        <Upload size={14} aria-hidden="true" /> {busy ? "Importing…" : "Import trips"}
+      </button>
+      {result && <p role="status" style={{ margin: 0, fontSize: 14, flexBasis: "100%" }}>{result}</p>}
+      {problems.length > 0 && <ul className="muted" style={{ margin: 0, fontSize: 13, flexBasis: "100%" }}>{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
+    </>
+  );
+}
+
 function Trips({ y, onChange }: { y: CarYear; onChange: () => void }) {
   const [gone, setGone] = useState<Set<string>>(new Set());
   const list = y.trip_list.filter((t) => !gone.has(t.id));
-  if (!list.length) return null;
   return (
     <Glass as="section" className="widget" aria-label="Work trips">
-      <header className="widget__head"><Route aria-hidden="true" /><span>Work trips ({list.length})</span></header>
+      <header className="widget__head" style={{ flexWrap: "wrap" }}><Route aria-hidden="true" /><span>Work trips ({list.length})</span><ImportTrips onChange={onChange} /></header>
+      {!list.length && (
+        <p className="muted" style={{ margin: 0, fontSize: 14 }}>
+          Kept a logbook somewhere else (the ATO's myDeductions, a spreadsheet)? Import it as a CSV: a Date column, then the start and end odometer or the km, and why.
+        </p>
+      )}
       <ul className="items">
         {list.map((t) => (
           <li key={t.id}><div className="item">
             <span className="item__text">
               <div className="item__title">{day(t.date)} · {km(t.km)}{t.destination ? ` · ${t.destination}` : ""}</div>
-              <div className="item__subtitle">{t.start_km.toLocaleString()} to {t.end_km.toLocaleString()}{t.purpose ? ` · ${t.purpose}` : ""}</div>
+              <div className="item__subtitle">
+                {t.start_km != null && t.end_km != null ? `${t.start_km.toLocaleString()} to ${t.end_km.toLocaleString()}` : t.source === "import" ? "Imported" : "By km"}
+                {t.purpose ? ` · ${t.purpose}` : ""}
+              </div>
             </span>
             <button type="button" className="button button--small" aria-label={`Remove the trip on ${t.date}`}
               onClick={() => undoable({ text: "Removed the trip", run: async () => { await carTax.removeTrip(t.id); onChange(); },
