@@ -38,6 +38,7 @@ APP_ROUTES = [
     ("DELETE", "/api/v1/gym/active"),
     ("PUT", "/api/v1/gym/active/vitals"),
     ("GET", "/api/v1/updates"),
+    ("POST", "/api/v1/mind/unlock/device"),
 ]
 
 
@@ -174,3 +175,29 @@ def test_the_app_collects_its_notifications(client, tmp_path, monkeypatch):
 
     assert client.delete("/api/v1/push/app", headers=bearer).json() == {"ok": True}
     assert client.get("/api/v1/push/app", headers=bearer).json()["registered"] is False
+
+
+def test_the_app_unlocks_clarity_after_its_own_face_id(client):
+    """12.29: a web view can't use the passkey, so the app checks Face ID and asks for the unlock token itself."""
+    code = client.post("/api/v1/devices/pair", headers=AUTH).json()["code"]
+    claim = client.post("/api/v1/devices/claim", json={"code": code, "name": "iPhone", "platform": "ios", "app_version": "0.7.0"}).json()
+    bearer = {"Authorization": f"Bearer {claim['access_token']}"}
+    assert client.post("/api/v1/mind/unlock/device", headers=AUTH).status_code == 403  # a person's sign-in needs the passkey
+    # MindUnlock: {token, seconds}
+    got = client.post("/api/v1/mind/unlock/device", headers=bearer).json()
+    _keys(got, "token", "seconds")
+    assert got["seconds"] == 300
+    # The token opens Clarity like the passkey's does (open anyway when no passkey is set up).
+    assert client.get("/api/v1/mind/clarity", headers={**bearer, "X-Mind-Unlock": got["token"]}).status_code == 200
+
+
+def test_the_iphone_web_app_stops_getting_notifications_once_the_app_collects_them():
+    """12.29: they arrived twice, from the home-screen web app and from the app."""
+    from types import SimpleNamespace as N
+
+    from app.push.notifier import without_replaced
+
+    web = [N(label="iPhone", endpoint="https://web.push.apple.com/a"), N(label="Mac", endpoint="https://web.push.apple.com/b"),
+           N(label="Windows PC", endpoint="https://fcm.googleapis.com/c")]
+    assert without_replaced(web, []) == web  # no app: the web app keeps them
+    assert [s.label for s in without_replaced(web, [N(device="d1")])] == ["Mac", "Windows PC"]
