@@ -15,6 +15,8 @@ The SirisOS iPhone app (12.25), with its device session; its queue is push/appfe
     PUT    /api/v1/push/app              {topics, label}: turn them on (or change topics)
     DELETE /api/v1/push/app              turn them off
     GET    /api/v1/push/app/collect      ?after=<seq>: what's waiting, oldest first
+    (12.32: PUT also takes {apns, apns_env}, the phone's push token. With an APNs key on the server each notification is
+    sent at once through Apple, and marked `pushed` in the queue so the app doesn't show it twice. See push/apns.py.)
 
 Notification buttons (3.8), no sign-in: the signed token is the permission (push/actions.py).
 
@@ -261,6 +263,9 @@ def opened(body: OpenedIn) -> dict[str, Any]:
 class AppIn(BaseModel):
     topics: list[store.Topic] = Field(default_factory=lambda: list(store.TOPICS))
     label: str = Field(default="", max_length=80)
+    # 12.32: the phone's APNs token (hex) and which of Apple's services it's for, for instant notifications.
+    apns: str | None = Field(default=None, pattern=r"^[0-9a-fA-F]{32,200}$")
+    apns_env: str | None = Field(default=None, pattern=r"^(production|sandbox)$")
 
 
 def _app_device(authorization: Annotated[str | None, Header()] = None) -> str:
@@ -283,7 +288,7 @@ def app_status(device: str = Depends(_app_device)) -> dict[str, Any]:
 def app_register(body: AppIn, device: str = Depends(_app_device)) -> dict[str, Any]:
     from app.push import appfeed
 
-    return appfeed.register(device, list(body.topics), body.label)
+    return appfeed.register(device, list(body.topics), body.label, body.apns, body.apns_env)
 
 
 @router.delete("/app")

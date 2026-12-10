@@ -52,10 +52,12 @@ def targets() -> list[Target]:
     return [Target(d, v.get("topics") or [], v.get("label") or "") for d, v in _load()["devices"].items() if d in paired]
 
 
-def register(device: str, topics: list[str], label: str) -> dict[str, Any]:
+def register(device: str, topics: list[str], label: str, apns: str | None = None, apns_env: str | None = None) -> dict[str, Any]:
     doc = _load()
     entry = doc["devices"].setdefault(device, {"queue": [], "seq": 0})
     entry.update(topics=topics, label=label, registered_at=entry.get("registered_at") or _now().isoformat(timespec="seconds"))
+    if apns:  # 12.32: the phone's push token, for instant notifications through Apple (push/apns.py)
+        entry.update(apns=apns, apns_env=apns_env if apns_env in ("production", "sandbox") else "production")
     json_store.write(_path(), doc)
     return status(device)
 
@@ -68,11 +70,13 @@ def unregister(device: str) -> bool:
 
 
 def status(device: str) -> dict[str, Any]:
+    from app.push import apns
+
     entry = _load()["devices"].get(device)
     if not entry:
-        return {"registered": False, "topics": [], "seq": 0}
+        return {"registered": False, "topics": [], "seq": 0, "instant": False}
     return {"registered": True, "topics": entry.get("topics") or [], "seq": entry.get("seq", 0),
-            "last_collected": entry.get("last_collected")}
+            "last_collected": entry.get("last_collected"), "instant": bool(entry.get("apns")) and apns.configured()}
 
 
 def add(device: str, payload: dict[str, Any], urgency: str = "normal") -> None:
@@ -91,6 +95,32 @@ def add(device: str, payload: dict[str, Any], urgency: str = "normal") -> None:
     item.update(seq=entry["seq"], at=_now().isoformat(timespec="seconds"), urgency=urgency)
     cutoff = (_now() - timedelta(days=KEEP_DAYS)).isoformat(timespec="seconds")
     entry["queue"] = [i for i in entry.get("queue", []) if i.get("at", "") >= cutoff][-(KEEP - 1):] + [item]
+    json_store.write(_path(), doc)
+    if entry.get("apns"):
+        _push(device, entry["apns"], entry.get("apns_env") or "production", item)
+
+
+def _push(device: str, token: str, env: str, item: dict[str, Any]) -> None:
+    """12.32: straight to the phone through Apple, when SirisOS has an APNs key. The item stays queued either way;
+    one Apple took is marked `pushed`, so the app doesn't show it again when it collects."""
+    from app.push import apns
+
+    if not apns.configured():
+        return
+    result = apns.send(token, env, item)
+    if result == "failed":
+        return
+    doc = _load()
+    entry = doc["devices"].get(device)
+    if entry is None:
+        return
+    if result == "gone" and entry.get("apns") == token:
+        entry.pop("apns", None)
+        entry.pop("apns_env", None)
+    if result == "sent":
+        for queued in entry.get("queue", []):
+            if queued.get("seq") == item["seq"]:
+                queued["pushed"] = True
     json_store.write(_path(), doc)
 
 

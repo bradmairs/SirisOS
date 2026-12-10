@@ -263,6 +263,7 @@ roadmap, Sprints 0.4 to 1.0, is archived in
 12.29.0: Clarity unlocks with the iPhone app's Face ID (`/api/v1/mind/unlock/device`); the iPhone web app stops getting notifications once the app collects them (app 0.7.0)
 12.30.0: meditation ticks itself from mindful minutes; rest never shorter than set; the Watch's last set moves the iPhone on; the brief's readiness matches Health; a readiness trend graph
 12.31.0: pick which Home Assistant zones are the gym and work; walk photos from Apple Photos through the iPhone app
+12.32.0: instant notifications on the iPhone app through Apple's push service (with an APNs key)
 
 ## Terminal (ADR 113)
 

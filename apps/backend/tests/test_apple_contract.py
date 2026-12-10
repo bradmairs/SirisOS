@@ -203,3 +203,60 @@ def test_the_iphone_web_app_stops_getting_notifications_once_the_app_collects_th
            N(label="Windows PC", endpoint="https://fcm.googleapis.com/c")]
     assert without_replaced(web, []) == web  # no app: the web app keeps them
     assert [s.label for s in without_replaced(web, [N(device="d1")])] == ["Mac", "Windows PC"]
+
+
+def test_notifications_go_straight_to_the_phone_through_apple(client, tmp_path, monkeypatch):
+    """12.32: with an APNs key, each one is sent at once, and the app skips it when it collects."""
+    import asyncio
+
+    import httpx
+    import jwt
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    from app.push import apns, notifier
+
+    monkeypatch.setenv("SIRISOS_DATA_DIR", str(tmp_path))
+    code = client.post("/api/v1/devices/pair", headers=AUTH).json()["code"]
+    claim = client.post("/api/v1/devices/claim", json={"code": code, "name": "iPhone", "platform": "ios", "app_version": "0.12.0"}).json()
+    bearer = {"Authorization": f"Bearer {claim['access_token']}"}
+    token = "ab" * 32
+    on = client.put("/api/v1/push/app", headers=bearer, json={"topics": ["inbox"], "label": "iPhone", "apns": token, "apns_env": "production"}).json()
+    assert on["registered"] and on["instant"] is False  # no key on the server yet
+    assert client.put("/api/v1/push/app", headers=bearer, json={"apns": "not hex"}).status_code == 422
+
+    key = ec.generate_private_key(ec.SECP256R1())
+    (tmp_path / "apns-key.p8").write_bytes(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
+    monkeypatch.setenv("SIRISOS_APNS_KEY_ID", "KEY1234567")
+    monkeypatch.setenv("SIRISOS_APNS_TEAM_ID", "TEAM123456")
+    apns.reset()
+    sent: list[httpx.Request] = []
+    answers = iter([httpx.Response(200), httpx.Response(410, json={"reason": "Unregistered"})])
+
+    def apple(request: httpx.Request) -> httpx.Response:
+        sent.append(request)
+        return next(answers)
+
+    monkeypatch.setattr(apns, "_client", lambda env: httpx.Client(base_url=apns.HOSTS[env], transport=httpx.MockTransport(apple)))
+    assert client.get("/api/v1/push/app", headers=bearer).json()["instant"] is True
+
+    msg = notifier.message("inbox:1", "inbox", "Approve the backup", "SirisAI asks", "/inbox", "high", "inbox:1", [{"id": "done", "title": "Done"}])
+    assert asyncio.run(notifier.deliver([msg])) == 1
+    [req] = sent
+    assert req.url.path == f"/3/device/{token}" and req.headers["apns-topic"] == "com.bradmairs.sirisos"
+    claims = jwt.decode(req.headers["authorization"].removeprefix("bearer "), key.public_key(), algorithms=["ES256"])
+    assert claims["iss"] == "TEAM123456" and jwt.get_unverified_header(req.headers["authorization"][7:])["kid"] == "KEY1234567"
+    body = __import__("json").loads(req.content)
+    assert body["aps"]["alert"]["title"] == "Approve the backup" and body["aps"]["category"] == "sirisos.done"
+    assert body["aps"]["interruption-level"] == "time-sensitive" and body["token"] and body["url"].startswith("/act?t=")
+
+    [item] = client.get("/api/v1/push/app/collect?after=0", headers=bearer).json()["items"]
+    assert item["pushed"] is True  # Apple showed it: the app doesn't show it again
+
+    # The app was deleted: Apple says so, and the token's forgotten (the queue carries on).
+    msg2 = notifier.message("inbox:2", "inbox", "Another", None, "/inbox", "normal", "inbox:2")
+    assert asyncio.run(notifier.deliver([msg2])) == 1
+    assert client.get("/api/v1/push/app", headers=bearer).json()["instant"] is False
+    items = client.get("/api/v1/push/app/collect?after=0", headers=bearer).json()["items"]
+    assert [i.get("pushed") for i in items] == [True, None]
+    apns.reset()
