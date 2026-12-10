@@ -437,7 +437,10 @@ class BriefService:
         async with self._lock:
             if not fresh and self._cache and self._cache[1] == at.date().isoformat() \
                     and time.monotonic() - self._cache[0] < CACHE_SECONDS:
-                return {**self._cache[2], "status": status(at)}
+                cached = self._cache[2]
+                if not cached.get("guest_mode") and not (cached.get("readiness") or {}).get("locked"):
+                    cached = await self._fresh_readiness(hub, at, cached)
+                return {**cached, "status": status(at)}
             failed: list[str] = []
             connector = hub.get("sirisai")
             ai = SirisAISource(connector) if isinstance(connector, SirisAIConnector) and connector.configured else None
@@ -509,6 +512,29 @@ class BriefService:
                 logger.warning("Couldn't keep the brief in its history: %s", exc)
             self._cache = (time.monotonic(), at.date().isoformat(), brief)
             return brief
+
+
+    async def _fresh_readiness(self, hub: Hub, at: datetime, cached: dict[str, Any]) -> dict[str, Any]:
+        """12.30: until this morning's readiness is kept (locked), the cached brief reads it again, so it never shows an
+        earlier score than Health does (the night's sleep and overnight HRV often arrive after the brief was built)."""
+        from app.health import service as health_service
+
+        try:
+            ready = (await health_service.today(hub) or {}).get("readiness")
+        except Exception:  # noqa: BLE001 - the cached one stands
+            return cached
+        if ready == cached.get("readiness"):
+            return cached
+        headline = [line for line in cached.get("headline") or [] if not str(line).startswith("Readiness ")]
+        if isinstance(ready, dict) and ready.get("score") is not None:
+            headline.insert(0, f"Readiness {ready['score']}, {str(ready.get('band') or '').lower()}: {ready.get('advice') or ''}")
+        cached = {**cached, "readiness": ready, "headline": headline, "gym": _gym_today(at.date(), ready)}
+        self._cache = (self._cache[0], self._cache[1], cached) if self._cache else None
+        try:
+            history.save(cached)
+        except OSError:
+            pass
+        return cached
 
 
 brief_service = BriefService()

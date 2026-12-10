@@ -10,6 +10,7 @@
     POST   /api/v1/mind/unlock/device    (12.29) the same token for the paired iPhone app, after its own Face ID check
     GET    /api/v1/mind/habits; POST /api/v1/mind/habits {name}; POST /api/v1/mind/habits/{id}/check {done, date?};
     PATCH  /api/v1/mind/habits/{id} {name?, archived?, days?, move?}   (9.2) daily habits with streaks; 11.10: rename,
+                                             12.30: a meditation habit ticks itself from Apple Health's mindful minutes;
                                              move up (-1) or down (1), archived false brings one back; GET lists `stopped`
     PUT    /api/v1/mind/clarity/nudge {on}   (9.2)
     GET    /api/v1/mind/clarity          the private streak (unlocked)
@@ -101,6 +102,7 @@ class PlanIn(BaseModel):
 async def overview(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     body = await sirisai_api.get(hub, "/siris/hub/v1/health/days", params={"days": 60}, timeout=8.0)
     days = None if body is None or body.get("guest_mode") else list(body.get("days") or [])
+    service.fill_from_health(days)  # 12.30: mindful minutes tick the meditation habit
     try:
         from app.gym import service as gym_service, store as gym_store
 
@@ -241,8 +243,18 @@ class HabitChange(BaseModel):
     move: int | None = Field(default=None, ge=-1, le=1)  # 11.10: up (-1) or down (1) the list
 
 
+_filled_at = 0.0
+
+
 @router.get("/habits")
-def habits() -> dict[str, Any]:
+async def habits(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    # 12.30: Apple Health's mindful minutes tick the meditation habit; looked up at most every ten minutes.
+    global _filled_at
+    if time.monotonic() - _filled_at > 600 and any(service.MINDFUL_HABIT.search(h["name"]) for h in service.habits()):
+        _filled_at = time.monotonic()
+        body = await sirisai_api.get(hub, "/siris/hub/v1/health/days", params={"days": 14}, timeout=4.0)
+        if body and not body.get("guest_mode"):
+            service.fill_from_health(list(body.get("days") or []))
     return {"habits": service.habits(), "stopped": service.stopped_habits()}
 
 

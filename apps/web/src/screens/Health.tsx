@@ -5,6 +5,7 @@ import { Activity, BatteryMedium, BedDouble, Database, Dumbbell, Gauge, HeartPul
 import { BAND_TONE, health, kcalOf, type Energy, type Goal, type SleepWeek, type Strain, type Health, type LogKind, type Point, type Readiness, type Trend, type Vital } from "../api/health";
 import { useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
+import { LineChart } from "../components/Charts";
 import { PageHead } from "../components/PageHead";
 import { HealthSyncCard } from "./HealthSync";
 import { HEALTH_SENDER, SHOW_HEALTH_AUTO_EXPORT } from "../features";
@@ -240,6 +241,7 @@ function TodayView({ h }: { h: Health }) {
           <p className="muted" style={{ margin: 0 }}>No score yet: it needs last night's sleep or HRV, and a few days of history.</p>
         )}
       </Glass>
+      <ReadinessTrend history={h.readiness_history ?? []} />
       {h.energy && (
         <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Energy">
           <header className="widget__head"><BatteryMedium aria-hidden="true" /><span>Energy</span></header>
@@ -263,6 +265,52 @@ function TodayView({ h }: { h: Health }) {
         </Glass>
       )}
     </>
+  );
+}
+
+/** 12.30: readiness over the last 30 or 90 mornings, with its average as a dashed line. Each day is a point, and a day
+ * with no score leaves a gap in the dates rather than joining across it. */
+export function readinessTrend(history: { date: string; score: number | null }[], days: number, today = new Date()) {
+  const byDay = new Map(history.filter((r) => r.score != null).map((r) => [r.date, r.score as number]));
+  const dates: string[] = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+    dates.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
+  }
+  const values = dates.map((d) => byDay.get(d) ?? null);
+  const scored = values.filter((v): v is number => v != null);
+  const average = scored.length ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length) : null;
+  const first = values.findIndex((v) => v != null);
+  return { dates, values, average, scored: scored.length, first: first < 0 ? 0 : first };
+}
+
+function ReadinessTrend({ history }: { history: { date: string; score: number | null }[] }) {
+  const [days, setDays] = useState<30 | 90>(30);
+  const t = readinessTrend(history, days);
+  if (t.scored < 3) return null;
+  const dates = t.dates.slice(t.first), values = t.values.slice(t.first);
+  const label = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  const latest = [...values].reverse().find((v) => v != null);
+  return (
+    <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Readiness trend">
+      <header className="widget__head"><TrendingUp aria-hidden="true" /><span>Readiness trend</span>
+        <span className="segmented" role="group" aria-label="How far back" style={{ marginLeft: "auto" }}>
+          {([30, 90] as const).map((n) => (
+            <button key={n} type="button" className={`segmented__item${days === n ? " segmented__item--on" : ""}`} aria-pressed={days === n}
+              onClick={() => setDays(n)}>{n} days</button>
+          ))}
+        </span>
+      </header>
+      <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+        Average {t.average} over {t.scored} morning{t.scored === 1 ? "" : "s"}
+        {latest != null && t.average != null ? `: today is ${latest === t.average ? "on it" : `${Math.abs(latest - t.average)} ${latest > t.average ? "above" : "below"}`}` : ""}.
+      </p>
+      <LineChart labels={dates.map(label)} format={(v) => String(Math.round(v))} height={180}
+        series={[
+          { key: "score", label: "Readiness", color: "var(--accent)", values },
+          { key: "avg", label: "Average", color: "var(--chart-ink)", values: values.map(() => t.average), dashed: true },
+        ]} />
+    </Glass>
   );
 }
 

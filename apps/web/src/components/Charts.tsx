@@ -167,7 +167,7 @@ export function RankBars({ data, format }: { data: Datum[]; format: (v: number) 
   );
 }
 
-export interface Series { key: string; label: string; color: string; values: (number | null)[]; area?: boolean }
+export interface Series { key: string; label: string; color: string; values: (number | null)[]; area?: boolean; /** 12.30: a dashed line, no end dot (an average) */ dashed?: boolean }
 
 function niceTicks(max: number, min = 0): number[] {
   const span = Math.max(1, max - min);
@@ -229,8 +229,9 @@ export function LineChart({ series, labels, format, height = 200, markers = [] }
           return (
             <g key={s.key} clipPath={`url(#${clip})`} style={{ overflow: "visible" }}>
               {s.area && <path d={`${d} L ${end[0]} ${y(Math.max(bottom, 0))} L ${pts[0][0]} ${y(Math.max(bottom, 0))} Z`} fill={s.color} opacity={0.1} />}
-              <path d={d} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-              <circle cx={end[0]} cy={end[1]} r={4} fill={s.color} stroke="var(--chart-surface)" strokeWidth={2} />
+              <path d={d} fill="none" stroke={s.color} strokeWidth={s.dashed ? 1.5 : 2} strokeLinejoin="round" strokeLinecap="round"
+                strokeDasharray={s.dashed ? "5 4" : undefined} />
+              {!s.dashed && <circle cx={end[0]} cy={end[1]} r={4} fill={s.color} stroke="var(--chart-surface)" strokeWidth={2} />}
               <text x={W - R + 8} y={end[1] + 4} className="chart-endlabel" clipPath="none">{series.length > 1 ? s.label : format(lastValue)}</text>
             </g>
           );

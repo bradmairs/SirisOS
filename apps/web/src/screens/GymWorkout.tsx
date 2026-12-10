@@ -63,7 +63,13 @@ export function GymWorkoutScreen() {
     const on = () => {
       const a = loadActive();
       if (!a && sRef.current && !sRef.current.editing) { setS(null); setRestState(null); navigate("/gym"); return; }
-      if (a && !a.editing) { setS(a); setRestState(loadRest(a.id)); }
+      if (a && !a.editing) {
+        const before = sRef.current;
+        setS(a);
+        setRestState(loadRest(a.id));
+        // 12.29: a set ticked on the Watch moves this page on too, as ticking it here does.
+        if (before && before.id === a.id) setCur((c) => (doneIn(a.entries[c]) > doneIn(before.entries[c]) ? nextUp(a.entries, c) : c));
+      }
     };
     window.addEventListener(ACTIVE_EVENT, on);
     return () => window.removeEventListener(ACTIVE_EVENT, on);
@@ -554,6 +560,11 @@ export function allWorkingDone(sets: SetLog[]): boolean {
 function lastWorkingIndex(sets: SetLog[]): number {
   for (let i = sets.length - 1; i >= 0; i--) if (sets[i].type !== "warmup" && sets[i].done) return i;
   return -1;
+}
+
+/** How many sets of an exercise are ticked. */
+export function doneIn(entry: Session["entries"][number] | undefined): number {
+  return entry ? entry.sets.filter((x) => x.done).length : 0;
 }
 
 export function firstUndone(entries: Session["entries"]): number {

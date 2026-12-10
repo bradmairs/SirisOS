@@ -261,6 +261,7 @@ roadmap, Sprints 0.4 to 1.0, is archived in
 12.27.0: meeting minutes read Teams' Word transcripts per speaker (attendees filled), keep every point and action (grouping only, no final rewrite), owners as full names; SirisAI 4.42.2 files learning only in same-subject notes
 12.28.0: Places you've been removed; the power card only when the week is unusual; no Driving card; folded budget sections summarised; desktop Links most used first; more Linux in the Handbook; SirisAI 4.43.0 stops the departure heads-up on leaving
 12.29.0: Clarity unlocks with the iPhone app's Face ID (`/api/v1/mind/unlock/device`); the iPhone web app stops getting notifications once the app collects them (app 0.7.0)
+12.30.0: meditation ticks itself from mindful minutes; rest never shorter than set; the Watch's last set moves the iPhone on; the brief's readiness matches Health; a readiness trend graph
 
 ## Terminal (ADR 113)
 

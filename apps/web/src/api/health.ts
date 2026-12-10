@@ -66,6 +66,8 @@ export interface Health {
   migrating?: boolean;
   sources: { sirisai: boolean; health_auto_export: boolean; days: number; imports?: Record<string, { at: string; days?: number; last_day?: string; sent_on?: string; aggregation?: string }> };
   readiness: Readiness | null;
+  /** SirisAI 4.44: the kept readiness of the last 90 mornings, oldest first (12.30's trend graph). */
+  readiness_history?: { date: string; score: number | null; band?: string }[];
   energy?: Energy | null;
   strain?: Strain | null;
   sleep_week?: SleepWeek | null;
