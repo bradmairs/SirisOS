@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
-import { Car, Fuel, Gauge, History, Paperclip, Plus, Route, Trash2, Upload } from "lucide-react";
+import { CalendarClock, Car, Check, Fuel, Gauge, History, Paperclip, Plus, Route, Sparkles, Trash2, Upload } from "lucide-react";
 import { useResource } from "../api/resource";
-import { carTax, type CarExpense, type CarExpenseInput, type CarKind, type CarYear } from "../api/tax";
+import { carTax, type CarEvery, type CarExpense, type CarExpenseInput, type CarKind, type CarRegular, type CarRegularInput, type CarYear } from "../api/tax";
 import { life } from "../api/life";
 import { Glass } from "../components/Glass";
 import { SaveButton } from "../components/SaveButton";
@@ -56,6 +56,7 @@ export function TaxCarScreen() {
           <LogTrip y={y} onChange={reload} />
           <Odometer y={y} onChange={reload} />
           <Expenses y={y} onChange={reload} />
+          <Regular y={y} onChange={reload} />
           <Trips y={y} onChange={reload} />
           <PastYears y={y} onPick={setFy} />
           <p className="muted" style={{ fontSize: 12, margin: 0 }}>
@@ -78,6 +79,9 @@ function Summary({ y }: { y: CarYear }) {
         <div><div className="muted" style={{ fontSize: 13 }}>Work use</div><div style={{ fontSize: 28, fontWeight: 600 }} aria-label="Work use">{y.work_pct}%</div></div>
         <div><div className="muted" style={{ fontSize: 13 }}>Likely deduction</div><div style={{ fontSize: 28, fontWeight: 600 }} aria-label="Likely deduction">{money(y.deduction)}</div></div>
         <div><div className="muted" style={{ fontSize: 13 }}>Car costs</div><div style={{ fontSize: 18, fontWeight: 600 }}>{money(y.spent)}</div></div>
+        {y.year_estimate > y.spent && (
+          <div><div className="muted" style={{ fontSize: 13 }}>By 30 June, about</div><div style={{ fontSize: 18, fontWeight: 600 }} aria-label="Deduction by 30 June">{money(y.deduction_by_june)}</div></div>
+        )}
       </div>
       <div className="progress" role="img" aria-label={`${y.work_pct}% of the km driven were for work`}
         style={{ height: 8, borderRadius: 4, background: "color-mix(in srgb, var(--text, #888) 14%, transparent)", overflow: "hidden" }}>
@@ -194,13 +198,17 @@ function Expenses({ y, onChange }: { y: CarYear; onChange: () => void }) {
   const restore = (id: string) => setGone((g) => { const n = new Set(g); n.delete(id); return n; });
   return (
     <Glass as="section" className="widget" aria-label="Car receipts">
-      <header className="widget__head"><Fuel aria-hidden="true" /><span>Fuel, servicing and parts ({list.length})</span>
-        {!adding && <button type="button" className="button button--small" onClick={() => setAdding(true)}><Plus size={14} aria-hidden="true" /> Add</button>}
+      <header className="widget__head" style={{ flexWrap: "wrap" }}><Fuel aria-hidden="true" /><span>Car receipts ({list.length})</span>
+        <UploadReceipts onChange={onChange} />
+        {!adding && <button type="button" className="button button--small" onClick={() => setAdding(true)}><Plus size={14} aria-hidden="true" /> Add by hand</button>}
         {list.some((e) => e.doc_id) && (
           <SaveButton label="Receipts (zip)" get={() => life.downloadReceipts({ ids: list.map((e) => e.doc_id).filter((d): d is number => !!d) })} />
         )}
       </header>
-      <p className="muted" style={{ margin: 0, fontSize: 14 }}>Fuel, servicing, parts, tyres, rego and insurance receipts from email come in here by themselves. Add a paper one with a photo.</p>
+      <p className="muted" style={{ margin: 0, fontSize: 14 }}>
+        Fuel, servicing, parts, tyres, rego and insurance receipts from email come in here by themselves. Upload photos or PDFs of others (several at
+        once): SirisAI reads each one and fills it in for you to check.
+      </p>
       {adding && <ExpenseForm y={y} onSaved={() => { setAdding(false); onChange(); }} onCancel={() => setAdding(false)} />}
       {!list.length && !adding && <p className="muted" style={{ margin: 0, fontSize: 14 }}>No car receipts for {y.label} yet.</p>}
       <ul className="items">
@@ -211,9 +219,20 @@ function Expenses({ y, onChange }: { y: CarYear; onChange: () => void }) {
                 <div className="item__title">
                   {e.vendor || e.description} · {e.amount != null ? `${money(e.amount)} → ${money(e.amount * y.work_pct / 100)}` : "no amount yet"}
                 </div>
-                <div className="item__subtitle">{day(e.date)} · {label(e.kind)}{e.source === "auto" ? " · from email" : ""}{!e.has_receipt ? " · no receipt" : ""}</div>
+                <div className="item__subtitle">
+                  {day(e.date)} · {label(e.kind)}{e.source === "auto" ? " · from email" : e.source === "upload" ? " · read by SirisAI" : ""}
+                  {!e.has_receipt ? " · no receipt" : ""}{e.note ? ` · ${e.note}` : ""}
+                </div>
               </span>
+              {e.check && <span className="chip" style={{ fontSize: 12 }}>Check</span>}
             </button>
+            {e.check && open !== e.id && (
+              <div className="row" style={{ gap: 6, padding: "0 12px 8px" }}>
+                <button type="button" className="button button--small" aria-label={`${e.vendor || e.description} looks right`}
+                  onClick={() => void carTax.changeExpense(e.id, { check: false }).then(onChange)}><Check size={14} aria-hidden="true" /> Looks right</button>
+                <button type="button" className="button button--small" onClick={() => setOpen(e.id)}>Fix it</button>
+              </div>
+            )}
             {open === e.id && (
               <div style={{ padding: "0 12px 12px" }}>
                 <ExpenseForm y={y} expense={e} onSaved={() => { setOpen(null); onChange(); }} onCancel={() => setOpen(null)} />
@@ -228,6 +247,130 @@ function Expenses({ y, onChange }: { y: CarYear; onChange: () => void }) {
         ))}
       </ul>
     </Glass>
+  );
+}
+
+/** Receipts as photos or PDFs, one or many: each goes to SirisAI to be read, one after another, and is added filled in. */
+function UploadReceipts({ onChange }: { onChange: () => void }) {
+  const picker = useRef<HTMLInputElement>(null);
+  const [progress, setProgress] = useState<string | null>(null);
+  const [lines, setLines] = useState<string[]>([]);
+  async function upload(files: File[]) {
+    const out: string[] = [];
+    let added = 0;
+    for (const [i, file] of files.entries()) {
+      setProgress(`SirisAI is reading ${files.length > 1 ? `${i + 1} of ${files.length}` : "it"}…`);
+      try {
+        const r = await carTax.readReceipt(file);
+        added += 1;
+        const e = r.expense;
+        out.push(`${file.name}: ${e.vendor}, ${e.amount != null ? money(e.amount) : "no total found"}, ${e.date}`
+          + (r.read.missing.length ? ` (couldn't find the ${r.read.missing.join(" or ")}: fix it below)` : "")
+          + (r.same_as ? ` (looks like ${r.same_as.vendor} on the same day for the same amount: is it twice?)` : ""));
+      } catch (err) {
+        out.push(`${file.name}: ${err instanceof Error ? err.message : "couldn't be read"}`);
+      }
+      setLines([...out]);
+    }
+    setProgress(files.length > 1 ? `Read ${added} of ${files.length}. Check each one below.` : added ? "Read it. Check it below." : null);
+    if (added) onChange();
+  }
+  return (
+    <>
+      <input ref={picker} type="file" accept="image/*,application/pdf" multiple hidden aria-label="Receipt photos or PDFs"
+        onChange={(e) => { const files = Array.from(e.target.files ?? []); if (picker.current) picker.current.value = ""; if (files.length) void upload(files); }} />
+      <button type="button" className="button button--small button--primary" disabled={!!progress?.endsWith("…")} onClick={() => picker.current?.click()}>
+        <Sparkles size={14} aria-hidden="true" /> Upload receipts
+      </button>
+      {progress && <p role="status" style={{ margin: 0, fontSize: 14, flexBasis: "100%" }}>{progress}</p>}
+      {lines.length > 0 && <ul className="muted" style={{ margin: 0, fontSize: 13, flexBasis: "100%" }} aria-label="What was read">{lines.map((l, i) => <li key={i}>{l}</li>)}</ul>}
+    </>
+  );
+}
+
+function Regular({ y, onChange }: { y: CarYear; onChange: () => void }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const label = (k: CarKind) => y.kinds.find((x) => x.id === k)?.label ?? k;
+  const every = (e: CarEvery) => y.every.find((x) => x.id === e)?.label.toLowerCase() ?? e;
+  const thisYear = new Map(y.regular.map((r) => [r.id, r]));
+  return (
+    <Glass as="section" className="widget" aria-label="Regular costs">
+      <header className="widget__head"><CalendarClock aria-hidden="true" /><span>Regular costs</span>
+        {open !== "new" && <button type="button" className="button button--small" onClick={() => setOpen("new")}><Plus size={14} aria-hidden="true" /> Add</button>}
+      </header>
+      <p className="muted" style={{ margin: 0, fontSize: 14 }}>
+        Insurance by the month, rego, roadside assistance, a loan: put each in once and it counts on its own dates. Keep the policy or renewal notice as the receipt.
+      </p>
+      {open === "new" && <RegularForm y={y} onSaved={() => { setOpen(null); onChange(); }} onCancel={() => setOpen(null)} />}
+      <ul className="items">
+        {y.all_regular.map((r) => {
+          const t = thisYear.get(r.id);
+          return (
+            <li key={r.id}>
+              <button type="button" className="item item--button" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
+                <span className="item__text">
+                  <div className="item__title">{r.name} · {money(r.amount)} {every(r.every)}</div>
+                  <div className="item__subtitle">
+                    {label(r.kind)}
+                    {t ? ` · ${money(t.so_far)} so far (${t.times}×)${t.to_come ? `, ${money(t.year_total)} by 30 June` : ""}` : ` · none in ${y.label}`}
+                    {r.end ? ` · ended ${day(r.end)}` : ""}
+                  </div>
+                </span>
+              </button>
+              {open === r.id && (
+                <div style={{ padding: "0 12px 12px" }}>
+                  <RegularForm y={y} regular={r} onSaved={() => { setOpen(null); onChange(); }} onCancel={() => setOpen(null)} />
+                  <button type="button" className="button button--small" aria-label={`Remove ${r.name}`}
+                    onClick={() => { setOpen(null); undoable({ text: `Removed ${r.name}`, run: async () => { await carTax.removeRegular(r.id); onChange(); } }); }}>
+                    <Trash2 size={14} aria-hidden="true" /> Remove
+                  </button>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </Glass>
+  );
+}
+
+function RegularForm({ y, regular, onSaved, onCancel }: { y: CarYear; regular?: CarRegular; onSaved: () => void; onCancel: () => void }) {
+  const [f, setF] = useState<CarRegularInput>(() => regular ? { ...regular } : { name: "", kind: "insurance", every: "month", start: today(), end: null });
+  const [amount, setAmount] = useState(regular ? String(regular.amount) : "");
+  const [error, setError] = useState<string | null>(null);
+  const set = (patch: CarRegularInput) => setF((x) => ({ ...x, ...patch }));
+  async function save() {
+    setError(null);
+    try {
+      const body = { name: f.name, kind: f.kind, every: f.every, start: f.start, end: f.end || null, amount: num(amount) };
+      if (regular) await carTax.changeRegular(regular.id, body); else await carTax.addRegular(body);
+      onSaved();
+    } catch (e) { setError(e instanceof Error ? e.message : "Couldn't save it."); }
+  }
+  return (
+    <div className="stack" style={{ gap: 8, padding: "8px 0" }} role="form" aria-label={regular ? "Change the regular cost" : "A regular cost"}>
+      <input className="field" aria-label="Name" placeholder="Name (e.g. RACV car insurance)" value={f.name ?? ""} onChange={(e) => set({ name: e.target.value })} />
+      <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+        <select className="field" style={{ flex: "1 1 160px" }} aria-label="Kind" value={f.kind} onChange={(e) => set({ kind: e.target.value as CarKind })}>
+          {y.kinds.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
+        </select>
+        <input className="field" style={{ flex: "1 1 110px" }} inputMode="decimal" aria-label="Each time" placeholder="Each time $" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <select className="field" style={{ flex: "1 1 150px" }} aria-label="How often" value={f.every} onChange={(e) => set({ every: e.target.value as CarEvery })}>
+          {y.every.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+        </select>
+      </div>
+      <div className="row" style={{ gap: 8, flexWrap: "wrap", fontSize: 14 }}>
+        <label className="stack" style={{ gap: 2, flex: "1 1 150px" }}><span>First paid</span>
+          <input className="field" type="date" aria-label="First paid" value={f.start ?? ""} onChange={(e) => set({ start: e.target.value })} /></label>
+        <label className="stack" style={{ gap: 2, flex: "1 1 150px" }}><span>Ends (if it has)</span>
+          <input className="field" type="date" aria-label="Ends" value={f.end ?? ""} onChange={(e) => set({ end: e.target.value || null })} /></label>
+      </div>
+      {error && <p role="alert" style={{ margin: 0, fontSize: 14 }}>{error}</p>}
+      <div className="row" style={{ gap: 8 }}>
+        <button type="button" className="button button--small button--primary" disabled={!num(amount) || !f.start} onClick={() => void save()}>{regular ? "Save" : "Add it"}</button>
+        <button type="button" className="button button--small" onClick={onCancel}>Cancel</button>
+      </div>
+    </div>
   );
 }
 
@@ -249,7 +392,7 @@ function ExpenseForm({ y, expense, onSaved, onCancel }: { y: CarYear; expense?: 
         const doc = await life.addDocument(file);   // kept with your other documents, and linked to the expense
         body = { ...body, doc_id: doc.id, has_receipt: true };
       }
-      if (expense) await carTax.changeExpense(expense.id, body); else await carTax.addExpense(body);
+      if (expense) await carTax.changeExpense(expense.id, { ...body, check: false }); else await carTax.addExpense(body);
       onSaved();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't save it.");

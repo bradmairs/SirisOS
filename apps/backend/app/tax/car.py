@@ -20,9 +20,10 @@ back on. This is a record-keeper, not tax advice.
 
 from __future__ import annotations
 
+import calendar
 import re
 import secrets
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from app.services import json_store
@@ -36,8 +37,98 @@ KINDS: dict[str, dict[str, str]] = {
     "parts": {"label": "Parts and tyres", "hint": "Parts, tyres, batteries, wipers, globes, oil filters."},
     "registration": {"label": "Registration", "hint": "VicRoads registration (and the TAC charge in it)."},
     "insurance": {"label": "Insurance", "hint": "Comprehensive or third-party property insurance on the car."},
-    "other": {"label": "Other running costs", "hint": "Car washes, roadside assistance, loan interest or lease payments, and similar."},
+    "roadside": {"label": "Roadside assistance", "hint": "RACV (or another club's) roadside membership."},
+    "loan": {"label": "Loan interest or lease", "hint": "The interest on a car loan (not the repayments of what you borrowed), or lease payments."},
+    "other": {"label": "Other running costs", "hint": "Car washes, cleaning, and anything else the car costs to run."},
 }
+
+# Regular costs (12.34.0): insurance by the month, rego by the quarter or year, roadside, a loan. Each counts on its
+# own dates: up to today for this year's running figure, and every one to 30 June for the year's estimate.
+EVERY = {"week": "Every week", "fortnight": "Every fortnight", "month": "Every month", "quarter": "Every 3 months",
+         "half": "Every 6 months", "year": "Every year"}
+
+
+def _today() -> date:
+    return date.today()
+
+
+def _step(d: date, every: str, n: int) -> date:
+    """The n-th date after `d` (0 is d): a month on the same day, or the month's last day if it's shorter."""
+    if every in ("week", "fortnight"):
+        return d + timedelta(days=n * (7 if every == "week" else 14))
+    months = n * {"month": 1, "quarter": 3, "half": 6, "year": 12}[every]
+    y, m = divmod(d.month - 1 + months, 12)
+    year, month = d.year + y, m + 1
+    return date(year, month, min(d.day, calendar.monthrange(year, month)[1]))
+
+
+def occurrences(r: dict[str, Any], start: date, end: date) -> list[date]:
+    """The dates a regular cost falls on between `start` and `end`, both included."""
+    first = date.fromisoformat(r["start"])
+    last = min(end, date.fromisoformat(r["end"])) if r.get("end") else end
+    out, n = [], 0
+    while n < 2000:
+        d = _step(first, r["every"], n)
+        if d > last:
+            break
+        if d >= start:
+            out.append(d)
+        n += 1
+    return out
+
+
+def _clean_regular(body: dict[str, Any], old: dict[str, Any] | None = None) -> dict[str, Any]:
+    r = dict(old or {})
+    for key in ("name", "note"):
+        if key in body:
+            r[key] = str(body[key] or "").strip()[:200]
+    if "kind" in body:
+        r["kind"] = str(body["kind"] or "")
+    if r.get("kind") not in KINDS:
+        r["kind"] = "other"
+    if "every" in body:
+        r["every"] = str(body["every"] or "")
+    if r.get("every") not in EVERY:
+        raise ValueError("How often: every week, fortnight, month, 3 months, 6 months or year.")
+    if "amount" in body:
+        try:
+            r["amount"] = round(float(body["amount"]), 2)
+        except (TypeError, ValueError):
+            raise ValueError("How much each time.") from None
+    if not 0 < r.get("amount", 0) < 100_000:
+        raise ValueError("How much each time, over $0.")
+    if "start" in body or "start" not in r:
+        r["start"] = _day(body.get("start"))
+    if "end" in body:
+        r["end"] = _day(body["end"]) if body["end"] else None
+    if r.get("end") and r["end"] < r["start"]:
+        raise ValueError("It can't end before it starts.")
+    if not r.get("name"):
+        r["name"] = KINDS[r["kind"]]["label"]
+    return r
+
+
+def add_regular(body: dict[str, Any]) -> dict[str, Any]:
+    doc = load()
+    r = _clean_regular(body)
+    r["id"] = "reg_" + secrets.token_hex(5)
+    doc["regular"].append(r)
+    _save(doc)
+    return r
+
+
+def change_regular(regular_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    doc = load()
+    for i, r in enumerate(doc["regular"]):
+        if r["id"] == regular_id:
+            doc["regular"][i] = _clean_regular(body, r)
+            _save(doc)
+            return doc["regular"][i]
+    raise KeyError(regular_id)
+
+
+def remove_regular(regular_id: str) -> None:
+    _remove("regular", regular_id)
 
 # Receipts from email that are the car's, by who they're from (sender and title only, so a word in a long email doesn't
 # pull in something else). Parking, tolls and fares are not here: they're claimed in full for a work trip, in Tax claims.
@@ -49,7 +140,8 @@ GUESS: list[tuple[str, str]] = [
     (r"mechanic|ultra ?tune|midas|mycar|autopro|car service|logbook service|\bservicing\b|motors\b|automotive|auto ?repairs?|smash repairs?", "service"),
     (r"vicroads|transport victoria|registration renewal|\brego\b|vehicle registration", "registration"),
     (r"car insurance|motor (vehicle )?insurance|vehicle insurance|comprehensive car|third.party property", "insurance"),
-    (r"\bracv\b|roadside|car ?wash|carwash", "other"),
+    (r"\bracv\b|roadside|\bnrma\b|\braa\b|\bracq\b", "roadside"),
+    (r"car ?wash|carwash|detailing", "other"),
 ]
 
 
@@ -64,6 +156,7 @@ def load() -> dict[str, Any]:
     doc.setdefault("readings", [])     # odometer readings that aren't a trip: {"id", "date", "km", "note"}
     doc.setdefault("expenses", [])
     doc.setdefault("not_car", [])      # SirisAI receipt ids that aren't the car's
+    doc.setdefault("regular", [])      # 12.34.0: regular costs (insurance by the month, rego...)
     doc.setdefault("opening", {})      # "2027": 81234 (the odometer on 1 July)
     doc.setdefault("defaults", {"destination": "Shepparton", "purpose": "Work trip to Shepparton (GVW secondment)"})
     return doc
@@ -306,6 +399,10 @@ def _clean_expense(body: dict[str, Any], old: dict[str, Any] | None = None) -> d
         e["doc_id"] = int(body["doc_id"]) if body["doc_id"] else None
     if "has_receipt" in body:
         e["has_receipt"] = bool(body["has_receipt"])
+    if "check" in body:   # 12.34.0: read from an upload, waiting for a look
+        e["check"] = bool(body["check"])
+    if "read_by" in body:
+        e["read_by"] = str(body["read_by"] or "")[:20]
     e.setdefault("has_receipt", bool(e.get("doc_id")))
     amount = e.get("amount")
     if amount is not None and not 0 < amount < 1_000_000:
@@ -384,6 +481,13 @@ def take_from_email(receipts: list[dict[str, Any]]) -> int:
     return added
 
 
+def same_as(e: dict[str, Any]) -> dict[str, Any] | None:
+    """An expense already here for the same purchase: the same day and amount (a receipt uploaded that came by email)."""
+    if not e.get("amount"):
+        return None
+    return next((x for x in load()["expenses"] if x.get("id") != e.get("id") and x["date"] == e["date"] and x.get("amount") == e["amount"]), None)
+
+
 def doc_ids() -> set[int]:
     """Receipts from email the car has, so Tax claims doesn't offer them again."""
     return {e["doc_id"] for e in load()["expenses"] if e.get("doc_id")}
@@ -422,7 +526,18 @@ def _figures(doc: dict[str, Any], fy: int) -> dict[str, Any]:
     pct = round(work_km / total_km * 100, 1) if total_km else 0.0
 
     expenses = sorted((e for e in doc["expenses"] if fy_of(e["date"]) == fy), key=lambda e: e["date"], reverse=True)
-    counted = [e for e in expenses if e.get("amount")]
+    counted = [{"kind": e["kind"], "amount": e["amount"]} for e in expenses if e.get("amount")]
+    # Regular costs: those due so far count now; the rest to 30 June make the year's estimate.
+    fy_start, fy_end, today = date(fy - 1, 7, 1), date(fy, 6, 30), _today()
+    regular, to_come = [], 0.0
+    for r in doc["regular"]:
+        so_far = occurrences(r, fy_start, min(fy_end, today))
+        later = occurrences(r, max(fy_start, today + timedelta(days=1)), fy_end) if today < fy_end else []
+        counted += [{"kind": r["kind"], "amount": r["amount"]} for _ in so_far]
+        to_come += r["amount"] * len(later)
+        if so_far or later:
+            regular.append({**r, "times": len(so_far), "so_far": round(r["amount"] * len(so_far), 2), "to_come": len(later),
+                            "year_total": round(r["amount"] * (len(so_far) + len(later)), 2)})
     spent = round(sum(e["amount"] for e in counted), 2)
     by_kind = []
     for k, v in KINDS.items():
@@ -430,14 +545,18 @@ def _figures(doc: dict[str, Any], fy: int) -> dict[str, Any]:
         if these:
             total = round(sum(e["amount"] for e in these), 2)
             by_kind.append({"kind": k, "label": v["label"], "count": len(these), "spent": total, "deduction": round(total * pct / 100, 2)})
+    year_estimate = round(spent + to_come, 2)
     days = sorted({t["date"] for t in trips})
     return {
         "fy": fy, "label": fy_label(fy), "opening_km": opening, "opening_from": opening_from, "latest_km": latest,
         "total_km": total_km, "work_km": work_km, "private_km": round(total_km - work_km, 1), "work_pct": pct,
         "trips": len(trips), "work_days": len(days), "first_trip": days[0] if days else None, "last_trip": days[-1] if days else None,
         "spent": spent, "deduction": round(spent * pct / 100, 2), "by_kind": by_kind, "expenses": expenses,
+        "regular": regular, "regular_to_come": round(to_come, 2), "year_estimate": year_estimate,
+        "deduction_by_june": round(year_estimate * pct / 100, 2),
         "trip_list": sorted(trips, key=lambda t: (t["date"], t.get("start_km") or 0), reverse=True),
         "no_amount": [e["id"] for e in expenses if not e.get("amount")], "latest_day": latest_day,
+        "to_check": [e["id"] for e in expenses if e.get("check")],
         "after_latest": sum(1 for t in trips if latest_day is None or t["date"] > latest_day),
     }
 
@@ -463,6 +582,14 @@ def _checks(f: dict[str, Any], fy: int, cents_km: float) -> list[dict[str, str]]
         n = len(f["no_amount"])
         checks.append({"level": "warn", "text": f"{n} receipt{'s' if n != 1 else ''} from email with no amount found: add {'them' if n != 1 else 'it'} "
                                                 "so it counts."})
+    both = sorted({r["kind"] for r in f["regular"]} & {e["kind"] for e in f["expenses"] if e.get("amount")})
+    if both:
+        names = ", ".join(KINDS[k]["label"].lower() for k in both)
+        checks.append({"level": "warn", "text": f"Both a regular cost and receipts for {names}: if the receipts are those same payments, "
+                                                "they're counted twice. Remove one or the other."})
+    if f["regular_to_come"] and fy == current_fy():
+        checks.append({"level": "info", "text": f"Regular costs still to come by 30 June: ${f['regular_to_come']:,.2f}, making about "
+                                                f"${f['year_estimate']:,.2f} for the year (a deduction of about ${f['deduction_by_june']:,.2f} at today's work use)."})
     if cents_km and f["spent"]:
         checks.append({"level": "warn", "text": "Tax claims also has work km at 88c a km. The logbook and cents per km methods are "
                                                 "alternatives for the same car: use one, and clear the other."})
@@ -482,7 +609,7 @@ def year(fy: int) -> dict[str, Any]:
     from app.tax import service as tax
     f = _figures(doc, fy)
     cents_km = float(tax.load()["years"].get(str(fy), {}).get("car_km") or 0)
-    years = sorted({fy_of(t["date"]) for t in doc["trips"]} | {fy_of(e["date"]) for e in doc["expenses"]}
+    years = sorted({fy_of(t["date"]) for t in doc["trips"]} | {fy_of(e["date"]) for e in doc["expenses"]} | {fy_of(r["start"]) for r in doc["regular"]}
                    | {fy_of(r["date"]) for r in doc["readings"]} | {int(k) for k in doc["opening"]} | {fy, current_fy()}, reverse=True)
     history = []
     for y in years:
@@ -491,6 +618,7 @@ def year(fy: int) -> dict[str, Any]:
             history.append({k: g[k] for k in ("fy", "label", "total_km", "work_km", "private_km", "work_pct", "trips", "spent", "deduction")})
     return {**f, "checks": _checks(f, fy, cents_km), "years": years, "history": history, "defaults": doc["defaults"],
             "kinds": [{"id": k, **v} for k, v in KINDS.items()], "opening_set": doc["opening"].get(str(fy)),
+            "every": [{"id": k, "label": v} for k, v in EVERY.items()], "all_regular": doc["regular"],
             "readings": sorted((r for r in doc["readings"] if fy_of(r["date"]) == fy), key=lambda r: r["date"], reverse=True)}
 
 
@@ -513,5 +641,10 @@ def csv_rows(fy: int) -> list[list[Any]]:
         amt = e.get("amount") or 0
         rows.append([e["date"], e.get("vendor", ""), e.get("description", ""), KINDS[e["kind"]]["label"], f"{amt:.2f}",
                      f"{amt * y['work_pct'] / 100:.2f}", "yes" if e.get("has_receipt") else "no"])
+    if y["regular"]:
+        rows += [[], ["Regular costs"], ["Name", "Kind", "Each time", "How often", "Times so far", "So far", "Work share"]]
+        for r in y["regular"]:
+            rows.append([r["name"], KINDS[r["kind"]]["label"], f"{r['amount']:.2f}", EVERY[r["every"]], r["times"], f"{r['so_far']:.2f}",
+                         f"{r['so_far'] * y['work_pct'] / 100:.2f}"])
     rows += [[], ["Total spent", f"{y['spent']:.2f}", "Deduction", f"{y['deduction']:.2f}"]]
     return rows

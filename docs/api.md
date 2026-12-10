@@ -1022,12 +1022,16 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/tax` |  |
 | `GET /api/v1/tax/car` |  |
 | `POST /api/v1/tax/car/expenses` |  |
+| `POST /api/v1/tax/car/expenses/read` | 12.34.0: one receipt, a photo or PDF. SirisAI reads it and keeps it with your documents; the expense is added filled in from it, marked to check. Several at once: the page sends them one after another. |
 | `DELETE /api/v1/tax/car/expenses/{expense_id}` |  |
 | `PUT /api/v1/tax/car/expenses/{expense_id}` |  |
 | `GET /api/v1/tax/car/export` |  |
 | `PUT /api/v1/tax/car/opening/{fy}` |  |
 | `POST /api/v1/tax/car/readings` |  |
 | `DELETE /api/v1/tax/car/readings/{reading_id}` |  |
+| `POST /api/v1/tax/car/regular` |  |
+| `DELETE /api/v1/tax/car/regular/{regular_id}` |  |
+| `PUT /api/v1/tax/car/regular/{regular_id}` |  |
 | `POST /api/v1/tax/car/trips` |  |
 | `POST /api/v1/tax/car/trips/import` |  |
 | `DELETE /api/v1/tax/car/trips/{trip_id}` |  |
