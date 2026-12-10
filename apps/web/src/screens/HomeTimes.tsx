@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, RotateCcw } from "lucide-react";
-import { AUTO_DOCK, DAY_HIDDEN, DAY_WIDGETS, DOCK_CHOICES, SECTION_ORDER, move, schedule, type DayPhase, type DayTimes, type HomeSchedule } from "../api/home";
+import { AUTO_DOCK, DAY_HIDDEN, DAY_WIDGETS, DOCK_CHOICES, SECTION_ORDER, move, schedule, whereZones, type DayPhase, type DayTimes, type HomeSchedule, type WhereZones } from "../api/home";
 import { Link } from "react-router-dom";
 import { Sheet } from "../components/Sheet";
 
@@ -145,6 +145,7 @@ export function HomeTimes({ onClose, onSaved }: { onClose: () => void; onSaved: 
               </section>
             );
           })}
+          <GymAndWork />
           <p className="muted" style={{ margin: "12px 0 0", fontSize: 13 }}>
             Whatever you pick, Home server, Siris apps and Power only show when they need you (the server always on weekends), and the
             car in the evening only when it needs charging. While you're out, Home goes last and protocols are hidden. On the tab
@@ -173,5 +174,55 @@ function TimeRow({ label, weekday, weekend, onWeekday, onWeekend }: {
       <input type="time" className="field times__input" value={weekday} onChange={(e) => onWeekday(e.target.value)} aria-label={`${label}, weekdays`} />
       <input type="time" className="field times__input" value={weekend} onChange={(e) => onWeekend(e.target.value)} aria-label={`${label}, weekends`} />
     </>
+  );
+}
+
+/** 12.31: which Home Assistant zones are the gym and which are work, so Home leads with SirisGym or Work when you're
+ * there. Saved as you tap. */
+export function GymAndWork() {
+  const [w, setW] = useState<WhereZones | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { whereZones.get().then(setW).catch(() => setW(null)); }, []);
+  if (!w || !w.zones.length) return null;
+
+  async function pick(zone: string, as: "gym" | "work" | "") {
+    if (!w) return;
+    const gym = w.gym.filter((z) => z !== zone), work = w.work.filter((z) => z !== zone);
+    if (as === "gym") gym.push(zone);
+    if (as === "work") work.push(zone);
+    setW({ ...w, gym, work });
+    try {
+      const saved = await whereZones.save(gym, work);
+      setW((cur) => (cur ? { ...cur, ...saved } : cur));
+      setError(null);
+    } catch {
+      setError("Couldn't save that: try again.");
+    }
+  }
+
+  return (
+    <section className="times__phase" aria-label="Gym and work">
+      <h3 className="times__label" style={{ margin: "12px 0 4px" }}>Gym and work</h3>
+      <p className="muted" style={{ margin: "0 0 6px", fontSize: 13 }}>
+        Your Home Assistant zones. When you're in one marked Gym, Home leads with SirisGym; Work, with work.
+        {w.zone ? ` You're in ${w.zone} now.` : ""}
+      </p>
+      <ul className="items">
+        {w.zones.map((z) => {
+          const as = w.gym.includes(z) ? "gym" : w.work.includes(z) ? "work" : "";
+          return (
+            <li key={z} className="item">
+              <span className="item__text"><span className="item__title">{z}</span></span>
+              <select className="field" value={as} aria-label={`${z} is`} onChange={(e) => void pick(z, e.target.value as "gym" | "work" | "")}>
+                <option value="">Somewhere else</option>
+                <option value="gym">Gym</option>
+                <option value="work">Work</option>
+              </select>
+            </li>
+          );
+        })}
+      </ul>
+      {error && <div className="error-banner" role="alert">{error}</div>}
+    </section>
   );
 }
