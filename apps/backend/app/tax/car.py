@@ -103,20 +103,34 @@ def _km(value: Any, what: str) -> float:
 # Trips ----------------------------------------------------------------------------------------------------------------
 
 def _clean_trip(body: dict[str, Any], old: dict[str, Any] | None = None) -> dict[str, Any]:
+    """A trip by its odometer readings (start and end), or by its km alone (12.33.1: one kept in another logbook,
+    like the ATO's myDeductions, whose readings aren't to hand)."""
     t = dict(old or {})
     if "date" in body or "date" not in t:
         t["date"] = _day(body.get("date"))
     for key, what in (("start_km", "start"), ("end_km", "end")):
-        if key in body or key not in t:
-            t[key] = _km(body.get(key), what)
+        if key in body:
+            t[key] = None if body[key] in (None, "") else _km(body[key], what)
     for key in ("destination", "purpose", "note"):
         if key in body:
             t[key] = str(body[key] or "").strip()[:200]
-    if t["end_km"] <= t["start_km"]:
-        raise ValueError("The end reading has to be more than the start.")
-    if t["end_km"] - t["start_km"] > 3000:
+    start, end = t.get("start_km"), t.get("end_km")
+    if start is not None and end is not None:
+        if end <= start:
+            raise ValueError("The end reading has to be more than the start.")
+        t["km"] = round(end - start, 1)
+    elif start is not None or end is not None:
+        raise ValueError("Both odometer readings, start and end, or just the km.")
+    else:
+        t["start_km"] = t["end_km"] = None
+        try:
+            t["km"] = round(float(body["km"] if "km" in body else t.get("km")), 1)
+        except (TypeError, ValueError, KeyError):
+            raise ValueError("The start and end odometer readings, or the km.") from None
+        if not t["km"] > 0:
+            raise ValueError("The km has to be more than 0.")
+    if t["km"] > 3000:
         raise ValueError("Over 3,000 km in one trip: check the readings.")
-    t["km"] = round(t["end_km"] - t["start_km"], 1)
     return t
 
 
@@ -156,6 +170,97 @@ def _remove(key: str, item_id: str) -> None:
 
 def remove_trip(trip_id: str) -> None:
     _remove("trips", trip_id)
+
+
+# Importing a logbook (12.33.1) -----------------------------------------------------------------------------------------
+
+MAX_IMPORT = 2000
+_MONTHS = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
+
+
+def _import_day(text: str) -> str:
+    """2026-07-01, 01/07/2026 (Australian, day first), 1 July 2026 or 01 Jul 2026."""
+    t = text.strip()
+    m = re.match(r"^(\d{4})-(\d{1,2})-(\d{1,2})", t)
+    if m:
+        y, mo, d = map(int, m.groups())
+    else:
+        m = re.match(r"^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})$", t)
+        if m:
+            d, mo, y = map(int, m.groups())
+        else:
+            m = re.match(r"^(?:[a-z]+,?\s+)?(\d{1,2})\s+([a-z]{3})[a-z]*\.?,?\s+(\d{4})$", t.lower())
+            if not m or m.group(2) not in _MONTHS:
+                raise ValueError(f"A date SirisOS can't read: {text!r}.")
+            d, mo, y = int(m.group(1)), _MONTHS[m.group(2)], int(m.group(3))
+        y += 2000 if y < 100 else 0
+    return date(y, mo, d).isoformat()
+
+
+def _column(headers: list[str], *want: str, without: tuple[str, ...] = ()) -> str | None:
+    for h in headers:
+        low = h.lower()
+        if all(w in low for w in want) and not any(x in low for x in without):
+            return h
+    return None
+
+
+def import_trips(text: str) -> dict[str, Any]:
+    """Work trips from a CSV: SirisOS's own export, the ATO's myDeductions, or a spreadsheet. The columns are found by
+    their names: a date, then start and end odometer readings, or the km (distance); where and why if there. A trip
+    already here (the same day and km) is skipped, so importing twice adds nothing."""
+    import csv
+    import io
+
+    rows = list(csv.reader(io.StringIO((text or "").lstrip("\ufeff"))))
+    head_at = next((i for i, r in enumerate(rows[:20]) if any("date" in c.lower() for c in r)), None)
+    if head_at is None:
+        raise ValueError("No heading row with a Date column.")
+    headers = [c.strip() for c in rows[head_at]]
+    col = {
+        "date": _column(headers, "date"),
+        "start": _column(headers, "start") or _column(headers, "odometer", "begin") or _column(headers, "open"),
+        "end": _column(headers, "end", without=("start",)) or _column(headers, "finish") or _column(headers, "clos"),
+        "km": (_column(headers, "distance") or _column(headers, "km", without=("start", "end", "finish", "odometer"))
+               or _column(headers, "kilomet", without=("start", "end", "finish"))),
+        "where": _column(headers, "destination") or _column(headers, "where") or _column(headers, "location"),
+        "why": _column(headers, "purpose") or _column(headers, "reason") or _column(headers, "description") or _column(headers, "note"),
+    }
+    if not col["km"] and not (col["start"] and col["end"]):
+        raise ValueError("No km (distance) column, and no start and end odometer columns.")
+
+    doc = load()
+    have = {(t["date"], round(float(t["km"]), 1)) for t in doc["trips"]}
+    added, skipped, problems = 0, 0, []
+    body_rows = [r for r in rows[head_at + 1:] if any(c.strip() for c in r)]
+    for n, r in enumerate(body_rows[:MAX_IMPORT], start=head_at + 2):
+        cell = {h: (r[i].strip() if i < len(r) else "") for i, h in enumerate(headers)}
+        get = lambda key: cell.get(col[key], "") if col[key] else ""  # noqa: E731
+        try:
+            body: dict[str, Any] = {"date": _import_day(get("date"))}
+            number = lambda v: float(re.sub(r"[^\d.]", "", v)) if re.search(r"\d", v) else None  # noqa: E731
+            start, end, km = number(get("start")), number(get("end")), number(get("km"))
+            if start is not None and end is not None:
+                body.update(start_km=start, end_km=end)
+            else:
+                body["km"] = km
+            body["destination"] = get("where") or doc["defaults"]["destination"]
+            body["purpose"] = get("why") or doc["defaults"]["purpose"]
+            trip = _clean_trip(body)
+        except (ValueError, TypeError) as exc:
+            problems.append(f"Row {n}: {exc}")
+            continue
+        key = (trip["date"], trip["km"])
+        if key in have:
+            skipped += 1
+            continue
+        trip.update(id="trip_" + secrets.token_hex(5), added=datetime.now().isoformat(timespec="seconds"), source="import")  # noqa: DTZ005
+        doc["trips"].append(trip)
+        have.add(key)
+        added += 1
+    if added:
+        _save(doc)
+    return {"added": added, "skipped": skipped, "problems": problems[:20], "too_many": len(body_rows) > MAX_IMPORT}
 
 
 # Odometer readings ----------------------------------------------------------------------------------------------------
@@ -290,7 +395,8 @@ def _readings(doc: dict[str, Any]) -> list[tuple[str, float]]:
     """Every odometer reading, from trips and on their own, oldest first."""
     out = [(r["date"], r["km"]) for r in doc["readings"]]
     for t in doc["trips"]:
-        out += [(t["date"], t["start_km"]), (t["date"], t["end_km"])]
+        if t.get("start_km") is not None and t.get("end_km") is not None:
+            out += [(t["date"], t["start_km"]), (t["date"], t["end_km"])]
     return sorted(out)
 
 
@@ -308,6 +414,7 @@ def _figures(doc: dict[str, Any], fy: int) -> dict[str, Any]:
     else:
         opening, opening_from = None, None
     latest = max(in_year) if in_year else None
+    latest_day = max((d for d, km in readings if fy_of(d) == fy and km == latest), default=None) if latest is not None else None
     trips = [t for t in doc["trips"] if fy_of(t["date"]) == fy]
     work_km = round(sum(t["km"] for t in trips), 1)
     total_km = round(latest - opening, 1) if latest is not None and opening is not None and latest > opening else 0.0
@@ -329,13 +436,21 @@ def _figures(doc: dict[str, Any], fy: int) -> dict[str, Any]:
         "total_km": total_km, "work_km": work_km, "private_km": round(total_km - work_km, 1), "work_pct": pct,
         "trips": len(trips), "work_days": len(days), "first_trip": days[0] if days else None, "last_trip": days[-1] if days else None,
         "spent": spent, "deduction": round(spent * pct / 100, 2), "by_kind": by_kind, "expenses": expenses,
-        "trip_list": sorted(trips, key=lambda t: (t["date"], t["start_km"]), reverse=True),
-        "no_amount": [e["id"] for e in expenses if not e.get("amount")],
+        "trip_list": sorted(trips, key=lambda t: (t["date"], t.get("start_km") or 0), reverse=True),
+        "no_amount": [e["id"] for e in expenses if not e.get("amount")], "latest_day": latest_day,
+        "after_latest": sum(1 for t in trips if latest_day is None or t["date"] > latest_day),
     }
 
 
 def _checks(f: dict[str, Any], fy: int, cents_km: float) -> list[dict[str, str]]:
     checks: list[dict[str, str]] = []
+    if f["work_km"] and (f["opening_km"] is None or f["latest_km"] is None or f["latest_km"] <= (f["opening_km"] or 0)):
+        checks.append({"level": "warn", "text": "Work use can't be worked out yet: it needs the odometer on 1 July and a reading since "
+                                                "(today's will do). Until then it shows as if every km was for work."})
+    elif f["after_latest"]:
+        n = f["after_latest"]
+        checks.append({"level": "warn", "text": f"{n} work trip{'s are' if n != 1 else ' is'} after your latest odometer reading, so "
+                                                "the km driven since isn't counted yet and the work share is too high. Add today's reading."})
     if f["opening_from"] == "first reading":
         checks.append({"level": "warn", "text": "No odometer reading for 1 July: the year is counted from your first trip, so any private "
                                                 "driving before it is missing and the work share is too high. Add the 1 July reading."})
@@ -391,8 +506,8 @@ def csv_rows(fy: int) -> list[list[Any]]:
                              ["Odometer at start", f"{y['opening_km'] or 0:.0f}", "Latest", f"{y['latest_km'] or 0:.0f}"],
                              ["Total km", f"{y['total_km']:g}", "Work km", f"{y['work_km']:g}", "Work use %", f"{y['work_pct']:g}"],
                              [], ["Trips"], ["Date", "Start km", "End km", "Km", "Where", "Why"]]
-    for t in sorted(y["trip_list"], key=lambda t: (t["date"], t["start_km"])):
-        rows.append([t["date"], f"{t['start_km']:g}", f"{t['end_km']:g}", f"{t['km']:g}", t.get("destination", ""), t.get("purpose", "")])
+    for t in sorted(y["trip_list"], key=lambda t: (t["date"], t.get("start_km") or 0)):
+        rows.append([t["date"], "" if t.get("start_km") is None else f"{t['start_km']:g}", "" if t.get("end_km") is None else f"{t['end_km']:g}", f"{t['km']:g}", t.get("destination", ""), t.get("purpose", "")])
     rows += [[], ["Expenses"], ["Date", "From", "What", "Kind", "Amount", "Work share", "Receipt"]]
     for e in sorted(y["expenses"], key=lambda e: e["date"]):
         amt = e.get("amount") or 0

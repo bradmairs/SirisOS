@@ -20,7 +20,7 @@ export interface TaxYear {
 export type TaxClaimInput = Partial<Omit<TaxClaim, "id" | "claimable" | "treatment" | "treatment_note" | "work" | "source">>;
 
 /** The car at tax time, logbook method (12.33.0). */
-export interface CarTrip { id: string; date: string; start_km: number; end_km: number; km: number; destination?: string; purpose?: string; note?: string }
+export interface CarTrip { id: string; date: string; start_km: number | null; end_km: number | null; km: number; source?: string; destination?: string; purpose?: string; note?: string }
 export interface CarReading { id: string; date: string; km: number; note?: string }
 export type CarKind = "fuel" | "service" | "parts" | "registration" | "insurance" | "other";
 export interface CarExpense {
@@ -37,7 +37,8 @@ export interface CarYear extends CarYearSummary {
   defaults: { destination: string; purpose: string }; kinds: { id: CarKind; label: string; hint: string }[];
   email_problem: string | null; from_email_now: number;
 }
-export type CarTripInput = Partial<Pick<CarTrip, "date" | "start_km" | "end_km" | "destination" | "purpose" | "note">>;
+export type CarTripInput = Partial<Pick<CarTrip, "date" | "start_km" | "end_km" | "km" | "destination" | "purpose" | "note">>;
+export interface CarImport { added: number; skipped: number; problems: string[]; too_many: boolean }
 export type CarExpenseInput = Partial<Pick<CarExpense, "date" | "vendor" | "description" | "kind" | "amount" | "doc_id" | "has_receipt" | "note">>;
 
 const T = "/api/v1/tax";
@@ -46,6 +47,7 @@ export const carTax = {
   year: (fy?: number) => api<CarYear>(`${C}${fy ? `?fy=${fy}` : ""}`),
   addTrip: (t: CarTripInput) => api<CarTrip>(`${C}/trips`, json(t)),
   changeTrip: (id: string, t: CarTripInput) => api<CarTrip>(`${C}/trips/${id}`, { ...json(t), method: "PUT" }),
+  importTrips: (csv: string) => api<CarImport>(`${C}/trips/import`, json({ csv })),
   removeTrip: (id: string) => api<{ ok: boolean }>(`${C}/trips/${id}`, { method: "DELETE" }),
   addReading: (r: { date: string; km: number; note?: string }) => api<CarReading>(`${C}/readings`, json(r)),
   removeReading: (id: string) => api<{ ok: boolean }>(`${C}/readings/${id}`, { method: "DELETE" }),

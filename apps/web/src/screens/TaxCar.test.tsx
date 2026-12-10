@@ -54,3 +54,23 @@ describe("SirisOS 12.33.0: the car logbook", () => {
     expect(within(years).getByText("$1,435.00")).toBeInTheDocument();
   });
 });
+
+describe("SirisOS 12.33.1: importing a logbook", () => {
+  it("sends the CSV and says what it added", async () => {
+    signIn();
+    const calls = mockFetch({
+      "/api/v1/tax/car/trips/import": () => jsonResponse({ added: 37, skipped: 0, problems: ["Row 9: A date SirisOS can't read: 'x'."], too_many: false }),
+      "/api/v1/tax/car": () => jsonResponse({ ...YEAR, trip_list: [] }),
+    });
+    const user = userEvent.setup();
+    render(<MemoryRouter><TaxCarScreen /></MemoryRouter>);
+    const trips = await screen.findByRole("region", { name: "Work trips" });
+    expect(within(trips).getByText(/myDeductions/)).toBeInTheDocument();
+    const file = new File(["Date,km,purpose\n2026-07-01,199,GVW\n"], "logbook.csv", { type: "text/csv" });
+    await user.upload(within(trips).getByLabelText("Logbook CSV"), file);
+    expect(await within(trips).findByRole("status")).toHaveTextContent("Added 37 trips, 1 couldn't be read.");
+    expect(within(trips).getByText(/Row 9/)).toBeInTheDocument();
+    const body = JSON.parse(String(calls.find((c) => c.url === "/api/v1/tax/car/trips/import")!.init.body));
+    expect(body.csv).toContain("2026-07-01,199,GVW");
+  });
+});
