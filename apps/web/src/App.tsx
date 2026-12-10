@@ -75,6 +75,7 @@ const HealthScreen = lazy(() => loadHealth().then((m) => ({ default: m.HealthScr
 const LifeScreen = lazy(() => loadLife().then((m) => ({ default: m.LifeScreen })));
 const BudgetScreen = lazy(() => loadBudget().then((m) => ({ default: m.BudgetScreen })));
 const TaxScreen = lazy(() => import("./screens/Tax").then((m) => ({ default: m.TaxScreen })));
+const TaxCarScreen = lazy(() => import("./screens/TaxCar").then((m) => ({ default: m.TaxCarScreen })));
 const DoneForYouScreen = lazy(() => import("./screens/SmartCards2").then((m) => ({ default: m.DoneForYouScreen })));
 const SiteVisitScreen = lazy(() => import("./screens/SiteVisit").then((m) => ({ default: m.SiteVisitScreen })));
 const GiftsScreen = lazy(() => import("./screens/Gifts").then((m) => ({ default: m.GiftsScreen })));
@@ -274,6 +275,7 @@ function Shell({ user, onSignOut }: { user: string; onSignOut: () => void }) {
           <Route path="/life" element={<LifeScreen />} />
           <Route path="/budget" element={<BudgetScreen />} />
           <Route path="/tax" element={<TaxScreen />} />
+          <Route path="/tax/car" element={<TaxCarScreen />} />
           <Route path="/meals" element={<MealsScreen />} />
           <Route path="/week" element={<WeekScreen />} />
           <Route path="/travel" element={<TravelScreen />} />

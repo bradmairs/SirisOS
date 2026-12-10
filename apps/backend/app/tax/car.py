@@ -1,0 +1,402 @@
+"""The car at tax time, by the logbook method (12.33.0).
+
+Brad keeps an ATO logbook: each work trip (to Shepparton, for the GVW secondment) with its start and end odometer. That
+gives the share of the car's use that was for work, and that share of the car's running costs (fuel, servicing, parts,
+tyres, registration, insurance) is the deduction. The ATO's logbook method, for individuals (checked against ato.gov.au
+for 2025-26):
+
+- Business-use percentage = work km / all km driven over the period, from the logbook and odometer readings.
+- Claim = that percentage of the car's expenses: fuel and oil, repairs and servicing, parts and tyres, registration,
+  insurance, loan interest or lease payments, and decline in value.
+- The logbook must cover at least 12 continuous weeks, and is good for five years. Keep the odometer reading at the
+  start and end of each year.
+- Every expense needs written evidence, except fuel and oil, which can be worked out from odometer records.
+- Travel between home and your regular workplace is private. Travel to an alternative or temporary workplace is work.
+- The logbook and cents per km methods are alternatives for the same car: use one.
+
+Each year's figures are kept as the year goes (trips, readings and receipts are all dated), so past years stay to look
+back on. This is a record-keeper, not tax advice.
+"""
+
+from __future__ import annotations
+
+import re
+import secrets
+from datetime import date, datetime
+from typing import Any
+
+from app.services import json_store
+from app.tax.service import amount_in, current_fy, fy_label, fy_of
+
+MIN_WEEKS = 12
+
+KINDS: dict[str, dict[str, str]] = {
+    "fuel": {"label": "Fuel and oil", "hint": "Petrol, diesel, oil. The only one that can be estimated from the odometer without receipts."},
+    "service": {"label": "Servicing and repairs", "hint": "A service, a repair, a mechanic's or dealer's invoice."},
+    "parts": {"label": "Parts and tyres", "hint": "Parts, tyres, batteries, wipers, globes, oil filters."},
+    "registration": {"label": "Registration", "hint": "VicRoads registration (and the TAC charge in it)."},
+    "insurance": {"label": "Insurance", "hint": "Comprehensive or third-party property insurance on the car."},
+    "other": {"label": "Other running costs", "hint": "Car washes, roadside assistance, loan interest or lease payments, and similar."},
+}
+
+# Receipts from email that are the car's, by who they're from (sender and title only, so a word in a long email doesn't
+# pull in something else). Parking, tolls and fares are not here: they're claimed in full for a work trip, in Tax claims.
+GUESS: list[tuple[str, str]] = [
+    (r"\bampol\b|\bbp\b|\bshell\b|caltex|7.?eleven|united petroleum|liberty (oil|petroleum)|\bpuma energy\b|metro petroleum|coles express"
+     r"|reddy express|\beg (fuel|australia)\b|\bmobil\b|costco fuel|\bunleaded\b|\bdiesel\b|\bfuel\b|\bpetrol\b|\bon the run\b|\botr\b", "fuel"),
+    (r"supercheap|repco|autobarn|auto ?one|burson|sparesbox|amayama", "parts"),
+    (r"tyrepower|beaurepaires|bob jane|jax tyres|tyreright|tyres? plus|kmart tyre|\btyres?\b", "parts"),
+    (r"mechanic|ultra ?tune|midas|mycar|autopro|car service|logbook service|\bservicing\b|motors\b|automotive|auto ?repairs?|smash repairs?", "service"),
+    (r"vicroads|transport victoria|registration renewal|\brego\b|vehicle registration", "registration"),
+    (r"car insurance|motor (vehicle )?insurance|vehicle insurance|comprehensive car|third.party property", "insurance"),
+    (r"\bracv\b|roadside|car ?wash|carwash", "other"),
+]
+
+
+def _path():
+    return json_store.data_path("SIRISOS_TAX_CAR_PATH", "tax-car.json")
+
+
+def load() -> dict[str, Any]:
+    raw = json_store.read(_path(), {})
+    doc = raw if isinstance(raw, dict) else {}
+    doc.setdefault("trips", [])
+    doc.setdefault("readings", [])     # odometer readings that aren't a trip: {"id", "date", "km", "note"}
+    doc.setdefault("expenses", [])
+    doc.setdefault("not_car", [])      # SirisAI receipt ids that aren't the car's
+    doc.setdefault("opening", {})      # "2027": 81234 (the odometer on 1 July)
+    doc.setdefault("defaults", {"destination": "Shepparton", "purpose": "Work trip to Shepparton (GVW secondment)"})
+    return doc
+
+
+def _save(doc: dict[str, Any]) -> None:
+    json_store.write(_path(), doc)
+
+
+def guess_kind(*texts: str) -> str | None:
+    hay = " ".join(t or "" for t in texts).lower()
+    for pattern, kind in GUESS:
+        if re.search(pattern, hay):
+            return kind
+    return None
+
+
+def _day(value: Any) -> str:
+    text = str(value or "").strip()[:10]
+    try:
+        date.fromisoformat(text)
+    except ValueError:
+        raise ValueError("A date like 2026-11-03.") from None
+    return text
+
+
+def _km(value: Any, what: str) -> float:
+    try:
+        v = round(float(value), 1)
+    except (TypeError, ValueError):
+        raise ValueError(f"The {what} odometer reading in km.") from None
+    if not 0 <= v < 3_000_000:
+        raise ValueError(f"The {what} odometer reading in km.")
+    return v
+
+
+# Trips ----------------------------------------------------------------------------------------------------------------
+
+def _clean_trip(body: dict[str, Any], old: dict[str, Any] | None = None) -> dict[str, Any]:
+    t = dict(old or {})
+    if "date" in body or "date" not in t:
+        t["date"] = _day(body.get("date"))
+    for key, what in (("start_km", "start"), ("end_km", "end")):
+        if key in body or key not in t:
+            t[key] = _km(body.get(key), what)
+    for key in ("destination", "purpose", "note"):
+        if key in body:
+            t[key] = str(body[key] or "").strip()[:200]
+    if t["end_km"] <= t["start_km"]:
+        raise ValueError("The end reading has to be more than the start.")
+    if t["end_km"] - t["start_km"] > 3000:
+        raise ValueError("Over 3,000 km in one trip: check the readings.")
+    t["km"] = round(t["end_km"] - t["start_km"], 1)
+    return t
+
+
+def add_trip(body: dict[str, Any]) -> dict[str, Any]:
+    doc = load()
+    trip = _clean_trip(body)
+    trip.setdefault("destination", doc["defaults"]["destination"])
+    trip.setdefault("purpose", doc["defaults"]["purpose"])
+    trip["id"] = "trip_" + secrets.token_hex(5)
+    trip["added"] = datetime.now().isoformat(timespec="seconds")  # noqa: DTZ005
+    doc["trips"].append(trip)
+    # The next trip is filled in like this one.
+    doc["defaults"] = {"destination": trip.get("destination") or doc["defaults"]["destination"],
+                       "purpose": trip.get("purpose") or doc["defaults"]["purpose"]}
+    _save(doc)
+    return trip
+
+
+def change_trip(trip_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    doc = load()
+    for i, t in enumerate(doc["trips"]):
+        if t["id"] == trip_id:
+            doc["trips"][i] = _clean_trip(body, t)
+            _save(doc)
+            return doc["trips"][i]
+    raise KeyError(trip_id)
+
+
+def _remove(key: str, item_id: str) -> None:
+    doc = load()
+    before = len(doc[key])
+    doc[key] = [x for x in doc[key] if x["id"] != item_id]
+    if len(doc[key]) == before:
+        raise KeyError(item_id)
+    _save(doc)
+
+
+def remove_trip(trip_id: str) -> None:
+    _remove("trips", trip_id)
+
+
+# Odometer readings ----------------------------------------------------------------------------------------------------
+
+def add_reading(body: dict[str, Any]) -> dict[str, Any]:
+    doc = load()
+    r = {"id": "odo_" + secrets.token_hex(5), "date": _day(body.get("date")), "km": _km(body.get("km"), "odometer"),
+         "note": str(body.get("note") or "").strip()[:200]}
+    doc["readings"].append(r)
+    _save(doc)
+    return r
+
+
+def remove_reading(reading_id: str) -> None:
+    _remove("readings", reading_id)
+
+
+def set_opening(fy: int, km: float | None) -> None:
+    doc = load()
+    if km is None:
+        doc["opening"].pop(str(fy), None)
+    else:
+        doc["opening"][str(fy)] = _km(km, "opening")
+    _save(doc)
+
+
+# Expenses -------------------------------------------------------------------------------------------------------------
+
+def _clean_expense(body: dict[str, Any], old: dict[str, Any] | None = None) -> dict[str, Any]:
+    e = dict(old or {})
+    for key in ("vendor", "description", "note"):
+        if key in body:
+            e[key] = str(body[key] or "").strip()[:300]
+    if "date" in body or "date" not in e:
+        e["date"] = _day(body.get("date"))
+    if "kind" in body:
+        e["kind"] = str(body["kind"] or "")
+    if e.get("kind") not in KINDS:
+        e["kind"] = "other"
+    if "amount" in body:
+        e["amount"] = None if body["amount"] in (None, "") else round(float(body["amount"]), 2)
+    if "doc_id" in body:
+        e["doc_id"] = int(body["doc_id"]) if body["doc_id"] else None
+    if "has_receipt" in body:
+        e["has_receipt"] = bool(body["has_receipt"])
+    e.setdefault("has_receipt", bool(e.get("doc_id")))
+    amount = e.get("amount")
+    if amount is not None and not 0 < amount < 1_000_000:
+        raise ValueError("An amount over $0.")
+    if amount is None and not e.get("doc_id"):
+        raise ValueError("How much it was.")
+    if not e.get("vendor") and not e.get("description"):
+        raise ValueError("Who it's from or what it was.")
+    return e
+
+
+def add_expense(body: dict[str, Any], source: str | None = None) -> dict[str, Any]:
+    doc = load()
+    e = _clean_expense(body)
+    e["id"] = "car_" + secrets.token_hex(5)
+    e["added"] = datetime.now().isoformat(timespec="seconds")  # noqa: DTZ005
+    e["source"] = source or ("email" if e.get("doc_id") else "manual")
+    doc["expenses"].append(e)
+    if e.get("doc_id") in doc["not_car"]:
+        doc["not_car"].remove(e["doc_id"])
+    _save(doc)
+    return e
+
+
+def change_expense(expense_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    doc = load()
+    for i, e in enumerate(doc["expenses"]):
+        if e["id"] == expense_id:
+            doc["expenses"][i] = _clean_expense(body, e)
+            _save(doc)
+            return doc["expenses"][i]
+    raise KeyError(expense_id)
+
+
+def remove_expense(expense_id: str, not_car: bool = False) -> None:
+    """Take one out. `not_car` for one that came from email: it isn't put back next time (it goes to Tax claims to sort)."""
+    doc = load()
+    gone = next((e for e in doc["expenses"] if e["id"] == expense_id), None)
+    if gone is None:
+        raise KeyError(expense_id)
+    doc["expenses"] = [e for e in doc["expenses"] if e["id"] != expense_id]
+    if gone.get("doc_id") and (not_car or gone.get("source") == "auto"):
+        doc["not_car"] = sorted(set(doc["not_car"]) | {gone["doc_id"]})
+    _save(doc)
+
+
+def take_from_email(receipts: list[dict[str, Any]]) -> int:
+    """Car receipts kept from email (fuel, servicing, parts, rego, insurance) join the car's expenses by themselves,
+    once each. Returns how many were added."""
+    doc = load()
+    have = {e.get("doc_id") for e in doc["expenses"] if e.get("doc_id")} | set(doc["not_car"])
+    from app.tax import service as tax
+    claimed = {c.get("doc_id") for c in tax.load()["claims"] if c.get("doc_id")}   # already a Tax claim: left there
+    added = 0
+    for r in receipts or []:
+        rid = r.get("id")
+        if not rid or rid in have or rid in claimed:
+            continue
+        kind = guess_kind(r.get("sender", ""), r.get("title", ""))
+        day = str(r.get("added_at") or "")[:10]
+        if not kind or not day:
+            continue
+        try:
+            date.fromisoformat(day)
+        except ValueError:
+            continue
+        doc["expenses"].append({
+            "id": "car_" + secrets.token_hex(5), "date": day, "vendor": str(r.get("sender") or "")[:300],
+            "description": str(r.get("title") or "")[:300], "kind": kind, "amount": amount_in(r.get("summary") or ""),
+            "doc_id": rid, "has_receipt": True, "source": "auto", "added": datetime.now().isoformat(timespec="seconds"),  # noqa: DTZ005
+        })
+        have.add(rid)
+        added += 1
+    if added:
+        _save(doc)
+    return added
+
+
+def doc_ids() -> set[int]:
+    """Receipts from email the car has, so Tax claims doesn't offer them again."""
+    return {e["doc_id"] for e in load()["expenses"] if e.get("doc_id")}
+
+
+# A year ---------------------------------------------------------------------------------------------------------------
+
+def _readings(doc: dict[str, Any]) -> list[tuple[str, float]]:
+    """Every odometer reading, from trips and on their own, oldest first."""
+    out = [(r["date"], r["km"]) for r in doc["readings"]]
+    for t in doc["trips"]:
+        out += [(t["date"], t["start_km"]), (t["date"], t["end_km"])]
+    return sorted(out)
+
+
+def _figures(doc: dict[str, Any], fy: int) -> dict[str, Any]:
+    readings = _readings(doc)
+    in_year = [km for d, km in readings if fy_of(d) == fy]
+    before = [km for d, km in readings if fy_of(d) < fy]
+    opening_set = doc["opening"].get(str(fy))
+    if opening_set is not None:
+        opening, opening_from = float(opening_set), "set"
+    elif before:
+        opening, opening_from = max(before), "last year"
+    elif in_year:
+        opening, opening_from = min(in_year), "first reading"
+    else:
+        opening, opening_from = None, None
+    latest = max(in_year) if in_year else None
+    trips = [t for t in doc["trips"] if fy_of(t["date"]) == fy]
+    work_km = round(sum(t["km"] for t in trips), 1)
+    total_km = round(latest - opening, 1) if latest is not None and opening is not None and latest > opening else 0.0
+    total_km = max(total_km, work_km)   # never under the work km logged (a missing reading)
+    pct = round(work_km / total_km * 100, 1) if total_km else 0.0
+
+    expenses = sorted((e for e in doc["expenses"] if fy_of(e["date"]) == fy), key=lambda e: e["date"], reverse=True)
+    counted = [e for e in expenses if e.get("amount")]
+    spent = round(sum(e["amount"] for e in counted), 2)
+    by_kind = []
+    for k, v in KINDS.items():
+        these = [e for e in counted if e["kind"] == k]
+        if these:
+            total = round(sum(e["amount"] for e in these), 2)
+            by_kind.append({"kind": k, "label": v["label"], "count": len(these), "spent": total, "deduction": round(total * pct / 100, 2)})
+    days = sorted({t["date"] for t in trips})
+    return {
+        "fy": fy, "label": fy_label(fy), "opening_km": opening, "opening_from": opening_from, "latest_km": latest,
+        "total_km": total_km, "work_km": work_km, "private_km": round(total_km - work_km, 1), "work_pct": pct,
+        "trips": len(trips), "work_days": len(days), "first_trip": days[0] if days else None, "last_trip": days[-1] if days else None,
+        "spent": spent, "deduction": round(spent * pct / 100, 2), "by_kind": by_kind, "expenses": expenses,
+        "trip_list": sorted(trips, key=lambda t: (t["date"], t["start_km"]), reverse=True),
+        "no_amount": [e["id"] for e in expenses if not e.get("amount")],
+    }
+
+
+def _checks(f: dict[str, Any], fy: int, cents_km: float) -> list[dict[str, str]]:
+    checks: list[dict[str, str]] = []
+    if f["opening_from"] == "first reading":
+        checks.append({"level": "warn", "text": "No odometer reading for 1 July: the year is counted from your first trip, so any private "
+                                                "driving before it is missing and the work share is too high. Add the 1 July reading."})
+    if f["first_trip"] and f["last_trip"]:
+        weeks = (date.fromisoformat(f["last_trip"]) - date.fromisoformat(f["first_trip"])).days / 7
+        if weeks < MIN_WEEKS:
+            checks.append({"level": "info", "text": f"The logbook covers {weeks:.0f} week{'s' if round(weeks) != 1 else ''} so far: the ATO "
+                                                    f"needs at least {MIN_WEEKS} continuous weeks, which then holds for five years."})
+    if f["no_amount"]:
+        n = len(f["no_amount"])
+        checks.append({"level": "warn", "text": f"{n} receipt{'s' if n != 1 else ''} from email with no amount found: add {'them' if n != 1 else 'it'} "
+                                                "so it counts."})
+    if cents_km and f["spent"]:
+        checks.append({"level": "warn", "text": "Tax claims also has work km at 88c a km. The logbook and cents per km methods are "
+                                                "alternatives for the same car: use one, and clear the other."})
+    if f["work_km"] and not f["spent"]:
+        checks.append({"level": "info", "text": "No car receipts yet this year: fuel, servicing, parts, rego and insurance from email "
+                                                "come in by themselves, or add them here."})
+    if f["work_km"]:
+        checks.append({"level": "info", "text": "Travel between home and your regular workplace is private. Trips to another workplace, "
+                                                "like a secondment site, are work. Keep the logbook with the odometer readings for five years."})
+    if fy < current_fy() and f["opening_km"] is not None and f["latest_km"] is not None:
+        checks.append({"level": "ok", "text": f"Odometer {f['opening_km']:,.0f} km to {f['latest_km']:,.0f} km for the year."})
+    return checks
+
+
+def year(fy: int) -> dict[str, Any]:
+    doc = load()
+    from app.tax import service as tax
+    f = _figures(doc, fy)
+    cents_km = float(tax.load()["years"].get(str(fy), {}).get("car_km") or 0)
+    years = sorted({fy_of(t["date"]) for t in doc["trips"]} | {fy_of(e["date"]) for e in doc["expenses"]}
+                   | {fy_of(r["date"]) for r in doc["readings"]} | {int(k) for k in doc["opening"]} | {fy, current_fy()}, reverse=True)
+    history = []
+    for y in years:
+        g = _figures(doc, y) if y != fy else f
+        if g["trips"] or g["spent"] or y == current_fy():
+            history.append({k: g[k] for k in ("fy", "label", "total_km", "work_km", "private_km", "work_pct", "trips", "spent", "deduction")})
+    return {**f, "checks": _checks(f, fy, cents_km), "years": years, "history": history, "defaults": doc["defaults"],
+            "kinds": [{"id": k, **v} for k, v in KINDS.items()], "opening_set": doc["opening"].get(str(fy)),
+            "readings": sorted((r for r in doc["readings"] if fy_of(r["date"]) == fy), key=lambda r: r["date"], reverse=True)}
+
+
+def deduction(fy: int) -> dict[str, Any]:
+    """For Tax claims' total: the year's car deduction by the logbook method."""
+    f = _figures(load(), fy)
+    return {"work_pct": f["work_pct"], "spent": f["spent"], "deduction": f["deduction"], "work_km": f["work_km"], "total_km": f["total_km"]}
+
+
+def csv_rows(fy: int) -> list[list[Any]]:
+    y = year(fy)
+    rows: list[list[Any]] = [[f"Car logbook {y['label']}"],
+                             ["Odometer at start", f"{y['opening_km'] or 0:.0f}", "Latest", f"{y['latest_km'] or 0:.0f}"],
+                             ["Total km", f"{y['total_km']:g}", "Work km", f"{y['work_km']:g}", "Work use %", f"{y['work_pct']:g}"],
+                             [], ["Trips"], ["Date", "Start km", "End km", "Km", "Where", "Why"]]
+    for t in sorted(y["trip_list"], key=lambda t: (t["date"], t["start_km"])):
+        rows.append([t["date"], f"{t['start_km']:g}", f"{t['end_km']:g}", f"{t['km']:g}", t.get("destination", ""), t.get("purpose", "")])
+    rows += [[], ["Expenses"], ["Date", "From", "What", "Kind", "Amount", "Work share", "Receipt"]]
+    for e in sorted(y["expenses"], key=lambda e: e["date"]):
+        amt = e.get("amount") or 0
+        rows.append([e["date"], e.get("vendor", ""), e.get("description", ""), KINDS[e["kind"]]["label"], f"{amt:.2f}",
+                     f"{amt * y['work_pct'] / 100:.2f}", "yes" if e.get("has_receipt") else "no"])
+    rows += [[], ["Total spent", f"{y['spent']:.2f}", "Deduction", f"{y['deduction']:.2f}"]]
+    return rows

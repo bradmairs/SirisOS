@@ -6,6 +6,7 @@ import { life } from "../api/life";
 import { Glass } from "../components/Glass";
 import { SaveButton } from "../components/SaveButton";
 import { undoable } from "../components/Undo";
+import { TaxTabs } from "./TaxCar";
 
 /** Tax-claimable receipts (11.18): work-related deductions for an Australian tax return, a financial year at a time.
  * Receipts kept from email wait to be sorted (claim it, or not a tax one); others are added by hand with a photo or PDF.
@@ -35,6 +36,7 @@ export function TaxScreen() {
           </select>
         )}
       </header>
+      <TaxTabs />
       {res.error && !y && <p className="muted" role="alert">Couldn't load your tax claims: {res.error}</p>}
       {y && (
         <div className="stack" style={{ marginTop: 16 }}>
@@ -65,11 +67,12 @@ function Summary({ y }: { y: TaxYear }) {
         <div><div className="muted" style={{ fontSize: 13 }}>Work-related</div><div style={{ fontSize: 18, fontWeight: 600 }}>{money(y.work_total)}</div></div>
         {deps.length > 0 && <div><div className="muted" style={{ fontSize: 13 }}>To depreciate</div><div style={{ fontSize: 18, fontWeight: 600 }}>{deps.length} item{deps.length === 1 ? "" : "s"}</div></div>}
       </div>
-      {y.by_category.length > 0 && (
+      {(y.by_category.length > 0 || !!y.car_logbook?.deduction) && (
         <ul className="budget-split__lines" aria-label="By category">
           {y.by_category.map((b) => <li key={b.category}><span>{b.label} ({b.count})</span><span>{money(b.claimable)}</span></li>)}
           {y.wfh.claimable > 0 && <li><span>Working from home ({y.wfh.hours} h)</span><span>{money(y.wfh.claimable)}</span></li>}
           {y.car.claimable > 0 && <li><span>Car ({Math.min(y.car.km, y.car.cap)} km)</span><span>{money(y.car.claimable)}</span></li>}
+          {!!y.car_logbook?.deduction && <li><span>Car, logbook ({y.car_logbook.work_pct}% of {money(y.car_logbook.spent)})</span><span>{money(y.car_logbook.deduction)}</span></li>}
         </ul>
       )}
       {y.checks.map((c, i) => (
@@ -247,7 +250,7 @@ function HomeAndCar({ y, onChange }: { y: TaxYear; onChange: () => void }) {
           onChange={(e) => setHours(e.target.value)} onBlur={() => void save({ wfh_hours: Number(hours || 0) })} />
       </label>
       <label className="stack" style={{ gap: 4, fontSize: 14 }}>
-        <span><Car size={14} aria-hidden="true" /> Work kilometres in your own car (88c a km, up to 5,000 km; not home to work)</span>
+        <span><Car size={14} aria-hidden="true" /> Work kilometres in your own car (88c a km, up to 5,000 km; not home to work). Keeping a logbook? Use Car logbook instead.</span>
         <input className="field" inputMode="decimal" aria-label="Work kilometres" value={km} placeholder="0"
           onChange={(e) => setKm(e.target.value)} onBlur={() => void save({ car_km: Number(km || 0) })} />
       </label>
