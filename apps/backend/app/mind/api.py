@@ -7,6 +7,7 @@
     GET    /api/v1/mind/journal          the journal (unlocked)
     POST   /api/v1/mind/unlock/options; POST /api/v1/mind/unlock   (9.2) Face ID (a passkey) opens the journal and the
                                          private streak for five minutes: X-Mind-Unlock carries the token
+    POST   /api/v1/mind/unlock/device    (12.29) the same token for the paired iPhone app, after its own Face ID check
     GET    /api/v1/mind/habits; POST /api/v1/mind/habits {name}; POST /api/v1/mind/habits/{id}/check {done, date?};
     PATCH  /api/v1/mind/habits/{id} {name?, archived?, days?, move?}   (9.2) daily habits with streaks; 11.10: rename,
                                              move up (-1) or down (1), archived false brings one back; GET lists `stopped`
@@ -142,6 +143,20 @@ def unlock(body: Ceremony, request: Request) -> dict[str, Any]:
     found.sign_count, found.last_used = count, security._now()
     security.save_passkeys(items)
     security.succeeded(client)
+    token = secrets.token_urlsafe(24)
+    _unlocked[token] = time.monotonic() + UNLOCK_SECONDS
+    return {"token": token, "seconds": UNLOCK_SECONDS}
+
+
+@router.post("/unlock/device")
+def unlock_device(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    """12.29: the iPhone app can't use a passkey inside its web view (that needs the server's domain tied to the app),
+    so it checks Face ID itself and asks here. Only a paired device's own session can: a person's sign-in still
+    needs the passkey, and unpairing the iPhone stops it at once."""
+    from app.auth import device_of
+
+    if device_of(authorization) is None:
+        raise HTTPException(status_code=403, detail="Only the paired SirisOS app can unlock this way.")
     token = secrets.token_urlsafe(24)
     _unlocked[token] = time.monotonic() + UNLOCK_SECONDS
     return {"token": token, "seconds": UNLOCK_SECONDS}

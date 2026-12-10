@@ -314,13 +314,22 @@ def payload_for(msg: dict[str, Any]) -> dict[str, Any]:
     return payload
 
 
+def without_replaced(subs: list[Any], app_targets: list[Any]) -> list[Any]:
+    """12.29: once the iPhone app collects notifications, the iPhone's home-screen web app stops getting them, so each one
+    arrives once (they came twice, the web app's first). The Mac's and the PC's browsers still get theirs."""
+    if not app_targets:
+        return subs
+    return [s for s in subs if not (s.label or "").strip().lower().startswith("iphone")]
+
+
 async def deliver(messages: list[dict[str, Any]]) -> int:
     """Push each message to the subscribed devices; returns how many were sent."""
     if test_mode():
         return 0
     from app.push import appfeed
 
-    subs: list[Any] = [*store.subscriptions(), *appfeed.targets()]  # 12.25: the iPhone app's queues too
+    app_targets = appfeed.targets()
+    subs: list[Any] = [*without_replaced(store.subscriptions(), app_targets), *app_targets]  # 12.25: the iPhone app's queues too
     sent_keys: list[str] = []
     count = 0
     client = shared_client()

@@ -33,3 +33,16 @@ export async function nativeSession(): Promise<{ token: string; user: string } |
   }
   return null;
 }
+
+/** 12.29: Face ID through the iPhone app, for Clarity and the journal. A web view can't use the passkey (that needs the
+ *  server's domain tied to the app), so the app checks Face ID itself and gets the unlock token from SirisOS.
+ *  Null when not in the app or the app is older than 0.7.0 (then the passkey is tried as before); throws when
+ *  Face ID was cancelled or failed. */
+export async function nativeFaceId(): Promise<{ token: string; seconds: number } | null> {
+  const b = bridge();
+  if (!b) return null;
+  const reply = (await b.postMessage({ type: "faceid" })) as { token?: unknown; seconds?: unknown; error?: unknown } | null | undefined;
+  if (reply && typeof reply.error === "string") throw new Error(reply.error);
+  if (reply && typeof reply.token === "string" && reply.token) return { token: reply.token, seconds: typeof reply.seconds === "number" ? reply.seconds : 300 };
+  return null;
+}

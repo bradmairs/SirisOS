@@ -260,6 +260,7 @@ roadmap, Sprints 0.4 to 1.0, is archived in
 12.22.0: the server and the iPhone app check each other's version (handshake, devices show their app version), a contract test for the app's routes, docs/apple-app.md
 12.27.0: meeting minutes read Teams' Word transcripts per speaker (attendees filled), keep every point and action (grouping only, no final rewrite), owners as full names; SirisAI 4.42.2 files learning only in same-subject notes
 12.28.0: Places you've been removed; the power card only when the week is unusual; no Driving card; folded budget sections summarised; desktop Links most used first; more Linux in the Handbook; SirisAI 4.43.0 stops the departure heads-up on leaving
+12.29.0: Clarity unlocks with the iPhone app's Face ID (`/api/v1/mind/unlock/device`); the iPhone web app stops getting notifications once the app collects them (app 0.7.0)
 
 ## Terminal (ADR 113)
 

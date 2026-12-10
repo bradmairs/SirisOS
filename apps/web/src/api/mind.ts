@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { api, json } from "./client";
+import { nativeFaceId } from "./nativeApp";
 
 /** Mental health (9.1): mood (Apple Health's State of Mind, or the 1-5 quick log) on one -1..1 scale, mindful minutes,
  * the calming tools and the journal. Clarity is fetched on its own, only when its card is opened. */
@@ -77,6 +78,8 @@ const M = "/api/v1/mind";
 export const mind = {
   /** Face ID, checked by SirisOS like a sign-in. */
   async unlock(): Promise<void> {
+    const native = await nativeFaceId();  // 12.29: in the iPhone app, its own Face ID
+    if (native) { unlock = { token: native.token, until: Date.now() + native.seconds * 1000 }; changed(); return; }
     const o = await api<{ challenge: string; rpId: string; userVerification: UserVerificationRequirement; allowCredentials: { type: "public-key"; id: string }[]; timeout: number }>(`${M}/unlock/options`, { method: "POST" });
     const cred = (await navigator.credentials.get({ publicKey: { challenge: b64(o.challenge), rpId: o.rpId, userVerification: o.userVerification,
       allowCredentials: o.allowCredentials.map((c) => ({ type: c.type, id: b64(c.id) })), timeout: o.timeout } })) as PublicKeyCredential | null;

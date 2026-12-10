@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, session } from "./client";
-import { inNativeApp, nativeSession } from "./nativeApp";
+import { inNativeApp, nativeFaceId, nativeSession } from "./nativeApp";
 import { jsonResponse, mockFetch, signIn } from "../test/helpers";
 
 type W = { webkit?: unknown };
@@ -49,5 +49,18 @@ describe("inside the iPhone app (12.23)", () => {
     await expect(api("/api/v1/tasks")).rejects.toThrow("unpaired");
     expect(calls).toHaveLength(1);
     expect(session.token()).toBeNull();
+  });
+});
+
+describe("Face ID through the app (12.29)", () => {
+  it("returns the app's unlock token, says why it failed, and is null for an older app or a browser", async () => {
+    expect(await nativeFaceId()).toBeNull();
+    const post = inApp(() => ({ token: "unlock-token", seconds: 300 }));
+    expect(await nativeFaceId()).toEqual({ token: "unlock-token", seconds: 300 });
+    expect(post).toHaveBeenCalledWith({ type: "faceid" });
+    inApp(() => ({ error: "Face ID was cancelled." }));
+    await expect(nativeFaceId()).rejects.toThrow("Face ID was cancelled.");
+    inApp(() => null);
+    expect(await nativeFaceId()).toBeNull();
   });
 });

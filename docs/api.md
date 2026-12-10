@@ -781,6 +781,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/mind/lock` |  |
 | `POST /api/v1/mind/sessions` |  |
 | `POST /api/v1/mind/unlock` |  |
+| `POST /api/v1/mind/unlock/device` | 12.29: the iPhone app can't use a passkey inside its web view (that needs the server's domain tied to the app), so it checks Face ID itself and asks here. Only a paired device's own session can: a person's sign-in still needs the passkey, and unpairing the iPhone stops it at once. |
 | `POST /api/v1/mind/unlock/options` |  |
 
 ### `/api/v1/netwatch`
