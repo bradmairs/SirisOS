@@ -616,6 +616,8 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `PUT /api/v1/home/usage/menu` | 11.11: the sections the side menu leaves out (Home can't be). |
 | `GET /api/v1/home/watch` |  |
 | `POST /api/v1/home/watch/normal` |  |
+| `GET /api/v1/home/where` | 12.31: Home Assistant's zones (from SirisAI 4.45's whereabouts), the ones you picked as the gym and work, and where you are now. |
+| `PUT /api/v1/home/where` |  |
 
 ### `/api/v1/homelab`
 
@@ -1061,6 +1063,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | --- | --- |
 | `GET /api/v1/trails` |  |
 | `POST /api/v1/trails/apple-export` |  |
+| `GET /api/v1/trails/apple-photos` |  |
 | `GET /api/v1/trails/home` |  |
 | `GET /api/v1/trails/import` |  |
 | `GET /api/v1/trails/streets` |  |

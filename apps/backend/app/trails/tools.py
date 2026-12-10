@@ -275,7 +275,7 @@ def place_photo(points: list[list[float]], taken: datetime | None, lat: float | 
 
 
 def add_photo(walk_id: str, full: bytes, thumb: bytes, taken: str | None, lat: float | None, lon: float | None,
-              width: int | None = None, height: int | None = None) -> dict[str, Any]:
+              width: int | None = None, height: int | None = None, apple: str | None = None) -> dict[str, Any]:
     if not full.startswith(b"\xff\xd8") or not thumb.startswith(b"\xff\xd8"):
         raise ValueError("Photos come as JPEG.")
     if len(full) > MAX_PHOTO_BYTES or len(thumb) > MAX_THUMB_BYTES:
@@ -285,6 +285,10 @@ def add_photo(walk_id: str, full: bytes, thumb: bytes, taken: str | None, lat: f
         walk = _find(doc, walk_id)
         if len(walk.get("photos") or []) >= MAX_PHOTOS:
             raise ValueError(f"A walk keeps {MAX_PHOTOS} photos at most.")
+        if apple:  # 12.31: one from Apple Photos on the iPhone, never twice and never back once removed
+            same = next((p for p in walk.get("photos") or [] if p.get("apple") == apple), None)
+            if same or apple in (walk.get("apple_removed") or []):
+                return {**(same or {}), "skipped": True}
         tz = service.with_tz(walk).get("tz")
         start = datetime.fromisoformat(walk["start"])
         when = _taken(taken, tz, start.tzinfo)  # no time zone known: the one the walk was recorded in
@@ -295,6 +299,8 @@ def add_photo(walk_id: str, full: bytes, thumb: bytes, taken: str | None, lat: f
         photo_path(walk_id, pid).write_bytes(full)
         photo_path(walk_id, pid, thumb=True).write_bytes(thumb)
         photo = {"id": pid, "taken": when.isoformat() if when else None, "at": at, "km": km, "w": width, "h": height}
+        if apple:
+            photo.update(apple=apple, source="apple")
         walk["photos"] = sorted([*(walk.get("photos") or []), photo], key=lambda p: (p["km"] is None, p["km"] or 0, p["taken"] or ""))
         service._save(doc)
         return photo
@@ -309,6 +315,8 @@ def remove_photo(walk_id: str, photo_id: str) -> None:
         gone = next(p for p in walk["photos"] if p["id"] == photo_id)
         if gone.get("immich"):  # 12.10: not brought back from Immich
             walk["immich_removed"] = [*(walk.get("immich_removed") or []), gone["immich"]][-200:]
+        if gone.get("apple"):  # 12.31: nor from Apple Photos
+            walk["apple_removed"] = [*(walk.get("apple_removed") or []), gone["apple"]][-200:]
         walk["photos"] = [p for p in walk["photos"] if p["id"] != photo_id]
         service._save(doc)
         photo_path(walk_id, photo_id).unlink(missing_ok=True)

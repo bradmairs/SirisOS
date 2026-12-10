@@ -260,6 +260,23 @@ def test_where_you_are_becomes_a_place(client, monkeypatch):
     assert c.get("/api/v1/home/context", headers=AUTH).json()["where"] is None   # an older SirisAI: by the time of day
 
 
+def test_the_zones_you_pick_are_the_gym_and_work(client, monkeypatch, tmp_path):
+    """12.31: Brad's Home Assistant zones didn't match the name rules, so he picks them (SirisAI 4.45 lists them)."""
+    from app.smart import where
+
+    monkeypatch.setenv("SIRISOS_WHERE_ZONES_PATH", str(tmp_path / "where-zones.json"))
+    assert where.place({"zone": "Snap Shepp"}) == "out"
+    c, state = client
+    state["where"] = {"zone": "Snap Shepp", "driving": False, "zones": ["Snap Shepp", "Head Office", "Mum's"]}
+    got = c.get("/api/v1/home/where", headers=AUTH).json()
+    assert got["zones"] == ["Head Office", "Mum's", "Snap Shepp"] and got["place"] == "out" and got["gym"] == []
+    saved = c.put("/api/v1/home/where", headers=AUTH, json={"gym": ["Snap Shepp"], "work": ["Head Office", "Snap Shepp"]}).json()
+    assert saved == {"gym": ["Snap Shepp"], "work": ["Head Office"]}   # a zone is one or the other
+    assert where.place({"zone": "snap shepp"}) == "gym" and where.place({"zone": "Head Office"}) == "work"
+    assert c.get("/api/v1/home/context", headers=AUTH).json()["where"]["place"] == "gym"
+    assert c.put("/api/v1/home/where", json={"gym": []}).status_code == 401
+
+
 def test_getting_sick_plans_the_day_like_a_low_readiness_one():
     from app.assist import dayplan
 

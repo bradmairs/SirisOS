@@ -39,6 +39,8 @@ APP_ROUTES = [
     ("PUT", "/api/v1/gym/active/vitals"),
     ("GET", "/api/v1/updates"),
     ("POST", "/api/v1/mind/unlock/device"),
+    ("GET", "/api/v1/trails/apple-photos"),
+    ("POST", "/api/v1/trails/{walk_id}/photos"),
 ]
 
 

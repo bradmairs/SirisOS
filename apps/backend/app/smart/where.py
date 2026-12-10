@@ -10,6 +10,8 @@ turns that into a place Home can lead with:
 - **out**: anywhere else, or not_home.
 
 Zones are matched by name, ignoring case; SIRISOS_GYM_ZONES and SIRISOS_WORK_ZONES (comma-separated) add your own.
+12.31: so do the zones you tick in Home → Times of day → Gym and work (SirisAI 4.45 lists Home Assistant's zones), kept
+in where-zones.json. Brad's gym and work zones didn't match the name rules, so Home never knew he was there.
 """
 
 from __future__ import annotations
@@ -26,6 +28,30 @@ def _named(env: str) -> list[str]:
     return [z.strip().lower() for z in os.getenv(env, "").split(",") if z.strip()]
 
 
+def _path():
+    from app.services import json_store
+
+    return json_store.data_path("SIRISOS_WHERE_ZONES_PATH", "where-zones.json")
+
+
+def chosen() -> dict[str, list[str]]:
+    """12.31: the Home Assistant zones you picked as the gym and as work."""
+    from app.services import json_store
+
+    raw = json_store.read(_path(), {})
+    raw = raw if isinstance(raw, dict) else {}
+    return {k: [str(z) for z in raw.get(k) or [] if str(z).strip()] for k in ("gym", "work")}
+
+
+def choose(gym: list[str], work: list[str]) -> dict[str, list[str]]:
+    from app.services import json_store
+
+    clean = lambda zs: sorted({z.strip() for z in zs if z and z.strip()})  # noqa: E731
+    value = {"gym": clean(gym), "work": [z for z in clean(work) if z not in clean(gym)]}
+    json_store.write(_path(), value)
+    return value
+
+
 def place(where: dict[str, Any] | None) -> str | None:
     """gym, work, driving, home, out, or None when it isn't known."""
     if not where or where.get("guest_mode") or not where.get("available", True):
@@ -38,6 +64,11 @@ def place(where: dict[str, Any] | None) -> str | None:
     low = zone.lower()
     if low == "home":
         return "home"
+    picked = chosen()
+    if low in [z.lower() for z in picked["gym"]]:
+        return "gym"
+    if low in [z.lower() for z in picked["work"]]:
+        return "work"
     if low in _named("SIRISOS_GYM_ZONES") or GYM.search(zone):
         return "gym"
     if low in _named("SIRISOS_WORK_ZONES") or WORK.search(zone):

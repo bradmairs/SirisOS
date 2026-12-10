@@ -12,6 +12,7 @@
     POST   /api/v1/trails/{id}/photos    multipart photo + thumb (JPEG, made by the browser), taken, lat, lon, w, h
     GET    /api/v1/trails/{id}/photos/{photo}?thumb=   a photo
     DELETE /api/v1/trails/{id}/photos/{photo}
+    GET    /api/v1/trails/apple-photos   12.31: recent walks the iPhone can add Apple Photos to (send each with `apple`, its id)
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
 from app.auth import require_user
-from app.trails import service, tools
+from app.trails import apple_photos, service, tools
 
 router = APIRouter(prefix="/api/v1/trails", tags=["trails"], dependencies=[Depends(require_user)])
 MAX_EXPORT_BYTES = 8 * 1024 ** 3
@@ -35,6 +36,11 @@ PHOTO_ID = r"^p_[0-9a-f]{10}$"
 @router.get("")
 def walks(year: int | None = Query(None, ge=1990, le=2100)) -> dict[str, Any]:
     return service.summary(year)
+
+
+@router.get("/apple-photos")
+def apple_photos_wanted(days: int = Query(apple_photos.DAYS, ge=1, le=60)) -> dict[str, Any]:
+    return apple_photos.wanted(days=days)
 
 
 @router.get("/import")
@@ -148,10 +154,10 @@ def split(walk_id: str = Path(pattern=WALK_ID)) -> dict[str, Any]:
 async def add_photo(walk_id: str = Path(pattern=WALK_ID), photo: UploadFile = File(...), thumb: UploadFile = File(...),
                     taken: str | None = Form(None, max_length=40), lat: float | None = Form(None, ge=-90, le=90),
                     lon: float | None = Form(None, ge=-180, le=180), w: int | None = Form(None, ge=1, le=20000),
-                    h: int | None = Form(None, ge=1, le=20000)) -> dict[str, Any]:
+                    h: int | None = Form(None, ge=1, le=20000), apple: str | None = Form(None, max_length=120)) -> dict[str, Any]:
     full = await photo.read(tools.MAX_PHOTO_BYTES + 1)
     small = await thumb.read(tools.MAX_THUMB_BYTES + 1)
-    return _run(tools.add_photo, walk_id, full, small, taken, lat, lon, w, h)
+    return _run(tools.add_photo, walk_id, full, small, taken, lat, lon, w, h, apple or None)
 
 
 @router.get("/{walk_id}/photos/{photo_id}")

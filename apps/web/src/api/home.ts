@@ -123,6 +123,14 @@ export const AUTO_DOCK: Record<DayPhase, DockSlots> = {
   evening: { fourth: "auto", fifth: "auto" }, winddown: { fourth: "auto", fifth: "auto" }, night: { fourth: "auto", fifth: "auto" },
 };
 
+/** 12.31: Home Assistant's zones and the ones you picked as the gym and work. */
+export interface WhereZones { zones: string[]; gym: string[]; work: string[]; zone: string | null; place: string | null; available: boolean }
+
+export const whereZones = {
+  get: () => api<WhereZones>("/api/v1/home/where"),
+  save: (gym: string[], work: string[]) => api<{ gym: string[]; work: string[] }>("/api/v1/home/where", { method: "PUT", body: JSON.stringify({ gym, work }) }),
+};
+
 export const schedule = {
   get: () => api<HomeSchedule>("/api/v1/home/schedule"),
   save: (s: HomeSchedule) => api<HomeSchedule>("/api/v1/home/schedule", { method: "PUT", body: JSON.stringify(s) }),
