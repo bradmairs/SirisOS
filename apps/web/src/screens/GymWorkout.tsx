@@ -13,6 +13,7 @@ import { Glass } from "../components/Glass";
 import { ExercisePicker, ExerciseSheet, fmtDay, kg, useGym } from "./Gym";
 import { FeelPicker } from "./GymReview";
 import { DoneNote } from "./GymNotes";
+import { setsOf } from "./GymShared";
 
 type Done = { summary?: Summary; records?: GymRecord[]; offline?: boolean; ai_pending?: boolean; compare?: Compare | null; note_actions?: NoteAction[] };
 import { Sheet } from "../components/Sheet";
@@ -427,7 +428,7 @@ export function GymWorkoutScreen() {
             return cut > 0 ? <><h1 className="gym-top__title">{s.title.slice(cut + 2)}</h1><span className="muted gym-top__routine">{s.title.slice(0, cut)}</span></>
               : <h1 className="gym-top__title">{s.title}</h1>;
           })()}
-          {s.editing ? <span className="muted">Editing a saved workout · {doneSets} sets</span> : <span className="muted"><Elapsed since={s.started_at} /> · {doneSets} sets</span>}
+          {s.editing ? <span className="muted">Editing a saved workout · {setsOf(doneSets)}</span> : <span className="muted"><Elapsed since={s.started_at} /> · {setsOf(doneSets)}</span>}
           {!s.editing && <LiveVitals className="live-vitals--top" />}
         </div>
         <div className="row" style={{ gap: 8 }}>

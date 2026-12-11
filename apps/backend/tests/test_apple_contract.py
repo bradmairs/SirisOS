@@ -41,6 +41,9 @@ APP_ROUTES = [
     ("POST", "/api/v1/mind/unlock/device"),
     ("GET", "/api/v1/trails/apple-photos"),
     ("POST", "/api/v1/trails/{walk_id}/photos"),
+    ("GET", "/api/v1/tax/car"),  # app 0.13.0: "Log a work trip" and "Car receipt" from the Home Screen
+    ("POST", "/api/v1/tax/car/trips"),
+    ("POST", "/api/v1/tax/car/expenses/read"),
 ]
 
 
@@ -260,3 +263,22 @@ def test_notifications_go_straight_to_the_phone_through_apple(client, tmp_path, 
     items = client.get("/api/v1/push/app/collect?after=0", headers=bearer).json()["items"]
     assert [i.get("pushed") for i in items] == [True, None]
     apns.reset()
+
+
+def test_a_work_trip_from_the_home_screen(client, monkeypatch, tmp_path):
+    """App 0.13.0 (CarLogbook.swift): the trip starts from `latest_km` and `defaults`, and the saved trip has `km`."""
+    monkeypatch.setenv("SIRISOS_TAX_CAR_PATH", str(tmp_path / "tax-car.json"))
+    monkeypatch.setattr("app.tax.api._receipts", lambda hub: _nothing())
+    first = client.post("/api/v1/tax/car/trips", headers=AUTH, json={"date": "2026-11-30", "start_km": 81000, "end_km": 81090,
+                                                                       "destination": "Shepparton", "purpose": "GVW"})
+    assert first.status_code == 200
+    _keys(first.json(), "id", "date", "km", "destination")
+    start = client.get("/api/v1/tax/car", headers=AUTH).json()
+    _keys(start, "latest_km", "defaults")
+    assert start["latest_km"] == 81090 and start["defaults"] == {"destination": "Shepparton", "purpose": "GVW"}
+    bad = client.post("/api/v1/tax/car/trips", headers=AUTH, json={"date": "2026-12-01", "start_km": 81090, "end_km": 81000})
+    assert bad.status_code == 422 and bad.json()["detail"] == "The end reading has to be more than the start."  # as the app says it
+
+
+async def _nothing():
+    return [], None

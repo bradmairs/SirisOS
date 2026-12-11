@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { undoable } from "../components/Undo";
 import { Link, useNavigate } from "react-router-dom";
-import { Archive, Bandage, Compass, Download, Dumbbell, HeartPulse, Trash2, Video as VideoIcon } from "lucide-react";
-import { AREAS, gym, loadActive, type Area, type Backup, type Fitness, type Niggle, type Routine, type Video } from "../api/gym";
+import { Archive, Bandage, CloudUpload, Compass, Download, Dumbbell, HeartPulse, Trash2, Video as VideoIcon } from "lucide-react";
+import { AREAS, gym, loadActive, type AiWaiting, type Area, type Backup, type Fitness, type Niggle, type Routine, type Video } from "../api/gym";
 import { useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
 import { gymTime } from "../components/Dock";
@@ -202,6 +202,38 @@ export function BackupsCard({ onChange }: { onChange: () => void }) {
         <button type="button" className="button" onClick={() => gym.download("json")}><Download size={14} aria-hidden="true" /> Everything (JSON)</button>
       </div>
       {msg && <p role="status" style={{ margin: 0 }}>{msg}</p>}
+    </Glass>
+  );
+}
+
+/** 12.35: workouts SirisAI hasn't got yet, so you know the brief, readiness and strain are missing a session. Shown
+ * only when there are some. SirisOS tries again every few minutes by itself; "Send now" doesn't wait for that. */
+export function WaitingForSirisAICard({ waiting, onChange }: { waiting?: AiWaiting; onChange: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  if (!waiting?.count && !msg) return null;
+  const n = waiting?.count ?? 0;
+  const send = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await gym.sendWaiting();
+      setMsg(r.count ? `Sent ${r.sent}. SirisAI still isn't answering for ${r.count}; SirisOS keeps trying every ${r.every_minutes} minutes.`
+        : `Sent: SirisAI has all your workouts.`);
+      onChange();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Workouts waiting for SirisAI">
+      <header className="widget__head"><CloudUpload aria-hidden="true" /><span>Waiting for SirisAI</span></header>
+      {n > 0 && <p style={{ margin: 0, fontSize: 14 }}>{n} workout{n === 1 ? "" : "s"} saved here {n === 1 ? "hasn't" : "haven't"} reached SirisAI yet
+        {waiting?.oldest ? ` (since ${new Date(`${waiting.oldest}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })})` : ""}, so the brief, readiness and strain don't count {n === 1 ? "it" : "them"} yet. SirisOS tries again every {waiting?.every_minutes ?? 5} minutes.</p>}
+      {n > 0 && <button type="button" className="button" style={{ alignSelf: "flex-start" }} disabled={busy} onClick={send}>{busy ? "Sending…" : "Send now"}</button>}
+      {msg && <p role="status" style={{ margin: 0, fontSize: 13 }}>{msg}</p>}
     </Glass>
   );
 }

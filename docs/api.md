@@ -541,6 +541,8 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/gym/sessions/{session_id}/review` | Your call on an imported day too big to be one workout. It's never deleted: "real" counts it, "wrong" keeps it out. |
 | `PUT /api/v1/gym/sessions/{session_id}/sets` | Correct one exercise's working sets in a saved workout (8.7), in order, e.g. a 210 kg squat that was 21 or 70. Warm-ups and the rest of the workout stay as they were. |
 | `PUT /api/v1/gym/settings` |  |
+| `GET /api/v1/gym/sirisai` |  |
+| `POST /api/v1/gym/sirisai/send` | 12.35: send the waiting workouts now, rather than at the next five-minute try. |
 | `GET /api/v1/gym/smart` | Plateaus, weak spots, lift goals, the week with running, a missed workout and yesterday's soreness. |
 | `POST /api/v1/gym/soreness` |  |
 | `GET /api/v1/gym/strength` |  |

@@ -90,6 +90,7 @@ def _missing(what: str) -> HTTPException:
 
 
 HEALTH_FRESH_S = 300
+HEALTH_WAIT_S = 1.5  # 12.35: the longest a gym page waits for a first read of Apple Health from SirisAI
 _health_saved: tuple[float, dict[str, Any]] | None = None
 _health_refresh: asyncio.Task | None = None
 
@@ -107,7 +108,14 @@ async def _health(hub: Hub) -> dict[str, Any]:
         return found
 
     if _health_saved is None:
-        return await fetch()
+        # 12.35: the first read after a restart waits HEALTH_WAIT_S at most, so a slow SirisAI doesn't hold up the gym
+        # page or a workout's start (it took 5 s and more). The read carries on behind, and the next page has it.
+        if _health_refresh is None or _health_refresh.done():
+            _health_refresh = asyncio.create_task(fetch())
+        try:
+            return await asyncio.wait_for(asyncio.shield(_health_refresh), timeout=HEALTH_WAIT_S)
+        except Exception:  # noqa: BLE001 - a timeout, or SirisAI failing: the gym works without it
+            return {}
     at, saved = _health_saved
     if time.monotonic() - at > HEALTH_FRESH_S and (_health_refresh is None or _health_refresh.done()):
         _health_refresh = asyncio.create_task(fetch())
@@ -199,6 +207,7 @@ async def overview(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
         "links": len(tidy.history_links(doc)),
         "quarantined": len(doc.quarantined),
         "block": coach.block_status(doc, today),
+        "ai_waiting": waiting(doc),  # 12.35: workouts SirisAI hasn't got yet
     }
 
 
@@ -675,7 +684,8 @@ def delete_routine(routine_id: str) -> dict[str, Any]:
 @router.get("/plan")
 async def plan(routine: str, day: int | None = Query(default=None, ge=0, le=13), gym: str | None = Query(default=None, max_length=40),
                mode: Literal["normal", "tired", "short"] = "normal", hub: Hub = Depends(get_hub)) -> dict[str, Any]:
-    doc = await _refresh_effort(hub, store.load())
+    _refresh_effort_soon(hub)  # 12.35: behind the plan, not in front of it (each workout asked SirisAI for up to 6 s)
+    doc = store.load()
     h = await _health(hub)
     deloading = coach.deload(doc, tasks.today())["active"]
     r = next((x for x in doc.routines if x.id == routine), None)
@@ -780,6 +790,47 @@ async def _send_day(hub: Hub, doc: store.GymDoc, day: str) -> bool:
         return False
 
 
+SEND_WAIT_S = 2.0  # 12.35: how long finishing a workout waits to say whether SirisAI got it
+
+
+async def _send_saved(hub: Hub, session_id: str) -> bool:
+    """12.35: a saved workout, and its day, to SirisAI; clears its waiting mark when both arrive. True when sent."""
+    try:
+        doc = store.load()
+        s = next((x for x in doc.sessions if x.id == session_id), None)
+        if s is None:
+            return True
+        if not (await _send_day(hub, doc, service.day_of(s.started_at)) and await _send_session(hub, doc, s)):
+            return False
+        fresh = store.load()  # it may have changed while SirisAI answered
+        for x in fresh.sessions:
+            if x.id == session_id and x.ai_pending:
+                x.ai_pending = False
+                store.save(fresh)
+        return True
+    except Exception:  # noqa: BLE001 - it stays waiting; the resend loop tries again
+        logger.info("Couldn't send a workout to SirisAI", exc_info=True)
+        return False
+
+
+def waiting(doc: store.GymDoc) -> dict[str, Any]:
+    """12.35: the workouts SirisAI hasn't got yet (it was down or slow), for a line on Today and in Settings."""
+    w = sorted((s for s in doc.sessions if s.ai_pending), key=lambda s: s.started_at)
+    return {"count": len(w), "oldest": service.day_of(w[0].started_at) if w else None, "every_minutes": RESEND_EVERY_S // 60}
+
+
+@router.get("/sirisai")
+def sirisai_waiting() -> dict[str, Any]:
+    return waiting(store.load())
+
+
+@router.post("/sirisai/send")
+async def sirisai_send(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """12.35: send the waiting workouts now, rather than at the next five-minute try."""
+    sent = await resend_pending(hub)
+    return {"sent": sent, **waiting(store.load())}
+
+
 async def resend_pending(hub: Hub) -> int:
     """Workouts saved while SirisAI was down go again (8.6), oldest first; stops at the first that still can't.
     Returns how many went."""
@@ -871,17 +922,21 @@ async def save_session(body: store.Session, hub: Hub = Depends(get_hub)) -> dict
     found: list[dict[str, Any]] = []
     if body.note and body.note.strip() and (was is None or (was.note or "") != body.note):
         found = notes.add(doc, body, notes.rules(body.note, notes.entries_of(doc, body)))
+    body.ai_pending = True  # 12.35: until SirisAI has it
     store.save(doc)
     if body.note and body.note.strip() and (was is None or (was.note or "") != body.note):
         asyncio.create_task(_read_note_with_model(body.id))
-    sent = await _send_day(hub, doc, service.day_of(body.started_at)) and await _send_session(hub, doc, body)
-    if not sent:  # saved here; SirisAI gets it, and analyses it, when it's back (8.6)
-        body.ai_pending = True
-        store.save(doc)
-    elif body.ai_pending:
-        body.ai_pending = False
-        store.save(doc)
-    return {"summary": service.summary(doc, body), "records": service.new_records(doc, body), "ai_pending": body.ai_pending,
+    # 12.35: the workout is saved as waiting for SirisAI, then sent behind the answer. Finishing used to wait for three
+    # calls to SirisAI in a row (15 s when it was slow). If the send is quick the answer says how it went; if not,
+    # it carries on, and the resend loop (8.6) picks up anything that never arrived, even after a restart.
+    send = asyncio.create_task(_send_saved(hub, body.id))
+    try:
+        ai_pending = not await asyncio.wait_for(asyncio.shield(send), timeout=SEND_WAIT_S)
+    except asyncio.TimeoutError:
+        ai_pending = False  # still going: not known to have failed
+    doc = store.load()
+    body = next((x for x in doc.sessions if x.id == body.id), body)
+    return {"summary": service.summary(doc, body), "records": service.new_records(doc, body), "ai_pending": ai_pending,
             "compare": service.compare(doc, body),
             "note_actions": [{**a, "text": notes.text_of(a, doc.settings.unit, doc.settings.increment)} for a in found]}
 
@@ -1379,7 +1434,7 @@ _TRIED: dict[str, float] = {}
 async def _refresh_effort(hub: Hub, doc: store.GymDoc) -> store.GymDoc:
     """Ask SirisAI about recent workouts it hasn't given a verdict on (7.1), at most
     every half hour each, so what to lift and the rest timer use the Watch."""
-    changed = False
+    found: dict[str, Any] = {}
     for s in watch.pending(doc, tasks.today().isoformat()):
         if time.monotonic() - _TRIED.get(s.id, -1e9) < 1800:
             continue
@@ -1388,11 +1443,35 @@ async def _refresh_effort(hub: Hub, doc: store.GymDoc) -> store.GymDoc:
             body = await sirisai_api.get(hub, f"/siris/health/gym/session/{s.id}/analysis", timeout=6.0)
         except Exception:  # noqa: BLE001
             body = None
-        if body and watch.keep(s, body):
+        if body:
+            found[s.id] = body
+    if not found:
+        return doc
+    fresh = store.load()  # 12.35: a workout may have been saved while SirisAI answered; don't write over it
+    changed = False
+    for s in fresh.sessions:
+        if s.id in found and watch.keep(s, found[s.id]):
             changed = True
     if changed:
-        store.save(doc)
-    return doc
+        store.save(fresh)
+    return fresh
+
+
+_effort_task: asyncio.Task | None = None
+
+
+def _refresh_effort_soon(hub: Hub) -> None:
+    """12.35: _refresh_effort, started behind a page rather than awaited; one at a time."""
+    global _effort_task
+    if _effort_task is None or _effort_task.done():
+        _effort_task = asyncio.create_task(_refresh_effort_quietly(hub))
+
+
+async def _refresh_effort_quietly(hub: Hub) -> None:
+    try:
+        await _refresh_effort(hub, store.load())
+    except Exception:  # noqa: BLE001 - only a verdict missed until next time
+        logger.info("Couldn't refresh the Watch's effort", exc_info=True)
 
 
 @router.post("/effort/refresh")

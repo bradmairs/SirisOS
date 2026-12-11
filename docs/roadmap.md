@@ -264,6 +264,7 @@ roadmap, Sprints 0.4 to 1.0, is archived in
 12.30.0: meditation ticks itself from mindful minutes; rest never shorter than set; the Watch's last set moves the iPhone on; the brief's readiness matches Health; a readiness trend graph
 12.31.0: pick which Home Assistant zones are the gym and work; walk photos from Apple Photos through the iPhone app
 12.32.0: instant notifications on the iPhone app through Apple's push service (with an APNs key)
+12.35.0: SirisGym check-up: finishing no longer waits on SirisAI (15 s to 2 s), the gym page and plan open at once after a restart, "Waiting for SirisAI" with Send now, "1 set"
 
 ## Terminal (ADR 113)
 
