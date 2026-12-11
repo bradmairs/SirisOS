@@ -24,7 +24,7 @@ const YEAR: CarYear = {
   ],
   kinds: [{ id: "fuel", label: "Fuel and oil", hint: "Petrol" }, { id: "service", label: "Servicing and repairs", hint: "A service" }, { id: "parts", label: "Parts and tyres", hint: "Parts" }],
   email_problem: null, from_email_now: 0,
-  regular: [], all_regular: [], regular_to_come: 0, year_estimate: 502.4, deduction_by_june: 200.96, to_check: [],
+  regular: [], all_regular: [], regular_to_come: 0, year_estimate: 502.4, deduction_by_june: 200.96, tax_rate: 32, tax_back: 64.31, tax_back_by_june: 64.31, to_check: [],
   every: [{ id: "month", label: "Every month" }, { id: "year", label: "Every year" }],
 };
 
@@ -37,7 +37,9 @@ describe("SirisOS 12.33.0: the car logbook", () => {
     const user = userEvent.setup();
     render(<MemoryRouter initialEntries={["/tax/car"]}><TaxCarScreen /></MemoryRouter>);
     expect(await screen.findByLabelText("Work use")).toHaveTextContent("40%");
-    expect(screen.getByLabelText("Likely deduction")).toHaveTextContent("$200.96");
+    expect(screen.getByLabelText("Deduction")).toHaveTextContent("$200.96");
+    expect(screen.getByLabelText("Likely tax back")).toHaveTextContent("$64.31");  // 12.34.1: the deduction at 32%
+    expect(screen.getByRole("button", { name: /Marginal tax rate 32%/ })).toBeInTheDocument();
     expect(screen.getByText(/no amount yet/)).toBeInTheDocument();
 
     const log = screen.getByRole("region", { name: "Log a work trip" });
@@ -113,14 +115,14 @@ describe("SirisOS 12.34.0: receipts read by SirisAI, and regular costs", () => {
     const calls = mockFetch({
       "/api/v1/tax/car/regular": () => jsonResponse(reg),
       "/api/v1/tax/car": () => jsonResponse({ ...YEAR, all_regular: [reg], regular: [{ ...reg, times: 5, so_far: 400, to_come: 7, year_total: 960 }],
-        year_estimate: 1462.4, deduction_by_june: 584.96 }),
+        year_estimate: 1462.4, deduction_by_june: 584.96, tax_back_by_june: 187.19 }),
     });
     const user = userEvent.setup();
     render(<MemoryRouter><TaxCarScreen /></MemoryRouter>);
     const card = await screen.findByRole("region", { name: "Regular costs" });
     expect(within(card).getByText("RACV car insurance · $80.00 every month")).toBeInTheDocument();
     expect(within(card).getByText(/\$400.00 so far \(5×\), \$960.00 by 30 June/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Deduction by 30 June")).toHaveTextContent("$584.96");
+    expect(screen.getByLabelText("Tax back by 30 June")).toHaveTextContent("$187.19");
     await user.click(within(card).getByRole("button", { name: "Add" }));
     await user.type(within(card).getByRole("textbox", { name: "Name" }), "VicRoads rego");
     await user.selectOptions(within(card).getByRole("combobox", { name: "Kind" }), "fuel");

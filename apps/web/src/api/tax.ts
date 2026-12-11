@@ -13,7 +13,7 @@ export interface TaxYear {
   by_category: { category: string; label: string; count: number; claimable: number; depreciate: number }[];
   wfh: { hours: number; rate: number; claimable: number }; car: { km: number; rate: number; cap: number; claimable: number };
   /** 12.33.0: the car by the logbook method, from Tax → Car. */
-  car_logbook?: { work_pct: number; spent: number; deduction: number; work_km: number; total_km: number };
+  car_logbook?: { work_pct: number; spent: number; deduction: number; work_km: number; total_km: number; tax_rate?: number; tax_back?: number };
   work_total: number; total: number; missing_receipts: string[]; checks: { level: "ok" | "info" | "warn"; text: string }[];
   to_sort: TaxToSort[]; years: number[]; categories: { id: string; label: string; hint: string }[]; email_problem: string | null;
 }
@@ -27,7 +27,7 @@ export interface CarExpense {
   id: string; date: string; vendor: string; description: string; kind: CarKind; amount: number | null; doc_id?: number | null;
   has_receipt: boolean; source: "email" | "auto" | "manual" | "upload"; note?: string; check?: boolean; read_by?: string;
 }
-export interface CarYearSummary { fy: number; label: string; total_km: number; work_km: number; private_km: number; work_pct: number; trips: number; spent: number; deduction: number }
+export interface CarYearSummary { fy: number; label: string; total_km: number; work_km: number; private_km: number; work_pct: number; trips: number; spent: number; deduction: number; tax_back?: number }
 export interface CarYear extends CarYearSummary {
   opening_km: number | null; opening_from: "set" | "last year" | "first reading" | null; opening_set: number | null; latest_km: number | null;
   work_days: number; first_trip: string | null; last_trip: string | null;
@@ -37,6 +37,8 @@ export interface CarYear extends CarYearSummary {
   defaults: { destination: string; purpose: string }; kinds: { id: CarKind; label: string; hint: string }[];
   /** 12.34.0: regular costs this year, what's still to come by 30 June, and receipts read from an upload to check. */
   regular: CarRegularYear[]; all_regular: CarRegular[]; regular_to_come: number; year_estimate: number; deduction_by_june: number;
+  /** 12.34.1: the marginal rate (%, Medicare levy included), and what the deduction is worth at it. */
+  tax_rate: number; tax_back: number; tax_back_by_june: number;
   to_check: string[]; every: { id: CarEvery; label: string }[];
   email_problem: string | null; from_email_now: number;
 }
@@ -59,6 +61,7 @@ export const carTax = {
   removeTrip: (id: string) => api<{ ok: boolean }>(`${C}/trips/${id}`, { method: "DELETE" }),
   addReading: (r: { date: string; km: number; note?: string }) => api<CarReading>(`${C}/readings`, json(r)),
   removeReading: (id: string) => api<{ ok: boolean }>(`${C}/readings/${id}`, { method: "DELETE" }),
+  setRate: (rate: number) => api<{ ok: boolean }>(`${C}/rate`, { ...json({ rate }), method: "PUT" }),
   setOpening: (fy: number, km: number | null) => api<{ ok: boolean }>(`${C}/opening/${fy}`, { ...json({ km }), method: "PUT" }),
   addExpense: (e: CarExpenseInput) => api<CarExpense>(`${C}/expenses`, json(e)),
   changeExpense: (id: string, e: CarExpenseInput) => api<CarExpense>(`${C}/expenses/${id}`, { ...json(e), method: "PUT" }),

@@ -8,6 +8,7 @@ import { WorkoutBar } from "./components/WorkoutBar";
 import { AskAbout } from "./components/AskAbout";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { StaleCodeBoundary } from "./components/StaleCodeBoundary";
 import { Menu, Mic, PenLine, Search } from "lucide-react";
 import { onUnauthorised, session } from "./api/client";
 import { inNativeApp, nativeSession } from "./api/nativeApp";
@@ -239,6 +240,7 @@ function Shell({ user, onSignOut }: { user: string; onSignOut: () => void }) {
         <VisitTracker />
         <FeatureTracker />
         <SectionTabs />
+        <StaleCodeBoundary resetKey={pathname}>
         <Suspense fallback={<ScreenFallback />}>
         <Routes>
           <Route path="/" element={<HomeOrApproval />} />
@@ -288,6 +290,7 @@ function Shell({ user, onSignOut }: { user: string; onSignOut: () => void }) {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </Suspense>
+        </StaleCodeBoundary>
       </main>
       {!inWorkout && <Dock />}
       {talking && (

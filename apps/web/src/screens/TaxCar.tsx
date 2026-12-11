@@ -52,7 +52,7 @@ export function TaxCarScreen() {
       {res.error && !y && <p className="muted" role="alert">Couldn't load the car logbook: {res.error}</p>}
       {y && (
         <div className="stack" style={{ marginTop: 16 }}>
-          <Summary y={y} />
+          <Summary y={y} onChange={reload} />
           <LogTrip y={y} onChange={reload} />
           <Odometer y={y} onChange={reload} />
           <Expenses y={y} onChange={reload} />
@@ -69,7 +69,7 @@ export function TaxCarScreen() {
   );
 }
 
-function Summary({ y }: { y: CarYear }) {
+function Summary({ y, onChange }: { y: CarYear; onChange: () => void }) {
   return (
     <Glass as="section" className="widget" aria-label="This year's car use">
       <header className="widget__head"><Car aria-hidden="true" /><span>{y.label}: 1 July to 30 June</span>
@@ -77,12 +77,21 @@ function Summary({ y }: { y: CarYear }) {
       </header>
       <div className="row" style={{ gap: 24, flexWrap: "wrap", alignItems: "baseline" }}>
         <div><div className="muted" style={{ fontSize: 13 }}>Work use</div><div style={{ fontSize: 28, fontWeight: 600 }} aria-label="Work use">{y.work_pct}%</div></div>
-        <div><div className="muted" style={{ fontSize: 13 }}>Likely deduction</div><div style={{ fontSize: 28, fontWeight: 600 }} aria-label="Likely deduction">{money(y.deduction)}</div></div>
+        <div>
+          <div className="muted" style={{ fontSize: 13 }}>Likely tax back</div>
+          <div style={{ fontSize: 28, fontWeight: 600 }} aria-label="Likely tax back">{money(y.tax_back)}</div>
+          <TaxRate rate={y.tax_rate} onChange={onChange} />
+        </div>
+        <div><div className="muted" style={{ fontSize: 13 }}>Deduction</div><div style={{ fontSize: 18, fontWeight: 600 }} aria-label="Deduction">{money(y.deduction)}</div></div>
         <div><div className="muted" style={{ fontSize: 13 }}>Car costs</div><div style={{ fontSize: 18, fontWeight: 600 }}>{money(y.spent)}</div></div>
         {y.year_estimate > y.spent && (
-          <div><div className="muted" style={{ fontSize: 13 }}>By 30 June, about</div><div style={{ fontSize: 18, fontWeight: 600 }} aria-label="Deduction by 30 June">{money(y.deduction_by_june)}</div></div>
+          <div><div className="muted" style={{ fontSize: 13 }}>Tax back by 30 June, about</div><div style={{ fontSize: 18, fontWeight: 600 }} aria-label="Tax back by 30 June">{money(y.tax_back_by_june)}</div></div>
         )}
       </div>
+      <p className="muted" style={{ fontSize: 12, margin: 0 }}>
+        The deduction ({y.work_pct}% of the car costs) comes off your taxable income, so it's worth about {y.tax_rate}% of itself at tax time:
+        your marginal rate, with the 2% Medicare levy. The GST in a receipt isn't claimed separately unless you're registered for GST.
+      </p>
       <div className="progress" role="img" aria-label={`${y.work_pct}% of the km driven were for work`}
         style={{ height: 8, borderRadius: 4, background: "color-mix(in srgb, var(--text, #888) 14%, transparent)", overflow: "hidden" }}>
         <div style={{ width: `${Math.min(y.work_pct, 100)}%`, height: "100%", background: "var(--accent)" }} />
@@ -498,13 +507,46 @@ function Trips({ y, onChange }: { y: CarYear; onChange: () => void }) {
   );
 }
 
+/** 12.34.1: "at 32%", tap to change it. */
+function TaxRate({ rate, onChange }: { rate: number; onChange: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(String(rate));
+  const [error, setError] = useState("");
+  if (!editing) {
+    return (
+      <button type="button" className="link-button" style={{ fontSize: 12 }} onClick={() => { setText(String(rate)); setEditing(true); }}
+        aria-label={`Marginal tax rate ${rate}%, change it`}>at {rate}% · change</button>
+    );
+  }
+  const save = async () => {
+    const value = Number(text);
+    if (!Number.isFinite(value)) { setError("A number, like 32."); return; }
+    try {
+      await carTax.setRate(value);
+      setEditing(false);
+      setError("");
+      onChange();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't save it.");
+    }
+  };
+  return (
+    <form className="row" style={{ gap: 6, alignItems: "center" }} onSubmit={(e) => { e.preventDefault(); void save(); }}>
+      <input className="field" style={{ width: 70 }} inputMode="decimal" aria-label="Marginal tax rate (%)" value={text} onChange={(e) => setText(e.target.value)} />
+      <span className="muted" style={{ fontSize: 12 }}>%</span>
+      <button type="submit" className="chip chip--button">Save</button>
+      {error && <span role="alert" className="muted" style={{ fontSize: 12 }}>{error}</span>}
+    </form>
+  );
+}
+
 function PastYears({ y, onPick }: { y: CarYear; onPick: (fy: number) => void }) {
   if (!y.history.length) return null;
   return (
     <Glass as="section" className="widget" aria-label="Each year">
       <header className="widget__head"><History aria-hidden="true" /><span>Each year</span></header>
       <table style={{ width: "100%", fontSize: 14 }}>
-        <thead><tr><th style={{ textAlign: "left" }}>Year</th><th>Work use</th><th>Work km</th><th>Car costs</th><th>Deduction</th></tr></thead>
+        <thead><tr><th style={{ textAlign: "left" }}>Year</th><th>Work use</th><th>Work km</th><th>Car costs</th><th>Deduction</th><th>Tax back</th></tr></thead>
         <tbody>
           {y.history.map((h) => (
             <tr key={h.fy} aria-current={h.fy === y.fy ? "true" : undefined}>
@@ -513,6 +555,7 @@ function PastYears({ y, onPick }: { y: CarYear; onPick: (fy: number) => void }) 
               <td style={{ textAlign: "right" }}>{h.work_km.toLocaleString()}</td>
               <td style={{ textAlign: "right" }}>{money(h.spent)}</td>
               <td style={{ textAlign: "right" }}>{money(h.deduction)}</td>
+              <td style={{ textAlign: "right" }}>{h.tax_back != null ? money(h.tax_back) : "–"}</td>
             </tr>
           ))}
         </tbody>
