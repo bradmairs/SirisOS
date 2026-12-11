@@ -47,7 +47,9 @@ describe("The year's review (8.3)", () => {
     expect(await screen.findByText(/1 of 3 done in 2026/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("checkbox", { name: "Paint" }));
     await userEvent.click(screen.getByRole("button", { name: "Finish the review and carry 1 into 2027" }));
-    expect(await screen.findByText("Review done: 1 carried into 2027.")).toBeInTheDocument();
+    expect(await screen.findByText("Review done: 1 carried into 2027. Now, what else for 2027?")).toBeInTheDocument();
+    // 12.36: straight on to next year's goals.
+    expect(screen.getByRole("form", { name: "New goal for 2027" })).toBeInTheDocument();
     expect(calls.find((c) => c.url.includes("/goals/review"))?.init.body).toBe(JSON.stringify({ carry: ["b"] }));
   });
 });

@@ -121,8 +121,7 @@ def test_search_reaches_every_source(client, apps) -> None:
     assert archive["media"]["subtitle"] == "Photo · Pump Station 4 · 2026-09-30"
     assert archive["file"]["url"] == "http://archive:8091/files"
 
-    reviews = groups["reviewer"]["hits"]
-    assert [r["title"] for r in reviews] == ["Pump station"] and reviews[0]["url"] == "http://reviewer:8082/#/review/r1"
+    assert "reviewer" not in groups  # the Engineering Reviewer was removed from SirisOS (12.36)
 
     links = groups["links"]["hits"]
     assert [link["title"] for link in links] == ["Pump selector"] and links[0]["external"]
@@ -131,9 +130,9 @@ def test_search_reaches_every_source(client, apps) -> None:
     assert eng["project"]["url"] == "/engineering/projects/sp1"
     assert eng["hydro"]["url"].startswith("/engineering/hydro?q=minimum%20submergence")
 
-    # Widgets on the home screen: the Reviewer's recent reviews.
+    # Widgets on the home screen: Siris' recent notes.
     widgets = [h["title"] for h in groups["widgets"]["hits"]]
-    assert "Pump station" in widgets
+    assert "Pump curves" in widgets
 
     # Most relevant group first.
     assert body["groups"][0]["best"] == max(g["best"] for g in body["groups"])

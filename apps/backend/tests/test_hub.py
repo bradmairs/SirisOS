@@ -19,7 +19,6 @@ ENV = {
     "SIRISAI_URL": "http://sirisai:8000",
     "SIRISAI_API_KEY": "ai-key",
     "SIRISAI_PUBLIC_URL": "https://siris.local",
-    "REVIEWER_URL": "http://reviewer:8082",
     "ARCHIVE_URL": "http://archive:8091",
     "ARCHIVE_API_KEY": "ea_key",
     "SIRISDRONE_URL": "http://drone:8096",
@@ -61,14 +60,6 @@ class FakeApps:
             if request.headers.get("authorization") != "Bearer ai-key":
                 return httpx.Response(401, json={"detail": "Missing or invalid API key."})
             return self.sirisai(request, path)
-        if host == "reviewer":
-            if path == "/api/health":
-                return httpx.Response(200, json={"ok": True, "llm_provider": "ollama", "llm_model": "qwen3", "llm_available": True})
-            if path == "/api/reviews":
-                return httpx.Response(200, json=[
-                    {"id": "r1", "name": "Pump station", "status": "done", "counts": {"critical": 1, "minor": 3}},
-                    {"id": "r2", "name": "Outfall", "status": "running", "counts": {}},
-                ])
         if host == "archive":
             if request.headers.get("x-api-key") != "ea_key":
                 return httpx.Response(401, json={"error": "Missing X-API-Key header"})
@@ -252,12 +243,13 @@ def test_all_configured_apps_report_ok(client, apps):
     apps_ = _by_id(client.get("/api/v1/hub/apps", headers=AUTH).json())
     assert list(apps_)[:2] == ["sirisai", "second-brain"]
     assert "apd-pm" not in apps_  # SirisPM was removed from SirisOS (1.3)
-    for app_id in ("sirisai", "second-brain", "reviewer", "archive", "sirisdrone", "sirislearn"):
+    for app_id in ("sirisai", "second-brain", "archive", "sirisdrone", "sirislearn"):
         assert apps_[app_id]["status"]["state"] == "ok", (app_id, apps_[app_id]["status"])
     assert apps_["sirislearn"]["status"]["version"] == "1.0"
     assert apps_["second-brain"]["launch_url"] == "https://siris.local/brain"
     # GVW Timesheets, Helmarr, Neo Server and JEFIT were removed from SirisOS (1.31).
     assert not {"gvw", "helmarr", "neo-server", "jefit"} & set(apps_)
+    assert "reviewer" not in apps_  # the Engineering Reviewer was removed from SirisOS (12.36)
 
 
 def test_unconfigured_apps_never_call_out(client, monkeypatch):
@@ -276,7 +268,7 @@ def test_one_dead_app_only_blanks_its_own_tile(client, apps):
     apps_ = _by_id(client.get("/api/v1/hub/apps?widgets=true", headers=AUTH).json())
     assert apps_["archive"]["status"]["state"] == "down"
     assert apps_["archive"]["widget"] is None
-    assert apps_["reviewer"]["status"]["state"] == "ok"
+    assert apps_["sirisdrone"]["status"]["state"] == "ok"
     assert apps_["sirisai"]["widget"]["title"] == "Today"
 
 
@@ -298,11 +290,6 @@ def test_widgets_are_normalised(client, apps):
 
     archive = {m["label"]: m["value"] for m in widgets["archive"]["metrics"]}
     assert archive == {"Needs review": "3", "Unassigned": "7", "Media": "12,034", "Assets": "41"}
-
-    reviews = widgets["reviewer"]
-    assert reviews["items"][0]["tone"] == "critical"
-    assert reviews["items"][0]["url"] == "http://reviewer:8082/#/review/r1"
-    assert {"label": "In progress", "value": "1", "tone": "neutral"} in reviews["metrics"]
 
     assert widgets["second-brain"]["items"][0]["title"] == "Pump curves"
 
@@ -406,15 +393,14 @@ def test_unknown_app_is_404(client, apps):
     assert client.get("/api/v1/hub/apps/nope", headers=AUTH).status_code == 404
 
 
-def test_reviewer_without_llm_is_degraded(client, monkeypatch):
-    def handler(request):
-        return httpx.Response(200, json={"ok": True, "llm_provider": "none", "llm_available": False})
-
-    monkeypatch.setattr(service, "transport", httpx.MockTransport(handler))
+def test_the_engineering_reviewer_is_gone_even_with_its_old_settings(client, monkeypatch):
+    # 12.36: Brad removed the Engineering Reviewer. A server whose .env still has REVIEWER_URL doesn't show or call it.
+    fake = FakeApps()
+    monkeypatch.setattr(service, "transport", httpx.MockTransport(fake))
     reset_hub({"REVIEWER_URL": "http://reviewer:8082", "REVIEWER_USERNAME": "u", "REVIEWER_PASSWORD": "p"})
-    body = client.get("/api/v1/hub/apps/reviewer", headers=AUTH).json()
-    assert body["status"]["state"] == "degraded"
-    assert "Deterministic checks only" in body["status"]["detail"]
+    assert "reviewer" not in _by_id(client.get("/api/v1/hub/apps?widgets=true", headers=AUTH).json())
+    assert client.get("/api/v1/hub/apps/reviewer", headers=AUTH).status_code == 404
+    assert not [c for c in fake.calls if "reviewer" in c]
     reset_hub({})
 
 

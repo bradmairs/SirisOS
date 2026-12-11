@@ -3,7 +3,7 @@ import { undoable } from "../components/Undo";
 import { Check, ChevronLeft, ChevronRight, Minus, Plus, Sparkles, Target, Trash2 } from "lucide-react";
 import { refreshResource, useResource } from "../api/resource";
 import { gym } from "../api/gym";
-import { goals, KIND_LABEL, type GoalKind, type YearGoal } from "../api/goals";
+import { CATEGORY_LABEL, goals, KIND_LABEL, type CategorySummary, type GoalCategory, type GoalKind, type NewGoalInput, type YearGoal } from "../api/goals";
 import { Glass } from "../components/Glass";
 
 const STATE: Record<YearGoal["state"], { label: string; tone: string }> = {
@@ -18,9 +18,10 @@ const num = (v: number) => (Number.isInteger(v) ? v.toLocaleString() : v.toLocal
 
 /** The year's goals, set each January (4.4). Running, CPD, journal and tasks count themselves. */
 export function GoalsCard({ thisYear }: { thisYear: number }) {
-  // ?review=2026 (SirisAI's prompt on Home) opens that year.
-  const asked = Number(new URLSearchParams(window.location.search).get("review")) || null;
-  const [year, setYear] = useState(asked && asked <= thisYear ? asked : thisYear);
+  // ?review=2026 (SirisAI's prompt on Home) opens that year; ?goals=2027 (12.36, December) opens next year's to set.
+  const params = new URLSearchParams(window.location.search);
+  const asked = Number(params.get("review")) || Number(params.get("goals")) || null;
+  const [year, setYear] = useState(asked && asked <= thisYear + 1 ? asked : thisYear);
   const { data, reload, error } = useResource(`goals:${year}`, () => goals.get(year), { staleMs: 5 * 60_000, persist: year === thisYear });
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -57,10 +58,18 @@ export function GoalsCard({ thisYear }: { thisYear: number }) {
       {list.length > 0 && (
         <>
           {year === thisYear && <p className="muted" style={{ margin: 0, fontSize: 13 }}>{data!.through_year}% of the way through {year}.</p>}
-          <ul className="items goals__list">
-            {list.map((g) => <GoalRow key={g.id} goal={g} busy={busy} through={year === thisYear ? data!.through_year : 100}
-              onChange={(c) => run(() => goals.change(year, g.id, c))} onRemove={() => run(() => goals.remove(year, g.id))} />)}
-          </ul>
+          {groups(list, data?.categories).map(({ summary, items }) => (
+            <section key={summary.id} className="goals__group" aria-label={`${summary.label} goals`}>
+              <h3 className="goals__group-head">
+                <span>{summary.label}</span>
+                <span className="muted">{summary.done} of {summary.goals} done{summary.behind ? <> · <span className="tone-warning">{summary.behind} behind</span></> : null}</span>
+              </h3>
+              <ul className="items goals__list">
+                {items.map((g) => <GoalRow key={g.id} goal={g} busy={busy} through={year === thisYear ? data!.through_year : 100}
+                  onChange={(c) => run(() => goals.change(year, g.id, c))} onRemove={() => run(() => goals.remove(year, g.id))} />)}
+              </ul>
+            </section>
+          ))}
         </>
       )}
       {showForm ? <NewGoal year={year} busy={busy} onAdd={(g) => run(async () => { await goals.add(year, g); setAdding(false); })} onCancel={list.length ? () => setAdding(false) : undefined} />
@@ -76,7 +85,9 @@ export function GoalsCard({ thisYear }: { thisYear: number }) {
         const r = await goals.review(year, carry);
         refreshResource("goals:prompt");
         setProblem(null);
-        setReviewed(r.carried.length ? `Review done: ${r.carried.length} carried into ${r.into}.` : "Review done.");
+        setReviewed(r.carried.length ? `Review done: ${r.carried.length} carried into ${r.into}. Now, what else for ${r.into}?` : `Review done. Now, your goals for ${r.into}.`);
+        setYear(r.into);  // 12.36: straight on to next year's goals
+        setAdding(true);
       })} />}
       {reviewed && <p className="tone-good" role="status" style={{ margin: 0, fontSize: 14 }}>{reviewed}</p>}
       {problem && <p className="tone-critical" role="alert" style={{ margin: 0, fontSize: 14 }}>{problem}</p>}
@@ -85,6 +96,19 @@ export function GoalsCard({ thisYear }: { thisYear: number }) {
 }
 
 /** The year's review (8.3): what wasn't finished is ticked to carry into next year; untick anything to let it go. */
+/** 12.36: the goals by category, in the server's order (a category it doesn't know yet goes last, as Personal). */
+function groups(list: YearGoal[], summaries: CategorySummary[] | undefined): { summary: CategorySummary; items: YearGoal[] }[] {
+  const of = (g: YearGoal): GoalCategory => g.category ?? "personal";
+  const order = summaries?.length ? summaries : (Object.keys(CATEGORY_LABEL) as GoalCategory[])
+    .filter((c) => list.some((g) => of(g) === c))
+    .map((c) => ({ id: c, label: CATEGORY_LABEL[c], goals: 0, done: 0, behind: 0 }));
+  return order.map((summary) => {
+    const items = list.filter((g) => of(g) === summary.id);
+    return { summary: summaries?.length ? summary : { ...summary, goals: items.length, done: items.filter((g) => g.state === "done").length,
+      behind: items.filter((g) => g.state === "behind").length }, items };
+  }).filter((x) => x.items.length);
+}
+
 function GoalsReview({ year, items, busy, onDone }: { year: number; items: YearGoal[]; busy: boolean; onDone: (carry: string[]) => void }) {
   const open = items.filter((g) => g.state !== "done");
   const [carry, setCarry] = useState<string[]>(() => open.map((g) => g.id));
@@ -132,6 +156,11 @@ function GoalRow({ goal: g, busy, through, onChange, onRemove }: {
         <div className="item__subtitle">
           <span className={state.tone}>{state.label}</span>
           {amount && <> · {amount}</>}
+          {" · "}
+          <select className="goal__category" value={g.category ?? "personal"} disabled={busy} aria-label={`Category for "${g.title}"`}
+            onChange={(e) => onChange({ category: e.target.value as GoalCategory })}>
+            {(Object.keys(CATEGORY_LABEL) as GoalCategory[]).map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}
+          </select>
         </div>
         {g.kind !== "done" && g.percent != null && (
           <div className="goal__bar" role="img" aria-label={`${g.percent}% there`}>
@@ -153,25 +182,32 @@ function GoalRow({ goal: g, busy, through, onChange, onRemove }: {
   );
 }
 
-function NewGoal({ year, busy, onAdd, onCancel }: { year: number; busy: boolean; onAdd: (g: { title: string; kind: GoalKind; target?: number | null; unit?: string; exercise?: string }) => void; onCancel?: () => void }) {
+function NewGoal({ year, busy, onAdd, onCancel }: { year: number; busy: boolean; onAdd: (g: NewGoalInput) => void; onCancel?: () => void }) {
   const [title, setTitle] = useState("");
   const [kind, setKind] = useState<GoalKind>("done");
   const [target, setTarget] = useState("");
   const [unit, setUnit] = useState("");
   const [exercise, setExercise] = useState("");
+  const [category, setCategory] = useState<GoalCategory | "">("");  // "": SirisOS guesses from the goal
   // A lift goal (8.7) counts the best estimated 1RM of one of SirisGym's exercises this year.
   const lifts = useResource("gym", () => gym.get(), { staleMs: 60_000, enabled: kind === "lift" });
   const needsTarget = kind !== "done";
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!title.trim() || (needsTarget && !(Number(target) > 0)) || (kind === "lift" && !exercise)) return;
-    onAdd({ title: title.trim(), kind, target: needsTarget ? Number(target) : null, ...(kind === "count" && unit.trim() ? { unit: unit.trim() } : {}), ...(kind === "lift" ? { exercise } : {}) });
+    onAdd({ title: title.trim(), kind, target: needsTarget ? Number(target) : null, ...(kind === "count" && unit.trim() ? { unit: unit.trim() } : {}), ...(kind === "lift" ? { exercise } : {}), ...(category ? { category } : {}) });
+    // 12.36: ready for the next one (setting a year's goals is usually several at once).
+    setTitle(""); setTarget(""); setUnit(""); setCategory("");
   }
   return (
     <form className="goals__form" onSubmit={submit} aria-label={`New goal for ${year}`}>
-      <input className="field" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Run 1,000 km" aria-label="Goal" />
+      <input className="field" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Run 1,000 km, Read 12 books, Save $10k" aria-label="Goal" />
       <select className="field" value={kind} onChange={(e) => setKind(e.target.value as GoalKind)} aria-label="How it's tracked">
         {(Object.keys(KIND_LABEL) as GoalKind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
+      </select>
+      <select className="field" value={category} onChange={(e) => setCategory(e.target.value as GoalCategory | "")} aria-label="Category">
+        <option value="">Category: let SirisOS pick</option>
+        {(Object.keys(CATEGORY_LABEL) as GoalCategory[]).map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}
       </select>
       {needsTarget && (
         <div className="row" style={{ gap: 6 }}>

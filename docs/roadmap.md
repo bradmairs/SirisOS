@@ -265,6 +265,7 @@ roadmap, Sprints 0.4 to 1.0, is archived in
 12.31.0: pick which Home Assistant zones are the gym and work; walk photos from Apple Photos through the iPhone app
 12.32.0: instant notifications on the iPhone app through Apple's push service (with an APNs key)
 12.35.0: SirisGym check-up: finishing no longer waits on SirisAI (15 s to 2 s), the gym page and plan open at once after a restart, "Waiting for SirisAI" with Send now, "1 set"
+12.36.0: yearly goals by category (Health, Fitness, Career, Development, Finance, Relationships, Personal), December's review runs on into next year's goals, the Engineering Reviewer removed
 
 ## Terminal (ADR 113)
 

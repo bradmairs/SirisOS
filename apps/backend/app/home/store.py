@@ -1,6 +1,6 @@
 """Home layout: which widgets show on Home and in what order, kept
 separately for phone and desktop. Widgets are named by id ("weather",
-"app:reviewer"...); ids Home doesn't know (an app removed later) are ignored
+"app:archive"...); ids Home doesn't know (an app removed later) are ignored
 by the web app, and widgets missing from `order` keep their natural place."""
 
 from __future__ import annotations

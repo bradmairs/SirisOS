@@ -30,7 +30,8 @@ def test_verify_reports_each_part_and_fails_on_broken_ones(apps, tmp_path, monke
     results = {r.name: r for r in _run(ea=str(export))}
 
     assert results["App: SirisAI"].state == "ok"
-    assert results["App: Engineering Reviewer"].state == "ok"
+    assert results["App: Engineering Archive"].state == "ok"
+    assert "App: Engineering Reviewer" not in results  # removed (12.36)
     assert results["SirisAI's key into SirisOS"].state == "skip"
     assert results["Phone notifications"].state == "skip"
     ea = results["Engineers Australia export"]

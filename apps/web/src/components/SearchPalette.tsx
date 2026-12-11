@@ -129,8 +129,8 @@ function groupIcon(group: SearchGroup): LucideIcon {
 /**
  * Search everything (ADR 109): a Spotlight-style glass palette over the whole
  * shell. Screens and calculators match instantly in the browser; apps,
- * widgets, links, Siris, SirisAI chats, APD PM, the Archive, the
- * Reviewer and the engineering library come from /api/v1/search.
+ * widgets, links, Siris, SirisAI chats, the Archive and the
+ * engineering library come from /api/v1/search.
  */
 export function SearchPalette({ onClose, onOpenApp }: { onClose: () => void; onOpenApp: (appId: string) => void }) {
   const navigate = useNavigate();

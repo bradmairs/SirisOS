@@ -139,7 +139,10 @@ def test_december_asks_for_a_review_and_carries_the_unfinished(setup, monkeypatc
     fresh = next(g for g in service.goals(2027) if g.title == "Learn Spanish")
     assert not fresh.done and fresh.notes.startswith("Carried from 2026")
     service.mark("review", 2026)
-    assert service.prompt(date(2026, 12, 20)) is None
+    # 12.36: with the review done, December goes straight on to next year's goals (the book goal and the two carried).
+    assert service.prompt(date(2026, 12, 20)) == {"kind": "set", "year": 2027, "goals": 3, "ahead": True}
+    service.mark("set", 2027)
+    assert service.prompt(date(2026, 12, 21)) is None and service.prompt(date(2027, 1, 3)) is None
     assert service.goals(2026)[0].title == "Read 12 books", "the old year is left as it was"
 
 
@@ -152,3 +155,47 @@ def test_the_review_route_carries_only_whats_picked(setup, monkeypatch, tmp_path
     assert r.status_code == 200 and [g["title"] for g in r.json()["carried"]] == ["Swim"] and r.json()["into"] == 2027
     assert client.post("/api/v1/goals/set?year=2027", headers=AUTH).status_code == 200
     assert "set:2027" in service._marks() and "review:2026" in service._marks()
+
+
+# 12.36: categories, and the end of the year running on into the next.
+
+def test_goals_have_categories_guessed_and_changeable(setup):
+    client = TestClient(app)
+    run = client.post("/api/v1/goals?year=2026", headers=AUTH, json={"title": "Run 1,000 km", "kind": "running_km", "target": 1000}).json()
+    books = client.post("/api/v1/goals?year=2026", headers=AUTH, json={"title": "Read 12 books", "kind": "count", "target": 12}).json()
+    mine = client.post("/api/v1/goals?year=2026", headers=AUTH, json={"title": "Pay off the car", "kind": "done", "category": "personal"}).json()
+    assert (run["category"], books["category"], mine["category"]) == ("fitness", "development", "personal")  # yours wins over a guess
+    assert client.post("/api/v1/goals?year=2026", headers=AUTH, json={"title": "x", "category": "hobbies"}).status_code == 422
+    assert client.patch(f"/api/v1/goals/{mine['id']}?year=2026", headers=AUTH, json={"category": "finance"}).json()["category"] == "finance"
+    body = client.get("/api/v1/goals?year=2026", headers=AUTH).json()
+    assert [c["id"] for c in body["categories"]] == ["fitness", "development", "finance"]  # in the set order, only those with goals
+    assert body["categories"][0] == {"id": "fitness", "label": "Fitness", "goals": 1, "done": 0, "behind": 1}
+    cats = client.get("/api/v1/goals/categories?title=Lose%205%20kg&kind=count", headers=AUTH).json()
+    assert cats["guess"] == "health" and [c["label"] for c in cats["categories"]][:5] == ["Health", "Fitness", "Career", "Development", "Finance"]
+
+
+def test_goals_from_before_categories_are_guessed_and_carry_theirs(setup):
+    import json
+
+    from app.services import json_store
+
+    json_store.write(service._path(), {"2026": [{"id": "old1", "title": "Get chartered", "kind": "done"},
+                                                {"id": "old2", "title": "Weekly call with Mum", "kind": "done"}]})
+    shown = {g["id"]: g["category"] for g in overview()["goals"]}
+    assert shown == {"old1": "career", "old2": "relationships"}
+    assert "category" not in json.loads(service._path().read_text())["2026"][0], "shown, not written, until it's changed"
+    moved = service.carry(2026, ["old2"])
+    assert moved[0].category == "relationships"
+
+
+def test_december_runs_on_into_next_years_goals(setup):
+    service.add(2026, service.Goal(title="Get chartered"))
+    assert service.push_message(datetime(2026, 12, 5))[0]["key"] == "goals:review:2026"
+    assert overview(2027, date(2026, 12, 5))["set_them"] is False, "the review comes first"
+    service.mark("review", 2026)
+    msg = service.push_message(datetime(2026, 12, 6, 9))
+    assert msg[0]["key"] == "goals:set:2027" and msg[0]["url"] == "/year?goals=2027" and "review's done" in msg[0]["body"]
+    view = overview(2027, date(2026, 12, 6))
+    assert view["set_them"] is True and view["setting_due"] is True
+    service.mark("set", 2027)
+    assert service.push_message(datetime(2026, 12, 7)) == [] and service.push_message(datetime(2027, 1, 2)) == []

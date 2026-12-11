@@ -17,10 +17,16 @@ through the year it is.
 say they're set; and all through December to review them, until you finish the
 review, where what isn't done carries into the next year. A December review
 missed is asked for first thing in January. Each also sends one notification.
+
+12.36: each goal has a category (health, fitness, career, development, finance, relationships, personal), and Your
+year groups them, so it shows how each part of life is going. A new goal's category is guessed from how it's tracked
+and its words, and can be changed. Toward the end of the year it runs on: once December's review is done, SirisAI
+asks for next year's goals straight away, instead of waiting for January.
 """
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import date, datetime
 from typing import Any, Literal
@@ -34,6 +40,40 @@ from app.services import json_store
 from app.tasks import service as tasks
 from app.tasks import store as task_store
 from app.trends import log
+
+Category = Literal["health", "fitness", "career", "development", "finance", "relationships", "personal"]
+# The order Your year shows them in, and their names.
+CATEGORIES: dict[str, str] = {
+    "health": "Health", "fitness": "Fitness", "career": "Career", "development": "Development",
+    "finance": "Finance", "relationships": "Relationships", "personal": "Personal",
+}
+_BY_KIND = {"running_km": "fitness", "lift": "fitness", "cpd_hours": "career", "chartered_ready": "career",
+            "journal_days": "personal", "tasks_done": "personal"}
+_WORDS: tuple[tuple[str, tuple[str, ...]], ...] = (  # first match wins: money words first, so "Save $10k" isn't a run
+    ("finance", ("save", "saving", "invest", "debt", "mortgage", "$", "money", "budget", "super", "spend", "loan")),
+    ("fitness", ("run", "km", "gym", "bench", "squat", "deadlift", "press", "swim", "ride", "cycl", "marathon", "lift",
+                 "fitness", "pull-up", "push-up", "5k", "10k", "triathlon", "workout", "train")),
+    ("health", ("weight", "lose", "kg lost", "sleep", "drink", "alcohol", "doctor", "health", "steps", "eat", "diet", "meditat",
+                "blood", "check-up", "dentist", "smok", "sugar", "water")),
+    ("career", ("chartered", "cpd", "promotion", "job", "work", "career", "salary", "client", "engineer", "rpeq")),
+    ("development", ("read", "book", "learn", "course", "study", "language", "spanish", "skill", "certif", "degree",
+                     "write", "practis", "practic")),
+    ("relationships", ("family", "friend", "dom", "wife", "partner", "date night", "mum", "dad", "brother", "sister",
+                       "kids", "call ", "visit")),
+)
+
+
+def guess_category(title: str, kind: str = "done") -> str:
+    """The category a goal most likely belongs to: from how it's tracked, else its words, else Personal."""
+    if kind in _BY_KIND:
+        return _BY_KIND[kind]
+    text = f" {title.casefold()} "
+    for category, words in _WORDS:
+        # From the start of a word, so "eat" isn't found in "great", but "cycl" finds "cycling".
+        if any((w in text) if not w[0].isalnum() else re.search(r"\b" + re.escape(w), text) for w in words):
+            return category
+    return "personal"
+
 
 Kind = Literal["running_km", "cpd_hours", "journal_days", "tasks_done", "chartered_ready", "count", "done", "lift"]
 MEASURED: dict[str, tuple[str, str]] = {
@@ -55,6 +95,11 @@ class Goal(BaseModel):
     done: bool = False  # "done" goals only
     notes: str = Field(default="", max_length=1000)
     exercise: str | None = Field(default=None, max_length=60)  # "lift" goals (8.7): a SirisGym exercise's best estimated 1RM this year
+    category: Category | None = None  # 12.36; goals from before it are guessed when shown
+
+
+def category_of(goal: Goal) -> str:
+    return goal.category or guess_category(goal.title, goal.kind)
 
 
 def _path():
@@ -77,6 +122,8 @@ def _save(year: int, items: list[Goal]) -> None:
 
 
 def add(year: int, goal: Goal) -> Goal:
+    if goal.category is None:
+        goal.category = guess_category(goal.title, goal.kind)  # type: ignore[assignment]
     if goal.kind in MEASURED and not goal.unit:
         goal.unit = MEASURED[goal.kind][0]
     if goal.kind == "lift" and not goal.unit:
@@ -163,14 +210,27 @@ async def overview(hub: Hub, year: int | None = None, today: date | None = None)
             state = "done"
         else:
             state = "on_track" if pct >= through * 100 - 5 else "behind"
-        out.append({**g.model_dump(), "value": value, "percent": pct, "state": state,
+        out.append({**g.model_dump(), "category": category_of(g), "value": value, "percent": pct, "state": state,
                     "source": MEASURED[g.kind][1] if g.kind in MEASURED else "SirisGym" if g.kind == "lift" else None})
     asked = prompt(today)
+    setting_next = today.month == 12 and year == today.year + 1  # 12.36: next year's goals, set in December
     return {"year": year, "today": today.isoformat(), "through_year": round(through * 100), "goals": out,
-            "set_them": not items and today.year == year and today.month == 1,
+            "categories": categories(out),
+            "set_them": not items and ((today.year == year and today.month == 1) or (setting_next and f"review:{today.year}" in _marks())),
             "setting_due": bool(asked and asked["kind"] == "set" and asked["year"] == year),
             "review_due": bool(asked and asked["kind"] == "review" and asked["year"] == year),
             "reviewed": f"review:{year}" in _marks()}
+
+
+def categories(shown: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Each category with goals in it, in order: how many, how many done, and how many behind."""
+    out = []
+    for cid, label in CATEGORIES.items():
+        mine = [g for g in shown if g["category"] == cid]
+        if mine:
+            out.append({"id": cid, "label": label, "goals": len(mine), "done": sum(1 for g in mine if g["state"] == "done"),
+                        "behind": sum(1 for g in mine if g["state"] == "behind")})
+    return out
 
 
 MARKS = "_marks"  # in goals.json beside the years: "set:2027" / "review:2026" -> when you said so
@@ -191,10 +251,16 @@ def mark(kind: Literal["set", "review"], year: int) -> dict[str, str]:
 
 
 def prompt(today: date) -> dict[str, Any] | None:
-    """What SirisAI asks on Home about goals today: review a year (December, or a missed one in January), else set the new one (January)."""
+    """What SirisAI asks on Home about goals today: review a year (December, or a missed one in January), else set the new one.
+
+    The new year's goals are asked for in January, and in December once that year's review is done (12.36)."""
     marks = _marks()
-    if today.month == 12 and f"review:{today.year}" not in marks:
-        return {"kind": "review", "year": today.year, "goals": len(goals(today.year))}
+    if today.month == 12:
+        if f"review:{today.year}" not in marks:
+            return {"kind": "review", "year": today.year, "goals": len(goals(today.year))}
+        if f"set:{today.year + 1}" not in marks:
+            return {"kind": "set", "year": today.year + 1, "goals": len(goals(today.year + 1)), "ahead": True}
+        return None
     if today.month == 1:
         last = today.year - 1
         if goals(last) and f"review:{last}" not in marks:
@@ -211,7 +277,8 @@ def carry(year: int, ids: list[str]) -> list[Goal]:
     moved = []
     for g in goals(year):
         if g.id in ids and g.title.casefold() not in have:
-            fresh = Goal(title=g.title, kind=g.kind, target=g.target, unit=g.unit, notes=(f"Carried from {year}. " + g.notes).strip()[:1000])
+            fresh = Goal(title=g.title, kind=g.kind, target=g.target, unit=g.unit, exercise=g.exercise, category=category_of(g),  # type: ignore[arg-type]
+                         notes=(f"Carried from {year}. " + g.notes).strip()[:1000])
             nxt.append(fresh)
             moved.append(fresh)
     _save(year + 1, nxt)
@@ -236,6 +303,8 @@ def push_message(now: datetime) -> list[dict[str, Any]]:
     if asked["kind"] == "review":
         return [{"key": f"goals:review:{asked['year']}", "topic": "brief", "title": f"Review your {asked['year']} goals",
                  "body": "See how the year went, and carry what you didn't finish into the next one.", "url": f"/year?review={asked['year']}", "urgency": "normal"}]
+    ahead = bool(asked.get("ahead"))  # December, after the review: next year's goals
     return [{"key": f"goals:set:{asked['year']}", "topic": "brief", "title": f"Set your goals for {asked['year']}",
-             "body": "A few things to aim for this year. SirisOS tracks the running, CPD and journal ones for you.",
-             "url": "/year", "urgency": "normal"}]
+             "body": ("Your review's done. What do you want from next year? Health, fitness, career, development and the rest."
+                      if ahead else "A few things to aim for this year. SirisOS tracks the running, CPD and journal ones for you."),
+             "url": f"/year?goals={asked['year']}" if ahead else "/year", "urgency": "normal"}]

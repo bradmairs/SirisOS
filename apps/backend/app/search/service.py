@@ -13,7 +13,7 @@ listed in `failed` and blanks only its own group):
   `search_conversations` tool. In SirisAI's guest mode these come back
   empty.
 - Apps with their own search: Engineering Archive
-  (assets, media, files incl. OCR text), Engineering Reviewer (reviews).
+  (assets, media, files incl. OCR text). (The Engineering Reviewer was removed in 12.36.)
 - Engineering: the Standards Library (titles and page text), SirisOS
   projects and SirisHydro questions.
 
