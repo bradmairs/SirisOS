@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from "react";
+import { dropSavedData } from "../api/resource";
 import { isStaleCode, reloadForNewRelease } from "../api/staleCode";
 
 interface State { error: unknown }
@@ -9,17 +10,30 @@ interface State { error: unknown }
  */
 export class StaleCodeBoundary extends Component<{ children: ReactNode; resetKey?: string }, State> {
   state: State = { error: null };
+  /** 12.34.2: tried once with fresh data on this screen. */
+  private retried = false;
 
   static getDerivedStateFromError(error: unknown): State {
     return { error };
   }
 
   componentDidCatch(error: unknown) {
-    if (isStaleCode(error)) reloadForNewRelease();
+    if (isStaleCode(error)) {
+      reloadForNewRelease();
+      return;
+    }
+    // 12.34.2: data saved on the device by an older SirisOS: drop it and try once more with fresh data.
+    if (!this.retried) {
+      this.retried = true;
+      if (dropSavedData() > 0) this.setState({ error: null });
+    }
   }
 
   componentDidUpdate(prev: { resetKey?: string }) {
-    if (this.state.error && prev.resetKey !== this.props.resetKey) this.setState({ error: null });  // moved to another screen
+    if (prev.resetKey !== this.props.resetKey) {  // moved to another screen
+      this.retried = false;
+      if (this.state.error) this.setState({ error: null });
+    }
   }
 
   render() {
@@ -28,6 +42,7 @@ export class StaleCodeBoundary extends Component<{ children: ReactNode; resetKey
     return (
       <div className="stack" role="alert" style={{ padding: 24 }}>
         <p>{stale ? "SirisOS has been updated. Loading the new version…" : "This screen didn't load."}</p>
+        {!stale && <p className="muted" style={{ fontSize: 12, margin: 0 }}>{String((this.state.error as Error)?.message ?? this.state.error)}</p>}
         <button type="button" className="chip chip--button" onClick={() => window.location.reload()}>Reload</button>
       </div>
     );

@@ -42,6 +42,29 @@ export interface CarYear extends CarYearSummary {
   to_check: string[]; every: { id: CarEvery; label: string }[];
   email_problem: string | null; from_email_now: number;
 }
+/**
+ * 12.34.2: the car logbook with every field there, whatever SirisOS sent it. A copy saved on the device by an older
+ * SirisOS (the iPhone app keeps one) lacks the newer fields, and the screen failed on them.
+ */
+export function carYearOf(raw: Partial<CarYear> & Pick<CarYear, "fy">): CarYear {
+  const n = (v: number | null | undefined, d = 0) => (typeof v === "number" ? v : d);
+  const deduction = n(raw.deduction);
+  const rate = n(raw.tax_rate, 32);
+  const byJune = n(raw.deduction_by_june, deduction);
+  return {
+    label: `${raw.fy - 1}-${String(raw.fy).slice(-2)}`, total_km: 0, work_km: 0, private_km: 0, work_pct: 0, trips: 0, spent: 0,
+    opening_km: null, opening_from: null, opening_set: null, latest_km: null, work_days: 0, first_trip: null, last_trip: null,
+    defaults: { destination: "", purpose: "" }, email_problem: null, from_email_now: 0, regular_to_come: 0,
+    ...raw,
+    deduction, deduction_by_june: byJune, year_estimate: n(raw.year_estimate, n(raw.spent)),
+    tax_rate: rate, tax_back: n(raw.tax_back, Math.round(deduction * rate) / 100),
+    tax_back_by_june: n(raw.tax_back_by_june, Math.round(byJune * rate) / 100),
+    by_kind: raw.by_kind ?? [], expenses: raw.expenses ?? [], trip_list: raw.trip_list ?? [], readings: raw.readings ?? [],
+    no_amount: raw.no_amount ?? [], checks: raw.checks ?? [], years: raw.years?.length ? raw.years : [raw.fy], history: raw.history ?? [],
+    kinds: raw.kinds ?? [], regular: raw.regular ?? [], all_regular: raw.all_regular ?? [], to_check: raw.to_check ?? [], every: raw.every ?? [],
+  };
+}
+
 export type CarEvery = "week" | "fortnight" | "month" | "quarter" | "half" | "year";
 export interface CarRegular { id: string; name: string; kind: CarKind; amount: number; every: CarEvery; start: string; end?: string | null; note?: string }
 export interface CarRegularYear extends CarRegular { times: number; so_far: number; to_come: number; year_total: number }
