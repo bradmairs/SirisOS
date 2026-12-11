@@ -3,7 +3,7 @@
 SirisAI's cards get Fix it from SirisAI itself (its 4.37 app/hub/fixes.py); this does the same for the cards SirisOS
 raises:
 
-- **An app down or degraded** ("Engineering Reviewer is degraded: ollama unavailable"): SirisAI tries the fix
+- **An app down or degraded** ("Engineering Archive is down: refused"): SirisAI tries the fix
   (POST /siris/hub/v1/fix): it checks the service the card names, restarts its container if it isn't answering, and
   looks for it at a new address. Fixed: the card goes (until it breaks again). Not fixed: the card stays with what
   was tried, and Ask SirisAI.

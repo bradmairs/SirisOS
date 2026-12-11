@@ -454,6 +454,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | --- | --- |
 | `GET /api/v1/goals` |  |
 | `POST /api/v1/goals` |  |
+| `GET /api/v1/goals/categories` |  |
 | `GET /api/v1/goals/prompt` |  |
 | `POST /api/v1/goals/review` |  |
 | `POST /api/v1/goals/set` |  |

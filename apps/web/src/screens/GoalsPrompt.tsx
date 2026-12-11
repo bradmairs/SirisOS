@@ -12,6 +12,8 @@ export function GoalsPromptCard() {
   const p = res.data?.prompt;
   if (!p) return null;
   const review = p.kind === "review";
+  // 12.36: in December, once the review's done, it asks for next year's goals.
+  const ahead = !review && !!p.ahead;
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0, marginTop: 14 }} aria-label={review ? `Review your ${p.year} goals` : `Set your ${p.year} goals`}>
       <header className="widget__head"><Sparkles aria-hidden="true" /><span>From SirisAI</span></header>
@@ -19,10 +21,12 @@ export function GoalsPromptCard() {
       <p className="muted" style={{ margin: 0, fontSize: 14 }}>
         {review
           ? `See how ${p.year} went. Anything you didn't finish can carry into ${p.year + 1}.`
-          : p.goals ? `You've got ${p.goals} so far. Add any more, then tell me you're done.` : "A few things to aim for this year. Running, CPD, journal and task goals count themselves."}
+          : p.goals ? `You've got ${p.goals} so far. Add any more, then tell me you're done.`
+          : ahead ? `Your ${p.year - 1} review's done. What do you want from ${p.year}? Health, fitness, career, development, and the rest.`
+          : "A few things to aim for this year. Running, CPD, journal and task goals count themselves."}
       </p>
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-        <Link to={review ? `/year?review=${p.year}` : "/year"} className="button button--small button--primary">{review ? "Review them" : "Set them"}</Link>
+        <Link to={review ? `/year?review=${p.year}` : ahead ? `/year?goals=${p.year}` : "/year"} className="button button--small button--primary">{review ? "Review them" : "Set them"}</Link>
         {!review && p.goals > 0 && (
           <button type="button" className="button button--small" disabled={busy}
             onClick={async () => { setBusy(true); try { await goals.markSet(p.year); refreshResource(`goals:${p.year}`); await res.reload(true); } finally { setBusy(false); } }}>

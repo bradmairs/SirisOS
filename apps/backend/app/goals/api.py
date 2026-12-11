@@ -2,7 +2,8 @@
 
     GET    /api/v1/goals?year=          the year's goals with progress (default: this year)
     POST   /api/v1/goals?year=          {title, kind, target?, unit?, notes?}
-    PATCH  /api/v1/goals/{id}?year=     {title?, target?, progress?, done?, notes?}
+    PATCH  /api/v1/goals/{id}?year=     {title?, target?, progress?, done?, notes?, category?}
+    GET    /api/v1/goals/categories         (12.36) the categories, in order, and a guess for a new goal (?title=&kind=)
     DELETE /api/v1/goals/{id}?year=
     GET    /api/v1/goals/prompt             (8.3) what SirisAI asks on Home: set this year's goals, or review a year's
     POST   /api/v1/goals/set?year=          (8.3) "I've set my goals": the January prompt stops
@@ -33,6 +34,7 @@ class Change(BaseModel):
     progress: float | None = Field(default=None, ge=0, le=1_000_000)
     done: bool | None = None
     notes: str | None = Field(default=None, max_length=1000)
+    category: service.Category | None = None  # 12.36
 
 
 def _year(year: int | None) -> int:
@@ -46,6 +48,12 @@ class Review(BaseModel):
 @router.get("/prompt")
 def goals_prompt() -> dict[str, Any]:
     return {"prompt": service.prompt(tasks.today())}
+
+
+@router.get("/categories")
+def goal_categories(title: str = Query(default="", max_length=200), kind: str = Query(default="done", max_length=30)) -> dict[str, Any]:
+    return {"categories": [{"id": k, "label": v} for k, v in service.CATEGORIES.items()],
+            "guess": service.guess_category(title, kind)}
 
 
 @router.post("/set")

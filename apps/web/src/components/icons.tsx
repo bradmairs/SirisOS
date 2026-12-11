@@ -36,7 +36,6 @@ const ICONS: Record<string, LucideIcon> = {
 const HUES: Record<string, string> = {
   sirisai: "#5fd3ff",
   "second-brain": "#a78bfa",
-  reviewer: "#fbbf24",
   archive: "#2dd4bf",
   sirisdrone: "#38bdf8",
   sirislearn: "#fbbf24",

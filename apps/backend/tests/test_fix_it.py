@@ -22,8 +22,8 @@ def world(monkeypatch, tmp_path):
 
     def handler(request: httpx.Request) -> httpx.Response:
         path = request.url.path
-        if request.url.host == "reviewer":
-            return httpx.Response(200, json={"ok": True, "llm_provider": "ollama", "llm_available": False, "detail": "ollama unavailable"})
+        if request.url.host == "archive":
+            raise httpx.ConnectError("refused", request=request)
         if path == "/siris/hub/v1/fix":
             state["fixes"].append(json.loads(request.content))
             if state["fixed"]:
@@ -39,19 +39,19 @@ def world(monkeypatch, tmp_path):
     monkeypatch.setenv("SIRISOS_ATTENTION_STATE_PATH", str(tmp_path / "attention.json"))
     monkeypatch.setenv("SIRISOS_DATA_DIR", str(tmp_path))
     reset_hub({"SIRISAI_URL": "http://sirisai:8000", "SIRISAI_API_KEY": "ai-key", "SIRISAI_USER": "brad",
-               "REVIEWER_URL": "http://reviewer:8082", "REVIEWER_USERNAME": "u", "REVIEWER_PASSWORD": "p"})
+               "ARCHIVE_URL": "http://archive:8091", "ARCHIVE_API_KEY": "ea_key"})
     yield state
     reset_hub({})
 
 
-def _reviewer(client: TestClient) -> dict:
+def _archive(client: TestClient) -> dict:
     items = client.get("/api/v1/attention", headers=AUTH).json()["items"]
-    return next(i for i in items if i["id"].startswith("os:app:reviewer:"))
+    return next(i for i in items if i["id"].startswith("os:app:archive:"))
 
 
-def test_a_degraded_app_offers_fix_it_and_sirisai_fixes_it(client, world):
-    item = _reviewer(client)
-    assert item["title"].endswith("is degraded") and [a["id"] for a in item["actions"]] == ["fix"]
+def test_an_app_thats_down_offers_fix_it_and_sirisai_fixes_it(client, world):
+    item = _archive(client)
+    assert item["title"] == "Engineering Archive is down" and [a["id"] for a in item["actions"]] == ["fix"]
     assert "SirisAI checks" in item["actions"][0]["confirm"]
     out = client.post(f"/api/v1/attention/{item['id']}/act", json={"action": "fix"}, headers=AUTH).json()
     assert out["result"]["fixed"] is True and "answers again" in out["result"]["message"]
@@ -62,7 +62,7 @@ def test_a_degraded_app_offers_fix_it_and_sirisai_fixes_it(client, world):
 
 def test_a_fix_that_doesnt_work_keeps_the_card_with_a_question_for_sirisai(client, world):
     world["fixed"] = False
-    item = _reviewer(client)
+    item = _archive(client)
     out = client.post(f"/api/v1/attention/{item['id']}/act", json={"action": "fix"}, headers=AUTH).json()
     assert out["result"]["fixed"] is False and out["result"]["ask"] and "still isn't answering" in out["result"]["message"]
     assert item["id"] in [i["id"] for i in client.get("/api/v1/attention", headers=AUTH).json()["items"]]
@@ -82,6 +82,6 @@ def test_a_failed_backup_is_backed_up_from_the_card(client, world, monkeypatch, 
 
 
 def test_only_offered_fixes_run(client, world):
-    item = _reviewer(client)
+    item = _archive(client)
     assert client.post("/api/v1/attention/os:push:failing:x/act", json={"action": "fix"}, headers=AUTH).status_code == 404
     assert client.post(f"/api/v1/attention/{item['id']}/act", json={"action": "lockdown"}, headers=AUTH).status_code == 422
