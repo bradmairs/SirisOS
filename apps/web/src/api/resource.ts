@@ -28,6 +28,8 @@ interface Entry<T> {
   refreshMs: number;
   timer: number | null;
   persist: boolean;
+  /** 12.34.2: what's shown is the device's saved copy, not yet fetched this time (it may be from an older SirisOS). */
+  saved: boolean;
 }
 
 export interface Snapshot<T> {
@@ -89,6 +91,7 @@ function entry<T>(key: string, fetcher: (fresh: boolean) => Promise<T>, refreshM
       refreshMs,
       timer: null,
       persist,
+      saved: saved != null,
     };
     entries.set(key, e as Entry<unknown>);
   }
@@ -116,6 +119,7 @@ function load<T>(e: Entry<T>, fresh = false): Promise<T> {
     .then((data) => {
       e.data = data;
       e.error = null;
+      e.saved = false;
       e.updatedAt = Date.now();
       if (e.persist && gen === generation) writePersisted(e.key, data, e.updatedAt);
       return data;
@@ -219,6 +223,26 @@ export function prefetch<T>(key: string, fetcher: (fresh: boolean) => Promise<T>
 export function refreshResource(key: string) {
   const e = entries.get(key);
   if (e) load(e, true).catch(() => undefined);
+}
+
+/**
+ * 12.34.2: a screen broke while showing the device's saved copy of its data. That copy may be from an older SirisOS,
+ * shaped the old way (the car logbook in the iPhone app, saved by 12.33.0, lacked 12.34's fields and the screen
+ * failed). Drop every saved copy still on show and fetch them afresh. The number dropped: 0 means it wasn't that.
+ */
+export function dropSavedData(): number {
+  let dropped = 0;
+  entries.forEach((e) => {
+    if (!e.saved) return;
+    dropped += 1;
+    e.saved = false;
+    e.data = undefined;
+    e.updatedAt = 0;
+    removeItem(PERSIST_PREFIX + e.key);
+    publish(e);
+    load(e, true).catch(() => undefined);
+  });
+  return dropped;
 }
 
 /** Forget everything (sign-out, tests). */

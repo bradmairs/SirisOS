@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { CalendarClock, Car, Check, Fuel, Gauge, History, Paperclip, Plus, Route, Sparkles, Trash2, Upload } from "lucide-react";
 import { useResource } from "../api/resource";
-import { carTax, type CarEvery, type CarExpense, type CarExpenseInput, type CarKind, type CarRegular, type CarRegularInput, type CarYear } from "../api/tax";
+import { carTax, carYearOf, type CarEvery, type CarExpense, type CarExpenseInput, type CarKind, type CarRegular, type CarRegularInput, type CarYear } from "../api/tax";
 import { life } from "../api/life";
 import { Glass } from "../components/Glass";
 import { SaveButton } from "../components/SaveButton";
@@ -33,7 +33,7 @@ export function TaxCarScreen() {
   useEffect(() => { document.title = "Car logbook · SirisOS"; }, []);
   const [fy, setFy] = useState<number | undefined>(undefined);
   const res = useResource(`tax-car:${fy ?? "now"}`, () => carTax.year(fy), { staleMs: 30_000 });
-  const y = res.data;
+  const y = res.data ? carYearOf(res.data) : undefined;  // 12.34.2: whole even when it's an older SirisOS's copy
   const reload = () => void res.reload(true);
   return (
     <>
