@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Mic, Dumbbell, Plus, Settings2, Trash2 } from "lucide-react";
 import { gym, newId, shortcuts, type Gym, type GymProfile, type GymSettings } from "../api/gym";
 import { Glass } from "../components/Glass";
-import { BackupsCard } from "./GymCards";
+import { BackupsCard, WaitingForSirisAICard } from "./GymCards";
 
 /** SirisGym's Settings tab (split out of Gym.tsx in 8.9). */
 
@@ -60,6 +60,7 @@ export function SettingsView({ g, onChange }: { g: Gym; onChange: () => void }) 
       ))}
       <SiriCard has={!!g.settings.voice_key} onChange={onChange} />
       <TidyCard onChange={onChange} />
+      <WaitingForSirisAICard waiting={g.ai_waiting} onChange={onChange} />
       <BackupsCard onChange={onChange} />
       <div className="row" style={{ gap: 8 }}>
         <button type="button" className="button" onClick={() => setS({ ...s, gyms: [...s.gyms, { id: newId(), name: `Gym ${s.gyms.length + 1}`, bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], dumbbells: [], stack_step: null }] })}>

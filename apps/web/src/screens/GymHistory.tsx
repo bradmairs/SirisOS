@@ -3,7 +3,7 @@ import { CalendarDays, Flame, Upload } from "lucide-react";
 import { useResource } from "../api/resource";
 import { gym, type Gym, type ImportPreview, type ImportUnit } from "../api/gym";
 import { Glass } from "../components/Glass";
-import { fmtDay } from "./GymShared";
+import { fmtDay, setsOf } from "./GymShared";
 import { RecentList } from "./GymToday";
 
 /** SirisGym's History tab and the importer (split out of Gym.tsx in 8.9). */
@@ -51,7 +51,7 @@ export function HeatmapCard() {
     const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     const x = by.get(iso);
     const level = x ? Math.min(4, 1 + Math.floor((x.volume / max) * 4)) : 0;
-    cells.push({ iso, level, title: x ? `${iso}: ${x.sets} sets, ${Math.round(x.volume).toLocaleString()} kg${x.muscles.length ? ` (${x.muscles.join(", ")})` : ""}` : iso });
+    cells.push({ iso, level, title: x ? `${iso}: ${setsOf(x.sets)}, ${Math.round(x.volume).toLocaleString()} kg${x.muscles.length ? ` (${x.muscles.join(", ")})` : ""}` : iso });
   }
   const weeks = new Set(days.filter((d) => d.date >= cells[0]?.iso).map((d) => d.date)).size;
   return (
@@ -90,7 +90,7 @@ export function ImportCard({ g, onDone }: { g: Gym; onDone: () => void }) {
     setBusy(true); setError(null);
     try {
       const r = (await gym.importCommit(file, unit, choices)).imported;
-      setDone(`Imported ${r.workouts.toLocaleString()} workouts and ${r.sets.toLocaleString()} sets${r.new_exercises ? `, with ${r.new_exercises} new exercises of yours` : ""}.`
+      setDone(`Imported ${r.workouts.toLocaleString()} workouts and ${setsOf(r.sets)}${r.new_exercises ? `, with ${r.new_exercises} new exercises of yours` : ""}.`
         + (r.skipped_days?.length ? ` Left out ${r.skipped_days.length} day${r.skipped_days.length === 1 ? "" : "s"} already logged here.` : "")
         + (r.removed ? ` Took out ${r.removed} wrongly imported day${r.removed === 1 ? "" : "s"} (a backup was saved first).` : ""));
       setPre(null); onDone();
@@ -112,7 +112,7 @@ export function ImportCard({ g, onDone }: { g: Gym; onDone: () => void }) {
       {done && <p role="status" style={{ margin: 0 }}>{done}</p>}
       {pre && (
         <>
-          <p role="status" style={{ margin: 0 }}><strong>{pre.workouts.toLocaleString()} workouts, {pre.sets.toLocaleString()} sets</strong>{pre.from ? `, ${fmtDay(pre.from)} ${pre.from.slice(0, 4)} to ${fmtDay(pre.to ?? pre.from)} ${(pre.to ?? pre.from).slice(0, 4)}` : ""}.
+          <p role="status" style={{ margin: 0 }}><strong>{pre.workouts.toLocaleString()} workouts, {setsOf(pre.sets)}</strong>{pre.from ? `, ${fmtDay(pre.from)} ${pre.from.slice(0, 4)} to ${fmtDay(pre.to ?? pre.from)} ${(pre.to ?? pre.from).slice(0, 4)}` : ""}.
             {pre.jefit ? " Read as a JEFIT export: only your logged exercises, on their Melbourne dates." : ""}
             {pre.replacing > 0 ? ` ${pre.replacing} of those days were imported before and will be replaced.` : ""}
             {pre.removing ? ` ${pre.removing} imported day${pre.removing === 1 ? "" : "s"} that JEFIT doesn't have (from an older import) will be taken out, after a backup.` : ""}
@@ -121,7 +121,7 @@ export function ImportCard({ g, onDone }: { g: Gym; onDone: () => void }) {
             {pre.exercises.map((e) => (
               <li key={e.name} className="item">
                 <span className="item__text"><span className="item__title">{e.name}</span>
-                  <span className="item__subtitle">{e.sets} sets · {HOW[e.how]}</span></span>
+                  <span className="item__subtitle">{setsOf(e.sets)} · {HOW[e.how]}</span></span>
                 <select className="field" style={{ maxWidth: 220 }} aria-label={`${e.name} is`} value={choices[e.name] ?? "new"}
                   onChange={(ev) => setChoices({ ...choices, [e.name]: ev.target.value })}>
                   <option value="new">A new exercise of mine ({e.new_muscle})</option>

@@ -7,7 +7,7 @@ import { Glass } from "../components/Glass";
 import { Sheet } from "../components/Sheet";
 import { FitnessLine, VideosCard } from "./GymCards";
 import { EditExerciseSheet, ExerciseFixesCard, FixSetsForm, HelperMuscles } from "./GymReview";
-import { EQUIPMENT, MUSCLES, fmtDay, kg } from "./GymShared";
+import { EQUIPMENT, MUSCLES, fmtDay, kg, setsOf } from "./GymShared";
 
 /** SirisGym's Exercises tab and an exercise's sheet (split out of Gym.tsx in 8.9). */
 
@@ -79,21 +79,21 @@ export function DuplicatesCard({ onChange }: { onChange: () => void }) {
   };
   /** Unmerge (8.6): the exercise and its sets come back, and the pair isn't suggested again. */
   const unmerge = async (m: MergeDone) => {
-    if (!window.confirm(`Unmerge ${m.from_name} from ${m.into_name}? Its ${m.sets_moved} sets go back to it.`)) return;
+    if (!window.confirm(`Unmerge ${m.from_name} from ${m.into_name}? Its ${setsOf(m.sets_moved)} go back to it.`)) return;
     setBusy(true);
     try {
       const r = await gym.unmerge(m.id);
-      setMsg(`${r.name} is back, with ${r.sets_back} sets from ${r.workouts} workouts.`);
+      setMsg(`${r.name} is back, with ${setsOf(r.sets_back)} from ${r.workouts} workouts.`);
       await Promise.all([res.reload?.(true), done.reload?.(true)]);
       onChange();
     } catch (e) { setMsg(e instanceof Error ? e.message : "Couldn't unmerge it."); } finally { setBusy(false); }
   };
   const merge = async (d: Duplicate) => {
-    if (!window.confirm(`Merge ${d.from_name} into ${d.into_name}? Its ${d.from_sets} sets move across and routines follow.`)) return;
+    if (!window.confirm(`Merge ${d.from_name} into ${d.into_name}? Its ${setsOf(d.from_sets)} move across and routines follow.`)) return;
     setBusy(true);
     try {
       const r = await gym.merge(d.from, d.into);
-      setMsg(`${d.from_name} is now ${d.into_name}: ${r.sets_moved} sets from ${r.workouts} workouts moved. Undo it under Merged.`);
+      setMsg(`${d.from_name} is now ${d.into_name}: ${setsOf(r.sets_moved)} from ${r.workouts} workouts moved. Undo it under Merged.`);
       await Promise.all([res.reload?.(true), done.reload?.(true)]);
       onChange();
     } catch (e) { setMsg(e instanceof Error ? e.message : "Couldn't merge them."); } finally { setBusy(false); }
@@ -107,7 +107,7 @@ export function DuplicatesCard({ onChange }: { onChange: () => void }) {
           <li key={d.from} className="item">
             <span className="item__text">
               <span className="item__title">{d.from_name}</span>
-              <span className="item__subtitle" style={{ whiteSpace: "normal" }}>{d.from_sets} sets, into {d.into_name} ({d.into_sets} sets){d.sure ? "" : ". Check these are the same"}</span>
+              <span className="item__subtitle" style={{ whiteSpace: "normal" }}>{setsOf(d.from_sets)}, into {d.into_name} ({setsOf(d.into_sets)}){d.sure ? "" : ". Check these are the same"}</span>
             </span>
             <div className="row" style={{ gap: 6, flex: "none" }}>
               <button type="button" className="chip chip--button" disabled={busy} onClick={() => merge(d)}>Merge</button>
@@ -124,7 +124,7 @@ export function DuplicatesCard({ onChange }: { onChange: () => void }) {
               <li key={m.id} className="item">
                 <span className="item__text">
                   <span className="item__title">{m.from_name}</span>
-                  <span className="item__subtitle">into {m.into_name} · {m.sets_moved} sets · {m.at.slice(0, 10)}</span>
+                  <span className="item__subtitle">into {m.into_name} · {setsOf(m.sets_moved)} · {m.at.slice(0, 10)}</span>
                 </span>
                 <button type="button" className="chip chip--button" disabled={busy} aria-label={`Unmerge ${m.from_name}`} onClick={() => unmerge(m)}>Unmerge</button>
               </li>

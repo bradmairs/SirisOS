@@ -78,7 +78,7 @@ export interface Gym {
   sick?: string[] | null;
   /** 8.7: each exercise's heaviest working set in the last year (the typo check), how recovered each muscle is,
    * how many routine exercises could link to your history, and sessions set aside with a start that wasn't a time. */
-  recent_max?: Record<string, number>; recovery?: Recovery[]; links?: number; quarantined?: number; block?: BlockStatus | null;
+  recent_max?: Record<string, number>; recovery?: Recovery[]; links?: number; quarantined?: number; block?: BlockStatus | null; ai_waiting?: AiWaiting;
 }
 export interface Recovery { muscle: string; last: string | null; hours: number | null; ready: number | null; /** 9.44 */ via?: "main" | "helper" | null }
 export interface HistoryLink { exercise: string; name: string; sessions: number; options: { id: string; name: string; sessions: number; equipment: string | null }[] }
@@ -99,6 +99,9 @@ export interface YearReview extends YearStats {
   year: number; previous: YearStats; months: { month: string; sessions: number; volume: number; records: number }[];
   muscles: { muscle: string; sets: number }[]; best: { exercise: string; name: string; e1rm: number; date: string }[];
 }
+/** 12.35: workouts saved while SirisAI was down or slow, which SirisOS sends again every few minutes. */
+export interface AiWaiting { count: number; oldest: string | null; every_minutes: number }
+
 export interface Plan { routine: string; day: number; title: string; gym?: string; deload?: boolean; readiness?: { score: number | null; band: string } | null; exercises: (PlanExercise & { name: string; kind: Kind; equipment?: string; last: SetLog[]; suggest: Suggest; warmups?: { weight: number; reps: number }[];
   niggle?: { area: string; swap: string | null; name?: string; why: string; from: string | null }; rest_learned?: { seconds: number; planned: number; why: string };
   /** 8.7: your best estimated 1RM (a new one gets a badge as you log) and heaviest set in the last year (the typo check). */
@@ -199,6 +202,8 @@ export const gym = {
   startBlock: (accept: number[]) => api<{ changed: number; block_started: string }>(`${G}/next-block`, json({ accept })),
   setCues: (id: string, text: string) => api<{ cues: string; yours: boolean }>(`${G}/exercises/${encodeURIComponent(id)}/cues`, { method: "PUT", body: JSON.stringify({ text }) }),
   gymSwap: (gymId: string, source: string, into: string | null) => api<{ swaps: Record<string, string> }>(`${G}/gyms/${encodeURIComponent(gymId)}/swaps`, json(into ? { source, into } : { source })),
+  /** 12.35: workouts SirisAI hasn't got yet, sent now rather than at the next five-minute try. */
+  sendWaiting: () => api<AiWaiting & { sent: number }>(`${G}/sirisai/send`, { method: "POST" }),
   voiceKey: () => api<{ key: string; url: string }>(`${G}/voice-key`, { method: "POST" }),
   dropVoiceKey: () => api<{ key: null }>(`${G}/voice-key`, { method: "DELETE" }),
   voiceLog: () => api<{ items: { id: string; text: string; parsed: { weight?: number | null; reps: number; rpe?: number; name?: string }; at: string }[] }>(`${G}/voice-log`),

@@ -9,11 +9,11 @@ import { gym, kcal, loadActive, saveActive, type Gym, type Routine, type DayMode
 import { ShareWorkout } from "../components/WorkoutCard";
 import { Glass } from "../components/Glass";
 import { Sheet } from "../components/Sheet";
-import { GymCoachCard, NigglesCard } from "./GymCards";
+import { GymCoachCard, NigglesCard, WaitingForSirisAICard } from "./GymCards";
 import { LinkHistoryCard, RecoveryCard, repeatWorkout } from "./GymReview";
 import { EffortCard } from "./GymExercises";
 import { GymSmartCards } from "./GymSmart";
-import { fmtDay, startWorkout } from "./GymShared";
+import { fmtDay, setsOf, startWorkout } from "./GymShared";
 
 /** SirisGym's Today tab (split out of Gym.tsx in 8.9). */
 
@@ -149,6 +149,7 @@ export function TodayView({ g, onChange }: { g: Gym; onChange: () => void }) {
           {g.readiness.band === "Recover" ? ` Readiness ${g.readiness.score ?? ""}: today's plan is a set lighter and 5% easier.` : ` Readiness ${g.readiness.score ?? ""}: you're primed, a good day to push.`}
         </p>
       )}
+      <WaitingForSirisAICard waiting={g.ai_waiting} onChange={onChange} />
       {g.deload && (g.deload.active || g.deload.suggest) && <DeloadCard d={g.deload} onChange={onChange} />}
       {g.block?.due && <NextBlockCard g={g} onChange={onChange} />}
       {(g.note_actions ?? []).length > 0 && <NoteActionsCard actions={g.note_actions!} onChange={onChange} />}
@@ -280,7 +281,7 @@ export function HeldCard({ g, onChange }: { g: Gym; onChange: () => void }) {
           <li key={s.id} className="item">
             <button type="button" className="item__text house__pick" onClick={() => setOpen(s.id)}>
               <span className="item__title" style={{ whiteSpace: "normal" }}>{fmtDay(s.date)}, {s.date.slice(0, 4)}: {s.title}</span>
-              <span className="item__subtitle" style={{ whiteSpace: "normal" }}>{s.sets.toLocaleString()} sets · {Math.round(s.volume).toLocaleString()} {g.settings.unit}</span>
+              <span className="item__subtitle" style={{ whiteSpace: "normal" }}>{setsOf(s.sets)} · {Math.round(s.volume).toLocaleString()} {g.settings.unit}</span>
             </button>
             <button type="button" className="chip chip--button" disabled={busy === s.id} onClick={() => decide(s.id, "real")}>It happened</button>
             <button type="button" className="chip chip--button" disabled={busy === s.id} onClick={() => decide(s.id, "wrong")}>Leave out</button>
@@ -304,7 +305,7 @@ export function RecentList({ g, items }: { g: Gym; items?: Gym["recent"] }) {
           <li key={s.id} className="item">
             <button type="button" className="item__text house__pick" onClick={() => setOpen(s.id)}>
               <span className="item__title">{s.title}</span>
-              <span className="item__subtitle">{fmtDay(s.date)}{s.minutes ? ` · ${s.minutes} min` : ""} · {s.sets} sets · {Math.round(s.volume).toLocaleString()} {g.settings.unit}{s.held ? " · left out of your stats" : ""}</span>
+              <span className="item__subtitle">{fmtDay(s.date)}{s.minutes ? ` · ${s.minutes} min` : ""} · {setsOf(s.sets)} · {Math.round(s.volume).toLocaleString()} {g.settings.unit}{s.held ? " · left out of your stats" : ""}</span>
             </button>
             <ChevronRight size={16} className="muted" aria-hidden="true" />
           </li>

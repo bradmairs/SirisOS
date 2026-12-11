@@ -9,6 +9,9 @@ export const EQUIPMENT = ["barbell", "dumbbell", "machine", "cable", "bodyweight
 
 export const fmtDay = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 
+/** 12.35: "1 set", "3 sets", "1,240 sets". */
+export const setsOf = (n: number) => `${n.toLocaleString()} set${n === 1 ? "" : "s"}`;
+
 export const kg = (v: number | null | undefined, unit = "kg") => (v == null ? "–" : `${Number.isInteger(v) ? v : v.toFixed(1)} ${unit}`);
 
 export function useGym() {
