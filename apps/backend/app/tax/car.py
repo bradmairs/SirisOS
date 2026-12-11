@@ -149,6 +149,9 @@ def _path():
     return json_store.data_path("SIRISOS_TAX_CAR_PATH", "tax-car.json")
 
 
+DEFAULT_TAX_RATE = 32.0
+
+
 def load() -> dict[str, Any]:
     raw = json_store.read(_path(), {})
     doc = raw if isinstance(raw, dict) else {}
@@ -159,6 +162,9 @@ def load() -> dict[str, Any]:
     doc.setdefault("regular", [])      # 12.34.0: regular costs (insurance by the month, rego...)
     doc.setdefault("opening", {})      # "2027": 81234 (the odometer on 1 July)
     doc.setdefault("defaults", {"destination": "Shepparton", "purpose": "Work trip to Shepparton (GVW secondment)"})
+    # 12.34.1: the marginal rate the deduction saves tax at, Medicare levy included. 32 = the 30% bracket ($45,001 to
+    # $135,000) and the 2% levy. The deduction comes off taxable income, so it's worth the deduction × this.
+    doc.setdefault("tax_rate", DEFAULT_TAX_RATE)
     return doc
 
 
@@ -380,6 +386,19 @@ def set_opening(fy: int, km: float | None) -> None:
     _save(doc)
 
 
+def set_tax_rate(rate: Any) -> None:
+    """12.34.1: your marginal rate, Medicare levy included (0 to 47)."""
+    try:
+        value = float(rate)
+    except (TypeError, ValueError):
+        raise ValueError("The rate is a number, like 32.") from None
+    if not 0 <= value <= 47:
+        raise ValueError("The rate is between 0 and 47 (45% top bracket and the 2% Medicare levy).")
+    doc = load()
+    doc["tax_rate"] = round(value, 1)
+    _save(doc)
+
+
 # Expenses -------------------------------------------------------------------------------------------------------------
 
 def _clean_expense(body: dict[str, Any], old: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -546,6 +565,7 @@ def _figures(doc: dict[str, Any], fy: int) -> dict[str, Any]:
             total = round(sum(e["amount"] for e in these), 2)
             by_kind.append({"kind": k, "label": v["label"], "count": len(these), "spent": total, "deduction": round(total * pct / 100, 2)})
     year_estimate = round(spent + to_come, 2)
+    rate = float(doc.get("tax_rate", DEFAULT_TAX_RATE))
     days = sorted({t["date"] for t in trips})
     return {
         "fy": fy, "label": fy_label(fy), "opening_km": opening, "opening_from": opening_from, "latest_km": latest,
@@ -554,6 +574,9 @@ def _figures(doc: dict[str, Any], fy: int) -> dict[str, Any]:
         "spent": spent, "deduction": round(spent * pct / 100, 2), "by_kind": by_kind, "expenses": expenses,
         "regular": regular, "regular_to_come": round(to_come, 2), "year_estimate": year_estimate,
         "deduction_by_june": round(year_estimate * pct / 100, 2),
+        # 12.34.1: what the deduction is worth at tax time: the tax it saves at your marginal rate.
+        "tax_rate": rate, "tax_back": round(spent * pct / 100 * rate / 100, 2),
+        "tax_back_by_june": round(year_estimate * pct / 100 * rate / 100, 2),
         "trip_list": sorted(trips, key=lambda t: (t["date"], t.get("start_km") or 0), reverse=True),
         "no_amount": [e["id"] for e in expenses if not e.get("amount")], "latest_day": latest_day,
         "to_check": [e["id"] for e in expenses if e.get("check")],
@@ -615,7 +638,7 @@ def year(fy: int) -> dict[str, Any]:
     for y in years:
         g = _figures(doc, y) if y != fy else f
         if g["trips"] or g["spent"] or y == current_fy():
-            history.append({k: g[k] for k in ("fy", "label", "total_km", "work_km", "private_km", "work_pct", "trips", "spent", "deduction")})
+            history.append({k: g[k] for k in ("fy", "label", "total_km", "work_km", "private_km", "work_pct", "trips", "spent", "deduction", "tax_back")})
     return {**f, "checks": _checks(f, fy, cents_km), "years": years, "history": history, "defaults": doc["defaults"],
             "kinds": [{"id": k, **v} for k, v in KINDS.items()], "opening_set": doc["opening"].get(str(fy)),
             "every": [{"id": k, "label": v} for k, v in EVERY.items()], "all_regular": doc["regular"],
@@ -625,7 +648,8 @@ def year(fy: int) -> dict[str, Any]:
 def deduction(fy: int) -> dict[str, Any]:
     """For Tax claims' total: the year's car deduction by the logbook method."""
     f = _figures(load(), fy)
-    return {"work_pct": f["work_pct"], "spent": f["spent"], "deduction": f["deduction"], "work_km": f["work_km"], "total_km": f["total_km"]}
+    return {"work_pct": f["work_pct"], "spent": f["spent"], "deduction": f["deduction"], "work_km": f["work_km"], "total_km": f["total_km"],
+            "tax_rate": f["tax_rate"], "tax_back": f["tax_back"]}
 
 
 def csv_rows(fy: int) -> list[list[Any]]:
@@ -646,5 +670,6 @@ def csv_rows(fy: int) -> list[list[Any]]:
         for r in y["regular"]:
             rows.append([r["name"], KINDS[r["kind"]]["label"], f"{r['amount']:.2f}", EVERY[r["every"]], r["times"], f"{r['so_far']:.2f}",
                          f"{r['so_far'] * y['work_pct'] / 100:.2f}"])
-    rows += [[], ["Total spent", f"{y['spent']:.2f}", "Deduction", f"{y['deduction']:.2f}"]]
+    rows += [[], ["Total spent", f"{y['spent']:.2f}", "Deduction", f"{y['deduction']:.2f}"],
+             ["Marginal rate %", f"{y['tax_rate']:g}", "Likely tax back", f"{y['tax_back']:.2f}"]]
     return rows

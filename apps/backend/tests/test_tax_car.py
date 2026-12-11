@@ -158,3 +158,21 @@ def test_a_trip_needs_both_readings_or_the_km(client):
     trip = client.post("/api/v1/tax/car/trips", json={"date": "2026-08-01", "km": 190}).json()
     assert trip["km"] == 190 and trip["start_km"] is None
     assert client.put(f"/api/v1/tax/car/trips/{trip['id']}", json={"km": 195}).json()["km"] == 195
+
+
+def test_likely_tax_back_is_the_deduction_at_your_marginal_rate(client):
+    """12.34.1: the deduction comes off taxable income, so it's worth the deduction × the marginal rate."""
+    client.get("/api/v1/tax/car?fy=2027")
+    client.put("/api/v1/tax/car/opening/2027", json={"km": 50000})
+    client.post("/api/v1/tax/car/trips", json={"date": "2026-08-04", "start_km": 50100, "end_km": 50300})
+    client.post("/api/v1/tax/car/readings", json={"date": "2026-09-30", "km": 51000})
+    y = client.get("/api/v1/tax/car?fy=2027").json()
+    assert y["tax_rate"] == 32
+    assert y["tax_back"] == round(y["deduction"] * 0.32, 2)
+    assert client.put("/api/v1/tax/car/rate", json={"rate": 39}).status_code == 200
+    y = client.get("/api/v1/tax/car?fy=2027").json()
+    assert y["tax_rate"] == 39 and y["tax_back"] == round(y["deduction"] * 0.39, 2)
+    assert y["history"][0]["tax_back"] == y["tax_back"]
+    assert client.put("/api/v1/tax/car/rate", json={"rate": 60}).status_code == 422
+    assert client.put("/api/v1/tax/car/rate", json={"rate": "lots"}).status_code == 422
+    assert client.get("/api/v1/tax?fy=2027").json()["car_logbook"]["tax_back"] == y["tax_back"]

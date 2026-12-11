@@ -17,6 +17,7 @@ The car, logbook method (12.33.0; see car.py):
     POST   /api/v1/tax/car/readings                an odometer reading that isn't a trip: `date`, `km`
     DELETE /api/v1/tax/car/readings/{id}
     PUT    /api/v1/tax/car/opening/{fy}            the odometer on 1 July: `km` (null clears it)
+    PUT    /api/v1/tax/car/rate                    12.34.1: your marginal tax rate, `rate` (%, Medicare levy included)
     POST   /api/v1/tax/car/expenses                fuel, servicing, parts, rego, insurance (`doc_id` for a receipt kept)
     POST   /api/v1/tax/car/expenses/read           12.34.0: a photo or PDF of a receipt: SirisAI reads it, the expense is filled in
     POST   /api/v1/tax/car/regular                 12.34.0: a regular cost: `name`, `kind`, `amount`, `every`, `start`, `end`
@@ -175,6 +176,12 @@ def car_remove_reading(reading_id: str = Path(max_length=40)) -> dict[str, bool]
 @router.put("/car/opening/{fy}")
 def car_opening(body: dict[str, Any], fy: int = Path(ge=2000, le=2100)) -> dict[str, bool]:
     _try(car.set_opening, fy, body.get("km"))
+    return {"ok": True}
+
+
+@router.put("/car/rate")
+def car_rate(body: dict[str, Any]) -> dict[str, bool]:
+    _try(car.set_tax_rate, body.get("rate"))
     return {"ok": True}
 
 
