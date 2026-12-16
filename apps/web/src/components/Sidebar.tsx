@@ -18,7 +18,7 @@ import { hueFor, iconFor } from "./icons";
 export const NAV: { to: string; label: string; Icon: typeof House; end: boolean; dock?: boolean }[] = [
   { to: "/", label: "Home", Icon: House, end: true },
   { to: "/tasks", label: "Tasks", Icon: ListTodo, end: false, dock: false },
-  { to: "/gym", label: "SirisGym", Icon: Dumbbell, end: false, dock: false },
+  { to: "/gym", label: "SETSTRA", Icon: Dumbbell, end: false, dock: false },
   { to: "/projects", label: "Projects", Icon: FolderKanban, end: false, dock: false },
   { to: "/house", label: "Smart Home", Icon: HousePlug, end: false, dock: false },
   { to: "/wrapup", label: "Wrap Up", Icon: MoonStar, end: false, dock: false },

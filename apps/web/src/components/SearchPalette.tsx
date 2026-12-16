@@ -139,7 +139,7 @@ export function SearchPalette({ onClose, onOpenApp }: { onClose: () => void; onO
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [active, setActive] = useState(0);
-  // 7.5: narrow the results to one kind (Siris, Tasks, SirisGym...), from the groups this search found.
+  // 7.5: narrow the results to one kind (Siris, Tasks, SETSTRA...), from the groups this search found.
   const [only, setOnly] = useState<string | null>(null);
   const [recent] = useState(readRecent);
   const input = useRef<HTMLInputElement>(null);

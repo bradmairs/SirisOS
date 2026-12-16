@@ -211,7 +211,7 @@ async def overview(hub: Hub, year: int | None = None, today: date | None = None)
         else:
             state = "on_track" if pct >= through * 100 - 5 else "behind"
         out.append({**g.model_dump(), "category": category_of(g), "value": value, "percent": pct, "state": state,
-                    "source": MEASURED[g.kind][1] if g.kind in MEASURED else "SirisGym" if g.kind == "lift" else None})
+                    "source": MEASURED[g.kind][1] if g.kind in MEASURED else "SETSTRA" if g.kind == "lift" else None})
     asked = prompt(today)
     setting_next = today.month == 12 and year == today.year + 1  # 12.36: next year's goals, set in December
     return {"year": year, "today": today.isoformat(), "through_year": round(through * 100), "goals": out,

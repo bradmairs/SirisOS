@@ -53,7 +53,7 @@ LABELS = {
     "renewal": "Renewals", "homejob": "Jobs around the house", "travel": "Trips", "fuel": "Fuel on the way",
     "bins": "Bin night", "garden": "Garden", "bedroom": "Bedroom before bed", "weekend": "Weekend outside",
     "catchup": "Catch-ups", "internet-slow": "Slow internet", "netdev": "New network devices", "career": "Career",
-    "gym": "SirisGym", "push-check": "Weekly 'still working' check",
+    "gym": "SETSTRA", "push-check": "Weekly 'still working' check",
     "home-watch": "Something's not right at home", "stale-tasks": "Tasks that keep slipping", "repeats": "Things that repeat",
     "spending": "Did you mean to?", "together": "Usually comes next", "energy-story": "Your week's power", "picks": "This weekend's picks",
     "read-later": "Read later digest", "returns": "Return windows closing", "appliance": "Appliances finishing", "gifts": "Birthdays and gift ideas",

@@ -92,7 +92,7 @@ export function describe(p: Pending): string {
     case "task_done": return `Done: ${p.task.title}`;
     case "capture": return p.body.text ? `Capture: ${p.body.text.slice(0, 60)}` : p.body.url ? `Link: ${p.body.url}` : "Photo capture";
     case "document": return `Upload: ${p.name}`;
-    case "gym": return `Workout: ${p.session.title ?? "SirisGym"}`;
+    case "gym": return `Workout: ${p.session.title ?? "SETSTRA"}`;
     case "health_log": return `Health log: ${p.log.kind}`;
     case "inbox": return `Inbox: ${p.action}`;
     case "request": return p.label;

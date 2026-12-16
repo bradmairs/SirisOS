@@ -74,7 +74,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from app.auth import require_user
-from app.gym import active, builder, coach, good, images, importer, notes, service, smarter, store, templates, tidy, watch
+from app.gym import active, builder, coach, good, images, importer, notes, service, setstra, smarter, store, templates, tidy, watch
 from app.hub import sirisai_api
 from app.hub.service import Hub, get_hub
 from app.tasks import service as tasks
@@ -206,6 +206,7 @@ async def overview(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
         "recovery": coach.recovery(doc, datetime.now(timezone.utc)),
         "links": len(tidy.history_links(doc)),
         "quarantined": len(doc.quarantined),
+        "setstra": setstra.status(doc),  # 12.37: workouts are logged in SETSTRA, Brad's own build, and synced here
         "block": coach.block_status(doc, today),
         "ai_waiting": waiting(doc),  # 12.35: workouts SirisAI hasn't got yet
     }
@@ -962,6 +963,26 @@ class NoteIn(BaseModel):
     note: str = Field(default="", max_length=2000)
 
 
+@router.post("/setstra/sync")
+async def setstra_sync(body: setstra.SetstraSync, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """12.37: SETSTRA's workouts and your exercises, saved by id (app/gym/setstra.py), then sent to SirisAI."""
+    doc = store.load()
+    try:
+        out = setstra.apply(doc, body)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    for sid in out.notes:  # the note rules, as for a workout finished here
+        s = next((x for x in doc.sessions if x.id == sid), None)
+        if s is not None:
+            notes.add(doc, s, notes.rules(s.note, notes.entries_of(doc, s)))
+    store.save(doc)
+    for sid in out.notes:
+        asyncio.create_task(_read_note_with_model(sid))
+    for sid in out.created + out.updated:  # behind the answer; the resend loop picks up anything that doesn't arrive
+        asyncio.create_task(_send_saved(hub, sid))
+    return {**out.model_dump(exclude={"notes"}), "status": setstra.status(doc), "total_sessions": len(doc.sessions)}
+
+
 @router.put("/sessions/{session_id}/note")
 async def set_note(session_id: str, body: NoteIn) -> dict[str, Any]:
     """A note on a finished workout (11.14), read at once for what it asks; the local model reads it too, after."""
@@ -1681,7 +1702,7 @@ def lift_goals(goals: list[LiftGoal]) -> dict[str, Any]:
     doc = store.load()
     names = service.exercises(doc)
     if any(g.exercise not in names for g in goals):
-        raise HTTPException(status_code=422, detail="An exercise in a goal isn't one SirisGym knows.")
+        raise HTTPException(status_code=422, detail="An exercise in a goal isn't one SETSTRA knows.")
     doc.lift_goals = [g.model_dump() for g in goals][:20]
     store.save(doc)
     return {"goals": smarter.goal_view(doc, tasks.today())}

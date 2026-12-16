@@ -398,7 +398,7 @@ describe("Import from JEFIT (6.6)", () => {
     });
     const user = userEvent.setup();
     render(<MemoryRouter initialEntries={["/gym?view=history"]}><GymScreen /></MemoryRouter>);
-    expect(await screen.findByRole("heading", { name: "SirisGym" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "SETSTRA" })).toBeInTheDocument();
     await user.upload(await screen.findByLabelText("Export file"), new File(["mydate,ename,logs"], "jefit.csv", { type: "text/csv" }));
     expect(await screen.findByText("310 workouts, 1,200 sets")).toBeInTheDocument();
     const list = screen.getByRole("list", { name: "Exercises to match" });

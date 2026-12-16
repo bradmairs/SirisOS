@@ -47,7 +47,7 @@ export interface YearGoals {
 }
 
 export const KIND_LABEL: Record<GoalKind, string> = {
-  lift: "A lift: SirisGym's best estimated 1RM this year (kg)",
+  lift: "A lift: SETSTRA's best estimated 1RM this year (kg)",
   running_km: "Running (km, counted for you)",
   cpd_hours: "CPD hours (counted for you)",
   journal_days: "Journal days (counted for you)",

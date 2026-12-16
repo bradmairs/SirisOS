@@ -6,7 +6,7 @@ import { DecimalInput } from "../components/DecimalInput";
 import { Glass } from "../components/Glass";
 import { fmtDay } from "./GymShared";
 
-/** SirisGym's Progress tab (split out of Gym.tsx in 8.9). */
+/** SETSTRA's Progress tab (split out of Gym.tsx in 8.9). */
 
 /** What makes a good session (9.6): your workouts against sleep, resting heart rate, time of day and caffeine. */
 export function GoodSessionsCard() {

@@ -58,6 +58,6 @@ describe("SirisOS 11.11", () => {
     const nav = await screen.findByRole("navigation", { name: "Screens" });
     await waitFor(() => expect(within(nav).queryByRole("link", { name: /Household/ })).toBeNull());
     expect(within(nav).getByRole("link", { name: /Budget/ })).toBeInTheDocument();
-    expect(within(nav).getByRole("link", { name: /SirisGym/ })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: /SETSTRA/ })).toBeInTheDocument();
   });
 });

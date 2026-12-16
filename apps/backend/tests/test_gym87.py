@@ -175,4 +175,4 @@ def test_a_lift_goal_counts_your_best_this_year(client, monkeypatch, tmp_path):
     assert client.post("/api/v1/goals?year=2026", json={"title": "Bench 120", "kind": "lift", "target": 120}).status_code == 422
     client.post("/api/v1/goals?year=2026", json={"title": "Bench 120", "kind": "lift", "target": 120, "exercise": "bench-press"})
     g = client.get("/api/v1/goals?year=2026").json()["goals"][0]
-    assert g["value"] == 116.7 and g["unit"] == "kg" and g["source"] == "SirisGym"
+    assert g["value"] == 116.7 and g["unit"] == "kg" and g["source"] == "SETSTRA"

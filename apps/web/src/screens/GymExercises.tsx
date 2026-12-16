@@ -9,7 +9,7 @@ import { FitnessLine, VideosCard } from "./GymCards";
 import { EditExerciseSheet, ExerciseFixesCard, FixSetsForm, HelperMuscles } from "./GymReview";
 import { EQUIPMENT, MUSCLES, fmtDay, kg, setsOf } from "./GymShared";
 
-/** SirisGym's Exercises tab and an exercise's sheet (split out of Gym.tsx in 8.9). */
+/** SETSTRA's Exercises tab and an exercise's sheet (split out of Gym.tsx in 8.9). */
 
 export function ExercisePicker({ exercises, onPick, onClose }: { exercises: Exercise[]; onPick: (e: Exercise) => void; onClose: () => void }) {
   const [q, setQ] = useState("");

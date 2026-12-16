@@ -70,7 +70,7 @@ const QUEUEABLE: [RegExp, string][] = [
   [/^\/api\/v1\/work\/(timesheet|focus|todo-done|wrapup|cpd)/, "Work"],
   [/^\/api\/v1\/meals(\/|$|\?)/, "Meals"],
   [/^\/api\/v1\/budget\/(actuals\/(?!import)|balances|accounts|recurring)/, "Budget"],
-  [/^\/api\/v1\/gym\/(routines|settings|exercises|gyms|bodyweight|measurements)/, "SirisGym"],
+  [/^\/api\/v1\/gym\/(routines|settings|exercises|gyms|bodyweight|measurements)/, "SETSTRA"],
   [/^\/api\/v1\/brain\/(edit|done)$/, "A Siris note"],
   [/^\/api\/v1\/career\/cpd/, "CPD"],
   [/^\/api\/v1\/goals(\/|$)/, "Goals"],

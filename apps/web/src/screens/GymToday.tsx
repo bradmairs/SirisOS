@@ -5,7 +5,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Activity, BatteryLow, CalendarDays, ChevronRight, Dumbbell, Flame, HeartPulse, Pencil, Play, Repeat, Sparkles, Trash2, Trophy } from "lucide-react";
 import { useResource } from "../api/resource";
 import { useActiveWorkout } from "../api/gymSync";
-import { gym, kcal, loadActive, saveActive, type Gym, type Routine, type DayMode, type BlockChange } from "../api/gym";
+import { gym, inSetstra, kcal, loadActive, saveActive, type Gym, type Routine, type DayMode, type BlockChange } from "../api/gym";
 import { ShareWorkout } from "../components/WorkoutCard";
 import { Glass } from "../components/Glass";
 import { Sheet } from "../components/Sheet";
@@ -15,7 +15,7 @@ import { EffortCard } from "./GymExercises";
 import { GymSmartCards } from "./GymSmart";
 import { fmtDay, setsOf, startWorkout } from "./GymShared";
 
-/** SirisGym's Today tab (split out of Gym.tsx in 8.9). */
+/** SETSTRA's Today tab (split out of Gym.tsx in 8.9). */
 
 export function DeloadCard({ d, onChange }: { d: NonNullable<Gym["deload"]>; onChange: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -128,16 +128,18 @@ export function TodayView({ g, onChange }: { g: Gym; onChange: () => void }) {
   const go = async (r?: Routine, d?: number, title?: string) => { setBusy(true); try { await startWorkout(navigate, r, d, gymId, g.settings.shortcut_start, title, mode); } finally { setBusy(false); } };
   const muscles = Object.entries(g.week.sets_by_muscle);
   const most = Math.max(1, ...muscles.map(([, n]) => n));
+  const setstra = inSetstra(g);  // 12.37: SETSTRA logs the workouts; this is the overview
   return (
     <>
-      {active && (
+      {setstra && <SetstraCard g={g} />}
+      {!setstra && active && (
         <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Workout in progress">
           <header className="widget__head"><Dumbbell aria-hidden="true" /><span>In progress</span></header>
           <p style={{ margin: 0 }}>{active.title}, started {new Date(active.started_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</p>
           <Link to="/gym/workout" className="button button--primary" style={{ alignSelf: "flex-start" }}>Carry on</Link>
         </Glass>
       )}
-      <GymSmartCards exercises={g.exercises} onChange={onChange} part="prompts" />
+      {!setstra && <GymSmartCards exercises={g.exercises} onChange={onChange} part="prompts" />}
       {g.sick && g.sick.length > 0 && (
         <p className="gym-ready gym-ready--recover" role="status">
           <BatteryLow size={14} aria-hidden="true" /> You may be getting sick ({g.sick.join(", ")}): a rest day is best. If you train, it's a set fewer and 5% lighter.
@@ -150,12 +152,12 @@ export function TodayView({ g, onChange }: { g: Gym; onChange: () => void }) {
         </p>
       )}
       <WaitingForSirisAICard waiting={g.ai_waiting} onChange={onChange} />
-      {g.deload && (g.deload.active || g.deload.suggest) && <DeloadCard d={g.deload} onChange={onChange} />}
-      {g.block?.due && <NextBlockCard g={g} onChange={onChange} />}
-      {(g.note_actions ?? []).length > 0 && <NoteActionsCard actions={g.note_actions!} onChange={onChange} />}
-      {(g.niggles ?? []).length > 0 && <NigglesCard niggles={g.niggles!} onChange={onChange} />}
-      {(g.links ?? 0) > 0 && <LinkHistoryCard onChange={onChange} />}
-      <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Today's workout">
+      {!setstra && g.deload && (g.deload.active || g.deload.suggest) && <DeloadCard d={g.deload} onChange={onChange} />}
+      {!setstra && g.block?.due && <NextBlockCard g={g} onChange={onChange} />}
+      {!setstra && (g.note_actions ?? []).length > 0 && <NoteActionsCard actions={g.note_actions!} onChange={onChange} />}
+      {!setstra && (g.niggles ?? []).length > 0 && <NigglesCard niggles={g.niggles!} onChange={onChange} />}
+      {!setstra && (g.links ?? 0) > 0 && <LinkHistoryCard onChange={onChange} />}
+      {!setstra && <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Today's workout">
         <header className="widget__head"><Play aria-hidden="true" /><span>Today's workout</span></header>
         {g.settings.gyms.length > 1 && (
           <div className="row" role="radiogroup" aria-label="Which gym" style={{ gap: 6, flexWrap: "wrap" }}>
@@ -207,7 +209,7 @@ export function TodayView({ g, onChange }: { g: Gym; onChange: () => void }) {
               <Repeat size={14} aria-hidden="true" /> Repeat last</button>
           )}
         </div>
-      </Glass>
+      </Glass>}
       <GymSmartCards exercises={g.exercises} onChange={onChange} part="insights" />
       <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="This week">
         <header className="widget__head"><Flame aria-hidden="true" /><span>This week</span></header>
@@ -255,7 +257,7 @@ export function TodayView({ g, onChange }: { g: Gym; onChange: () => void }) {
       </Glass>
       {(g.recovery ?? []).length > 0 && <RecoveryCard recovery={g.recovery!} />}
       <GymCoachCard />
-      {!(g.niggles ?? []).length && <NigglesCard niggles={[]} onChange={onChange} />}
+      {!setstra && !(g.niggles ?? []).length && <NigglesCard niggles={[]} onChange={onChange} />}
       <FuelAndTimeCard />
       {(g.held ?? []).length > 0 && <HeldCard g={g} onChange={onChange} />}
       {g.recent.length > 0 && <RecentList g={g} />}
@@ -264,6 +266,22 @@ export function TodayView({ g, onChange }: { g: Gym; onChange: () => void }) {
 }
 
 /** Imported days too big to be one workout (7.0): nothing's deleted, and they count once you say so. */
+/** 12.37: the workouts are logged in SETSTRA on the iPhone and Watch; when it last sent them here. */
+export function SetstraCard({ g }: { g: Gym }) {
+  const at = g.setstra?.last_sync ? new Date(g.setstra.last_sync) : null;
+  const last = g.recent[0];
+  return (
+    <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="SETSTRA">
+      <header className="widget__head"><Dumbbell aria-hidden="true" /><span>Train in SETSTRA</span>{g.setstra?.app_version && <span className="widget__source">{g.setstra.app_version}</span>}</header>
+      <p style={{ margin: 0 }}>Workouts are logged in SETSTRA on your iPhone and Watch. Here's the overview: your history, progress and records, and what SirisAI makes of them.</p>
+      <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+        {at ? `Last synced ${at.toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}` : "Not synced yet"}
+        {last ? ` · last workout: ${last.title}, ${fmtDay(last.date)}` : ""}
+      </p>
+    </Glass>
+  );
+}
+
 export function HeldCard({ g, onChange }: { g: Gym; onChange: () => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);

@@ -7,7 +7,7 @@ import { Glass } from "../components/Glass";
 import { Sheet } from "../components/Sheet";
 import { ExercisePicker } from "./GymExercises";
 
-/** SirisGym's Routines tab: the builder and the editor (split out of Gym.tsx in 8.9). */
+/** SETSTRA's Routines tab: the builder and the editor (split out of Gym.tsx in 8.9). */
 
 export function RoutinesView({ g, onChange }: { g: Gym; onChange: () => void }) {
   const tpl = useResource("gym:templates", () => gym.templates(), { staleMs: 3_600_000 });
@@ -164,10 +164,10 @@ export function RoutineEditor({ g, start, onClose, onSaved }: { g: Gym; start: R
         {/* 8.8: lighter weeks planned in, and blocks that end with a look at what's moving. */}
         <label className="gym-setting">A lighter week every
           <select className="field" value={r.deload_every ?? ""} onChange={(e) => setR({ ...r, deload_every: Number(e.target.value) || null })}>
-            <option value="">None planned (SirisGym suggests one when you need it)</option>
+            <option value="">None planned (SETSTRA suggests one when you need it)</option>
             {[4, 5, 6, 8].map((n) => <option key={n} value={n}>{n} weeks{n === 5 ? " (4 hard, 1 light)" : ""}</option>)}
           </select></label>
-        <label className="gym-setting">Block length (then SirisGym proposes the next)
+        <label className="gym-setting">Block length (then SETSTRA proposes the next)
           <select className="field" value={r.block_weeks ?? 6} onChange={(e) => setR({ ...r, block_weeks: Number(e.target.value) })}>
             {[4, 5, 6, 8, 10, 12].map((n) => <option key={n} value={n}>{n} weeks</option>)}
           </select></label>

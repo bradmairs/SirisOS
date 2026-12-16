@@ -4,7 +4,7 @@ import { refreshResource, useResource } from "../api/resource";
 import { gym, type Exercise, type GymSmart } from "../api/gym";
 import { Glass } from "../components/Glass";
 
-/** SirisGym 12.15 on the Today page: a missed workout, yesterday's soreness, plateaus, weak spots, lift goals and the
+/** SETSTRA 12.15 on the Today page: a missed workout, yesterday's soreness, plateaus, weak spots, lift goals and the
  * week with running. Each shows only when it has something. */
 
 const card = { minHeight: 0 } as const;
@@ -96,7 +96,7 @@ function SorenessCard({ due, onDone }: { due: NonNullable<GymSmart["soreness"]>;
   async function save() {
     try {
       await gym.soreness(levels);
-      onDone("Thanks: SirisGym will give sore muscles more time.");
+      onDone("Thanks: SETSTRA will give sore muscles more time.");
     } catch (e) {
       setError(message(e, "That didn't save."));
     }
@@ -149,7 +149,7 @@ function LiftGoals({ goals, exercises, onSaved }: { goals: GymSmart["goals"]; ex
   return (
     <Glass as="section" className="widget smart-card" style={card} aria-label="Lift goals">
       <header className="widget__head"><Goal aria-hidden="true" /><span>Lift goals</span></header>
-      {goals.length === 0 && !adding && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Set a one-rep-max goal with a date, and SirisGym tracks the pace.</p>}
+      {goals.length === 0 && !adding && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Set a one-rep-max goal with a date, and SETSTRA tracks the pace.</p>}
       <ul className="items">
         {goals.map((g) => (
           <li key={g.exercise} className="item" style={{ alignItems: "flex-start" }}>
