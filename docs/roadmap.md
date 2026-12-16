@@ -267,6 +267,7 @@ roadmap, Sprints 0.4 to 1.0, is archived in
 12.35.0: SirisGym check-up: finishing no longer waits on SirisAI (15 s to 2 s), the gym page and plan open at once after a restart, "Waiting for SirisAI" with Send now, "1 set"
 12.36.0: yearly goals by category (Health, Fitness, Career, Development, Finance, Relationships, Personal), December's review runs on into next year's goals, the Engineering Reviewer removed
 12.37.0: SirisGym renamed SETSTRA; workouts logged in Brad's own SETSTRA app and synced (`POST /api/v1/gym/setstra/sync`), every SirisGym workout kept; the gym page becomes the overview once it syncs
+12.38.0: Work's Now tracker (start, switch, pause, stop; focus on what's running; rounding; "Still on X?"), codewords for projects, Today as a timeline with gaps and meetings, hours against the contract and a flexi balance, a tidier Work page
 
 ## Terminal (ADR 113)
 

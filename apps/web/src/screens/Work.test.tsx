@@ -123,25 +123,6 @@ describe("Work, visual (7.4)", () => {
     expect(screen.getByText("2 h short")).toBeInTheDocument();
   });
 
-  it("runs a 25-minute focus block and logs it when it ends", async () => {
-    signIn();
-    window.localStorage.removeItem("sirisos.work.focus");
-    const calls = mockFetch({ "/api/v1/work/focus": () => jsonResponse({ today: 25 }), "/api/v1/work": () => jsonResponse(RICH) });
-    render(<MemoryRouter><WorkScreen /></MemoryRouter>);
-    const start = await screen.findByRole("button", { name: "Start" });
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      start.click();
-      await vi.advanceTimersByTimeAsync(25 * 60 * 1000 + 1000);
-      await vi.waitFor(() => expect(calls.some((c) => c.url.endsWith("/work/focus"))).toBe(true));
-      expect(JSON.parse(String(calls.find((c) => c.url.endsWith("/work/focus"))!.init.body))).toEqual({ minutes: 25 });
-      expect(await screen.findByText("1 done today")).toBeInTheDocument();
-    } finally {
-      vi.useRealTimers();
-      window.localStorage.removeItem("sirisos.work.focus");
-    }
-  });
-
   it("knows how far through the working day it is", () => {
     expect(dayFraction("08:00", "16:30", new Date(2026, 10, 6, 7, 0))).toBe(0);
     expect(dayFraction("08:00", "16:30", new Date(2026, 10, 6, 12, 15))).toBeCloseTo(0.5, 2);

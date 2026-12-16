@@ -37,18 +37,20 @@ describe("Tasks are for today unless you say (8.21)", () => {
 });
 
 describe("Work settings (8.21)", () => {
-  it("runs the focus timer at your length and saves a new one", async () => {
+  it("saves the focus length and rounding from the tracker's settings", async () => {
     signIn();
-    const calls = mockFetch({ "/api/v1/work/settings": () => jsonResponse({ ...DAY.settings, focus_min: 40 }), "/api/v1/work": () => jsonResponse(DAY), "/api/v1/links/status": () => jsonResponse({}) });
+    const calls = mockFetch({ "/api/v1/work/settings": () => jsonResponse({ ...DAY.settings, focus_min: 40 }), "/api/v1/work/codewords": () => jsonResponse({ codewords: [], projects: [] }),
+      "/api/v1/work/tracker": () => jsonResponse({ running: null, paused: null, today_h: 0, recent: [], codewords: [], round_min: 0, at: "" }),
+      "/api/v1/work": () => jsonResponse(DAY), "/api/v1/links/status": () => jsonResponse({}) });
     render(<MemoryRouter><WorkScreen /></MemoryRouter>);
-    expect(await screen.findByText("50:00")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Change the focus and break times" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Tracker settings" }));
     const focus = screen.getByLabelText("Focus minutes");
     await userEvent.clear(focus);
     await userEvent.type(focus, "40");
+    await userEvent.selectOptions(screen.getByLabelText("Round entries to"), "15");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await vi.waitFor(() => expect(calls.find((c) => c.url.endsWith("/work/settings"))?.init.body).toContain('"focus_min":40'));
-    expect(await screen.findByText("40:00")).toBeInTheDocument();
+    expect(calls.find((c) => c.url.endsWith("/work/settings"))?.init.body).toContain('"round_min":15');
   });
 
   it("picks the apps, in order, and goes back to automatic", async () => {

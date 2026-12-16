@@ -1173,7 +1173,11 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | Route | What it does |
 | --- | --- |
 | `GET /api/v1/work` |  |
+| `GET /api/v1/work/codewords` |  |
+| `DELETE /api/v1/work/codewords/{word}` |  |
+| `PUT /api/v1/work/codewords/{word}` |  |
 | `POST /api/v1/work/cpd` |  |
+| `GET /api/v1/work/day` |  |
 | `POST /api/v1/work/focus` |  |
 | `PUT /api/v1/work/settings` |  |
 | `GET /api/v1/work/timesheet` |  |
@@ -1181,6 +1185,13 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `DELETE /api/v1/work/timesheet/{entry_id}` |  |
 | `PATCH /api/v1/work/timesheet/{entry_id}` |  |
 | `POST /api/v1/work/todo-done` |  |
+| `GET /api/v1/work/tracker` |  |
+| `POST /api/v1/work/tracker/focus` |  |
+| `POST /api/v1/work/tracker/keep` |  |
+| `POST /api/v1/work/tracker/pause` |  |
+| `POST /api/v1/work/tracker/resume` |  |
+| `POST /api/v1/work/tracker/start` |  |
+| `POST /api/v1/work/tracker/stop` |  |
 | `POST /api/v1/work/wrapup` |  |
 
 ### `/api/v1/wrapup`
