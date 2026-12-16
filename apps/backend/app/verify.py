@@ -164,7 +164,7 @@ async def gym() -> Result:
     doc = store.load()
     week = service.week(doc, today())
     coach.muscles(doc, today())
-    return Result("SirisGym", "ok", f"{len(doc.sessions)} workouts, {len(doc.routines)} routines; this week {week['sessions']} workouts")
+    return Result("SETSTRA", "ok", f"{len(doc.sessions)} workouts, {len(doc.routines)} routines; this week {week['sessions']} workouts")
 
 
 async def health_import(hub) -> list[Result]:
@@ -218,7 +218,7 @@ async def run(args: argparse.Namespace, api: httpx.AsyncClient) -> list[Result]:
     results += await _guard("Notifications", lambda: push(args.push))
     results += await _guard("Security", security)
     results += await _guard("Daily brief", lambda: brief(hub))
-    results += await _guard("SirisGym", gym)
+    results += await _guard("SETSTRA", gym)
     results += await _guard("Apple Health", lambda: health_import(hub))
     if args.ea:
         results += await _guard("Engineers Australia export", lambda: ea_export(args.ea))

@@ -189,7 +189,7 @@ function NewGoal({ year, busy, onAdd, onCancel }: { year: number; busy: boolean;
   const [unit, setUnit] = useState("");
   const [exercise, setExercise] = useState("");
   const [category, setCategory] = useState<GoalCategory | "">("");  // "": SirisOS guesses from the goal
-  // A lift goal (8.7) counts the best estimated 1RM of one of SirisGym's exercises this year.
+  // A lift goal (8.7) counts the best estimated 1RM of one of SETSTRA's exercises this year.
   const lifts = useResource("gym", () => gym.get(), { staleMs: 60_000, enabled: kind === "lift" });
   const needsTarget = kind !== "done";
   function submit(e: FormEvent) {

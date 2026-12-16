@@ -65,7 +65,7 @@ function HealthAutoExportSetup({ s, url, keyShown: key, make }: { s: HealthImpor
       <ol className="training__steps">
         <li>Install <strong>Health Auto Export</strong> on your iPhone and allow it to read Health.</li>
         <li>In it: Automations → New → <strong>REST API</strong>. URL: <code>{url}</code> <button type="button" className="icon-link" aria-label="Copy the address" onClick={() => copy(url)}><Copy size={13} aria-hidden="true" /></button></li>
-        <li>Add a header <code>Authorization</code> with <code>Bearer</code> and your key (below). Format: JSON. Time Grouping: Minutes (so readiness can use the HRV taken while you slept, energy follows your day, and heart rate lines up with your gym sets; Hours works too). Date Range: Default (all of yesterday plus today so far; "Previous 7 Days" leaves today out, and "Since Last Sync" sends only part of the day). Sync: hourly. A second automation for Workouts with the same settings, but Time Grouping: Seconds, and heart-rate data on (SirisGym lines each set up with it). Pick steps, active energy, exercise time, heart rate, resting heart rate, HRV, respiratory rate, sleep analysis, mindful minutes, weight, and workouts.</li>
+        <li>Add a header <code>Authorization</code> with <code>Bearer</code> and your key (below). Format: JSON. Time Grouping: Minutes (so readiness can use the HRV taken while you slept, energy follows your day, and heart rate lines up with your gym sets; Hours works too). Date Range: Default (all of yesterday plus today so far; "Previous 7 Days" leaves today out, and "Since Last Sync" sends only part of the day). Sync: hourly. A second automation for Workouts with the same settings, but Time Grouping: Seconds, and heart-rate data on (SETSTRA lines each set up with it). Pick steps, active energy, exercise time, heart rate, resting heart rate, HRV, respiratory rate, sleep analysis, mindful minutes, weight, and workouts.</li>
         <li>Turn on <strong>Sync automatically</strong>. Health is locked while the phone is locked, so it sends the next time you unlock it.</li>
       </ol>
       <p className="muted" style={{ margin: 0, fontSize: 13 }}>Rather use Shortcuts? A daily personal automation of "Find Health Samples" then "Get Contents of URL" (POST, JSON <code>{'{"date": "YYYY-MM-DD", "metrics": {"steps": …, "sleep_hours": …}}'}</code>) to the same address, with the same header, works too.</p>
@@ -122,7 +122,7 @@ function TestSync() {
 }
 
 
-/** 7.91: whether weight is arriving (SirisGym's protein target, strength ratios and body chart use it). */
+/** 7.91: whether weight is arriving (SETSTRA's protein target, strength ratios and body chart use it). */
 function WeightLine({ s }: { s: HealthImportStatus | undefined }) {
   if (!s?.last_ok) return null;
   const w = s.last_weight;
@@ -130,9 +130,9 @@ function WeightLine({ s }: { s: HealthImportStatus | undefined }) {
   const odd = (s.ignored ?? []).filter((n) => /weight|mass|scale/i.test(n));
   return (
     <p className={w ? "muted" : "tone-warning"} role="status" style={{ margin: 0, fontSize: 14 }} aria-label="Weight from Apple Health">
-      {w ? `Weight: ${w.kg} kg on ${day(w.date)} is the latest that came through (SirisGym uses it).`
-        : SHOW_HEALTH_AUTO_EXPORT ? "No weight has come through yet. In Health Auto Export's Health Metrics automation, tick Weight & Body Mass, then sync. SirisGym uses it for your protein target, strength ratios and body chart."
-          : "No weight has come through yet. Weigh in (a smart scale, or Health → Body Measurements → Weight) and open the SirisOS app. SirisGym uses it for your protein target, strength ratios and body chart."}
+      {w ? `Weight: ${w.kg} kg on ${day(w.date)} is the latest that came through (SETSTRA uses it).`
+        : SHOW_HEALTH_AUTO_EXPORT ? "No weight has come through yet. In Health Auto Export's Health Metrics automation, tick Weight & Body Mass, then sync. SETSTRA uses it for your protein target, strength ratios and body chart."
+          : "No weight has come through yet. Weigh in (a smart scale, or Health → Body Measurements → Weight) and open the SirisOS app. SETSTRA uses it for your protein target, strength ratios and body chart."}
       {odd.length ? ` Sent under a name SirisAI doesn't use: ${odd.join(", ")}.` : ""}
     </p>
   );

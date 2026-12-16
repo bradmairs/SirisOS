@@ -387,7 +387,7 @@ GROUPS: list[tuple[str, str, str]] = [
     ("home", "Home", "house"),
     ("engineering", "Engineering", "ruler"),
     ("tasks", "Tasks", "check-square"),
-    ("gym", "SirisGym", "dumbbell"),
+    ("gym", "SETSTRA", "dumbbell"),
 ]
 
 
@@ -420,7 +420,7 @@ async def search(hub: Hub, query: str) -> dict[str, Any]:
         "career": _run("Career", lambda: career_source(query), failed, blocking=True),
         "home": _run("Home", lambda: home_source(query), failed, blocking=True),
         "tasks": _run("Tasks", lambda: tasks_source(query), failed, blocking=True),
-        "gym": _run("SirisGym", lambda: gym_source(query), failed, blocking=True),
+        "gym": _run("SETSTRA", lambda: gym_source(query), failed, blocking=True),
     }
     connector = hub.get("sirisai")
     if isinstance(connector, SirisAIConnector) and connector.configured:

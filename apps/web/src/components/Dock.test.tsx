@@ -48,7 +48,7 @@ describe("gym time on the tab bar", () => {
     expect(dockItems(morning, true, at(6)).map((n) => n.to)).toEqual(["/", "/assistant", "/brain", "/brief", "/gym"]);
     expect(dockItems(morning, true, at(7, 59)).at(-1)!.to).toBe("/gym");
     expect(dockItems(morning, true, at(8)).at(-1)!.to).toBe("/house");
-    expect(gym().label).toBe("SirisGym");
+    expect(gym().label).toBe("SETSTRA");
   });
 
   it("goes in the fourth place if you've picked the fifth, and leaves both picks alone", () => {

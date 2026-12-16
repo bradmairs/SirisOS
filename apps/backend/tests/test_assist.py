@@ -87,12 +87,12 @@ def test_dinner_gym_note_task_and_a_note_for_siris(c):
     assert meals.load()["plan"]["2026-11-26"]["title"] == "Tacos"  # put back as it was
 
     no = client.post("/api/v1/capture/route", json={"text": "Bench felt heavy today"}, headers=AUTH).json()
-    assert no["handled"] and no["where"] is None and "SirisGym" in no["error"]  # nothing to put it on, and never Siris
+    assert no["handled"] and no["where"] is None and "SETSTRA" in no["error"]  # nothing to put it on, and never Siris
     doc = gym.load()
     doc.sessions.append(gym.Session(title="Upper 1", started_at=(NOW - timedelta(hours=2)).isoformat(), ended_at=(NOW - timedelta(hours=1)).isoformat()))
     gym.save(doc)
     r = client.post("/api/v1/capture/route", json={"text": "Bench felt heavy today"}, headers=AUTH).json()
-    assert r["where"] == "SirisGym · Upper 1" and gym.load().sessions[-1].note == "Bench felt heavy today"
+    assert r["where"] == "SETSTRA · Upper 1" and gym.load().sessions[-1].note == "Bench felt heavy today"
 
     r = client.post("/api/v1/capture/route", json={"text": "Call Sam back Friday"}, headers=AUTH).json()
     assert r["where"] == "Tasks" and r["said"].startswith("Call Sam back · Fri 27 Nov")

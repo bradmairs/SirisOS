@@ -7,7 +7,7 @@ import { Glass } from "../components/Glass";
 import { Sheet } from "../components/Sheet";
 import { runStartShortcut } from "./GymShared";
 
-/** SirisGym 8.7, from the review: link the routine to your history, tidy imported exercises, fix a set, how it felt,
+/** SETSTRA 8.7, from the review: link the routine to your history, tidy imported exercises, fix a set, how it felt,
  * recovery, and doing a workout again. */
 
 const MUSCLES = ["chest", "back", "shoulders", "biceps", "triceps", "forearms", "abs", "quads", "hamstrings", "glutes", "calves", "full body", "cardio"];

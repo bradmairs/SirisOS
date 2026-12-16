@@ -45,7 +45,7 @@ import { inPrepFrame } from "../api/prepare";
 import { BedroomCard, BinsCard, CatchupsCard, FuelCard, GardenCard, WatchTonightCard, WeekendCard } from "./Routines";
 
 /** 9.4: cards from big screens load when Home shows them, not with the app: Home used to pull in all of Health
- * (with Mental health), Training, Work, Maintenance, SirisGym's cards and the inbox just for their Home cards. */
+ * (with Mental health), Training, Work, Maintenance, SETSTRA's cards and the inbox just for their Home cards. */
 function lazyCard<P extends object>(load: () => Promise<ComponentType<P>>): (props: P) => JSX.Element {
   const Card = lazy(() => load().then((c) => ({ default: c as ComponentType<object> })));
   return function LazyCard(props: P) { return <Suspense fallback={null}><Card {...(props as object)} /></Suspense>; };

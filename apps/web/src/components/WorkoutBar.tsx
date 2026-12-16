@@ -14,7 +14,7 @@ export function WorkoutBar() {
   path.current = pathname;
   useEffect(() => startActiveSync(() => path.current.startsWith("/gym")), []);
   const s = useActiveWorkout();
-  if (pathname === "/gym/workout" || pathname === "/gym") return null;  // SirisGym has its own "In progress" card
+  if (pathname === "/gym/workout" || pathname === "/gym") return null;  // SETSTRA has its own "In progress" card
   if (!s) return null;
   const min = Math.max(0, Math.floor((Date.now() - new Date(s.started_at).getTime()) / 60000));
   const sets = s.entries.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0);

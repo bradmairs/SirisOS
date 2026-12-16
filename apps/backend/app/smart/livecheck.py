@@ -142,7 +142,7 @@ async def run(hub: Any) -> dict[str, Any]:
     results: list[Result] = []
     for name, check in (("Apps", lambda: verify.apps(hub)), ("SirisAI", lambda: verify.sirisai(hub)),
                         ("Notifications", lambda: verify.push(False)), ("Security", verify.security),
-                        ("Daily brief", lambda: verify.brief(hub)), ("SirisGym", verify.gym),
+                        ("Daily brief", lambda: verify.brief(hub)), ("SETSTRA", verify.gym),
                         ("Apple Health", lambda: verify.health_import(hub)), ("Newer pieces", lambda: newer(hub))):
         results += await _guard(name, check)
         await asyncio.sleep(0)

@@ -29,7 +29,7 @@ const tab = (to: string): Tab => ({ ...SCREENS[to], label: SHORT[to] ?? SCREENS[
  * - the fourth is the brief in the morning, Wrap Up from wind down, and Links otherwise;
  * - the fifth is Work in work hours (8:00 to 4:30 on weekdays; 7.2), Smart Home when you're home,
  *   Tasks when you're out, and Career when SirisAI can't tell.
- * - from 6 to 8 am, SirisGym takes the fifth (or the fourth, if you've picked the fifth; 6.97).
+ * - from 6 to 8 am, SETSTRA takes the fifth (or the fourth, if you've picked the fifth; 6.97).
  * With "Changes with the time of day" off it's Links and Career all day.
  */
 export function dockItems(ctx: Pick<HomeContext, "phase" | "home" | "dock"> | null, adapt = true, at = new Date()): Tab[] {

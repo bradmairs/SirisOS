@@ -61,7 +61,7 @@ describe("SirisOS 12.12 cards", () => {
   it("leads with where you are", () => {
     render(<MemoryRouter><HereCard where={{ place: "gym", zone: "Anytime Fitness", since: null, lead: ["body-rings"] }} /></MemoryRouter>);
     expect(screen.getByText("At the gym · Anytime Fitness")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open SirisGym" })).toHaveAttribute("href", "/gym");
+    expect(screen.getByRole("link", { name: "Open SETSTRA" })).toHaveAttribute("href", "/gym");
     const ids = leadFirst([{ id: "clock" }, { id: "fuel" }, { id: "weather" }, { id: "coming-up" }], ["fuel", "coming-up"]).map((s) => s.id);
     expect(ids).toEqual(["fuel", "coming-up", "clock", "weather"]);
   });

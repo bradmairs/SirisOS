@@ -353,7 +353,7 @@ def _gym_answer(spec: dict[str, Any], today: date) -> dict[str, Any]:
     name = names.get(lift, {}).get("name", lift)
     rows = service.history(doc, lift)
     if not rows:
-        return {"answer": f"You haven't done {name} in SirisGym yet.", "chart": None, "spec": spec}
+        return {"answer": f"You haven't done {name} in SETSTRA yet.", "chart": None, "spec": spec}
     if spec["kind"] == "lift_on":
         month = spec.get("month")
         if month:

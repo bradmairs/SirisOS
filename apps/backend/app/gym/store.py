@@ -312,6 +312,9 @@ class GymDoc(BaseModel):
     soreness: list[dict[str, Any]] = Field(default_factory=list, max_length=2000)
     missed: dict[str, str] = Field(default_factory=dict)
     day_moves: dict[str, int] = Field(default_factory=dict)
+    # 12.37: SETSTRA (app/gym/setstra.py). Workouts deleted in SETSTRA are moved here, never thrown away; and when it last synced.
+    removed: list[Session] = Field(default_factory=list, max_length=500)
+    setstra: dict[str, Any] = Field(default_factory=dict)
 
 
 HELD_SETS = 60

@@ -1,5 +1,11 @@
 import { api, json, request } from "./client";
 
+/** 12.37: when SETSTRA last sent its workouts. */
+export type SetstraStatus = { last_sync: string | null; app_version: string | null; removed: number };
+
+/** 12.37: SETSTRA logs the workouts once it has synced: SirisOS's gym is then its overview (history, progress, stats). */
+export const inSetstra = (g: { setstra?: SetstraStatus } | null | undefined): boolean => !!g?.setstra?.last_sync;
+
 export type Kind = "weight" | "bodyweight" | "time" | "cardio";
 export interface Exercise { id: string; name: string; primary: string; secondary: string[]; equipment: string; kind: Kind; custom: boolean;
   /** 9.6: the weight is help (less is harder), and one arm or leg at a time (volume counts both sides). */
@@ -79,6 +85,8 @@ export interface Gym {
   /** 8.7: each exercise's heaviest working set in the last year (the typo check), how recovered each muscle is,
    * how many routine exercises could link to your history, and sessions set aside with a start that wasn't a time. */
   recent_max?: Record<string, number>; recovery?: Recovery[]; links?: number; quarantined?: number; block?: BlockStatus | null; ai_waiting?: AiWaiting;
+  /** 12.37: workouts are logged in SETSTRA (Brad's own build) and synced here; null until it first syncs. */
+  setstra?: SetstraStatus;
 }
 export interface Recovery { muscle: string; last: string | null; hours: number | null; ready: number | null; /** 9.44 */ via?: "main" | "helper" | null }
 export interface HistoryLink { exercise: string; name: string; sessions: number; options: { id: string; name: string; sessions: number; equipment: string | null }[] }
@@ -139,7 +147,7 @@ export interface ImportPreview {
   sets: number; workouts: number; from: string | null; to: string | null; replacing: number; already_logged?: string[]; jefit?: boolean; removing?: number;
   exercises: { name: string; sets: number; match: string | null; match_name: string | null; how: "exact" | "close" | "guess" | "none"; new_muscle: string }[];
 }
-/** What the weights in an import file are in; SirisGym saves kilograms either way. */
+/** What the weights in an import file are in; SETSTRA saves kilograms either way. */
 export type ImportUnit = "auto" | "kg" | "lb";
 
 export interface Measurement { id?: string; date: string; waist?: number | null; chest?: number | null; hips?: number | null; neck?: number | null;
@@ -161,7 +169,7 @@ async function importFile<T>(file: File, unit: ImportUnit, choices?: Record<stri
   const r = await request(`${G}/import`, { method: "POST", body });
   return (await r.json()) as T;
 }
-/** 12.15: SirisGym gets smarter. */
+/** 12.15: SETSTRA gets smarter. */
 export interface GymSmart {
   plateaus: { offers: { exercise: string; name: string; best: number; recent: number; change: { kind: string; text: string }; text: string }[];
     trying: { exercise: string; until: string; change: { text: string } }[]; finished: { exercise: string; text: string }[] };
@@ -319,7 +327,7 @@ export function setE1rm(ex: Exercise | undefined, weight: number | null | undefi
   return bodyweight ? e1rm(Math.max(0, bodyweight - (weight ?? 0)), reps) : null;
 }
 
-/** 9.63: SirisGym shows energy in kcal (as the Watch and most gym apps do); the data keeps kJ. */
+/** 9.63: SETSTRA shows energy in kcal (as the Watch and most gym apps do); the data keeps kJ. */
 export function kcal(kj: number | null | undefined): string | null {
   return kj ? `${Math.round(kj / 4.184).toLocaleString()} kcal` : null;
 }
@@ -341,7 +349,7 @@ const RETURN_KEY = "sirisos.gym.return";
 export const shortcuts = {
   /** `text` goes to the Shortcut as its input (7.61: "finished" or "discarded"), so one stop Shortcut can tell them apart.
    * From the Home Screen app (8.6) there's no way back by link: an https link opens Safari, not the app, so you'd end up
-   * in a second copy of SirisGym with no workout in it, start another, and start another Watch workout. So the
+   * in a second copy of SETSTRA with no workout in it, start another, and start another Watch workout. So the
    * Home Screen app asks for no callback, and iOS's "◀ SirisOS" in the corner (or the app switcher) brings you back. */
   url: (name: string, back: string | null, text?: string) => {
     const input = text ? `&input=text&text=${encodeURIComponent(text)}` : "";
@@ -351,7 +359,7 @@ export const shortcuts = {
   },
   open: (url: string) => { window.location.href = url; },
   standalone: () => window.matchMedia?.("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true,
-  /** 11.9: a link that brings Shortcuts back to the Home Screen app, set on this iPhone (Settings in SirisGym). Apple gives
+  /** 11.9: a link that brings Shortcuts back to the Home Screen app, set on this iPhone (Settings in SETSTRA). Apple gives
    * Home Screen web apps no official link, so it's empty unless you've found one that works on yours: `{url}` is the
    * page's address and `{path}` its path. Kept on this phone only: it's about this phone's web app. */
   returnLink(): string {
@@ -440,7 +448,7 @@ export function moveEntry<T extends { group?: string | null }>(items: T[], from:
   return fixed.map((x) => (x.group && count.get(x.group)! < 2 ? { ...x, group: null } : x));
 }
 
-/** A short chime for the end of a rest while SirisGym is open (8.6): a push isn't shown on an iPhone while you're in the
+/** A short chime for the end of a rest while SETSTRA is open (8.6): a push isn't shown on an iPhone while you're in the
  * app. Started from a tap first (`prime`), as iOS only lets a page make sound after one. */
 let audio: AudioContext | null = null;
 export const chime = {
