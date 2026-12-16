@@ -201,6 +201,10 @@ async def collect(hub: Hub, now: datetime) -> list[dict[str, Any]]:
         from app.work import timesheet
 
         out += timesheet.push_message(now.astimezone(_local_zone()))  # 9.9: Friday afternoon
+    with _source("tracker"):
+        from app.work import tracker
+
+        out += tracker.push_message(now.astimezone(_local_zone()))  # 12.37: "Still on X?", a focus block done
     with _source("cashflow"):
         from app.budget import forecast
 

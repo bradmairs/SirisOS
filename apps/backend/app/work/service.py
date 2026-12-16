@@ -96,6 +96,23 @@ async def _projects(hub: Hub) -> dict[str, Any]:
     return {"projects": out[:12], "todos": todos[:15]}
 
 
+async def project_names(hub: Hub) -> list[str]:
+    """12.37: the work projects' names for the tracker's codewords: Siris' GVW project pages first, then other work
+    projects still open. Empty when SirisAI doesn't answer."""
+    try:
+        listed = await sirisai_api.get(hub, "/siris/brain/projects", timeout=6.0)
+    except Exception:  # noqa: BLE001
+        return []
+    out: list[tuple[int, str]] = []
+    for p in (listed or {}).get("projects") or []:
+        if not isinstance(p, dict) or not p.get("title") or not _work_project(p):
+            continue
+        if str(p.get("status") or "").lower() in ("done", "finished", "archived", "complete", "completed"):
+            continue
+        out.append((0 if "GVW/Projects" in str(p.get("path") or "") else 1, p["title"]))
+    return [t for _, t in sorted(out)][:60]
+
+
 def _engineering() -> dict[str, Any]:
     from app.api import projects as eng
 
@@ -155,7 +172,10 @@ def _load() -> dict[str, Any]:
 
 
 # 11.10: hours_by_day, None (Times of day, Monday to Friday) or seven entries from Monday, each {start, end} or None (off).
-DEFAULT_SETTINGS: dict[str, Any] = {"focus_min": 25, "break_min": 5, "apps": None, "calculators": True, "career": True, "hours_by_day": None}
+# 12.37: round_min (0, 6 or 15) rounds the tracker's entries; lunch_min comes off each day's contracted hours;
+# flexi_from and flexi_opening start the flexi balance.
+DEFAULT_SETTINGS: dict[str, Any] = {"focus_min": 25, "break_min": 5, "apps": None, "calculators": True, "career": True, "hours_by_day": None,
+                                    "round_min": 0, "lunch_min": 30, "flexi_from": None, "flexi_opening": 0.0}
 
 
 def settings() -> dict[str, Any]:

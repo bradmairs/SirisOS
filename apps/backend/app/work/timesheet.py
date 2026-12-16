@@ -33,7 +33,10 @@ def load() -> list[dict[str, Any]]:
 
 
 def save(entries: list[dict[str, Any]]) -> None:
-    json_store.write(_path(), {"entries": entries[-MAX_ENTRIES:]})
+    doc = json_store.read(_path(), {})
+    doc = doc if isinstance(doc, dict) else {}
+    doc["entries"] = entries[-MAX_ENTRIES:]  # 12.37: the tracker's running timer and codewords live beside them
+    json_store.write(_path(), doc)
 
 
 def parse(text: str) -> tuple[str, float | None]:
@@ -89,14 +92,30 @@ def _h(hours: float) -> str:
     return f"{hours:g} h"
 
 
-def add(what: str, hours: float | None, on: date, code: str = "") -> dict[str, Any]:
+def span_hours(start: str, end: str) -> float:
+    """Hours between two "HH:MM" times on one day (12.37: filling a gap, or a block's times changed)."""
+    s = int(start[:2]) * 60 + int(start[3:])
+    e = int(end[:2]) * 60 + int(end[3:])
+    if e <= s:
+        raise ValueError("The end has to be after the start.")
+    return round((e - s) / 60, 2)
+
+
+def add(what: str, hours: float | None, on: date, code: str = "", start: str | None = None, end: str | None = None,
+        project: str = "") -> dict[str, Any]:
     words, parsed = parse(what)
+    if start and end:
+        hours = span_hours(start, end)
     hours = hours if hours is not None else parsed
     if hours is None or hours <= 0:
         raise ValueError("How long was it? Add the hours, or put them in the words (e.g. 1.5h or 90 min).")
     if hours > 24:
         raise ValueError("That's more than a day.")
     entry = {"id": uuid.uuid4().hex[:10], "date": on.isoformat(), "what": words or "Work", "hours": round(hours, 2), "code": code.strip()[:40]}
+    if start and end:
+        entry.update(start=start, end=end)
+    if project:
+        entry["project"] = project[:200]
     entries = load()
     entries.append(entry)
     save(entries)
@@ -130,6 +149,12 @@ def change(entry_id: str, **fields: Any) -> dict[str, Any] | None:
     for k in ("what", "code", "date"):
         if fields.get(k) is not None:
             found[k] = str(fields[k]).strip()
+    if fields.get("start") or fields.get("end"):
+        start, end = fields.get("start") or found.get("start"), fields.get("end") or found.get("end")
+        if start and end:
+            found["hours"] = span_hours(start, end)
+            found.update(start=start, end=end)
+            found.pop("minutes", None)
     if fields.get("hours") is not None:
         if not 0 < fields["hours"] <= 24:
             raise ValueError("Hours must be between 0 and 24.")

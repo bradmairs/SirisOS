@@ -1,15 +1,16 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { SeenMark, today as seenToday } from "../components/Smart";
 import { usePageContext } from "../api/pageContext";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowDown, ArrowUp, Award, BriefcaseBusiness, Settings2, X, GraduationCap, Sunset, Calculator, Check, Clock, ExternalLink, ListTodo, NotebookPen, Pause, Play, RotateCcw, Search, Timer, Pencil } from "lucide-react";
+import { ArrowDown, ArrowUp, Award, BriefcaseBusiness, X, GraduationCap, Sunset, Calculator, Check, Clock, ExternalLink, ListTodo, NotebookPen, Search, Pencil } from "lucide-react";
 import { brain } from "../api/hub";
 import { links, type LinkStatus } from "../api/links";
 import { useResource } from "../api/resource";
 import { tasks, type TaskItem } from "../api/tasks";
 import type { BrainHit } from "../api/types";
-import { dayFraction, span, work, type TimesheetWeek, type Chartership, type CpdCategory, type WorkDay, type WorkSettings, type DayHours } from "../api/work";
+import { dayFraction, span, work, type TimesheetWeek, type Chartership, type CpdCategory, type WorkDay, type DayHours } from "../api/work";
 import { Glass } from "../components/Glass";
+import { HoursCard, NowCard, TodayTimelineCard } from "./WorkTracker";
 import { PageHead } from "../components/PageHead";
 
 type Group = "overdue" | "today" | "week";
@@ -68,15 +69,21 @@ export function WorkScreen() {
       {w && (
         <div className="work-grid">
           {showWrap && <WrapUpCard w={w} onSaved={reload} />}
+          {/* 12.37: the Now tracker first, then Today, This week, and career and tools lower down. */}
+          <NowCard settings={w.settings} onChange={reload} />
           <DayCard w={w} onChange={reload} />
-          <FocusCard settings={w.settings} onLogged={reload} />
+          <h2 className="work-section">Today</h2>
+          <TodayTimelineCard />
+          <HoursCard />
           <WorkTasksCard w={w} onChange={reload} />
+          <TodosCard w={w} onChange={reload} />
+          <h2 className="work-section">This week</h2>
           <TimesheetCard />
           <WeekCard w={w} />
+          <h2 className="work-section work-section--quiet">Career and tools</h2>
           <AppsCard w={w} onChange={reload} />
           <CpdCard w={w} onChange={reload} />
           {w.chartership && <ChartershipCard c={w.chartership} />}
-          <TodosCard w={w} onChange={reload} />
           <WorkNotesCard w={w} />
         </div>
       )}
@@ -327,105 +334,6 @@ function WeekCard({ w }: { w: WorkDay }) {
             <span className="work-bars__d">{d.weekday}</span>
           </div>
         ))}
-      </div>
-    </Glass>
-  );
-}
-
-const FOCUS_KEY = "sirisos.work.focus";
-type FocusState = { mode: "focus" | "break"; ends: number | null; left: number; sessions: number; day: string;
-  /** 9.9: what the block is for; when it ends it goes on the timesheet notes. */
-  label?: string; code?: string };
-const todayKey = () => new Date().toISOString().slice(0, 10);
-type Lengths = { focus: number; break: number };
-
-function loadFocus(len: Lengths): FocusState {
-  try {
-    const s = JSON.parse(window.localStorage.getItem(FOCUS_KEY) ?? "null") as FocusState | null;
-    if (s && s.day === todayKey()) return s;
-  } catch { /* fresh */ }
-  return { mode: "focus", ends: null, left: len.focus, sessions: 0, day: todayKey() };
-}
-
-/** 3. A focus timer as a ring: 25/5 unless you change it (8.21). A finished focus block adds its minutes to today's focus time. Survives leaving the page. */
-function FocusCard({ settings, onLogged }: { settings?: WorkSettings; onLogged: () => void }) {
-  const len: Lengths = { focus: (settings?.focus_min ?? 25) * 60, break: (settings?.break_min ?? 5) * 60 };
-  const [s, setS] = useState<FocusState>(() => loadFocus(len));
-  const [, tick] = useState(0);
-  const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState({ focus: String(len.focus / 60), break: String(len.break / 60) });
-  const [problem, setProblem] = useState<string | null>(null);
-  const logged = useRef(false);
-  const save = (next: FocusState) => { setS(next); try { window.localStorage.setItem(FOCUS_KEY, JSON.stringify(next)); } catch { /* fine */ } };
-  const left = s.ends ? Math.max(0, Math.round((s.ends - Date.now()) / 1000)) : Math.min(s.left, len[s.mode]);
-  useEffect(() => {
-    if (!s.ends) return;
-    const t = window.setInterval(() => tick((n) => n + 1), 500);
-    return () => window.clearInterval(t);
-  }, [s.ends]);
-  useEffect(() => {
-    if (!s.ends || left > 0 || logged.current) return;
-    logged.current = true;
-    if (s.mode === "focus") {
-      work.focus(Math.round(len.focus / 60), s.label?.trim() || undefined, s.code?.trim() || undefined).then(onLogged).catch(() => {});
-      try { navigator.vibrate?.(200); } catch { /* fine */ }
-      save({ ...s, mode: "break", ends: null, left: len.break, sessions: s.sessions + 1 });
-    } else {
-      save({ ...s, mode: "focus", ends: null, left: len.focus });
-    }
-  }, [left, s.ends]);  // eslint-disable-line react-hooks/exhaustive-deps
-  const start = () => { logged.current = false; save({ ...s, ends: Date.now() + left * 1000 }); };
-  const pause = () => save({ ...s, ends: null, left });
-  const reset = () => save({ ...s, ends: null, left: len[s.mode] });
-  async function saveLengths(e: FormEvent) {
-    e.preventDefault();
-    const focus = Number(form.focus), rest = Number(form.break);
-    if (!(focus >= 5 && focus <= 180) || !(rest >= 1 && rest <= 60)) { setProblem("Focus 5 to 180 minutes, break 1 to 60."); return; }
-    try {
-      await work.settings({ focus_min: Math.round(focus), break_min: Math.round(rest) });
-      setProblem(null);
-      setEditing(false);
-      if (!s.ends) save({ ...s, left: (s.mode === "focus" ? Math.round(focus) : Math.round(rest)) * 60 });
-      onLogged();
-    } catch (err) { setProblem(err instanceof Error ? err.message : String(err)); }
-  }
-  const mm = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
-  return (
-    <Glass as="section" className="widget work-focus" style={{ minHeight: 0 }} aria-label="Focus timer">
-      <header className="widget__head"><Timer aria-hidden="true" /><span>{s.mode === "focus" ? "Focus" : "Break"}</span>
-        <span className="widget__source">{s.sessions} done today</span>
-        <button type="button" className="icon-link" aria-label="Change the focus and break times" aria-expanded={editing} onClick={() => setEditing(!editing)}><Settings2 size={14} aria-hidden="true" /></button>
-      </header>
-      {editing && (
-        <form className="row" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }} onSubmit={saveLengths} aria-label="Focus and break times">
-          <label className="row" style={{ gap: 6, alignItems: "center" }}>Focus
-            <input className="field" type="number" min={5} max={180} style={{ width: 72 }} aria-label="Focus minutes" value={form.focus} onChange={(e) => setForm({ ...form, focus: e.target.value })} /> min</label>
-          <label className="row" style={{ gap: 6, alignItems: "center" }}>Break
-            <input className="field" type="number" min={1} max={60} style={{ width: 64 }} aria-label="Break minutes" value={form.break} onChange={(e) => setForm({ ...form, break: e.target.value })} /> min</label>
-          <button type="submit" className="button button--small button--primary">Save</button>
-          {problem && <span className="tone-critical" role="alert" style={{ fontSize: 13 }}>{problem}</span>}
-        </form>
-      )}
-      {s.mode === "focus" && (
-        <span className="row" style={{ gap: 6, flexWrap: "wrap" }}>
-          <input className="field" style={{ flex: 1, minWidth: 140 }} placeholder="What's this block for? (goes on your timesheet)" aria-label="What this focus block is for"
-            value={s.label ?? ""} maxLength={200} onChange={(e) => save({ ...s, label: e.target.value })} />
-          <input className="field" style={{ width: 110 }} placeholder="Code" aria-label="Job code for this block" list="timesheet-codes"
-            value={s.code ?? ""} maxLength={40} onChange={(e) => save({ ...s, code: e.target.value })} />
-        </span>
-      )}
-      <div className="work-focus__body">
-        <Ring value={1 - left / len[s.mode]} size={120} stroke={10} tone={s.mode === "focus" ? "accent" : "good"} label={`${s.mode}: ${mm} left`}>
-          <strong className="work-ring__big" role="timer">{mm}</strong><span className="muted">{s.mode === "focus" ? "focus" : "break"}</span>
-        </Ring>
-        <div className="work-focus__controls">
-          {s.ends ? <button type="button" className="button" onClick={pause}><Pause size={14} aria-hidden="true" /> Pause</button>
-            : <button type="button" className="button button--primary" onClick={start}><Play size={14} aria-hidden="true" /> {left === len[s.mode] ? "Start" : "Resume"}</button>}
-          <button type="button" className="chip chip--button" onClick={reset} aria-label="Reset the timer"><RotateCcw size={12} aria-hidden="true" /> Reset</button>
-          <span className="work-focus__dots" aria-label={`${s.sessions} focus blocks today`}>
-            {Array.from({ length: Math.max(4, s.sessions) }, (_, i) => <span key={i} className={i < s.sessions ? "on" : ""} />)}
-          </span>
-        </div>
       </div>
     </Glass>
   );

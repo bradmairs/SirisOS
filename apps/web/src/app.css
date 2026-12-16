@@ -879,12 +879,12 @@ h3.note__heading { font-size: 17px; }
 .setup__area { font-size: 12px; font-weight: 400; }
 .setup__fix { font-size: 13px; }
 .setup__settings { display: flex; flex-wrap: wrap; gap: 4px; }
-.setup__settings code { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--text, #fff) 8%, transparent); }
+.setup__settings code { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .training__attempts summary { cursor: pointer; font-size: 14px; font-weight: 600; }
 
 /* Health (5.7): the readiness ring is .rring, apart from the Home server's .ring gauges. */
 .rring { position: relative; flex: none; }
-.rring__track { fill: none; stroke: color-mix(in srgb, var(--text, #fff) 10%, transparent); }
+.rring__track { fill: none; stroke: color-mix(in srgb, var(--ink) 10%, transparent); }
 .rring__arc { fill: none; stroke: currentColor; stroke-linecap: round; transition: stroke-dasharray 0.6s ease; }
 .rring__label { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
 .rring__score { font-size: 34px; font-weight: 700; line-height: 1; color: var(--text, inherit); }
@@ -912,7 +912,7 @@ h3.note__heading { font-size: 17px; }
 .hbars__bar { flex: 1; height: 100%; display: flex; align-items: flex-end; cursor: default; outline: none; }
 .hbars__bar > span { display: block; width: 100%; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--accent) 55%, transparent); }
 .hbars__bar--on > span, .hbars__bar:focus-visible > span { background: var(--accent); }
-.hbars__line { position: absolute; left: 0; right: 0; border-top: 1px dashed color-mix(in srgb, var(--text, #fff) 45%, transparent); pointer-events: none; }
+.hbars__line { position: absolute; left: 0; right: 0; border-top: 1px dashed color-mix(in srgb, var(--ink) 45%, transparent); pointer-events: none; }
 .spark { width: 100%; height: 48px; }
 .spark__band { fill: color-mix(in srgb, var(--accent) 14%, transparent); }
 .spark__line { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
@@ -1071,13 +1071,50 @@ h3.note__heading { font-size: 17px; }
 .work-grid > * { min-width: 0; }
 @media (min-width: 900px) {
   .work-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-flow: row dense; align-items: stretch; }
-  .work-day { grid-column: span 4; } .work-focus { grid-column: span 2; }
+  .work-day { grid-column: span 2; } .work-now { grid-column: span 4; }  /* 12.37: the tracker first, beside the day */
+  .work-today { grid-column: span 4; } .work-hours { grid-column: span 2; }
   .work-tasks { grid-column: span 4; } .work-week { grid-column: span 2; }
-  .work-timesheet { grid-column: span 2; }  /* 10.22: as wide as the focus card beside the tasks */
+  .work-timesheet { grid-column: span 4; }
+  .work-section { grid-column: span 6; }
   .work-apps, .work-cpd, .work-grid > [aria-label="To-dos in work notes"] { grid-column: span 2; }
   .work-notes { grid-column: span 4; }
   .work-wrap { grid-column: span 6; } .work-chartership { grid-column: span 2; }
 }
+/* 12.37: the Now tracker, Today as a timeline, and hours */
+.work-section { margin: 10px 2px 0; font-size: 15px; font-weight: 600; letter-spacing: .02em; }
+.work-section--quiet { opacity: .7; font-size: 13px; text-transform: uppercase; }
+.work-now__running { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 12px; align-items: center;
+  padding: 12px; border-radius: 14px; background: hsl(var(--hue, 200) 60% 50% / .12); border: 1px solid hsl(var(--hue, 200) 60% 55% / .35); }
+.work-now__running > .row, .work-now__running > p { grid-column: 1 / -1; }
+.work-now__running--paused { grid-template-columns: 1fr auto; background: color-mix(in srgb, var(--ink) 6%, transparent); border-color: transparent; }
+.work-now__dot { width: 10px; height: 10px; border-radius: 50%; background: hsl(var(--hue, 200) 70% 55%); animation: work-pulse 1.6s ease-in-out infinite; }
+@keyframes work-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .work-now__dot { animation: none; } }
+.work-now__what { display: flex; flex-direction: column; min-width: 0; }
+.work-now__what strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; }
+.work-now__time { font-size: 26px; font-variant-numeric: tabular-nums; }
+.work-now__chip { text-transform: none; box-shadow: inset 3px 0 0 hsl(var(--hue, 200) 65% 55%); }
+.work-now__ask { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 12px;
+  background: color-mix(in srgb, var(--warning) 16%, transparent); }
+.work-now__settings { padding: 10px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.work-today__bar { position: relative; height: 14px; border-radius: 7px; background: color-mix(in srgb, var(--ink) 8%, transparent); overflow: hidden; }
+.work-today__bar > span { position: absolute; top: 0; bottom: 0; background: hsl(var(--hue, 200) 65% 55%); }
+.work-today__bar > span.running { opacity: .7; }
+.work-today__bar > i { position: absolute; bottom: 0; height: 3px; background: var(--ink); opacity: .6; }
+.work-today__row { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0; color: inherit; font: inherit; text-align: left; padding: 0; cursor: pointer; }
+.work-today__row:disabled { cursor: default; }
+.work-today__block { box-shadow: inset 3px 0 0 hsl(var(--hue, 200) 65% 55%); padding-left: 8px; }
+.work-today__gap { opacity: .75; border: 1px dashed color-mix(in srgb, var(--ink) 25%, transparent); border-radius: 10px; padding-left: 8px; }
+.work-today__time { font-variant-numeric: tabular-nums; font-size: 13px; min-width: 92px; opacity: .8; }
+.work-today__meeting { font-size: 13px; }
+.work-hours__nums { display: flex; flex-direction: column; gap: 4px; }
+.work-hours__nums strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.work-hours__week { display: flex; gap: 6px; align-items: flex-end; height: 74px; }
+.work-hours__day { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; height: 100%; font-size: 11px; }
+.work-hours__col { position: relative; flex: 1; width: 100%; max-width: 22px; border-radius: 5px; background: color-mix(in srgb, var(--ink) 7%, transparent); overflow: hidden; }
+.work-hours__fill { position: absolute; left: 0; right: 0; bottom: 0; background: var(--accent); border-radius: 5px; }
+.work-hours__line { position: absolute; left: -2px; right: -2px; height: 2px; background: var(--ink); opacity: .55; }
+
 /* 7.5: the work wrap-up and chartership */
 .work-wrap__form { display: grid; gap: 12px; }
 .work-wrap__step { display: flex; gap: 12px; align-items: flex-start; }
@@ -1123,11 +1160,6 @@ h3.note__heading { font-size: 17px; }
 .work-bars__day:hover .work-bars__bar, .work-bars__day:focus .work-bars__bar { opacity: 1; }
 .work-bars__d { font-size: 11px; color: var(--ink-3); }
 .work-bars__day--today .work-bars__d { color: var(--ink); font-weight: 600; }
-.work-focus__body { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-.work-focus__controls { display: grid; gap: 8px; justify-items: start; }
-.work-focus__dots { display: flex; gap: 5px; }
-.work-focus__dots span { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 15%, transparent); }
-.work-focus__dots span.on { background: var(--good); }
 .work-app-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
 .work-app { position: relative; display: grid; justify-items: center; gap: 6px; padding: 12px 6px 10px; border-radius: 16px; text-decoration: none; color: var(--ink);
   background: color-mix(in srgb, var(--ink) 5%, transparent); transition: background 0.15s, transform 0.15s; }

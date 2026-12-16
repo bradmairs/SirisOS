@@ -24,6 +24,8 @@ close to them, unless he brings it up himself. Add each round's declined ones he
 - 2026-12-05, SirisGym: a picture to share after a workout.
 - 2026-12-05: snap a letter (photograph post for SirisAI to file and act on); a view for Dom (a shared household view);
   long weekends and leave (planning leave around public holidays).
+- 2026-12-16, Work: notes while you work filed by SirisAI onto the project's notes in Siris; the wrap-up pre-filled
+  from the day's tracking.
 
 ## The iPhone and Watch apps (Brad's rule since 2026-12-06)
 
