@@ -1,4 +1,4 @@
-"""Today as a timeline, and hours against your contract (12.37).
+"""Today as a timeline, and hours against your contract (12.38).
 
 - **The timeline** (item 3): the day's tracked blocks (start to end, by project), what's running now, the gaps in
   the working day with nothing logged ("10:40–11:15"), and the calendar's meetings alongside, each loggable in one

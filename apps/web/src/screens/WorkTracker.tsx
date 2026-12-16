@@ -5,7 +5,7 @@ import { refreshResource, useResource } from "../api/resource";
 import { work, type Codeword, type TrackerState, type WorkDayView, type WorkSettings } from "../api/work";
 import { Glass } from "../components/Glass";
 
-/** 12.37: the Now tracker, Today as a timeline, and hours against the contract. One timer, kept on the server. */
+/** 12.38: the Now tracker, Today as a timeline, and hours against the contract. One timer, kept on the server. */
 
 const DAY_KEY = "work:day:now";
 const TRACKER_KEY = "work:tracker";

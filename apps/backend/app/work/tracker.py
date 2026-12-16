@@ -1,4 +1,4 @@
-"""The Now tracker (12.37): one running timer for the working day, in place of Focus and typed timesheet notes.
+"""The Now tracker (12.38): one running timer for the working day, in place of Focus and typed timesheet notes.
 
 Type a codeword or a code and press Start. Starting something else closes what was running at that minute and
 writes it to the timesheet notes with its start and end, then starts the next. Pause (lunch) closes it too and

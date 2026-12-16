@@ -97,7 +97,7 @@ async def _projects(hub: Hub) -> dict[str, Any]:
 
 
 async def project_names(hub: Hub) -> list[str]:
-    """12.37: the work projects' names for the tracker's codewords: Siris' GVW project pages first, then other work
+    """12.38: the work projects' names for the tracker's codewords: Siris' GVW project pages first, then other work
     projects still open. Empty when SirisAI doesn't answer."""
     try:
         listed = await sirisai_api.get(hub, "/siris/brain/projects", timeout=6.0)
@@ -172,7 +172,7 @@ def _load() -> dict[str, Any]:
 
 
 # 11.10: hours_by_day, None (Times of day, Monday to Friday) or seven entries from Monday, each {start, end} or None (off).
-# 12.37: round_min (0, 6 or 15) rounds the tracker's entries; lunch_min comes off each day's contracted hours;
+# 12.38: round_min (0, 6 or 15) rounds the tracker's entries; lunch_min comes off each day's contracted hours;
 # flexi_from and flexi_opening start the flexi balance.
 DEFAULT_SETTINGS: dict[str, Any] = {"focus_min": 25, "break_min": 5, "apps": None, "calculators": True, "career": True, "hours_by_day": None,
                                     "round_min": 0, "lunch_min": 30, "flexi_from": None, "flexi_opening": 0.0}

@@ -69,7 +69,7 @@ export function WorkScreen() {
       {w && (
         <div className="work-grid">
           {showWrap && <WrapUpCard w={w} onSaved={reload} />}
-          {/* 12.37: the Now tracker first, then Today, This week, and career and tools lower down. */}
+          {/* 12.38: the Now tracker first, then Today, This week, and career and tools lower down. */}
           <NowCard settings={w.settings} onChange={reload} />
           <DayCard w={w} onChange={reload} />
           <h2 className="work-section">Today</h2>

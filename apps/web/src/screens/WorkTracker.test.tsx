@@ -27,7 +27,7 @@ const DAY = {
   flexi: { since: "2026-12-01", opening: 2, hours: 3.25, with_today: -3.17 },
 };
 
-describe("The Now tracker (12.37)", () => {
+describe("The Now tracker (12.38)", () => {
   it("starts from a codeword, then switches, pauses and stops", async () => {
     signIn();
     let state: object = IDLE;
@@ -73,7 +73,7 @@ describe("The Now tracker (12.37)", () => {
   });
 });
 
-describe("Today as a timeline, and hours (12.37)", () => {
+describe("Today as a timeline, and hours (12.38)", () => {
   it("shows blocks, gaps and meetings, fills a gap and logs a meeting", async () => {
     signIn();
     const calls = mockFetch({ "/api/v1/work/timesheet": () => jsonResponse({ entry: {}, days: [] }), "/api/v1/work/day": () => jsonResponse(DAY),

@@ -9,9 +9,9 @@
     GET  /api/v1/work/timesheet?on=YYYY-MM-DD   the week's timesheet notes (9.8); POST {what, hours?, date?, code?};
          PATCH/DELETE /api/v1/work/timesheet/{id}
     PUT  /api/v1/work/settings {focus_min?, break_min?, apps? (link ids, or null for automatic), calculators?, career?} (8.21)
-         12.37: round_min? (0, 6, 15), lunch_min?, flexi_from? (YYYY-MM-DD), flexi_opening? (hours)
+         12.38: round_min? (0, 6, 15), lunch_min?, flexi_from? (YYYY-MM-DD), flexi_opening? (hours)
 
-The Now tracker (12.37, tracker.py), one timer shared by every device:
+The Now tracker (12.38, tracker.py), one timer shared by every device:
     GET  /api/v1/work/tracker              what's running (elapsed, focus), what's paused, today's hours, recent, codewords
     POST /api/v1/work/tracker/start        {text, code?}: start, or switch (what was running is written down)
     POST /api/v1/work/tracker/pause        lunch: written down and remembered; /resume starts it again
@@ -145,7 +145,7 @@ class TimesheetIn(BaseModel):
     hours: float | None = Field(default=None, gt=0, le=24)
     date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     code: str = Field(default="", max_length=40)
-    start: str | None = Field(default=None, pattern=_HHMM)  # 12.37: a gap filled, from start to end
+    start: str | None = Field(default=None, pattern=_HHMM)  # 12.38: a gap filled, from start to end
     end: str | None = Field(default=None, pattern=_HHMM)
     project: str = Field(default="", max_length=200)
 
@@ -203,7 +203,7 @@ def delete_timesheet(entry_id: str) -> dict[str, Any]:
     return {"deleted": entry_id}
 
 
-# -- The Now tracker, codewords and the day (12.37) ------------------------------------------------------------
+# -- The Now tracker, codewords and the day (12.38) ------------------------------------------------------------
 
 def _now() -> datetime:
     return datetime.now(zone()).replace(microsecond=0)

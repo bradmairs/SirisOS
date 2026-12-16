@@ -40,10 +40,10 @@ export type DayHours = { start: string; end: string } | null;
 export interface WorkSettings { focus_min: number; break_min: number; apps: string[] | null; calculators: boolean; career: boolean;
   /** 11.10: Monday first; null (the whole list) for Times of day, Monday to Friday. */
   hours_by_day?: DayHours[] | null;
-  /** 12.37: the tracker's rounding, lunch off each day's contracted hours, and where the flexi balance starts. */
+  /** 12.38: the tracker's rounding, lunch off each day's contracted hours, and where the flexi balance starts. */
   round_min?: 0 | 6 | 15; lunch_min?: number; flexi_from?: string | null; flexi_opening?: number }
 
-/** 12.37: the Now tracker, one timer shared by every device. */
+/** 12.38: the Now tracker, one timer shared by every device. */
 export interface TrackerFocus { minutes: number; break_min: number; ends: string; seconds_left: number; done: boolean }
 export interface TrackerRunning { what: string; code: string; project: string; started: string; start: string; elapsed_min: number;
   focus: TrackerFocus | null; kept: boolean }
@@ -67,7 +67,7 @@ export interface WorkDayView {
 
 /** 9.8: rough timesheet notes. */
 export interface TimesheetEntry { id: string; date: string; what: string; hours: number; code: string;
-  /** 12.37: from the tracker, or a gap filled. */
+  /** 12.38: from the tracker, or a gap filled. */
   start?: string; end?: string; project?: string; from?: string }
 export interface TimesheetWeek {
   week_of: string; today?: string; hours: number; text: string;

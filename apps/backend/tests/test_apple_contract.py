@@ -44,7 +44,7 @@ APP_ROUTES = [
     ("GET", "/api/v1/tax/car"),  # app 0.13.0: "Log a work trip" and "Car receipt" from the Home Screen
     ("POST", "/api/v1/tax/car/trips"),
     ("POST", "/api/v1/tax/car/expenses/read"),
-    ("GET", "/api/v1/work/tracker"),  # 12.37: the Now tracker's Live Activity, quick action and Siri
+    ("GET", "/api/v1/work/tracker"),  # 12.38: the Now tracker's Live Activity, quick action and Siri
     ("POST", "/api/v1/work/tracker/start"),
     ("POST", "/api/v1/work/tracker/pause"),
     ("POST", "/api/v1/work/tracker/resume"),

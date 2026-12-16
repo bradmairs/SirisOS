@@ -35,7 +35,7 @@ def load() -> list[dict[str, Any]]:
 def save(entries: list[dict[str, Any]]) -> None:
     doc = json_store.read(_path(), {})
     doc = doc if isinstance(doc, dict) else {}
-    doc["entries"] = entries[-MAX_ENTRIES:]  # 12.37: the tracker's running timer and codewords live beside them
+    doc["entries"] = entries[-MAX_ENTRIES:]  # 12.38: the tracker's running timer and codewords live beside them
     json_store.write(_path(), doc)
 
 
@@ -93,7 +93,7 @@ def _h(hours: float) -> str:
 
 
 def span_hours(start: str, end: str) -> float:
-    """Hours between two "HH:MM" times on one day (12.37: filling a gap, or a block's times changed)."""
+    """Hours between two "HH:MM" times on one day (12.38: filling a gap, or a block's times changed)."""
     s = int(start[:2]) * 60 + int(start[3:])
     e = int(end[:2]) * 60 + int(end[3:])
     if e <= s:

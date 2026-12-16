@@ -1071,7 +1071,7 @@ h3.note__heading { font-size: 17px; }
 .work-grid > * { min-width: 0; }
 @media (min-width: 900px) {
   .work-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-flow: row dense; align-items: stretch; }
-  .work-day { grid-column: span 2; } .work-now { grid-column: span 4; }  /* 12.37: the tracker first, beside the day */
+  .work-day { grid-column: span 2; } .work-now { grid-column: span 4; }  /* 12.38: the tracker first, beside the day */
   .work-today { grid-column: span 4; } .work-hours { grid-column: span 2; }
   .work-tasks { grid-column: span 4; } .work-week { grid-column: span 2; }
   .work-timesheet { grid-column: span 4; }
@@ -1080,7 +1080,7 @@ h3.note__heading { font-size: 17px; }
   .work-notes { grid-column: span 4; }
   .work-wrap { grid-column: span 6; } .work-chartership { grid-column: span 2; }
 }
-/* 12.37: the Now tracker, Today as a timeline, and hours */
+/* 12.38: the Now tracker, Today as a timeline, and hours */
 .work-section { margin: 10px 2px 0; font-size: 15px; font-weight: 600; letter-spacing: .02em; }
 .work-section--quiet { opacity: .7; font-size: 13px; text-transform: uppercase; }
 .work-now__running { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 12px; align-items: center;
