@@ -4,11 +4,11 @@ import { gym, newId, shortcuts, type Gym, type GymProfile, type GymSettings } fr
 import { Glass } from "../components/Glass";
 import { BackupsCard, WaitingForSirisAICard } from "./GymCards";
 
-/** SirisGym's Settings tab (split out of Gym.tsx in 8.9). */
+/** SETSTRA's Settings tab (split out of Gym.tsx in 8.9). */
 
 export const list = (v: string) => v.split(/[ ,]+/).map(Number).filter((n) => Number.isFinite(n) && n > 0);
 
-/** SirisGym's settings (6.7): rest, the weight step, warm-ups, and each gym with its bar, plates, dumbbells and machines. */
+/** SETSTRA's settings (6.7): rest, the weight step, warm-ups, and each gym with its bar, plates, dumbbells and machines. */
 export function SettingsView({ g, onChange }: { g: Gym; onChange: () => void }) {
   const [s, setS] = useState<GymSettings>(g.settings);
   const [saved, setSaved] = useState(false);
@@ -22,16 +22,16 @@ export function SettingsView({ g, onChange }: { g: Gym; onChange: () => void }) 
         <label className="gym-setting">Rest between exercises (s)<input className="field" type="number" min={0} max={900} value={s.rest_between_s ?? 120} onChange={(e) => setS({ ...s, rest_between_s: Number(e.target.value) || 0 })} /></label>
         <label className="gym-setting">Weight step (kg)<input className="field" type="number" step={0.25} min={0.25} max={20} value={s.increment} onChange={(e) => setS({ ...s, increment: Number(e.target.value) || 2.5 })} /></label>
         <label className="gym-setting">iPhone Shortcut to run when a workout starts
-          <input className="field" placeholder="e.g. SirisGym Start (empty: none)" value={s.shortcut_start ?? ""} onChange={(e) => setS({ ...s, shortcut_start: e.target.value })} /></label>
+          <input className="field" placeholder="e.g. SETSTRA Start (empty: none)" value={s.shortcut_start ?? ""} onChange={(e) => setS({ ...s, shortcut_start: e.target.value })} /></label>
         <label className="gym-setting">…and when it finishes or is discarded (to stop the Watch workout)
-          <input className="field" placeholder="e.g. SirisGym Finish (empty: none)" value={s.shortcut_finish ?? ""} onChange={(e) => setS({ ...s, shortcut_finish: e.target.value })} /></label>
+          <input className="field" placeholder="e.g. SETSTRA Finish (empty: none)" value={s.shortcut_finish ?? ""} onChange={(e) => setS({ ...s, shortcut_finish: e.target.value })} /></label>
         {!!s.shortcut_start?.trim() && !s.shortcut_finish?.trim() && (
           <p className="tone-warning" role="status" style={{ margin: 0, fontSize: 12 }}>With a start Shortcut but no finish one, the Watch workout keeps running after you finish or discard here. Name a Shortcut that ends it.</p>
         )}
         <p className="muted" style={{ margin: 0, fontSize: 12 }}>Make the Shortcut in the Shortcuts app with this exact name, e.g. one that starts a Traditional Strength Training workout on your Watch, so heart rate and calories are recorded and matched to the session. The finish one gets "finished" or "discarded" as its input, and should end the Watch workout. It runs on iPhone. In Safari it comes straight back; from the Home Screen app, see below.</p>
         <ReturnLink />
         <label className="gym-setting">…and for each rest, given its seconds (e.g. to start a Clock timer, which shows on the lock screen and Dynamic Island)
-          <input className="field" placeholder="e.g. SirisGym Rest (empty: none)" value={s.shortcut_rest ?? ""} onChange={(e) => setS({ ...s, shortcut_rest: e.target.value })} /></label>
+          <input className="field" placeholder="e.g. SETSTRA Rest (empty: none)" value={s.shortcut_rest ?? ""} onChange={(e) => setS({ ...s, shortcut_rest: e.target.value })} /></label>
         <p className="muted" style={{ margin: 0, fontSize: 12 }}>A web app can't put up a Live Activity itself; only iPhone apps can. A Clock timer can: make a Shortcut that takes the input as seconds and runs Start Timer. Each rest then opens Shortcuts for a moment; from the Home Screen app, tap ◀ SirisOS at the top left to come back.</p>
         <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={s.learn_rest ?? true} onChange={(e) => setS({ ...s, learn_rest: e.target.checked })} /> Set the rest timer from how long my heart rate takes to settle (needs the Watch)</label>
         <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={s.keep_awake ?? true} onChange={(e) => setS({ ...s, keep_awake: e.target.checked })} /> Keep the screen on during a workout</label>
@@ -85,7 +85,7 @@ export function SiriCard({ has, onChange }: { has: boolean; onChange: () => void
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Log sets with Siri">
       <header className="widget__head"><Mic aria-hidden="true" /><span>Log sets with Siri</span>{has && <span className="widget__source tone-good">On</span>}</header>
-      <p style={{ margin: 0, fontSize: 14 }}>Say "Hey Siri, log a set", then "100 by 5" (or "100 kilos for 5 at RPE 8"). The set goes into the exercise you're on, next time SirisGym is open.</p>
+      <p style={{ margin: 0, fontSize: 14 }}>Say "Hey Siri, log a set", then "100 by 5" (or "100 kilos for 5 at RPE 8"). The set goes into the exercise you're on, next time SETSTRA is open.</p>
       {key ? (
         <>
           <p className="tone-warning" role="status" style={{ margin: 0, fontSize: 13 }}>Copy this key now: it won't be shown again.</p>

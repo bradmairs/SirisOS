@@ -56,7 +56,7 @@ describe("SirisOS 10.5", () => {
 
   it("leaves single screens without tabs", () => {
     shell("/gym");
-    expect(screen.queryByRole("navigation", { name: "SirisGym" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "SETSTRA" })).not.toBeInTheDocument();
   });
 });
 

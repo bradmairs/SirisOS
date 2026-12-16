@@ -86,7 +86,7 @@ export function NigglesCard({ niggles, onChange }: { niggles: Niggle[]; onChange
             </li>
           ))}
         </ul>
-      ) : !adding && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Something sore? Tell SirisGym and it swaps out what loads it until it's healed.</p>}
+      ) : !adding && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Something sore? Tell SETSTRA and it swaps out what loads it until it's healed.</p>}
       {adding ? (
         <>
           <div className="row gym-chips" role="radiogroup" aria-label="Where">
@@ -196,7 +196,7 @@ export function BackupsCard({ onChange }: { onChange: () => void }) {
             </li>
           ))}
         </ul>
-      ) : <p className="muted" style={{ margin: 0, fontSize: 13 }}>No backups yet. SirisGym saves one before any change it makes to your data on its own.</p>}
+      ) : <p className="muted" style={{ margin: 0, fontSize: 13 }}>No backups yet. SETSTRA saves one before any change it makes to your data on its own.</p>}
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
         <button type="button" className="button" onClick={() => gym.download("csv")}><Download size={14} aria-hidden="true" /> Every set (CSV)</button>
         <button type="button" className="button" onClick={() => gym.download("json")}><Download size={14} aria-hidden="true" /> Everything (JSON)</button>

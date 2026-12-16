@@ -6,7 +6,7 @@ import { Glass } from "../components/Glass";
 import { fmtDay, setsOf } from "./GymShared";
 import { RecentList } from "./GymToday";
 
-/** SirisGym's History tab and the importer (split out of Gym.tsx in 8.9). */
+/** SETSTRA's History tab and the importer (split out of Gym.tsx in 8.9). */
 
 export function HistoryView({ g, onChange }: { g: Gym; onChange: () => void }) {
   const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
@@ -116,7 +116,7 @@ export function ImportCard({ g, onDone }: { g: Gym; onDone: () => void }) {
             {pre.jefit ? " Read as a JEFIT export: only your logged exercises, on their Melbourne dates." : ""}
             {pre.replacing > 0 ? ` ${pre.replacing} of those days were imported before and will be replaced.` : ""}
             {pre.removing ? ` ${pre.removing} imported day${pre.removing === 1 ? "" : "s"} that JEFIT doesn't have (from an older import) will be taken out, after a backup.` : ""}
-            {pre.already_logged?.length ? ` ${pre.already_logged.length} day${pre.already_logged.length === 1 ? " is" : "s are"} already logged in SirisGym and won't be imported again (${pre.already_logged.slice(0, 3).join(", ")}${pre.already_logged.length > 3 ? "…" : ""}).` : ""}</p>
+            {pre.already_logged?.length ? ` ${pre.already_logged.length} day${pre.already_logged.length === 1 ? " is" : "s are"} already logged in SETSTRA and won't be imported again (${pre.already_logged.slice(0, 3).join(", ")}${pre.already_logged.length > 3 ? "…" : ""}).` : ""}</p>
           <ul className="items" aria-label="Exercises to match">
             {pre.exercises.map((e) => (
               <li key={e.name} className="item">

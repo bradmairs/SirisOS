@@ -177,7 +177,7 @@ function TimeRow({ label, weekday, weekend, onWeekday, onWeekend }: {
   );
 }
 
-/** 12.31: which Home Assistant zones are the gym and which are work, so Home leads with SirisGym or Work when you're
+/** 12.31: which Home Assistant zones are the gym and which are work, so Home leads with SETSTRA or Work when you're
  * there. Saved as you tap. */
 export function GymAndWork() {
   const [w, setW] = useState<WhereZones | null>(null);
@@ -204,7 +204,7 @@ export function GymAndWork() {
     <section className="times__phase" aria-label="Gym and work">
       <h3 className="times__label" style={{ margin: "12px 0 4px" }}>Gym and work</h3>
       <p className="muted" style={{ margin: "0 0 6px", fontSize: 13 }}>
-        Your Home Assistant zones. When you're in one marked Gym, Home leads with SirisGym; Work, with work.
+        Your Home Assistant zones. When you're in one marked Gym, Home leads with SETSTRA; Work, with work.
         {w.zone ? ` You're in ${w.zone} now.` : ""}
       </p>
       <ul className="items">

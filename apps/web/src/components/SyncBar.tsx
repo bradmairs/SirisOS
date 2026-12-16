@@ -124,7 +124,7 @@ function OfflineSheet({ online, onClose, onPrepare, preparing }: { online: boole
       )}
       <p className="muted" style={{ marginTop: 16, fontSize: 12 }}>
         Offline you can read every screen as it was last loaded and your kept Siris notes, and make everyday changes (tasks, habits, the journal,
-        meals, budget sorting, the wrap-up, timesheet, SirisGym, notes): they sync in order when you're back. Home controls, cameras, the Terminal
+        meals, budget sorting, the wrap-up, timesheet, SETSTRA, notes): they sync in order when you're back. Home controls, cameras, the Terminal
         and SirisAI's answers need a connection; a question asked offline is sent when you're back and the answer comes as a notification.
       </p>
     </Sheet>

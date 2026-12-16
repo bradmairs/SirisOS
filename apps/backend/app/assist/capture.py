@@ -111,11 +111,11 @@ async def route(hub: Any, text: str, now: datetime) -> dict[str, Any]:
         recent = max(done, key=lambda s: s.started_at) if done else None
         if not recent or datetime.fromisoformat(recent.started_at.replace("Z", "+00:00")) < now - timedelta(hours=30):
             return {"handled": True, "kind": "gym", "where": None, "said": "No workout in the last day to put that on.",
-                    "error": "Start or finish a workout in SirisGym first, then add the note there.", "undo": None, "url": "/gym"}
+                    "error": "Start or finish a workout in SETSTRA first, then add the note there.", "undo": None, "url": "/gym"}
         before = recent.note
         recent.note = (f"{before}\n{what['note']}" if before else what["note"])[:2000]
         gym.save(doc)
-        return {"handled": True, "kind": kind, "where": f"SirisGym · {recent.title}", "url": "/gym?view=history", "said": what["note"],
+        return {"handled": True, "kind": kind, "where": f"SETSTRA · {recent.title}", "url": "/gym?view=history", "said": what["note"],
                 "undo": {"kind": "gym", "id": recent.id, "before": before}}
     from app.tasks import service as tasks
 

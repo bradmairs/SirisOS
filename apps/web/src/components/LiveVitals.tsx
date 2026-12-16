@@ -1,7 +1,7 @@
 import { Flame, Heart } from "lucide-react";
 import { useVitals } from "../api/gymSync";
 
-/** 12.26: live heart rate and calories from the Watch's SirisGym workout, on every workout page. */
+/** 12.26: live heart rate and calories from the Watch's SETSTRA workout, on every workout page. */
 export function LiveVitals({ className = "" }: { className?: string }) {
   const v = useVitals();
   if (!v) return null;

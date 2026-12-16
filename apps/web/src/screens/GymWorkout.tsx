@@ -248,7 +248,7 @@ export function GymWorkoutScreen() {
   const unlink = (ei: number) => update({ ...s, entries: s.entries.map((e, i) => (i === ei ? { ...e, group: null } : e)) });
   const doneSets = s.entries.reduce((n, e) => n + e.sets.filter((x) => x.done).length, 0);
 
-  /** Discarding stops the Watch too (7.61): the finish Shortcut runs, told "discarded", then comes back to SirisGym. */
+  /** Discarding stops the Watch too (7.61): the finish Shortcut runs, told "discarded", then comes back to SETSTRA. */
   function discard() {
     if (s?.editing) {
       if (!window.confirm("Stop editing? The saved workout stays as it was.")) return;

@@ -128,7 +128,7 @@ export function TakeItEasyCard() {
     <Glass as="section" className="widget smart-card" style={card} aria-label="Take it easy">
       <header className="widget__head"><BatteryLow aria-hidden="true" className="tone-warning" /><span>Take it easy today</span></header>
       <p style={{ margin: 0 }}>Your body may be fighting something off: {sick.join(", ")}.</p>
-      <p className="muted" style={{ margin: "4px 0 0", fontSize: 14 }}>Today's plan is a light one, the training plan rests and SirisGym suggests a rest day. Drink water and get an early night.</p>
+      <p className="muted" style={{ margin: "4px 0 0", fontSize: 14 }}>Today's plan is a light one, the training plan rests and SETSTRA suggests a rest day. Drink water and get an early night.</p>
     </Glass>
   );
 }
@@ -136,7 +136,7 @@ export function TakeItEasyCard() {
 // -- 15. where you are -----------------------------------------------------------------------------------------------------
 
 const HERE: Record<string, { title: string; text: string; to: string; go: string; Icon: typeof Dumbbell }> = {
-  gym: { title: "At the gym", text: "Your workout is ready.", to: "/gym", go: "Open SirisGym", Icon: Dumbbell },
+  gym: { title: "At the gym", text: "Your workout is ready.", to: "/gym", go: "Open SETSTRA", Icon: Dumbbell },
   work: { title: "At work", text: "Today's meetings and work tasks are first.", to: "/work", go: "Open Work", Icon: Briefcase },
 };
 

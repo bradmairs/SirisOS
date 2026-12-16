@@ -1,7 +1,7 @@
 import { useResource } from "../api/resource";
 import { gym, newId, saveActive, savePlan, shortcuts, type Gym, type Plan, type Routine, type Session, type DayMode } from "../api/gym";
 
-/** SirisGym's shared helpers (split out of Gym.tsx in 8.9): starting a workout, formatting, the overview. */
+/** SETSTRA's shared helpers (split out of Gym.tsx in 8.9): starting a workout, formatting, the overview. */
 
 export const MUSCLES = ["chest", "back", "shoulders", "biceps", "triceps", "forearms", "abs", "quads", "hamstrings", "glutes", "calves", "full body", "cardio"];
 
@@ -58,7 +58,7 @@ export async function startWorkout(navigate: (to: string) => void, routine?: Rou
 }
 
 /** 9.64: open the start Shortcut once the workout screen is up. A routine's start waited for its plan, so the Shortcut
- * opened after the screen had changed and iOS came back to SirisGym when it finished; an empty workout opened it in the
+ * opened after the screen had changed and iOS came back to SETSTRA when it finished; an empty workout opened it in the
  * same instant as the screen change, and iOS left you in Shortcuts. Every start now waits the same short moment. */
 export const SHORTCUT_DELAY_MS = 400;
 export async function runStartShortcut(shortcut?: string): Promise<void> {
@@ -67,7 +67,7 @@ export async function runStartShortcut(shortcut?: string): Promise<void> {
   shortcuts.run(shortcut, "/gym/workout");
 }
 
-/** What's on SirisGym, in a few lines for "Ask about this page" (7.5). */
+/** What's on SETSTRA, in a few lines for "Ask about this page" (7.5). */
 export function gymSummary(g: Gym): string {
   const lines = [`${g.total_sessions} workouts logged, a ${g.streak_weeks}-week streak.`,
     `This week: ${g.week.sessions} workouts, ${Math.round(g.week.volume)} kg volume.`];

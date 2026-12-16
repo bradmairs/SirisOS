@@ -58,7 +58,7 @@ REMINDERS: dict[str, str] = {
     "price-rises": "Price rises", "goals-steer": "Goals that slip", "patterns": "Patterns", "recap": "Monthly recap",
     "tasks": "Tasks at their time", "maintenance": "Jobs around the house", "network": "New network devices",
     "nudges": "Nudges", "pay-reminders": "Pay day reminders", "renewals": "Renewals", "mind": "Mind",
-    "gym": "SirisGym reminders", "career": "Career", "extras": "12.12's checks", "home-watch": "Something's not right at home",
+    "gym": "SETSTRA reminders", "career": "Career", "extras": "12.12's checks", "home-watch": "Something's not right at home",
     "stale-tasks": "Tasks that keep slipping", "repeats": "Things that repeat",
     "spending": "Did you mean to?", "together": "Usually comes next", "energy-story": "Your week's power", "picks": "This weekend's picks",
     "read-later": "Read later", "returns": "Return windows", "appliance": "Appliances finishing", "gifts": "Gift ideas",
