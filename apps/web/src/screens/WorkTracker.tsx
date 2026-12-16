@@ -28,6 +28,14 @@ export function hue(key: string): number {
   return n;
 }
 
+/** In the iPhone app, its Lock Screen Live Activity follows the tracker (app 0.14). Elsewhere, nothing. */
+function tellApp() {
+  try {
+    const post = (window as unknown as { webkit?: { messageHandlers?: { sirisos?: { postMessage: (m: unknown) => unknown } } } }).webkit?.messageHandlers?.sirisos?.postMessage;
+    if (post) Promise.resolve(post.call((window as unknown as { webkit: { messageHandlers: { sirisos: unknown } } }).webkit.messageHandlers.sirisos, { type: "work" })).catch(() => {});
+  } catch { /* not the app */ }
+}
+
 function useTracker() {
   return useResource<TrackerState>(TRACKER_KEY, () => work.tracker(), { staleMs: 15_000, refreshMs: 60_000 });
 }
@@ -54,6 +62,7 @@ export function NowCard({ settings, onChange }: { settings?: WorkSettings; onCha
     try {
       const s = await fn();
       res.mutate?.(s);
+      tellApp();
       setMsg(done?.(s) ?? null);
       refreshResource(DAY_KEY);
       onChange?.();
