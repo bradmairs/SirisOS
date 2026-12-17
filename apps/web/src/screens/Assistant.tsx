@@ -116,34 +116,57 @@ export function Assistant() {
     return () => p.stop();
   }, [refreshLearned]);
 
-  // 12.40: keep the newest words in view. scrollIntoView put the end of the chat at the very bottom of the
-  // window, under the composer and the dock (about 150px on a phone), so every reply needed a scroll down. The
-  // page scrolls to its own end instead (the chat's bottom padding clears the composer), instantly while a reply
-  // streams in (smooth scrolls restarted on every word and lagged behind), and only while you're at the bottom:
-  // scrolling up to read stops it following until you come back down or send something.
+  // 12.40: keep the newest words in view, and only while you're at the bottom: scrolling up to read stops it following
+  // until you come back down or send something.
+  // 12.40.1: it scrolls only as far as the newest words need, just clear of the composer, never to the page's very
+  // end: the chat's bottom padding made a short chat scroll too, tucking the orb's top under the bar. And it glides:
+  // each frame closes part of the gap to the end, so a streaming reply is followed smoothly instead of in jumps.
   const stick = useRef(true);
+  const gliding = useRef(false);
+  const lastY = useRef(0);
+  /** How far below the composer's top edge the end of the chat is (0 or less: it's in view). */
+  const behind = useCallback(() => {
+    const end = endRef.current?.getBoundingClientRect().bottom;
+    if (end === undefined) return 0;
+    const composer = document.querySelector(".siris .composer")?.getBoundingClientRect();
+    const floor = composer && composer.top > 0 && composer.top < window.innerHeight ? composer.top - 16 : window.innerHeight - 16;
+    return end - floor;
+  }, []);
   useEffect(() => {
     const onScroll = () => {
-      const page = document.scrollingElement ?? document.documentElement;
-      stick.current = page.scrollHeight - (window.scrollY + window.innerHeight) < 160;
+      // A glide moves down; only you move up. While it glides, scrolling up is you, and stops it following.
+      if (gliding.current && window.scrollY >= lastY.current - 2) { lastY.current = window.scrollY; return; }
+      gliding.current = false;
+      stick.current = behind() < 160;
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-  const toEnd = useCallback((smooth: boolean) => {
-    const page = document.scrollingElement ?? document.documentElement;
-    window.scrollTo?.({ top: page.scrollHeight, behavior: smooth ? "smooth" : "auto" });
-  }, []);
+  }, [behind]);
+  const toEnd = useCallback(() => {
+    if (gliding.current || typeof window.scrollTo !== "function") return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const step = () => {
+      const gap = behind();
+      if (!stick.current || gap <= 0.5) { gliding.current = false; return; }
+      const move = reduce ? gap : Math.min(70, Math.max(1, gap * 0.18));
+      gliding.current = true;
+      lastY.current = window.scrollY + move;
+      window.scrollTo({ top: lastY.current, behavior: "auto" });
+      // The page may be at its end already: nothing more to move.
+      if (Math.abs(window.scrollY - lastY.current) > 1 && window.scrollY < lastY.current) { gliding.current = false; return; }
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }, [behind]);
   useEffect(() => {
     if (!stick.current || !messages.length) return;
-    const last = messages[messages.length - 1];
-    toEnd(!last.streaming);
+    toEnd();
   }, [messages, toEnd]);
   // A reply can still grow after its last word (buttons to confirm, a "saved" line, the orb shrinking).
   useEffect(() => {
     const log = endRef.current?.parentElement;
     if (!log || typeof ResizeObserver === "undefined") return;
-    const watch = new ResizeObserver(() => { if (stick.current && log.querySelector(".bubble-row")) toEnd(false); });
+    const watch = new ResizeObserver(() => { if (stick.current && log.querySelector(".bubble-row")) toEnd(); });
     watch.observe(log);
     return () => watch.disconnect();
   }, [toEnd]);
