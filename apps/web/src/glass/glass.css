@@ -669,7 +669,7 @@ a.item:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .button svg { width: 18px; height: 18px; }
 .button--icon { width: 46px; padding: 0; flex: none; }
 .button--small { height: 36px; padding: 0 14px; font-size: 14px; }
-.button--small.button--icon { width: 36px; }
+.button--small.button--icon { width: 36px; padding: 0; }   /* 12.40: .button--small's side padding squeezed the icon to 8px */
 .button[disabled] { opacity: 0.5; cursor: default; }
 
 .field {
@@ -779,5 +779,12 @@ textarea.field { height: auto; min-height: 52px; padding: 14px 18px; resize: non
   background-image: linear-gradient(var(--glass-fill), var(--glass-fill));
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+}
+/* 12.40: the composer's send and stop buttons are tinted, but the composer rule above outranked .glass--tint and
+ * painted them in the dark glass fill: a dark arrow on a dark circle, next to the chat. */
+.shell :is(.composer, .ask-about, .inapp, .brief-overlay) .glass--tint {
+  background-image: linear-gradient(160deg, color-mix(in srgb, var(--accent) 88%, white 12%), var(--accent-strong));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .shell .glass--interactive:hover { background-color: color-mix(in srgb, var(--bg) 55%, var(--accent) 8%); }
