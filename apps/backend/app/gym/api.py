@@ -1705,6 +1705,9 @@ def lift_goals(goals: list[LiftGoal]) -> dict[str, Any]:
         raise HTTPException(status_code=422, detail="An exercise in a goal isn't one SETSTRA knows.")
     doc.lift_goals = [g.model_dump() for g in goals][:20]
     store.save(doc)
+    from app.goals import service as year_goals
+
+    year_goals.sync_gym(tasks.today())  # 12.39.2: onto Your year too
     return {"goals": smarter.goal_view(doc, tasks.today())}
 
 

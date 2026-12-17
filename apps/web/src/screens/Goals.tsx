@@ -74,7 +74,7 @@ export function GoalsCard({ thisYear }: { thisYear: number }) {
       )}
       {(data?.later?.length ?? 0) > 0 && (
         <div className="goals__later" aria-label="Later goals from SETSTRA">
-          <p className="muted" style={{ margin: 0, fontSize: 13 }}>From SETSTRA, due after {year}:</p>
+          <p className="muted" style={{ margin: 0, fontSize: 13 }}>Gym goals due after {year}:</p>
           <ul className="items">
             {data!.later!.map((l) => (
               <li key={`${l.year}:${l.id}`} className="item">
@@ -178,6 +178,7 @@ function GoalRow({ goal: g, busy, through, onChange, onRemove }: {
           {amount && <> · {amount}</>}
           {g.by && <> · by {dueDay(g.by)}</>}
           {g.from_app === "setstra" && <> · <span title="Set in My SETSTRA: change it there">from SETSTRA</span></>}
+          {g.from_app === "gym" && <> · <span title="Set in Lift goals on the gym page: change it there">from the gym page</span></>}
           {" · "}
           <select className="goal__category" value={g.category ?? "personal"} disabled={busy} aria-label={`Category for "${g.title}"`}
             onChange={(e) => onChange({ category: e.target.value as GoalCategory })}>
