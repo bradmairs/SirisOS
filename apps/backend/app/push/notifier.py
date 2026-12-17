@@ -209,6 +209,10 @@ async def collect(hub: Hub, now: datetime) -> list[dict[str, Any]]:
         from app.travel import service as travel
 
         out += travel.push_message(now.astimezone(_local_zone()))  # 10.2: out-of-office before a trip
+    with _source("odometer"):  # 12.41.0: the km reading at each end of a work trip
+        from app.tax import odometer
+
+        out += odometer.push_message(now.astimezone(_local_zone()))
     with _source("goals"):
         from app.goals import service as goals
 
