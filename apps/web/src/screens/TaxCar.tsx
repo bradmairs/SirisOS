@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
-import { CalendarClock, Car, Check, Fuel, Gauge, History, Paperclip, Plus, Route, Sparkles, Trash2, Upload } from "lucide-react";
+import { CalendarClock, Car, Check, Fuel, Gauge, History, Paperclip, Pencil, Plus, Route, Sparkles, Trash2, Upload } from "lucide-react";
 import { useResource } from "../api/resource";
-import { carTax, carYearOf, type CarEvery, type CarExpense, type CarExpenseInput, type CarKind, type CarRegular, type CarRegularInput, type CarYear } from "../api/tax";
+import { carTax, carYearOf, type CarReading, type CarTrip, type CarEvery, type CarExpense, type CarExpenseInput, type CarKind, type CarRegular, type CarRegularInput, type CarYear } from "../api/tax";
 import { life } from "../api/life";
 import { Glass } from "../components/Glass";
 import { SaveButton } from "../components/SaveButton";
@@ -165,6 +165,7 @@ function LogTrip({ y, onChange }: { y: CarYear; onChange: () => void }) {
 function Odometer({ y, onChange }: { y: CarYear; onChange: () => void }) {
   const [opening, setOpening] = useState(y.opening_set != null ? String(y.opening_set) : "");
   const [now, setNow] = useState("");
+  const [editing, setEditing] = useState<string | null>(null);
   useEffect(() => { setOpening(y.opening_set != null ? String(y.opening_set) : ""); }, [y.fy, y.opening_set]);
   const fromText = y.opening_from === "last year" ? ` (from last year's last reading, ${y.opening_km?.toLocaleString()} km)`
     : y.opening_from === "first reading" ? " (none yet: counting from your first reading)" : "";
@@ -187,9 +188,12 @@ function Odometer({ y, onChange }: { y: CarYear; onChange: () => void }) {
       </div>
       {y.readings.length > 0 && (
         <ul className="items" aria-label="Readings">
-          {y.readings.map((r) => (
+          {y.readings.map((r) => editing === r.id ? (
+            <li key={r.id}><ReadingForm reading={r} onSaved={() => { setEditing(null); onChange(); }} onCancel={() => setEditing(null)} /></li>
+          ) : (
             <li key={r.id}><div className="item">
               <span className="item__text"><div className="item__title">{r.km.toLocaleString()} km</div><div className="item__subtitle">{day(r.date)}</div></span>
+              <button type="button" className="button button--small" aria-label={`Change the reading of ${r.km} km`} onClick={() => setEditing(r.id)}><Pencil size={14} aria-hidden="true" /></button>
               <button type="button" className="button button--small" aria-label={`Remove the reading of ${r.km} km`}
                 onClick={() => undoable({ text: "Removed the reading", run: async () => { await carTax.removeReading(r.id); onChange(); } })}><Trash2 size={14} aria-hidden="true" /></button>
             </div></li>
@@ -197,6 +201,75 @@ function Odometer({ y, onChange }: { y: CarYear; onChange: () => void }) {
         </ul>
       )}
     </Glass>
+  );
+}
+
+/** 12.42.0: change a trip in the logbook: its date, readings (or km alone), where and why. */
+function TripForm({ trip, onSaved, onCancel }: { trip: CarTrip; onSaved: () => void; onCancel: () => void }) {
+  const [date, setDate] = useState(trip.date);
+  const byKm = trip.start_km == null || trip.end_km == null;
+  const [start, setStart] = useState(byKm ? "" : String(trip.start_km));
+  const [end, setEnd] = useState(byKm ? "" : String(trip.end_km));
+  const [dist, setDist] = useState(byKm ? String(trip.km) : "");
+  const [where, setWhere] = useState(trip.destination ?? "");
+  const [why, setWhy] = useState(trip.purpose ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const s = num(start), e = num(end), d = num(dist);
+  const readings = s != null || e != null;
+  const ready = readings ? s != null && e != null && e > s : d != null && d > 0;
+  async function save() {
+    setBusy(true); setError(null);
+    try {
+      await carTax.changeTrip(trip.id, readings
+        ? { date, start_km: s, end_km: e, destination: where, purpose: why }
+        : { date, start_km: null, end_km: null, km: d, destination: where, purpose: why });
+      onSaved();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't save it.");
+    } finally { setBusy(false); }
+  }
+  return (
+    <form className="stack" style={{ gap: 8, width: "100%" }} aria-label={`Change the trip on ${trip.date}`} onSubmit={(ev) => { ev.preventDefault(); if (ready) void save(); }}>
+      <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+        <input className="field" style={{ flex: "1 1 140px" }} type="date" aria-label="Trip date" value={date} onChange={(ev) => setDate(ev.target.value)} />
+        <input className="field" style={{ flex: "1 1 110px" }} inputMode="decimal" aria-label="Start km" placeholder="Start km" value={start} onChange={(ev) => setStart(ev.target.value)} />
+        <input className="field" style={{ flex: "1 1 110px" }} inputMode="decimal" aria-label="End km" placeholder="End km" value={end} onChange={(ev) => setEnd(ev.target.value)} />
+        {!readings && <input className="field" style={{ flex: "1 1 90px" }} inputMode="decimal" aria-label="Km" placeholder="Or the km" value={dist} onChange={(ev) => setDist(ev.target.value)} />}
+      </div>
+      <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+        <input className="field" style={{ flex: "1 1 140px" }} aria-label="Where" placeholder="Where" value={where} onChange={(ev) => setWhere(ev.target.value)} />
+        <input className="field" style={{ flex: "2 1 220px" }} aria-label="Why" placeholder="Why (the work reason)" value={why} onChange={(ev) => setWhy(ev.target.value)} />
+      </div>
+      {error && <p role="alert" style={{ margin: 0, fontSize: 14 }}>{error}</p>}
+      <div className="row" style={{ gap: 8, alignItems: "center" }}>
+        <button type="submit" className="button button--small button--primary" disabled={busy || !ready}>{busy ? "Saving…" : "Save"}</button>
+        <button type="button" className="button button--small" onClick={onCancel}>Cancel</button>
+        {readings && s != null && e != null && e > s && <span className="muted" style={{ fontSize: 14 }}>{km(e - s)}</span>}
+      </div>
+    </form>
+  );
+}
+
+/** 12.42.0: change an odometer reading's date or km. */
+function ReadingForm({ reading, onSaved, onCancel }: { reading: CarReading; onSaved: () => void; onCancel: () => void }) {
+  const [date, setDate] = useState(reading.date);
+  const [value, setValue] = useState(String(reading.km));
+  const [error, setError] = useState<string | null>(null);
+  const v = num(value);
+  return (
+    <form className="row" style={{ gap: 8, flexWrap: "wrap", width: "100%" }} aria-label="Change the reading" onSubmit={(ev) => {
+      ev.preventDefault();
+      if (v == null || Number.isNaN(v)) return;
+      setError(null);
+      carTax.changeReading(reading.id, { date, km: v }).then(onSaved, (err) => setError(err instanceof Error ? err.message : "Couldn't save it."));
+    }}>
+      <input className="field" type="date" aria-label="Reading date" value={date} onChange={(ev) => setDate(ev.target.value)} />
+      <input className="field" style={{ flex: 1 }} inputMode="decimal" aria-label="Reading km" value={value} onChange={(ev) => setValue(ev.target.value)} />
+      <button type="submit" className="button button--small button--primary" disabled={v == null || Number.isNaN(v)}>Save</button>
+      <button type="button" className="button button--small" onClick={onCancel}>Cancel</button>
+      {error && <p role="alert" style={{ margin: 0, fontSize: 14, width: "100%" }}>{error}</p>}
+    </form>
   );
 }
 
@@ -479,6 +552,7 @@ function ImportTrips({ onChange }: { onChange: () => void }) {
 
 function Trips({ y, onChange }: { y: CarYear; onChange: () => void }) {
   const [gone, setGone] = useState<Set<string>>(new Set());
+  const [editing, setEditing] = useState<string | null>(null);
   const list = y.trip_list.filter((t) => !gone.has(t.id));
   return (
     <Glass as="section" className="widget" aria-label="Work trips">
@@ -489,7 +563,9 @@ function Trips({ y, onChange }: { y: CarYear; onChange: () => void }) {
         </p>
       )}
       <ul className="items">
-        {list.map((t) => (
+        {list.map((t) => editing === t.id ? (
+          <li key={t.id}><TripForm trip={t} onSaved={() => { setEditing(null); onChange(); }} onCancel={() => setEditing(null)} /></li>
+        ) : (
           <li key={t.id}><div className="item">
             <span className="item__text">
               <div className="item__title">{day(t.date)} · {km(t.km)}{t.destination ? ` · ${t.destination}` : ""}</div>
@@ -498,6 +574,9 @@ function Trips({ y, onChange }: { y: CarYear; onChange: () => void }) {
                 {t.purpose ? ` · ${t.purpose}` : ""}
               </div>
             </span>
+            <button type="button" className="button button--small" aria-label={`Change the trip on ${t.date}`} onClick={() => setEditing(t.id)}>
+              <Pencil size={14} aria-hidden="true" />
+            </button>
             <button type="button" className="button button--small" aria-label={`Remove the trip on ${t.date}`}
               onClick={() => undoable({ text: "Removed the trip", run: async () => { await carTax.removeTrip(t.id); onChange(); },
                 hide: () => setGone((g) => new Set(g).add(t.id)), restore: () => setGone((g) => { const n = new Set(g); n.delete(t.id); return n; }) })}>

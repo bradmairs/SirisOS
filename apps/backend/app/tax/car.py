@@ -373,6 +373,22 @@ def add_reading(body: dict[str, Any]) -> dict[str, Any]:
     return r
 
 
+def change_reading(reading_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    """12.42.0: fix a reading's date, km or note."""
+    doc = load()
+    for r in doc["readings"]:
+        if r["id"] == reading_id:
+            if "date" in body:
+                r["date"] = _day(body.get("date"))
+            if "km" in body:
+                r["km"] = _km(body.get("km"), "odometer")
+            if "note" in body:
+                r["note"] = str(body.get("note") or "").strip()[:200]
+            _save(doc)
+            return r
+    raise KeyError(reading_id)
+
+
 def remove_reading(reading_id: str) -> None:
     _remove("readings", reading_id)
 

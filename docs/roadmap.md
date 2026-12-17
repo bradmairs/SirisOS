@@ -272,6 +272,7 @@ roadmap, Sprints 0.4 to 1.0, is archived in
 12.39.1: SETSTRA's goals due in a later year listed on Your year, with the arrows reaching them; Timesheet notes removed from Work
 12.39.2: lift goals set on the gym page linked to Your year (12.39 only linked the SETSTRA app's)
 12.41.0: work trips a reading at a time (start km, end km), asked for on Home and by notification: Wednesday 6 am and 8 pm, Thursday 8 am and 7 pm
+12.42.0: work mileage editable: a trip's date, readings (or km), where and why; an odometer reading's date and km; the start reading of a trip under way
 
 ## Terminal (ADR 113)
 

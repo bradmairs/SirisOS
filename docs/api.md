@@ -1037,10 +1037,12 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/tax/car/odometer/not-driving` |  |
 | `DELETE /api/v1/tax/car/odometer/start` |  |
 | `POST /api/v1/tax/car/odometer/start` |  |
+| `PUT /api/v1/tax/car/odometer/start` |  |
 | `PUT /api/v1/tax/car/opening/{fy}` |  |
 | `PUT /api/v1/tax/car/rate` |  |
 | `POST /api/v1/tax/car/readings` |  |
 | `DELETE /api/v1/tax/car/readings/{reading_id}` |  |
+| `PUT /api/v1/tax/car/readings/{reading_id}` |  |
 | `POST /api/v1/tax/car/regular` |  |
 | `DELETE /api/v1/tax/car/regular/{regular_id}` |  |
 | `PUT /api/v1/tax/car/regular/{regular_id}` |  |

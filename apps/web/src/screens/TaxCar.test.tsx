@@ -134,3 +134,35 @@ describe("SirisOS 12.34.0: receipts read by SirisAI, and regular costs", () => {
     expect(body).toMatchObject({ name: "VicRoads rego", amount: 880, every: "year" });
   });
 });
+
+describe("SirisOS 12.42.0: changing the logbook", () => {
+  it("changes a trip's date and end reading, and a reading's km", async () => {
+    signIn();
+    const calls = mockFetch({
+      "/api/v1/tax/car/trips/trip_1": () => jsonResponse({ id: "trip_1" }),
+      "/api/v1/tax/car/readings/odo_1": () => jsonResponse({ id: "odo_1" }),
+      "/api/v1/tax/car": () => jsonResponse({ ...YEAR, readings: [{ id: "odo_1", date: "2026-09-01", km: 51000 }] }),
+    });
+    const user = userEvent.setup();
+    render(<MemoryRouter><TaxCarScreen /></MemoryRouter>);
+    await user.click(await screen.findByRole("button", { name: "Change the trip on 2026-08-11" }));
+    const form = screen.getByRole("form", { name: "Change the trip on 2026-08-11" });
+    const date = within(form).getByLabelText("Trip date");
+    await user.clear(date);
+    await user.type(date, "2026-08-12");
+    const end = within(form).getByLabelText("End km");
+    await user.clear(end);
+    await user.type(end, "50750");
+    await user.click(within(form).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls.some((c) => c.url === "/api/v1/tax/car/trips/trip_1" && c.init.method === "PUT")).toBe(true));
+    const body = JSON.parse(String(calls.find((c) => c.url === "/api/v1/tax/car/trips/trip_1")!.init.body));
+    expect(body).toMatchObject({ date: "2026-08-12", start_km: 50500, end_km: 50750 });
+
+    await user.click(screen.getByRole("button", { name: "Change the reading of 51000 km" }));
+    const km = screen.getByLabelText("Reading km");
+    await user.clear(km);
+    await user.type(km, "51100");
+    await user.click(within(screen.getByRole("form", { name: "Change the reading" })).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls.some((c) => c.url === "/api/v1/tax/car/readings/odo_1" && String(c.init.body).includes("51100"))).toBe(true));
+  });
+});

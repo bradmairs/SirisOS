@@ -15,6 +15,7 @@ The car, logbook method (12.33.0; see car.py):
     PUT    /api/v1/tax/car/trips/{id}  DELETE same
     POST   /api/v1/tax/car/trips/import            a CSV of trips (12.33.1): `csv`, the file's text
     POST   /api/v1/tax/car/readings                an odometer reading that isn't a trip: `date`, `km`
+    PUT    /api/v1/tax/car/readings/{id}           12.42.0: change its `date`, `km` or `note`
     DELETE /api/v1/tax/car/readings/{id}
     PUT    /api/v1/tax/car/opening/{fy}            the odometer on 1 July: `km` (null clears it)
     PUT    /api/v1/tax/car/rate                    12.34.1: your marginal tax rate, `rate` (%, Medicare levy included)
@@ -31,6 +32,7 @@ Work trips a reading at a time (12.41.0; see odometer.py):
     GET    /api/v1/tax/car/odometer                what to ask for now (`ask`: start or end), the trip started, the days
     POST   /api/v1/tax/car/odometer/start          the odometer as a trip starts: `km` (`date`, `destination`, `purpose`)
     POST   /api/v1/tax/car/odometer/end            the odometer at its end: `km`; the trip goes into the logbook
+    PUT    /api/v1/tax/car/odometer/start          12.42.0: fix the trip started: `km`, `date`, `destination`, `purpose`
     DELETE /api/v1/tax/car/odometer/start          drop the trip started
     POST   /api/v1/tax/car/odometer/not-driving    no trip today (`date`, today if left out): stop asking
     PUT    /api/v1/tax/car/odometer/days           `days`: [{day 0-6 (Monday 0), start "06:00", end "20:00"}]
@@ -176,6 +178,17 @@ def car_add_reading(body: dict[str, Any]) -> dict[str, Any]:
     return _try(car.add_reading, body)
 
 
+@router.put("/car/readings/{reading_id}")
+def car_change_reading(body: dict[str, Any], reading_id: str = Path(max_length=40)) -> dict[str, Any]:
+    try:
+        r = car.change_reading(reading_id, body)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Not found.") from None
+    except ValueError as exc:
+        raise _bad(exc) from None
+    return {k: r.get(k) for k in ("id", "date", "km", "note")}
+
+
 @router.delete("/car/readings/{reading_id}")
 def car_remove_reading(reading_id: str = Path(max_length=40)) -> dict[str, bool]:
     _try(car.remove_reading, reading_id)
@@ -297,6 +310,15 @@ def odometer_end(body: dict[str, Any]) -> dict[str, Any]:
     out = odometer.state(_local_now())
     out["trip"] = {k: trip.get(k) for k in ("id", "date", "start_km", "end_km", "km", "destination", "purpose")}
     return out
+
+
+@router.put("/car/odometer/start")
+def odometer_change_start(body: dict[str, Any]) -> dict[str, Any]:
+    try:
+        odometer.change_start(body)
+    except ValueError as exc:
+        raise _bad(exc) from None
+    return odometer.state(_local_now())
 
 
 @router.delete("/car/odometer/start")

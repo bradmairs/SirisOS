@@ -46,3 +46,19 @@ describe("12.41.0 work trip odometer", () => {
     expect(container.querySelector('[aria-label="Work trip odometer"]')).toBeNull();
   });
 });
+
+describe("12.42.0 changing the start reading", () => {
+  it("fixes the start km of a trip under way", async () => {
+    signIn();
+    const state = { ask: null, open: { date: "2026-12-23", start_km: 81000, destination: "Shepparton", purpose: "" }, days: DAYS, today: "2026-12-23" };
+    const calls = mockFetch({ [O]: (_u, init) => jsonResponse(init.method === "PUT" ? { ...state, open: { ...state.open, start_km: 81050 } } : state) });
+    const user = userEvent.setup();
+    render(<MemoryRouter><WorkTripCard always /></MemoryRouter>);
+    await user.click(await screen.findByRole("button", { name: "Change the start reading" }));
+    const field = screen.getByLabelText("Start reading km");
+    await user.clear(field);
+    await user.type(field, "81050");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls.some((c) => c.init.method === "PUT" && String(c.init.body).includes("81050"))).toBe(true));
+  });
+});

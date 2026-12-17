@@ -77,6 +77,23 @@ def start(body: dict[str, Any], today: date) -> dict[str, Any]:
     return doc["open_trip"]
 
 
+def change_start(body: dict[str, Any]) -> dict[str, Any]:
+    """12.42.0: fix the trip started: its `km`, `date`, `destination` or `purpose`."""
+    doc = _doc()
+    open_trip = doc["open_trip"]
+    if not open_trip:
+        raise ValueError("No trip has been started.")
+    if "km" in body:
+        open_trip["start_km"] = car._km(body.get("km"), "start")
+    if "date" in body:
+        open_trip["date"] = car._day(body.get("date"))
+    for key in ("destination", "purpose"):
+        if key in body:
+            open_trip[key] = str(body.get(key) or "").strip()[:200]
+    car._save(doc)
+    return open_trip
+
+
 def finish(body: dict[str, Any]) -> dict[str, Any]:
     """The odometer at the trip's end: `km`. The trip goes into the logbook, its km the difference."""
     doc = _doc()
