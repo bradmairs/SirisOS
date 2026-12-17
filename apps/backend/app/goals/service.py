@@ -96,6 +96,12 @@ class Goal(BaseModel):
     notes: str = Field(default="", max_length=1000)
     exercise: str | None = Field(default=None, max_length=60)  # "lift" goals (8.7): a SirisGym exercise's best estimated 1RM this year
     category: Category | None = None  # 12.36; goals from before it are guessed when shown
+    # 12.39: lift goals from SETSTRA. `reps`: none for an estimated 1RM, 1 for a true single, else the weight for that
+    # many reps in one set. `by`: the day to reach it by (on track is then judged against that day, not the year's end).
+    # `from_app` "setstra": kept in step with My SETSTRA's lift goals (sync_setstra), one per exercise.
+    reps: int | None = Field(default=None, ge=1, le=100)
+    by: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    from_app: Literal["setstra"] | None = None
 
 
 def category_of(goal: Goal) -> str:
@@ -180,6 +186,20 @@ async def measured(hub: Hub, year: int, today: date) -> dict[str, float | None]:
             "chartered_ready": ready}
 
 
+def _through(g: Goal, year: int, today: date, through: float) -> float:
+    """How far along a goal should be by now (12.39): toward its own day when it has one, else through the year."""
+    try:
+        by = date.fromisoformat(g.by) if g.by else None
+    except ValueError:
+        by = None
+    if by is None or by.year != year:
+        return through
+    start = date(year, 1, 1)
+    if today >= by:
+        return 1.0
+    return max(0.0, ((today - start).days + 1) / ((by - start).days + 1))
+
+
 def _fraction_of_year(year: int, today: date) -> float:
     start, end = date(year, 1, 1), date(year, 12, 31)
     if today < start:
@@ -200,7 +220,7 @@ async def overview(hub: Hub, year: int | None = None, today: date | None = None)
         if g.kind == "done":
             value, pct = (1.0 if g.done else 0.0), (100 if g.done else 0)
         else:
-            value = (lift_best(g.exercise, year) if g.kind == "lift" else counts.get(g.kind) if g.kind in MEASURED else g.progress)
+            value = (lift_best(g.exercise, year, g.reps) if g.kind == "lift" else counts.get(g.kind) if g.kind in MEASURED else g.progress)
             pct = None if value is None or not g.target else min(100, round(value / g.target * 100))
         if g.kind == "done":
             state = "done" if g.done else "open"
@@ -209,7 +229,7 @@ async def overview(hub: Hub, year: int | None = None, today: date | None = None)
         elif pct >= 100:
             state = "done"
         else:
-            state = "on_track" if pct >= through * 100 - 5 else "behind"
+            state = "on_track" if pct >= _through(g, year, today, through) * 100 - 5 else "behind"
         out.append({**g.model_dump(), "category": category_of(g), "value": value, "percent": pct, "state": state,
                     "source": MEASURED[g.kind][1] if g.kind in MEASURED else "SETSTRA" if g.kind == "lift" else None})
     asked = prompt(today)
@@ -277,7 +297,7 @@ def carry(year: int, ids: list[str]) -> list[Goal]:
     moved = []
     for g in goals(year):
         if g.id in ids and g.title.casefold() not in have:
-            fresh = Goal(title=g.title, kind=g.kind, target=g.target, unit=g.unit, exercise=g.exercise, category=category_of(g),  # type: ignore[arg-type]
+            fresh = Goal(title=g.title, kind=g.kind, target=g.target, unit=g.unit, exercise=g.exercise, reps=g.reps, category=category_of(g),  # type: ignore[arg-type]
                          notes=(f"Carried from {year}. " + g.notes).strip()[:1000])
             nxt.append(fresh)
             moved.append(fresh)
@@ -285,14 +305,76 @@ def carry(year: int, ids: list[str]) -> list[Goal]:
     return moved
 
 
-def lift_best(exercise: str | None, year: int) -> float | None:
-    """The best estimated 1RM of a SirisGym exercise in `year` (8.7), for a goal like "Bench 120 kg"."""
+def lift_best(exercise: str | None, year: int, reps: int | None = None) -> float | None:
+    """A lift goal's progress in `year`: the best estimated 1RM of the exercise (8.7, "Bench 120 kg"), or with `reps`
+    (12.39, as SETSTRA measures it) the heaviest working set lifted for at least that many reps (1: a true single)."""
     if not exercise:
         return None
     from app.gym import service as gym, store as gym_store
 
-    rows = [r["e1rm"] for r in gym.history(gym_store.load(), exercise) if r["e1rm"] and r["date"].startswith(str(year))]
-    return max(rows) if rows else 0.0
+    rows = [r for r in gym.history(gym_store.load(), exercise) if r["date"].startswith(str(year))]
+    if reps is None:
+        best = [r["e1rm"] for r in rows if r["e1rm"]]
+    else:
+        best = [w for r in rows for x in r["sets"] if (x.get("reps") or 0) >= reps
+                and (w := (x.get("load") if x.get("assisted") else x.get("weight")))]
+    return max(best) if best else 0.0
+
+
+class SetstraGoal(BaseModel):
+    """A lift goal as My SETSTRA has it (SetstraCore's LiftGoal), with the exercise's name."""
+    exercise: str = Field(min_length=1, max_length=60)
+    name: str = Field(default="", max_length=80)
+    target: float = Field(gt=0, le=2000)  # kg
+    by: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    reps: int | None = Field(default=None, ge=1, le=100)
+
+
+def setstra_title(g: SetstraGoal) -> str:
+    """"Bench Press 110 kg", "Squat 140 kg × 1", "Deadlift 180 kg × 5"."""
+    weight = f"{g.target:g}"
+    return f"{g.name or g.exercise.replace('-', ' ').title()} {weight} kg" + (f" × {g.reps}" if g.reps else "")
+
+
+def sync_setstra(incoming: list[SetstraGoal], today: date) -> dict[str, list[str]]:
+    """12.39: make the yearly goals match My SETSTRA's lift goals. Each goes into the year of its day (`by`): added,
+    or changed in place (keeping its id, category and notes). One taken off in SETSTRA is taken off here too, unless
+    it was reached: then it stays for the year's review. Goals added by hand on Your year are never touched."""
+    by_year: dict[int, list[SetstraGoal]] = {}
+    for g in incoming:
+        by_year.setdefault(int(g.by[:4]), []).append(g)
+    doc = _load()
+    years = {int(y) for y, v in doc.items() if y.isdigit() and any((x or {}).get("from_app") == "setstra" for x in v)} | set(by_year)
+    out: dict[str, list[str]] = {"added": [], "changed": [], "removed": [], "kept": []}
+    for year in sorted(years):
+        items = goals(year)
+        wanted = {g.exercise: g for g in by_year.get(year, [])}
+        kept: list[Goal] = []
+        for g in items:
+            if g.from_app != "setstra":
+                kept.append(g)
+                continue
+            new = wanted.pop(g.exercise or "", None)
+            if new is None:
+                value = lift_best(g.exercise, year, g.reps)
+                if g.target and value is not None and value >= g.target:
+                    kept.append(g)  # reached: kept for the review
+                    out["kept"].append(g.id)
+                else:
+                    out["removed"].append(g.id)
+                continue
+            fresh = g.model_copy(update={"title": setstra_title(new), "target": new.target, "reps": new.reps, "by": new.by, "unit": "kg"})
+            if fresh != g:
+                out["changed"].append(g.id)
+            kept.append(fresh)
+        for new in wanted.values():
+            g = Goal(title=setstra_title(new), kind="lift", target=new.target, unit="kg", exercise=new.exercise, reps=new.reps,
+                     by=new.by, from_app="setstra", category="fitness", notes="From SETSTRA.")
+            kept.append(g)
+            out["added"].append(g.id)
+        if kept != items:
+            _save(year, kept)
+    return out
 
 
 def push_message(now: datetime) -> list[dict[str, Any]]:
