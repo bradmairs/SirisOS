@@ -221,6 +221,21 @@ html, body { overflow-x: clip; }
 
 .siris__stage { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 4vh 0 8px; transition: padding 0.4s var(--ease); }
 .siris__stage--compact { flex-direction: row; justify-content: center; gap: 18px; padding: 0 0 16px; }
+/* 12.42.1: the orb, tap to talk and the learned-today chip stay pinned at the top of the chat;
+   the messages scroll under them. On a phone they sit just below the sticky top bar
+   (safe area + 16px + the 38px menu button + 10px), edge to edge so bubbles never peek past
+   the sides; on a wide screen there's no top bar, so they pin to the top of the page. */
+.siris__stage {
+  position: sticky; top: calc(var(--safe-top) + 64px); z-index: 10; background: var(--bg);
+  margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter);
+}
+.siris__stage::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 18px;
+  background: linear-gradient(var(--bg), transparent); pointer-events: none;
+}
+@media (min-width: 960px) {
+  .siris__stage { top: 0; margin-inline: 0; padding-inline: 0; padding-top: 16px; }
+}
 .siris__status { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
 .siris__stage--compact .siris__status { align-items: flex-start; text-align: left; }
 .siris__hint { margin: 0; color: var(--ink-2); font-size: 15px; max-width: 34ch; }
