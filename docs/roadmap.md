@@ -271,6 +271,7 @@ roadmap, Sprints 0.4 to 1.0, is archived in
 12.39.0: lift goals set in My SETSTRA kept in step with that year's goals (`PUT /api/v1/goals/setstra`), measured as SETSTRA does, on track against their own day
 12.39.1: SETSTRA's goals due in a later year listed on Your year, with the arrows reaching them; Timesheet notes removed from Work
 12.39.2: lift goals set on the gym page linked to Your year (12.39 only linked the SETSTRA app's)
+12.41.0: work trips a reading at a time (start km, end km), asked for on Home and by notification: Wednesday 6 am and 8 pm, Thursday 8 am and 7 pm
 
 ## Terminal (ADR 113)
 
