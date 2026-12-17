@@ -116,15 +116,42 @@ export function Assistant() {
     return () => p.stop();
   }, [refreshLearned]);
 
-  // Braces matter: newer browsers return a Promise from scrollIntoView, and
-  // React would call a returned value as the effect's cleanup.
+  // 12.40: keep the newest words in view. scrollIntoView put the end of the chat at the very bottom of the
+  // window, under the composer and the dock (about 150px on a phone), so every reply needed a scroll down. The
+  // page scrolls to its own end instead (the chat's bottom padding clears the composer), instantly while a reply
+  // streams in (smooth scrolls restarted on every word and lagged behind), and only while you're at the bottom:
+  // scrolling up to read stops it following until you come back down or send something.
+  const stick = useRef(true);
   useEffect(() => {
-    endRef.current?.scrollIntoView?.({ behavior: "smooth", block: "end" });
-  }, [messages]);
+    const onScroll = () => {
+      const page = document.scrollingElement ?? document.documentElement;
+      stick.current = page.scrollHeight - (window.scrollY + window.innerHeight) < 160;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  const toEnd = useCallback((smooth: boolean) => {
+    const page = document.scrollingElement ?? document.documentElement;
+    window.scrollTo?.({ top: page.scrollHeight, behavior: smooth ? "smooth" : "auto" });
+  }, []);
+  useEffect(() => {
+    if (!stick.current || !messages.length) return;
+    const last = messages[messages.length - 1];
+    toEnd(!last.streaming);
+  }, [messages, toEnd]);
+  // A reply can still grow after its last word (buttons to confirm, a "saved" line, the orb shrinking).
+  useEffect(() => {
+    const log = endRef.current?.parentElement;
+    if (!log || typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(() => { if (stick.current && log.querySelector(".bubble-row")) toEnd(false); });
+    watch.observe(log);
+    return () => watch.disconnect();
+  }, [toEnd]);
 
   const run = useCallback(async (events: (signal: AbortSignal) => AsyncGenerator<ChatEvent>, prompt?: string) => {
     const controller = new AbortController();
     abort.current = controller;
+    stick.current = true;   // what you just asked, and its answer, come into view
     setBusy(true);
     setMessages((m) => [...m, { role: "assistant", text: "", streaming: true, status: "Connecting" }]);
     const update = (fn: (m: Message) => Message) =>
@@ -299,6 +326,7 @@ export function Assistant() {
     const myTurn = ++turn.current;
     const controller = new AbortController();
     abort.current = controller;
+    stick.current = true;   // what you just asked, and its answer, come into view
     setBusy(true);
     setOrb("thinking");
     setHint("Thinking…");
@@ -435,7 +463,7 @@ export function Assistant() {
 
       <section className={`siris__stage ${messages.length ? "siris__stage--compact" : ""}`} aria-label="Voice">
         <SirisOrb
-          state={orb}
+          state={orb === "idle" && busy ? "thinking" : orb}
           analyser={recording?.analyser}
           size={messages.length ? 104 : 210}
           onClick={talk}

@@ -237,33 +237,16 @@ html, body { overflow-x: clip; }
 .bubble__saved { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; padding: 4px 6px; }
 
 .orb-wrap { position: relative; flex: none; transition: width 0.4s var(--spring), height 0.4s var(--spring); }
-.orb-wave { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.orb-ring { position: absolute; border-radius: 50%; pointer-events: none; }
-.orb-ring--outer { inset: 2%; border: 1px solid rgba(95, 211, 255, 0.16); }
-.orb-ring--inner { inset: 8%; border: 1.5px solid transparent; border-top-color: rgba(95, 211, 255, 0.7); border-bottom-color: rgba(95, 211, 255, 0.35); filter: drop-shadow(0 0 6px rgba(95, 211, 255, 0.6)); }
+/* 12.40: the SirisAI core is drawn on this canvas (components/SirisOrb.tsx); the button over its middle is the
+ * tap target. It's drawn a little larger than its box so the rings' glow isn't clipped. */
+.orb-core { position: absolute; inset: -6%; width: 112%; height: 112%; pointer-events: none; }
 .orb {
-  position: absolute; inset: 16%; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
-  background: radial-gradient(circle at 50% 50%, #c9f4ff 0%, #5fd3ff 18%, #0d3550 55%, #06131d 72%);
-  box-shadow: 0 0 40px rgba(95, 211, 255, 0.45), inset 0 0 30px rgba(95, 211, 255, 0.5);
-  transition: transform 0.2s var(--ease), box-shadow 0.3s var(--ease);
+  position: absolute; inset: 22%; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: transparent;
+  transition: transform 0.2s var(--ease);
+  -webkit-tap-highlight-color: transparent;
 }
 .orb:active { transform: scale(0.96); }
-/* The breathing/speaking glow lives on its own layer and only its opacity
- * animates, which the GPU composites without repainting the orb. */
-.orb::after { content: ""; position: absolute; inset: 0; border-radius: 50%; opacity: 0; pointer-events: none; box-shadow: 0 0 56px rgba(95, 211, 255, 0.6), inset 0 0 36px rgba(95, 211, 255, 0.6); }
-.orb--speaking::after { box-shadow: 0 0 90px rgba(95, 211, 255, 0.85), inset 0 0 50px rgba(95, 211, 255, 0.9); }
-.orb:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; }
-.orb--listening { box-shadow: 0 0 70px rgba(138, 245, 200, 0.75), inset 0 0 40px rgba(138, 245, 200, 0.7); }
-@media (prefers-reduced-motion: no-preference) {
-  .orb-ring--inner { animation: orb-spin 9s linear infinite; }
-  .orb--idle::after { animation: orb-glow 4.5s ease-in-out infinite; }
-  .orb--thinking { animation: orb-hue 2.4s linear infinite; }
-  .orb--speaking::after { animation: orb-glow 1.2s ease-in-out infinite; }
-  .orb-wrap:has(.orb--thinking) .orb-ring--inner { animation-duration: 1.6s; }
-}
-@keyframes orb-spin { to { transform: rotate(360deg); } }
-@keyframes orb-glow { 50% { opacity: 1; } }
-@keyframes orb-hue { to { filter: hue-rotate(360deg); } }
+.orb:focus-visible { outline: 2px solid var(--accent); outline-offset: 10px; }
 @keyframes beat { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
 
 /* Siris insights */
