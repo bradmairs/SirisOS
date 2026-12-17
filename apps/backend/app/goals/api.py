@@ -8,6 +8,8 @@
     GET    /api/v1/goals/prompt             (8.3) what SirisAI asks on Home: set this year's goals, or review a year's
     POST   /api/v1/goals/set?year=          (8.3) "I've set my goals": the January prompt stops
     POST   /api/v1/goals/review?year=       (8.3) {carry: [ids]}: finish the review; those goals start again next year
+    PUT    /api/v1/goals/setstra            (12.39) {goals: [{exercise, name, target, by, reps}]}: My SETSTRA's lift goals,
+                                            each kept in step in the year of its day
 """
 
 from __future__ import annotations
@@ -68,6 +70,16 @@ def goals_review(body: Review, year: int | None = Year) -> dict[str, Any]:
     moved = service.carry(y, body.carry)
     service.mark("review", y)
     return {"carried": [g.model_dump() for g in moved], "into": y + 1, "prompt": service.prompt(tasks.today())}
+
+
+class SetstraGoals(BaseModel):
+    goals: list[service.SetstraGoal] = Field(default_factory=list, max_length=100)
+
+
+@router.put("/setstra")
+def setstra_goals(body: SetstraGoals) -> dict[str, Any]:
+    """12.39: My SETSTRA's lift goals, all of them each time; the yearly goals are made to match."""
+    return service.sync_setstra(body.goals, tasks.today())
 
 
 @router.get("")

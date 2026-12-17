@@ -1,0 +1,93 @@
+"""12.39: lift goals set in My SETSTRA are kept in step with the yearly goals, in the year of their day."""
+
+from __future__ import annotations
+
+from datetime import date
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.entrypoint import app
+from app.goals import service
+from app.gym import store as gym
+from app.tasks import service as tasks
+from tests.test_hub import AUTH
+
+TODAY = date(2027, 2, 1)
+SYNC = "/api/v1/goals/setstra"
+
+
+@pytest.fixture
+def client(monkeypatch, tmp_path):
+    monkeypatch.setenv("SIRISOS_GOALS_PATH", str(tmp_path / "goals.json"))
+    monkeypatch.setenv("SIRISOS_GYM_PATH", str(tmp_path / "gym.json"))
+    monkeypatch.setattr(tasks, "today", lambda: TODAY)
+    return TestClient(app)
+
+
+def workout(client, sid: str, day: str, sets: list[tuple[float, int]], exercise: str = "bench-press"):
+    doc = gym.load()  # straight into the store: the sync route refuses workouts later than the real clock
+    doc.sessions.append(gym.Session.model_validate(
+        {"id": sid, "title": "Push", "started_at": f"{day}T07:00:00+11:00", "ended_at": f"{day}T08:00:00+11:00",
+         "entries": [{"exercise": exercise, "sets": [{"weight": w, "reps": r} for w, r in sets]}]}))
+    gym.save(doc)
+
+
+BENCH = {"exercise": "bench-press", "name": "Bench Press", "target": 110, "by": "2027-06-30"}
+SQUAT = {"exercise": "squat", "name": "Squat", "target": 140, "by": "2028-03-01", "reps": 5}
+
+
+def test_setstra_goals_land_in_the_year_of_their_day(client):
+    client.post("/api/v1/goals?year=2027", headers=AUTH, json={"title": "Read 12 books", "kind": "count", "target": 12})
+    r = client.put(SYNC, headers=AUTH, json={"goals": [BENCH, SQUAT]}).json()
+    assert len(r["added"]) == 2
+    y27 = client.get("/api/v1/goals?year=2027", headers=AUTH).json()["goals"]
+    bench = next(g for g in y27 if g["exercise"] == "bench-press")
+    assert bench["title"] == "Bench Press 110 kg" and bench["kind"] == "lift" and bench["unit"] == "kg"
+    assert bench["category"] == "fitness" and bench["from_app"] == "setstra" and bench["by"] == "2027-06-30"
+    assert any(g["title"] == "Read 12 books" for g in y27)  # goals set by hand are left alone
+    y28 = client.get("/api/v1/goals?year=2028", headers=AUTH).json()["goals"]
+    assert [g["title"] for g in y28] == ["Squat 140 kg × 5"]
+
+
+def test_sending_the_same_goals_again_changes_nothing_and_a_change_is_made_in_place(client):
+    first = client.put(SYNC, headers=AUTH, json={"goals": [BENCH]}).json()["added"][0]
+    again = client.put(SYNC, headers=AUTH, json={"goals": [BENCH]}).json()
+    assert again == {"added": [], "changed": [], "removed": [], "kept": []}
+    client.patch(f"/api/v1/goals/{first}?year=2027", headers=AUTH, json={"notes": "Pause reps"})
+    moved = client.put(SYNC, headers=AUTH, json={"goals": [{**BENCH, "target": 115, "reps": 1}]}).json()
+    assert moved["changed"] == [first]
+    g = service.goals(2027)[0]
+    assert (g.id, g.target, g.reps, g.title, g.notes) == (first, 115, 1, "Bench Press 115 kg × 1", "Pause reps")
+
+
+def test_a_goal_taken_off_in_setstra_goes_unless_it_was_reached(client):
+    client.put(SYNC, headers=AUTH, json={"goals": [BENCH, {**BENCH, "exercise": "deadlift", "name": "Deadlift", "target": 100}]})
+    workout(client, "w1", "2027-01-20", [(100, 3)], exercise="deadlift")  # 100 for 3: about 110 estimated, past 100
+    r = client.put(SYNC, headers=AUTH, json={"goals": []}).json()
+    assert len(r["removed"]) == 1 and len(r["kept"]) == 1
+    assert [g.exercise for g in service.goals(2027)] == ["deadlift"]  # reached: kept for the review
+
+
+def test_progress_is_measured_the_way_setstra_measures_it(client):
+    workout(client, "w1", "2027-01-10", [(100, 5), (105, 2)])
+    workout(client, "w2", "2026-12-20", [(120, 5)])  # last year: doesn't count
+    assert service.lift_best("bench-press", 2027) == pytest.approx(116.7, abs=0.1)  # estimated 1RM, as before
+    assert service.lift_best("bench-press", 2027, reps=5) == 100  # the heaviest set of at least five
+    assert service.lift_best("bench-press", 2027, reps=1) == 105  # a true single: the heaviest set
+    assert service.lift_best("bench-press", 2027, reps=6) == 0.0
+
+
+def test_on_track_is_judged_against_the_goals_own_day(client):
+    workout(client, "w1", "2027-01-10", [(60, 1)])
+    client.put(SYNC, headers=AUTH, json={"goals": [{**BENCH, "target": 100, "reps": 1, "by": "2027-02-15"},
+                                                   {**BENCH, "exercise": "squat", "name": "Squat", "target": 1000, "by": "2027-12-31"}]})
+    shown = {g["exercise"]: g for g in client.get("/api/v1/goals?year=2027", headers=AUTH).json()["goals"]}
+    # 60 of 100 (60%) on 1 February: behind for a goal due 15 February, though only 9% of the year has gone.
+    assert shown["bench-press"]["percent"] == 60 and shown["bench-press"]["state"] == "behind"
+
+
+def test_bad_goals_are_refused(client):
+    assert client.put(SYNC, headers=AUTH, json={"goals": [{**BENCH, "by": "June"}]}).status_code == 422
+    assert client.put(SYNC, headers=AUTH, json={"goals": [{**BENCH, "target": 0}]}).status_code == 422
+    assert client.put(SYNC, json={"goals": []}).status_code == 401

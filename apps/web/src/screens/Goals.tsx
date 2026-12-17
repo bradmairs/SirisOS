@@ -136,6 +136,12 @@ function GoalsReview({ year, items, busy, onDone }: { year: number; items: YearG
   );
 }
 
+/** 12.39: "30 Jun", the day a goal from SETSTRA is due. */
+function dueDay(iso: string): string {
+  const d = new Date(`${iso}T12:00:00`);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-AU", { day: "numeric", month: "short" });
+}
+
 function GoalRow({ goal: g, busy, through, onChange, onRemove }: {
   goal: YearGoal; busy: boolean; through: number; onChange: (c: Partial<YearGoal>) => void; onRemove: () => void;
 }) {
@@ -156,6 +162,8 @@ function GoalRow({ goal: g, busy, through, onChange, onRemove }: {
         <div className="item__subtitle">
           <span className={state.tone}>{state.label}</span>
           {amount && <> · {amount}</>}
+          {g.by && <> · by {dueDay(g.by)}</>}
+          {g.from_app === "setstra" && <> · <span title="Set in My SETSTRA: change it there">from SETSTRA</span></>}
           {" · "}
           <select className="goal__category" value={g.category ?? "personal"} disabled={busy} aria-label={`Category for "${g.title}"`}
             onChange={(e) => onChange({ category: e.target.value as GoalCategory })}>
