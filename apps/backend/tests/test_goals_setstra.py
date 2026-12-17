@@ -102,3 +102,32 @@ def test_goals_due_in_a_later_year_are_listed_under_the_year_shown(client):
                                                                         (2028, "Squat 140 kg × 5", "2028-03-01")]
     assert [g["year"] for g in client.get("/api/v1/goals?year=2027", headers=AUTH).json()["later"]] == [2028]
     assert client.get("/api/v1/goals?year=2028", headers=AUTH).json()["later"] == []
+
+
+# 12.39.2: lift goals set on the gym page (the Lift goals card) land on Your year too.
+
+def test_gym_page_lift_goals_land_on_your_year(client):
+    r = client.put("/api/v1/gym/lift-goals", headers=AUTH, json=[{"exercise": "bench-press", "target": 100, "by": "2027-12-19"}])
+    assert r.status_code == 200
+    y27 = client.get("/api/v1/goals?year=2027", headers=AUTH).json()["goals"]
+    assert [(g["title"], g["from_app"], g["category"], g["by"]) for g in y27] == [("Bench Press 100 kg", "gym", "fitness", "2027-12-19")]
+    # changed on the gym page: changed in place; taken off: taken off
+    gid = y27[0]["id"]
+    client.put("/api/v1/gym/lift-goals", headers=AUTH, json=[{"exercise": "bench-press", "target": 105, "by": "2027-12-19"}])
+    assert [(g.id, g.target) for g in service.goals(2027)] == [(gid, 105)]
+    client.put("/api/v1/gym/lift-goals", headers=AUTH, json=[])
+    assert service.goals(2027) == []
+
+
+def test_gym_page_goals_saved_before_appear_when_your_year_opens(client):
+    doc = gym.load()
+    doc.lift_goals = [{"exercise": "bench-press", "target": 100, "by": "2028-01-31"}]
+    gym.save(doc)
+    later = client.get("/api/v1/goals?year=2027", headers=AUTH).json()["later"]
+    assert [(g["year"], g["title"]) for g in later] == [(2028, "Bench Press 100 kg")]
+
+
+def test_a_goal_setstra_has_too_is_not_doubled(client):
+    client.put("/api/v1/gym/lift-goals", headers=AUTH, json=[{"exercise": "bench-press", "target": 100, "by": "2027-12-19"}])
+    client.put(SYNC, headers=AUTH, json={"goals": [BENCH]})
+    assert [(g.title, g.from_app) for g in service.goals(2027)] == [("Bench Press 110 kg", "setstra")]

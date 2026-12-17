@@ -101,7 +101,7 @@ class Goal(BaseModel):
     # `from_app` "setstra": kept in step with My SETSTRA's lift goals (sync_setstra), one per exercise.
     reps: int | None = Field(default=None, ge=1, le=100)
     by: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
-    from_app: Literal["setstra"] | None = None
+    from_app: Literal["setstra", "gym"] | None = None  # 12.39.2: "gym", the lift goals set on SirisOS's own gym page
 
 
 def category_of(goal: Goal) -> str:
@@ -212,6 +212,10 @@ def _fraction_of_year(year: int, today: date) -> float:
 async def overview(hub: Hub, year: int | None = None, today: date | None = None) -> dict[str, Any]:
     today = today or tasks.today()
     year = year or today.year
+    try:
+        sync_gym(today)
+    except Exception:  # noqa: BLE001 - the gym page's goals are a bonus; Your year still opens without them
+        pass
     items = goals(year)
     counts = await measured(hub, year, today) if any(g.kind in MEASURED for g in items) else {}
     through = _fraction_of_year(year, today)
@@ -251,7 +255,7 @@ def later_from_setstra(year: int) -> list[dict[str, Any]]:
         if not y.isdigit() or int(y) <= year:
             continue
         for raw in items or []:
-            if isinstance(raw, dict) and raw.get("from_app") == "setstra":
+            if isinstance(raw, dict) and raw.get("from_app") in APPS:
                 out.append({"year": int(y), "id": raw.get("id"), "title": raw.get("title"), "by": raw.get("by")})
     return sorted(out, key=lambda g: (g["by"] or "", g["title"] or ""))[:20]
 
@@ -350,22 +354,54 @@ def setstra_title(g: SetstraGoal) -> str:
     return f"{g.name or g.exercise.replace('-', ' ').title()} {weight} kg" + (f" × {g.reps}" if g.reps else "")
 
 
+APPS = ("setstra", "gym")
+NOTES = {"setstra": "From SETSTRA.", "gym": "From your lift goals on the gym page."}
+
+
 def sync_setstra(incoming: list[SetstraGoal], today: date) -> dict[str, list[str]]:
     """12.39: make the yearly goals match My SETSTRA's lift goals. Each goes into the year of its day (`by`): added,
     or changed in place (keeping its id, category and notes). One taken off in SETSTRA is taken off here too, unless
     it was reached: then it stays for the year's review. Goals added by hand on Your year are never touched."""
+    out = _sync("setstra", incoming, today)
+    sync_gym(today)  # a gym-page goal SETSTRA now has too gives way to SETSTRA's
+    return out
+
+
+def sync_gym(today: date) -> dict[str, list[str]]:
+    """12.39.2: the same for the lift goals set on the gym page ("Barbell Squat 100 kg by 19 Dec"), which 12.39 left
+    out: only the iPhone app's were sent. Run when they're saved and whenever Your year is opened (it writes only when
+    something changed). An exercise SETSTRA already has a goal for in that year isn't doubled."""
+    from app.gym import service as gym, store as gym_store
+
+    doc = gym_store.load()
+    names = gym.exercises(doc)
+    setstra = {(int(y), (x or {}).get("exercise")) for y, v in _load().items() if y.isdigit()
+               for x in v or [] if (x or {}).get("from_app") == "setstra"}
+    incoming = []
+    for raw in doc.lift_goals or []:
+        try:
+            g = SetstraGoal(exercise=raw["exercise"], name=(names.get(raw["exercise"]) or {}).get("name", "")[:80],
+                            target=raw["target"], by=raw["by"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if (int(g.by[:4]), g.exercise) not in setstra:
+            incoming.append(g)
+    return _sync("gym", incoming, today)
+
+
+def _sync(app: str, incoming: list[SetstraGoal], today: date) -> dict[str, list[str]]:
     by_year: dict[int, list[SetstraGoal]] = {}
     for g in incoming:
         by_year.setdefault(int(g.by[:4]), []).append(g)
     doc = _load()
-    years = {int(y) for y, v in doc.items() if y.isdigit() and any((x or {}).get("from_app") == "setstra" for x in v)} | set(by_year)
+    years = {int(y) for y, v in doc.items() if y.isdigit() and any((x or {}).get("from_app") == app for x in v)} | set(by_year)
     out: dict[str, list[str]] = {"added": [], "changed": [], "removed": [], "kept": []}
     for year in sorted(years):
         items = goals(year)
         wanted = {g.exercise: g for g in by_year.get(year, [])}
         kept: list[Goal] = []
         for g in items:
-            if g.from_app != "setstra":
+            if g.from_app != app:
                 kept.append(g)
                 continue
             new = wanted.pop(g.exercise or "", None)
@@ -383,7 +419,7 @@ def sync_setstra(incoming: list[SetstraGoal], today: date) -> dict[str, list[str
             kept.append(fresh)
         for new in wanted.values():
             g = Goal(title=setstra_title(new), kind="lift", target=new.target, unit="kg", exercise=new.exercise, reps=new.reps,
-                     by=new.by, from_app="setstra", category="fitness", notes="From SETSTRA.")
+                     by=new.by, from_app=app, category="fitness", notes=NOTES[app])  # type: ignore[arg-type]
             kept.append(g)
             out["added"].append(g.id)
         if kept != items:

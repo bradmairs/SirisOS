@@ -29,7 +29,7 @@ export interface YearGoal {
   /** 12.36: yours, or guessed from how it's tracked and its words. */
   category?: GoalCategory;
   /** 12.39: a lift goal set in My SETSTRA, kept in step with it, and the day it's due (YYYY-MM-DD). */
-  from_app?: "setstra" | null;
+  from_app?: "setstra" | "gym" | null;
   by?: string | null;
   reps?: number | null;
 }
