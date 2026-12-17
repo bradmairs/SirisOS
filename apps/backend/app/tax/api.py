@@ -290,8 +290,13 @@ def odometer_start(body: dict[str, Any]) -> dict[str, Any]:
 
 @router.post("/car/odometer/end")
 def odometer_end(body: dict[str, Any]) -> dict[str, Any]:
-    trip = _try(odometer.finish, body)
-    return {**odometer.state(_local_now()), "trip": trip}
+    try:
+        trip = odometer.finish(body)
+    except ValueError as exc:
+        raise _bad(exc) from None
+    out = odometer.state(_local_now())
+    out["trip"] = {k: trip.get(k) for k in ("id", "date", "start_km", "end_km", "km", "destination", "purpose")}
+    return out
 
 
 @router.delete("/car/odometer/start")
