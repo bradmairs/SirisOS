@@ -70,7 +70,7 @@ export interface CarRegular { id: string; name: string; kind: CarKind; amount: n
 export interface CarRegularYear extends CarRegular { times: number; so_far: number; to_come: number; year_total: number }
 export type CarRegularInput = Partial<Omit<CarRegular, "id">>;
 export interface CarRead { date: string | null; vendor: string; description: string; total: number | null; kind: CarKind; litres: number | null; odometer: number | null; read_by: "model" | "rules"; missing: string[] }
-export type CarTripInput = Partial<Pick<CarTrip, "date" | "start_km" | "end_km" | "km" | "destination" | "purpose" | "note">>;
+export type CarTripInput = Partial<Pick<CarTrip, "date" | "start_km" | "end_km" | "destination" | "purpose" | "note">> & { km?: number | null };
 export interface CarImport { added: number; skipped: number; problems: string[]; too_many: boolean }
 export type CarExpenseInput = Partial<Pick<CarExpense, "date" | "vendor" | "description" | "kind" | "amount" | "doc_id" | "has_receipt" | "note" | "check">>;
 
@@ -86,6 +86,7 @@ export const carTax = {
   odometer: () => api<OdometerState>(`${C}/odometer`),
   startTrip: (km: number) => api<OdometerState>(`${C}/odometer/start`, json({ km })),
   endTrip: (km: number) => api<OdometerState>(`${C}/odometer/end`, json({ km })),
+  changeStart: (t: { km?: number; date?: string }) => api<OdometerState>(`${C}/odometer/start`, { ...json(t), method: "PUT" }),
   cancelTrip: () => api<OdometerState>(`${C}/odometer/start`, { method: "DELETE" }),
   notDriving: () => api<OdometerState>(`${C}/odometer/not-driving`, json({})),
   setTripDays: (days: { day: number; start: string; end: string }[]) => api<OdometerState>(`${C}/odometer/days`, { ...json({ days }), method: "PUT" }),
@@ -95,6 +96,7 @@ export const carTax = {
   importTrips: (csv: string) => api<CarImport>(`${C}/trips/import`, json({ csv })),
   removeTrip: (id: string) => api<{ ok: boolean }>(`${C}/trips/${id}`, { method: "DELETE" }),
   addReading: (r: { date: string; km: number; note?: string }) => api<CarReading>(`${C}/readings`, json(r)),
+  changeReading: (id: string, r: { date?: string; km?: number; note?: string }) => api<CarReading>(`${C}/readings/${id}`, { ...json(r), method: "PUT" }),
   removeReading: (id: string) => api<{ ok: boolean }>(`${C}/readings/${id}`, { method: "DELETE" }),
   setRate: (rate: number) => api<{ ok: boolean }>(`${C}/rate`, { ...json({ rate }), method: "PUT" }),
   setOpening: (fy: number, km: number | null) => api<{ ok: boolean }>(`${C}/opening/${fy}`, { ...json({ km }), method: "PUT" }),

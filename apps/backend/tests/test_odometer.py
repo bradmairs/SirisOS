@@ -78,3 +78,23 @@ def test_routes_and_days(store):
     r = c.put(f"{O}/days", headers=AUTH, json={"days": [{"day": 0, "start": "07:00", "end": "18:00"}]})
     assert [d["name"] for d in r.json()["days"]] == ["Monday"]
     assert c.put(f"{O}/days", headers=AUTH, json={"days": [{"day": 0, "start": "18:00", "end": "07:00"}]}).status_code == 422
+
+
+# 12.42.0: editing the logbook
+
+def test_a_trip_a_reading_and_the_trip_started_can_be_changed(store):
+    c = TestClient(app)
+    trip = c.post("/api/v1/tax/car/trips", headers=AUTH, json={"date": WED, "start_km": 81000, "end_km": 81300}).json()
+    t = c.put(f"/api/v1/tax/car/trips/{trip['id']}", headers=AUTH, json={"date": THU, "end_km": 81384}).json()
+    assert (t["date"], t["km"]) == (THU, 384)
+    assert c.put(f"/api/v1/tax/car/trips/{trip['id']}", headers=AUTH, json={"end_km": 80000}).status_code == 422
+    by_km = c.put(f"/api/v1/tax/car/trips/{trip['id']}", headers=AUTH, json={"start_km": None, "end_km": None, "km": 250}).json()
+    assert by_km["km"] == 250 and by_km["start_km"] is None
+    r = c.post("/api/v1/tax/car/readings", headers=AUTH, json={"date": WED, "km": 81500}).json()
+    r2 = c.put(f"/api/v1/tax/car/readings/{r['id']}", headers=AUTH, json={"km": 81550, "date": THU}).json()
+    assert (r2["km"], r2["date"]) == (81550, THU)
+    assert c.put("/api/v1/tax/car/readings/odo_nope", headers=AUTH, json={"km": 1}).status_code == 404
+    assert c.put(f"{O}/start", headers=AUTH, json={"km": 1}).status_code == 422  # nothing started
+    c.post(f"{O}/start", headers=AUTH, json={"km": 81600})
+    s = c.put(f"{O}/start", headers=AUTH, json={"km": 81650, "date": WED}).json()
+    assert s["open"]["start_km"] == 81650 and s["open"]["date"] == WED

@@ -20,6 +20,9 @@ export function WorkTripCard({ always = false, onChange }: { always?: boolean; o
   const [km, setKm] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [fixing, setFixing] = useState(false);
+  const [fixKm, setFixKm] = useState("");
+  const [fixDate, setFixDate] = useState("");
   const s = res.data;
   if (!s || !Array.isArray(s.days)) return null;
   const ask = s.ask;
@@ -64,9 +67,24 @@ export function WorkTripCard({ always = false, onChange }: { always?: boolean; o
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
         {ask?.kind === "start" && <button type="button" className="button button--small" disabled={busy}
           onClick={() => void run(() => carTax.notDriving(), "No trip today.")}>Not driving today</button>}
+        {open && !fixing && <button type="button" className="button button--small" disabled={busy}
+          onClick={() => { setFixKm(String(open.start_km)); setFixDate(open.date); setFixing(true); }}>Change the start reading</button>}
         {open && <button type="button" className="button button--small" disabled={busy}
           onClick={() => void run(() => carTax.cancelTrip(), "Dropped the trip started.")}>Drop the start reading</button>}
       </div>
+      {open && fixing && (
+        <form className="row" style={{ gap: 8, flexWrap: "wrap" }} aria-label="Change the start reading" onSubmit={(e) => {
+          e.preventDefault();
+          const v = num(fixKm);
+          if (v == null) return;
+          void run(() => carTax.changeStart({ km: v, date: fixDate }), "Start reading changed.").then(() => setFixing(false));
+        }}>
+          <input className="field" type="date" aria-label="Start date" value={fixDate} onChange={(e) => setFixDate(e.target.value)} />
+          <input className="field" style={{ flex: 1 }} inputMode="decimal" aria-label="Start reading km" value={fixKm} onChange={(e) => setFixKm(e.target.value)} />
+          <button type="submit" className="button button--small button--primary" disabled={busy || num(fixKm) == null}>Save</button>
+          <button type="button" className="button button--small" onClick={() => setFixing(false)}>Cancel</button>
+        </form>
+      )}
       {msg && <p className="muted" role="status" style={{ margin: 0, fontSize: 13 }}>{msg}</p>}
     </Glass>
   );
