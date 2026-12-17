@@ -7,6 +7,7 @@ import { life } from "../api/life";
 import { Glass } from "../components/Glass";
 import { SaveButton } from "../components/SaveButton";
 import { undoable } from "../components/Undo";
+import { TripDays, WorkTripCard } from "./WorkTrip";
 
 /** The car at tax time, by the ATO logbook method (12.33.0). Each work trip (to Shepparton) with its start and end
  * odometer, and the odometer now and then, give the year's work use: work km over all km driven. That share of the
@@ -53,7 +54,9 @@ export function TaxCarScreen() {
       {y && (
         <div className="stack" style={{ marginTop: 16 }}>
           <Summary y={y} onChange={reload} />
+          <WorkTripCard always onChange={reload} />
           <LogTrip y={y} onChange={reload} />
+          <TripDays />
           <Odometer y={y} onChange={reload} />
           <Expenses y={y} onChange={reload} />
           <Regular y={y} onChange={reload} />

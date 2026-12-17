@@ -76,7 +76,19 @@ export type CarExpenseInput = Partial<Pick<CarExpense, "date" | "vendor" | "desc
 
 const T = "/api/v1/tax";
 const C = `${T}/car`;
+/** 12.41.0: a work trip a reading at a time, asked for on Home and by notification on the days you drive to work. */
+export interface TripDay { day: number; name: string; start: string; end: string }
+export interface TripAsk { kind: "start" | "end"; date: string; time: string | null; start_km?: number; last_km?: number | null; destination?: string }
+export interface TripOpen { date: string; start_km: number; destination: string; purpose: string }
+export interface OdometerState { ask: TripAsk | null; open: TripOpen | null; days: TripDay[]; today: string; trip?: CarTrip }
+
 export const carTax = {
+  odometer: () => api<OdometerState>(`${C}/odometer`),
+  startTrip: (km: number) => api<OdometerState>(`${C}/odometer/start`, json({ km })),
+  endTrip: (km: number) => api<OdometerState>(`${C}/odometer/end`, json({ km })),
+  cancelTrip: () => api<OdometerState>(`${C}/odometer/start`, { method: "DELETE" }),
+  notDriving: () => api<OdometerState>(`${C}/odometer/not-driving`, json({})),
+  setTripDays: (days: { day: number; start: string; end: string }[]) => api<OdometerState>(`${C}/odometer/days`, { ...json({ days }), method: "PUT" }),
   year: (fy?: number) => api<CarYear>(`${C}${fy ? `?fy=${fy}` : ""}`),
   addTrip: (t: CarTripInput) => api<CarTrip>(`${C}/trips`, json(t)),
   changeTrip: (id: string, t: CarTripInput) => api<CarTrip>(`${C}/trips/${id}`, { ...json(t), method: "PUT" }),

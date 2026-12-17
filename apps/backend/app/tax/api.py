@@ -25,6 +25,15 @@ The car, logbook method (12.33.0; see car.py):
     PUT    /api/v1/tax/car/expenses/{id}
     DELETE /api/v1/tax/car/expenses/{id}?not_car=  `not_car` for one from email that isn't the car's
     GET    /api/v1/tax/car/export?fy=              the logbook and expenses as a CSV
+
+Work trips a reading at a time (12.41.0; see odometer.py):
+
+    GET    /api/v1/tax/car/odometer                what to ask for now (`ask`: start or end), the trip started, the days
+    POST   /api/v1/tax/car/odometer/start          the odometer as a trip starts: `km` (`date`, `destination`, `purpose`)
+    POST   /api/v1/tax/car/odometer/end            the odometer at its end: `km`; the trip goes into the logbook
+    DELETE /api/v1/tax/car/odometer/start          drop the trip started
+    POST   /api/v1/tax/car/odometer/not-driving    no trip today (`date`, today if left out): stop asking
+    PUT    /api/v1/tax/car/odometer/days           `days`: [{day 0-6 (Monday 0), start "06:00", end "20:00"}]
 """
 
 from __future__ import annotations
@@ -38,7 +47,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, Respon
 from app.auth import require_user
 from app.hub import sirisai_api
 from app.hub.service import Hub, get_hub
-from app.tax import car, service
+from app.tax import car, odometer, service
 
 router = APIRouter(prefix="/api/v1/tax", tags=["tax"], dependencies=[Depends(require_user)])
 
@@ -256,3 +265,51 @@ def car_export(fy: int = Query(..., ge=2000, le=2100)) -> Response:
     csv.writer(buf).writerows(car.csv_rows(fy))
     name = f"Car logbook {service.fy_label(fy)}.csv"
     return Response(content=buf.getvalue(), media_type="text/csv", headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+# Work trips a reading at a time (12.41.0) -------------------------------------------------------------------------------
+
+def _local_now():
+    from datetime import datetime
+
+    from app.brief.service import zone
+
+    return datetime.now(zone())
+
+
+@router.get("/car/odometer")
+def odometer_state() -> dict[str, Any]:
+    return odometer.state(_local_now())
+
+
+@router.post("/car/odometer/start")
+def odometer_start(body: dict[str, Any]) -> dict[str, Any]:
+    _try(odometer.start, body, _local_now().date())
+    return odometer.state(_local_now())
+
+
+@router.post("/car/odometer/end")
+def odometer_end(body: dict[str, Any]) -> dict[str, Any]:
+    trip = _try(odometer.finish, body)
+    return {**odometer.state(_local_now()), "trip": trip}
+
+
+@router.delete("/car/odometer/start")
+def odometer_cancel() -> dict[str, Any]:
+    odometer.cancel()
+    return odometer.state(_local_now())
+
+
+@router.post("/car/odometer/not-driving")
+def odometer_not_driving(body: dict[str, Any] | None = None) -> dict[str, Any]:
+    _try(odometer.not_driving, (body or {}).get("date") or _local_now().date().isoformat())
+    return odometer.state(_local_now())
+
+
+@router.put("/car/odometer/days")
+def odometer_days(body: dict[str, Any]) -> dict[str, Any]:
+    items = body.get("days")
+    if not isinstance(items, list):
+        raise _bad(ValueError("`days`: a list of {day, start, end}."))
+    _try(odometer.set_days, items)
+    return odometer.state(_local_now())

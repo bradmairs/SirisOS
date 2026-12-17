@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useState, type ComponentType, type FormEvent, type ReactNode } from "react";
+import { WorkTripCard } from "./WorkTrip";
 import { PicksWidget } from "./SmartCards2";
 import { sectionFor } from "../components/Sections";
 import { WidgetBoundary } from "../components/WidgetBoundary";
@@ -283,6 +284,7 @@ export function Home() {
     { id: "app-health", label: "Siris apps", node: apps ? <AppHealthWidget apps={apps} delay={120} /> : appsLoading && <LoadingWidget title="Siris apps" Icon={ShieldCheck} delay={120} /> },
   ];
   const today: Slot[] = [
+    { id: "work-trip", label: "Work trip odometer", node: !hideMine && <WorkTripCard /> },
     { id: "plan", label: "Your plan for today", node: !hideMine && <PlanCard /> },
     { id: "pay-day", label: "Pay day", node: !hideMine && <PayDayCard /> },
     { id: "goals-pace", label: "Goals off pace", node: !hideMine && <GoalsPaceCard /> },
