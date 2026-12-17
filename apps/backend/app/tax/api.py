@@ -180,7 +180,13 @@ def car_add_reading(body: dict[str, Any]) -> dict[str, Any]:
 
 @router.put("/car/readings/{reading_id}")
 def car_change_reading(body: dict[str, Any], reading_id: str = Path(max_length=40)) -> dict[str, Any]:
-    return _try(car.change_reading, reading_id, body)
+    try:
+        r = car.change_reading(reading_id, body)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Not found.") from None
+    except ValueError as exc:
+        raise _bad(exc) from None
+    return {k: r.get(k) for k in ("id", "date", "km", "note")}
 
 
 @router.delete("/car/readings/{reading_id}")
