@@ -273,6 +273,7 @@ roadmap, Sprints 0.4 to 1.0, is archived in
 12.39.2: lift goals set on the gym page linked to Your year (12.39 only linked the SETSTRA app's)
 12.41.0: work trips a reading at a time (start km, end km), asked for on Home and by notification: Wednesday 6 am and 8 pm, Thursday 8 am and 7 pm
 12.42.0: work mileage editable: a trip's date, readings (or km), where and why; an odometer reading's date and km; the start reading of a trip under way
+12.42.1: the SirisAI orb, tap to talk and the learned-today chip pinned at the top of the chat; messages scroll beneath them
 
 ## Terminal (ADR 113)
 
