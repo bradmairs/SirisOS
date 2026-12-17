@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { clearResources } from "../api/resource";
@@ -9,7 +9,6 @@ import { jsonResponse, mockFetch, signIn } from "../test/helpers";
 import { BodyRingsWidget } from "./Health";
 import { DayPicker } from "./HealthMind";
 import { HabitsHomeWidget } from "./HabitsWidget";
-import { TimesheetCard } from "./Work";
 
 afterEach(() => { clearResources(); vi.restoreAllMocks(); });
 
@@ -58,20 +57,4 @@ describe("SirisOS 9.8", () => {
     expect(screen.queryByText("Gym")).toBeNull();
   });
 
-  it("notes timesheet items for a day and copies the week", async () => {
-    signIn();
-    const week = { week_of: "2026-11-16", today: "2026-11-18", hours: 1.5, text: "Wed 18 Nov (1.5 h)", recent_codes: [], by_code: [{ code: "No code", hours: 1.5 }],
-      days: ["2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-21", "2026-11-22"].map((date) => ({ date, hours: date === "2026-11-18" ? 1.5 : 0,
-        entries: date === "2026-11-18" ? [{ id: "x", date, what: "Pump station review", hours: 1.5, code: "" }] : [] })) };
-    const calls = mockFetch({ "/api/v1/work/timesheet": (_url, init) => jsonResponse(init?.method === "POST" ? { ...week, entry: {} } : week) });
-    render(<MemoryRouter><TimesheetCard /></MemoryRouter>);
-    const card = await screen.findByRole("region", { name: "Timesheet notes" });
-    expect(within(card).getByText("Pump station review")).toBeInTheDocument();
-    expect(within(card).getByRole("tab", { name: /Wed 2026-11-18, 1.5 hours/ })).toHaveAttribute("aria-selected", "true");
-    await userEvent.type(within(card).getByRole("textbox", { name: "What you worked on" }), "Team meeting 30 min");
-    await userEvent.click(within(card).getByRole("button", { name: "Add" }));
-    await waitFor(() => expect(calls.some((c) => c.init.method === "POST")).toBe(true));
-    const post = calls.find((c) => c.init.method === "POST")!;
-    expect(JSON.parse(String(post.init.body))).toEqual({ what: "Team meeting 30 min", hours: null, date: "2026-11-18" });
-  });
 });

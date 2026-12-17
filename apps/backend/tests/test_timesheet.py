@@ -74,15 +74,3 @@ def test_a_named_focus_block_goes_on_the_timesheet(client):
     entries = [e for d in w["days"] for e in d["entries"]]
     assert len(entries) == 1 and entries[0]["what"] == "Hydraulic model" and entries[0]["hours"] == round(50 / 60, 2)
 
-
-def test_the_friday_nudge_says_what_is_noted_and_what_looks_light(client):
-    from datetime import date, datetime
-
-    timesheet.add("Design 7.5h", None, date(2026, 11, 16))
-    timesheet.add("Meetings 2.5h", None, date(2026, 11, 17))
-    timesheet.add("Design 8h", None, date(2026, 11, 18))
-    assert timesheet.push_message(datetime(2026, 11, 19, 16, 0)) == []   # Thursday
-    assert timesheet.push_message(datetime(2026, 11, 20, 9, 0)) == []    # Friday morning
-    msg = timesheet.push_message(datetime(2026, 11, 20, 15, 30))[0]
-    assert msg["key"] == "timesheet:2026-11-16" and msg["url"] == "/work"
-    assert msg["body"] == "18 h noted this week. Light: Tue 2.5 h, Thu 0 h, Fri 0 h. Copy it from Work."

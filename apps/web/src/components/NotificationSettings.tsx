@@ -190,7 +190,7 @@ function DigestSettings() {
             ))}
           </div>
           <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-            Urgent alerts, tasks at their time, the Friday timesheet, money getting tight and bedtime still come straight away.
+            Urgent alerts, tasks at their time, money getting tight and bedtime still come straight away.
             {d.waiting ? ` ${d.waiting} waiting for the next roundup.` : ""}
           </p>
         </>

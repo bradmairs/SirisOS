@@ -197,10 +197,6 @@ async def collect(hub: Hub, now: datetime) -> list[dict[str, Any]]:
         from app.work import service as work
 
         out += work.wrapup_push(now)
-    with _source("timesheet"):
-        from app.work import timesheet
-
-        out += timesheet.push_message(now.astimezone(_local_zone()))  # 9.9: Friday afternoon
     with _source("tracker"):
         from app.work import tracker
 
