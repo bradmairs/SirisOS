@@ -46,6 +46,8 @@ export interface YearGoals {
   /** 8.3: SirisAI is asking to review this year's goals (December, or a missed one in January). */
   review_due?: boolean;
   reviewed?: boolean;
+  /** 12.39.1: lift goals from SETSTRA due in a later year than the one shown. */
+  later?: { year: number; id: string; title: string; by: string | null }[];
   /** 12.36: each category with goals in it, in order. */
   categories?: CategorySummary[];
 }

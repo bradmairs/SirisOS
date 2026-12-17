@@ -49,7 +49,7 @@ export function GoalsCard({ thisYear }: { thisYear: number }) {
         <Target aria-hidden="true" /><span>{year} goals</span>
         <span className="row" style={{ marginLeft: "auto", gap: 2 }}>
           <button type="button" className="icon-link" aria-label="Previous year" onClick={() => setYear((y) => y - 1)}><ChevronLeft size={16} aria-hidden="true" /></button>
-          <button type="button" className="icon-link" aria-label="Next year" disabled={year > thisYear} onClick={() => setYear((y) => y + 1)}><ChevronRight size={16} aria-hidden="true" /></button>
+          <button type="button" className="icon-link" aria-label="Next year" disabled={year > thisYear && !(data?.later ?? []).some((l) => l.year > year)} onClick={() => setYear((y) => y + 1)}><ChevronRight size={16} aria-hidden="true" /></button>
         </span>
       </header>
       {error && !data && <p className="tone-critical" role="alert" style={{ margin: 0 }}>{error}</p>}
@@ -71,6 +71,20 @@ export function GoalsCard({ thisYear }: { thisYear: number }) {
             </section>
           ))}
         </>
+      )}
+      {(data?.later?.length ?? 0) > 0 && (
+        <div className="goals__later" aria-label="Later goals from SETSTRA">
+          <p className="muted" style={{ margin: 0, fontSize: 13 }}>From SETSTRA, due after {year}:</p>
+          <ul className="items">
+            {data!.later!.map((l) => (
+              <li key={`${l.year}:${l.id}`} className="item">
+                <span className="item__text"><span className="item__title">{l.title}</span>
+                  <span className="item__subtitle">{l.by ? `by ${dueDay(l.by)} ${l.by.slice(0, 4)}` : l.year}</span></span>
+                <button type="button" className="chip chip--button" onClick={() => setYear(l.year)} aria-label={`Open the ${l.year} goals`}>{l.year} goals</button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {showForm ? <NewGoal year={year} busy={busy} onAdd={(g) => run(async () => { await goals.add(year, g); setAdding(false); })} onCancel={list.length ? () => setAdding(false) : undefined} />
         : <button type="button" className="button button--small" style={{ alignSelf: "flex-start" }} onClick={() => setAdding(true)}><Plus size={14} aria-hidden="true" /> Add a goal</button>}

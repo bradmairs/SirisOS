@@ -181,25 +181,3 @@ def codes() -> list[str]:
         if c and c not in seen:
             seen.append(c)
     return seen[:12]
-
-
-LIGHT_DAY_H = 6.0     # a weekday with less noted than this is pointed out
-FRIDAY_HOUR = 15      # the Friday nudge, from 3pm
-
-
-def push_message(local_now) -> list[dict[str, Any]]:
-    """9.9: on Friday afternoon, the week's notes to fill the real timesheet in from, and the days that look light."""
-    if local_now.weekday() != 4 or local_now.hour < FRIDAY_HOUR:
-        return []
-    w = week(local_now.date())
-    days = [d for d in w["days"][:5] if d["date"] <= local_now.date().isoformat()]
-    light = [d for d in days if d["hours"] < LIGHT_DAY_H]
-    if not w["hours"]:
-        body = "Nothing noted this week. Jot down what you worked on while it's fresh, then fill the timesheet in."
-    else:
-        body = f"{w['hours']:g} h noted this week."
-        if light:
-            body += " Light: " + ", ".join(f"{date.fromisoformat(d['date']):%a} {d['hours']:g} h" for d in light) + "."
-        body += " Copy it from Work."
-    return [{"key": f"timesheet:{w['week_of']}", "topic": "brief", "title": "Timesheet time", "body": body,
-             "url": "/work", "urgency": "normal"}]

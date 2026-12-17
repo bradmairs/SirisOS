@@ -91,3 +91,14 @@ def test_bad_goals_are_refused(client):
     assert client.put(SYNC, headers=AUTH, json={"goals": [{**BENCH, "by": "June"}]}).status_code == 422
     assert client.put(SYNC, headers=AUTH, json={"goals": [{**BENCH, "target": 0}]}).status_code == 422
     assert client.put(SYNC, json={"goals": []}).status_code == 401
+
+
+def test_goals_due_in_a_later_year_are_listed_under_the_year_shown(client):
+    """12.39.1: in December a new SETSTRA goal is nearly always next year's, and Your year opens on this year."""
+    client.put(SYNC, headers=AUTH, json={"goals": [BENCH, SQUAT]})
+    shown = client.get("/api/v1/goals?year=2026", headers=AUTH).json()
+    assert shown["goals"] == []
+    assert [(g["year"], g["title"], g["by"]) for g in shown["later"]] == [(2027, "Bench Press 110 kg", "2027-06-30"),
+                                                                        (2028, "Squat 140 kg × 5", "2028-03-01")]
+    assert [g["year"] for g in client.get("/api/v1/goals?year=2027", headers=AUTH).json()["later"]] == [2028]
+    assert client.get("/api/v1/goals?year=2028", headers=AUTH).json()["later"] == []

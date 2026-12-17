@@ -239,7 +239,21 @@ async def overview(hub: Hub, year: int | None = None, today: date | None = None)
             "set_them": not items and ((today.year == year and today.month == 1) or (setting_next and f"review:{today.year}" in _marks())),
             "setting_due": bool(asked and asked["kind"] == "set" and asked["year"] == year),
             "review_due": bool(asked and asked["kind"] == "review" and asked["year"] == year),
-            "reviewed": f"review:{year}" in _marks()}
+            "reviewed": f"review:{year}" in _marks(), "later": later_from_setstra(year)}
+
+
+def later_from_setstra(year: int) -> list[dict[str, Any]]:
+    """12.39.1: lift goals from SETSTRA due in a later year than the one shown. A goal lands in the year of its day, so
+    in December nearly every new one is next year's (or later), and Your year, which opens on this year, didn't show
+    them. They're listed under this year's goals, each with its year to open."""
+    out: list[dict[str, Any]] = []
+    for y, items in sorted(_load().items()):
+        if not y.isdigit() or int(y) <= year:
+            continue
+        for raw in items or []:
+            if isinstance(raw, dict) and raw.get("from_app") == "setstra":
+                out.append({"year": int(y), "id": raw.get("id"), "title": raw.get("title"), "by": raw.get("by")})
+    return sorted(out, key=lambda g: (g["by"] or "", g["title"] or ""))[:20]
 
 
 def categories(shown: list[dict[str, Any]]) -> list[dict[str, Any]]:

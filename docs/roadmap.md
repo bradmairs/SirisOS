@@ -269,6 +269,7 @@ roadmap, Sprints 0.4 to 1.0, is archived in
 12.37.0: SirisGym renamed SETSTRA; workouts logged in Brad's own SETSTRA app and synced (`POST /api/v1/gym/setstra/sync`), every SirisGym workout kept; the gym page becomes the overview once it syncs
 12.38.0: Work's Now tracker (start, switch, pause, stop; focus on what's running; rounding; "Still on X?"), codewords for projects, Today as a timeline with gaps and meetings, hours against the contract and a flexi balance, a tidier Work page
 12.39.0: lift goals set in My SETSTRA kept in step with that year's goals (`PUT /api/v1/goals/setstra`), measured as SETSTRA does, on track against their own day
+12.39.1: SETSTRA's goals due in a later year listed on Your year, with the arrows reaching them; Timesheet notes removed from Work
 
 ## Terminal (ADR 113)
 
