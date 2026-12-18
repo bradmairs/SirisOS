@@ -201,6 +201,13 @@ export function SleepFactorsCard({ h }: { h: Health }) {
 }
 
 /** Home: the morning "how rested?" tap until noon, then the caffeine cut-off until it passes, then lights out. */
+/** 12.46.1: the morning's "how rested?" is still to answer (4 am to noon, the plan on, not rated today): Home puts it first. */
+export function restedDue(h: Health | undefined | null, now: Date = new Date()): boolean {
+  const p = h?.sleep_plan;
+  const t = now.getHours() * 60 + now.getMinutes();
+  return !!p && t >= 4 * 60 && t < 12 * 60 && p.rested.today == null;
+}
+
 export function SleepHomeCard({ now = new Date() }: { now?: Date }) {
   const res = useResource<Health>("health", () => health.get(), { staleMs: 60_000, persist: true });
   const [thanks, setThanks] = useState<number | null>(null);
@@ -215,7 +222,7 @@ export function SleepHomeCard({ now = new Date() }: { now?: Date }) {
       </Glass>
     );
   }
-  if (t >= 4 * 60 && t < 12 * 60 && p.rested.today == null) {
+  if (restedDue(res.data, now)) {
     return (
       <Glass as="section" className="widget" style={{ ...card, marginTop: 14 }} aria-label="How rested do you feel?">
         <header className="widget__head"><Sunrise aria-hidden="true" /><span>How rested do you feel?</span></header>

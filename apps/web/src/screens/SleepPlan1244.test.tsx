@@ -4,7 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { jsonResponse, mockFetch, signIn } from "../test/helpers";
 import type { Health, SleepPlan } from "../api/health";
-import { SleepFactorsCard, SleepHomeCard, SleepPlanCard, time12 } from "./SleepPlan";
+import { SleepFactorsCard, SleepHomeCard, SleepPlanCard, restedDue, time12 } from "./SleepPlan";
+import { leadFirst } from "./SmartCards";
 
 const plan: SleepPlan = {
   on: true, target_h: 8, wake: "06:15", wake_set: false, goal_bed: "22:00", bed: "22:30", at_goal: false, step_min: 15, made_needed: 5,
@@ -62,5 +63,15 @@ describe("The 8-hour sleep plan (12.44)", () => {
     const { container } = render(<MemoryRouter><SleepHomeCard now={new Date(2027, 0, 5, 15, 0)} /></MemoryRouter>);
     await new Promise((r) => setTimeout(r, 50));
     expect(container.textContent).toBe("");
+  });
+
+  it("puts the morning's \"how rested?\" first on Home until it's answered (12.46.1)", () => {
+    const morning = new Date(2027, 0, 5, 7, 30);
+    expect(restedDue(h, morning)).toBe(true);
+    expect(restedDue(h, new Date(2027, 0, 5, 12, 30))).toBe(false);                                   // the afternoon
+    expect(restedDue({ sleep_plan: { ...plan, rested: { ...plan.rested, today: 4 } } } as unknown as Health, morning)).toBe(false);  // answered
+    expect(restedDue({ sleep_plan: null } as unknown as Health, morning)).toBe(false);                 // the plan is off
+    const today = [{ id: "plan" }, { id: "pay-day" }, { id: "sleep-plan" }];
+    expect(leadFirst(today, restedDue(h, morning) ? ["sleep-plan"] : []).map((s) => s.id)).toEqual(["sleep-plan", "plan", "pay-day"]);
   });
 });

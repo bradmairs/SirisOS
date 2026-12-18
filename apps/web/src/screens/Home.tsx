@@ -26,7 +26,8 @@ import { DebriefCard } from "./DebriefCard";
 import { ReviewCard } from "./ReviewCard";
 import { HereCard, HomeWatchCard, NotWorkingCard, TakeItEasyCard, leadFirst } from "./SmartCards";
 import { EarlyNightCard, SmartHomeCards } from "./SmartCards2";
-import { SleepHomeCard } from "./SleepPlan";
+import { SleepHomeCard, restedDue } from "./SleepPlan";
+import { health, type Health } from "../api/health";
 import { SiteVisitHomeCard } from "./SiteVisit";
 import { UnusedCard } from "../components/UnusedCard";
 import { LinksStrip } from "../components/LinksStrip";
@@ -271,6 +272,7 @@ export function Home() {
   const phase = ctx?.phase ?? localPhase();
   const [showAll, setShowAll] = useState(false);
   const usageRes = useResource<Usage>("home:usage", () => homeUsage.get(), { staleMs: 30 * 60_000, persist: true });
+  const healthRes = useResource<Health>("health", () => health.get(), { staleMs: 60_000, persist: true });
   useHomeUsage(phase);
   // Tasks and Coming up follow the part of the day (4.9): work tasks in work hours, yours after.
   const taskArea = phase === "work" ? "work" : phase === "morning" ? undefined : "personal";
@@ -354,7 +356,9 @@ export function Home() {
   const tucked = (id: string) => !!learned[id]?.tucked;
   const pins = new Set(layout.pinned ?? []);  // 12.8: pinned cards are never tucked away or moved by the adapting
   // 12.12: where you are leads: at the gym, at work or driving, those cards come first and aren't tucked away.
-  const lead = adapt ? ctx?.where?.lead ?? [] : [];
+  // 12.46.1: so does the morning's "how rested?" until you answer it: as a new card it sank below the ones you tap,
+  // under Smart Home on a weekend morning, and was easy to miss.
+  const lead = [...(!hideMine && restedDue(healthRes.data) ? ["sleep-plan"] : []), ...(adapt ? ctx?.where?.lead ?? [] : [])];
   const leftOut = (id: string) => adapt && !showAll && !id.startsWith("loading-") && !pins.has(id) && !lead.includes(id) && (hiddenNow(id, dayHidden) || quiet(id) || tucked(id));
   const byUse = (a: Slot, b: Slot) => (learned[b.id]?.score ?? 0) - (learned[a.id]?.score ?? 0);
   const daySections = sectionList.map((sec) => ({ ...sec, slots: { ...sec.slots, shown: leadFirst(keepPinned(sec.slots.shown.filter((slot) => !leftOut(slot.id)), adapt ? byUse : null, pins), lead) } }));
