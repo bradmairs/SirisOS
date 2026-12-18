@@ -26,6 +26,7 @@ import { DebriefCard } from "./DebriefCard";
 import { ReviewCard } from "./ReviewCard";
 import { HereCard, HomeWatchCard, NotWorkingCard, TakeItEasyCard, leadFirst } from "./SmartCards";
 import { EarlyNightCard, SmartHomeCards } from "./SmartCards2";
+import { SleepHomeCard } from "./SleepPlan";
 import { SiteVisitHomeCard } from "./SiteVisit";
 import { UnusedCard } from "../components/UnusedCard";
 import { LinksStrip } from "../components/LinksStrip";
@@ -286,6 +287,7 @@ export function Home() {
   const today: Slot[] = [
     { id: "work-trip", label: "Work trip odometer", node: !hideMine && <WorkTripCard /> },
     { id: "plan", label: "Your plan for today", node: !hideMine && <PlanCard /> },
+    { id: "sleep-plan", label: "How rested, and the caffeine cut-off", node: !hideMine && <SleepHomeCard /> },
     { id: "pay-day", label: "Pay day", node: !hideMine && <PayDayCard /> },
     { id: "goals-pace", label: "Goals off pace", node: !hideMine && <GoalsPaceCard /> },
     { id: "patterns", label: "Patterns in your days", node: !hideMine && <PatternsCard /> },

@@ -54,7 +54,22 @@ export interface WeightTrend { latest: number; latest_date: string; trend: numbe
 export interface Insight { factor: string; minutes?: number; nights_with?: number; nights_without?: number; text: string;
   /** SirisAI 6.78: sleep, the next morning's recovery, or the month's trend, and whether it's good news. */
   kind?: "sleep" | "recovery" | "trend"; good?: boolean }
-export interface Bedtime { bedtime: string; wake: string; sleep_target_h: number; debt_7d: number; because: string; text: string }
+export interface Bedtime { bedtime: string; wake: string; sleep_target_h: number; debt_7d: number; because: string; text: string;
+  /** 12.44 (SirisAI 4.49): set by the 8-hour plan, with the day's caffeine cut-off. */
+  plan?: boolean; caffeine_by?: string }
+/** 12.44: one evening habit against the sleep that followed (patterns in your data, not proof). */
+export interface SleepFactor { factor: string; evenings: number; others: number; sleep_diff_h: number; readiness_diff: number | null; rested_diff: number | null; weight: number; text?: string; costs?: boolean }
+/** 12.44 (SirisAI 4.49): the 8-hour sleep plan. Lights out moves earlier 15 minutes a week, after 5 nights made. */
+export interface SleepPlan {
+  on: boolean; target_h: number; wake: string; wake_set: boolean; goal_bed: string; bed: string; at_goal: boolean; step_min: number; made_needed: number;
+  week: { start: string; made: number; nights: number; average_h: number | null };
+  history: { week: string; bed: string; made: number; nights: number; stepped: boolean }[];
+  month: { average_h: number | null; nights: number; at_target: number };
+  caffeine_by: string; caffeine_text: string;
+  rested: { average_pct: number | null; ratings: number; today: number | null };
+  factors: { factors: SleepFactor[]; clearest: SleepFactor[]; text: string };
+  gp: string | null; text: string;
+}
 export interface HealthNote { id: number; day: string; kind: string; text: string; at: string }
 export interface Goal { goal_id: number; metric: string; target: number; start: string; end: string; title: string; done: number; expected_by_now: number; percent: number | null; on_pace: boolean; needed_per_week: number | null }
 
@@ -88,6 +103,8 @@ export interface Health {
   logged?: { water_ml: number | null; caffeine_mg: number | null; alcohol_drinks: number | null; mood: number | null; notes: HealthNote[] } | null;
   insights?: Insight[];
   bedtime?: Bedtime | null;
+  /** 12.44: null when the plan is off (or SirisAI is older than 4.49). */
+  sleep_plan?: SleepPlan | null;
 }
 
 export type LogKind = "water" | "caffeine" | "alcohol" | "mood" | "energy" | "symptom" | "supplement" | "medication" | "feeling" | "note";
@@ -125,6 +142,11 @@ export const health = {
   addGoal: (goal: { metric: string; target: number; end: string; start?: string; title?: string }) => api<{ goal: Goal }>("/api/v1/health/goals", json(goal)),
   /** 12.20: stop tracking a goal (SirisAI 4.42). */
   removeGoal: (id: number) => api<{ removed: number }>(`/api/v1/health/goals/${id}`, { method: "DELETE" }),
+  /** 12.44: turn the 8-hour plan on or off, or change its target or wake-up time. */
+  setSleepPlan: (change: { on?: boolean; target_h?: number; wake?: string; clear_wake?: boolean }) =>
+    api<{ plan: SleepPlan | null }>("/api/v1/health/sleep-plan", { ...json(change), method: "PUT" }),
+  /** 12.44: this morning's "how rested do you feel?" (1-5). */
+  rested: (rating: number) => api<{ date: string; rating: number; pct: number }>("/api/v1/health/rested", json({ rating })),
   backfill: (file: File) => upload<{ source: string; days: number; readings: number; workouts: number; from: string | null }>("/api/v1/health/apple-export", file),
   remove: (start: string, end: string, source = "") =>
     api<{ readings: number; workouts: number }>(`/api/v1/health/data?${new URLSearchParams({ start, end, ...(source ? { source } : {}) })}`, { method: "DELETE" }),

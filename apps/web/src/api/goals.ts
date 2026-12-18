@@ -1,6 +1,6 @@
 import { api, json } from "./client";
 
-export type GoalKind = "running_km" | "cpd_hours" | "journal_days" | "tasks_done" | "chartered_ready" | "lift" | "count" | "done";
+export type GoalKind = "sleep_avg_h" | "rested_avg" | "running_km" | "cpd_hours" | "journal_days" | "tasks_done" | "chartered_ready" | "lift" | "count" | "done";
 
 /** 12.36: what part of life a goal is about. */
 export type GoalCategory = "health" | "fitness" | "career" | "development" | "finance" | "relationships" | "personal";
@@ -59,6 +59,8 @@ export const KIND_LABEL: Record<GoalKind, string> = {
   journal_days: "Journal days (counted for you)",
   tasks_done: "Tasks done (counted for you)",
   chartered_ready: "Chartered application ready (%, from Career)",
+  sleep_avg_h: "Hours asleep a night, on average (from Apple Health)",
+  rested_avg: "How rested you feel, on average (%, from the morning tap)",
   count: "A number I'll count",
   done: "Done or not",
 };

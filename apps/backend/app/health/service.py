@@ -20,7 +20,7 @@ def _empty(guest: bool = False, sirisai: bool = False) -> dict[str, Any]:
     return {"today": tasks.today().isoformat(), "available": False, "guest_mode": guest,
             "sources": {"sirisai": sirisai, "health_auto_export": False, "days": 0, "imports": {}},
             "readiness": None, "sleep": None, "activity": None, "vitals": [], "weight": None, "getting_sick": None,
-            "logged": None, "insights": [], "bedtime": None, "migrating": migrate.pending()}
+            "logged": None, "insights": [], "bedtime": None, "sleep_plan": None, "migrating": migrate.pending()}
 
 
 async def overview(hub: Hub, on: date | None = None) -> dict[str, Any]:

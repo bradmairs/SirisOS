@@ -14,6 +14,7 @@ os.environ.setdefault("SIRISOS_MACHINE_WATCH", "0")  # 8.9: not this computer's 
 os.environ.setdefault("SIRISOS_WATCH", "0")
 os.environ.setdefault("SIRISOS_SELFTEST", "0")
 os.environ.setdefault("SIRISOS_BUILT_IN_LINKS", "0")
+os.environ.setdefault("SIRISOS_BUILT_IN_GOALS", "0")  # 12.44: Brad's 2027 sleep goals stay out of the tests
 
 
 def pytest_configure(config):

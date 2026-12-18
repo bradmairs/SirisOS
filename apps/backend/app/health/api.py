@@ -11,6 +11,8 @@
     GET    /api/v1/health/export.csv        ?start=&end=
     GET    /api/v1/health/report            a printable summary for a doctor
     DELETE /api/v1/health/data              ?start=&end=&source=
+    PUT    /api/v1/health/sleep-plan        the 8-hour sleep plan: {"on", "target_h", "wake", "clear_wake"} (12.44, SirisAI 4.49)
+    POST   /api/v1/health/rested            this morning's "how rested?" 1-5 (12.44)
 """
 
 from __future__ import annotations
@@ -41,6 +43,18 @@ class GoalRequest(BaseModel):
     start: str = Field(default="", pattern=r"^(\d{4}-\d{2}-\d{2})?$")
     end: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
     title: str = Field(default="", max_length=120)
+
+
+class SleepPlanRequest(BaseModel):
+    on: bool | None = None
+    target_h: float | None = Field(default=None, ge=6, le=10)
+    wake: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    clear_wake: bool = False
+
+
+class RestedRequest(BaseModel):
+    rating: int = Field(ge=1, le=5)
+    date: str = Field(default="", pattern=r"^(\d{4}-\d{2}-\d{2})?$")
 
 
 def _fail(exc: sirisai_api.SirisAIError) -> HTTPException:
@@ -136,6 +150,34 @@ async def export_csv(start: str = "", end: str = "", hub: Hub = Depends(get_hub)
 async def report(days: int = Query(90, ge=7, le=730), hub: Hub = Depends(get_hub)) -> HTMLResponse:
     response = await _get(hub, "/siris/health/report", {"days": days})
     return HTMLResponse(response.text)
+
+
+async def _send(hub: Hub, method: str, path: str, body: dict[str, Any]) -> Any:
+    try:
+        response = await sirisai_api.raw(hub, method, path, json=body)
+    except sirisai_api.SirisAIError as exc:
+        raise _fail(exc) from None
+    if response.status_code == 404:
+        raise HTTPException(status_code=502, detail="SirisAI needs 4.49 or later for the sleep plan.")
+    if response.status_code >= 400:
+        try:
+            detail = response.json().get("detail", response.text)
+        except ValueError:
+            detail = response.text
+        raise HTTPException(status_code=422 if response.status_code == 422 else 502, detail=str(detail))
+    return response.json()
+
+
+@router.put("/sleep-plan")
+async def sleep_plan(body: SleepPlanRequest, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """Turn the 8-hour plan on or off, or change its target or wake-up time (SirisAI keeps it)."""
+    return await _send(hub, "PUT", "/siris/hub/v1/health/sleep-plan", body.model_dump(exclude_none=True))
+
+
+@router.post("/rested")
+async def rested(body: RestedRequest, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """This morning's "how rested do you feel?" (1-5, 20% a step)."""
+    return await _send(hub, "POST", "/siris/hub/v1/health/rested", {k: v for k, v in body.model_dump().items() if v})
 
 
 @router.delete("/data")

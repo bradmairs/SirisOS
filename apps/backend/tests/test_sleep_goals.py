@@ -1,0 +1,120 @@
+"""12.44: the 8-hour sleep plan: the 2027 sleep goals, measured as averages, the plan's routes, and lights-out
+replacing SirisOS's own wind-down nudge."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from datetime import date, datetime
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from app.entrypoint import app
+from app.goals import service
+from app.hub import service as hub_service
+from app.hub.service import reset_hub
+from app.nudges import service as nudges
+from tests.test_hub import AUTH, ENV
+
+SEEN: list[tuple[str, str, dict]] = []
+
+
+def handler(request: httpx.Request) -> httpx.Response:
+    path = request.url.path
+    if path == "/siris/hub/v1/health/days":
+        return httpx.Response(200, json={"guest_mode": False, "days": [
+            {"date": "2026-12-31", "metrics": {"sleep_hours": 4, "rested": 1}},  # last year: not counted
+            {"date": "2027-01-02", "metrics": {"sleep_hours": 7.5, "rested": 4}},
+            {"date": "2027-01-03", "metrics": {"sleep_hours": 8.25}},
+            {"date": "2027-01-04", "metrics": {"sleep_hours": 7.75, "rested": 3}}]})
+    if path in ("/siris/hub/v1/health/sleep-plan", "/siris/hub/v1/health/rested"):
+        body = json.loads(request.content or b"{}")
+        SEEN.append((request.method, path, body))
+        if path.endswith("rested"):
+            return httpx.Response(200, json={"guest_mode": False, "date": "2027-01-05", "rating": body["rating"], "pct": body["rating"] * 20})
+        return httpx.Response(200, json={"guest_mode": False, "plan": {"on": body.get("on", True), "bed": "22:15"}})
+    return httpx.Response(404)
+
+
+@pytest.fixture
+def setup(monkeypatch, tmp_path):
+    for env, name in (("SIRISOS_GOALS_PATH", "goals.json"), ("SIRISOS_TRENDS_PATH", "t.json"), ("SIRISOS_CAREER_PATH", "c.json"),
+                      ("SIRISOS_TASKS_PATH", "tasks.json"), ("SIRISOS_WRAPUP_PATH", "w.json")):
+        monkeypatch.setenv(env, str(tmp_path / name))
+    monkeypatch.setattr(hub_service, "transport", httpx.MockTransport(handler))
+    reset_hub(ENV)
+    SEEN.clear()
+
+
+def overview(year=2027, today=date(2027, 1, 5)):
+    return asyncio.run(service.overview(hub_service.get_hub(), year, today))
+
+
+def test_the_2027_sleep_goals_are_added_once_and_averaged(setup, monkeypatch):
+    monkeypatch.setenv("SIRISOS_BUILT_IN_GOALS", "1")
+    body = overview()
+    sleep, rested = body["goals"]
+    assert sleep["title"] == "Sleep 8 hours a night on average" and sleep["category"] == "health" and sleep["unit"] == "h"
+    assert (sleep["value"], sleep["percent"], sleep["state"]) == (7.83, 98, "behind")  # under 8 hours: behind, however early
+    assert (rested["value"], rested["percent"], rested["state"]) == (70.0, 88, "behind")
+    # Deleted once, it stays deleted.
+    service.delete(2027, rested["id"])
+    assert [g["title"] for g in overview()["goals"]] == ["Sleep 8 hours a night on average"]
+
+
+def test_an_average_at_target_is_on_track_until_the_year_is_over(setup):
+    service.add(2027, service.Goal(title="Sleep 7.5", kind="sleep_avg_h", target=7.5))
+    assert overview()["goals"][0]["state"] == "on_track"
+    assert overview(today=date(2028, 1, 2))["goals"][0]["state"] == "done"
+
+
+def test_before_the_year_starts_an_average_is_unknown_not_zero(setup):
+    service.add(2027, service.Goal(title="Sleep 8", kind="sleep_avg_h", target=8))
+    goal = overview(today=date(2026, 12, 18))["goals"][0]
+    assert goal["value"] is None and goal["state"] == "unknown"
+
+
+def test_built_in_goals_stay_out_when_turned_off(setup):
+    assert overview()["goals"] == []
+
+
+def test_the_plan_and_rested_routes_go_to_sirisai(setup):
+    with TestClient(app) as client:
+        plan = client.put("/api/v1/health/sleep-plan", headers=AUTH, json={"wake": "06:30", "target_h": 8})
+        assert plan.status_code == 200 and plan.json()["plan"]["bed"] == "22:15"
+        assert client.put("/api/v1/health/sleep-plan", headers=AUTH, json={"wake": "6.30"}).status_code == 422
+        rested = client.post("/api/v1/health/rested", headers=AUTH, json={"rating": 4})
+        assert rested.json()["pct"] == 80
+        assert client.post("/api/v1/health/rested", headers=AUTH, json={"rating": 6}).status_code == 422
+    assert SEEN == [("PUT", "/siris/hub/v1/health/sleep-plan", {"wake": "06:30", "target_h": 8, "clear_wake": False}),
+                    ("POST", "/siris/hub/v1/health/rested", {"rating": 4})]
+
+
+def test_no_wind_down_nudge_when_the_plan_is_on(monkeypatch):
+    from app.health import service as health
+
+    async def plan_on(hub, on=None):
+        return {"bedtime": {"bedtime": "22:15", "text": "8 hours", "plan": True}}
+
+    async def plan_off(hub, on=None):
+        return {"bedtime": {"bedtime": "22:15", "text": "Bed by 22:15", "plan": False}}
+
+    async def no_tasks(hub, today):
+        return {"groups": {"overdue": [], "today": []}}
+
+    async def no_events(hub, start, end):
+        return {"events": []}
+
+    from app.calendar import service as calendar
+    from app.tasks import service as tasks
+
+    monkeypatch.setattr(tasks, "collect", no_tasks)
+    monkeypatch.setattr(calendar, "events", no_events)
+    monkeypatch.setattr(nudges, "enabled", lambda: True)
+    now = datetime(2027, 1, 5, 22, 0)
+    monkeypatch.setattr(health, "overview", plan_on)
+    assert asyncio.run(nudges.messages(None, now)) == []
+    monkeypatch.setattr(health, "overview", plan_off)
+    assert [m["title"] for m in asyncio.run(nudges.messages(None, now))] == ["Time to start winding down"]

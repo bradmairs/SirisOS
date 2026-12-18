@@ -10,6 +10,7 @@ import { PageHead } from "../components/PageHead";
 import { HealthSyncCard } from "./HealthSync";
 import { HEALTH_SENDER, SHOW_HEALTH_AUTO_EXPORT } from "../features";
 import { HabitsView, MindView } from "./HealthMind";
+import { RestedCard, SleepFactorsCard, SleepPlanCard } from "./SleepPlan";
 
 // 8.5: Fitness (activity, training load, workouts) moved to the Fitness page, with running.
 const VIEWS = [{ id: "today", label: "Today" }, { id: "sleep", label: "Sleep" }, { id: "vitals", label: "Vitals" },
@@ -429,6 +430,8 @@ function SleepView({ h }: { h: Health }) {
   const stages = n && [["Deep", n.deep], ["REM", n.rem], ["Core", n.core], ["Awake", n.awake]].filter(([, v]) => v != null) as [string, number][];
   return (
     <>
+      <SleepPlanCard h={h} />
+      <RestedCard h={h} />
       {h.sleep_week && <SleepWeekCard w={h.sleep_week} />}
       <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Last night">
         <header className="widget__head"><BedDouble aria-hidden="true" /><span>Last night</span></header>
@@ -453,6 +456,7 @@ function SleepView({ h }: { h: Health }) {
           <div><div className="metric__value">{s.bedtime_spread_min != null ? `±${s.bedtime_spread_min} min` : "–"}</div><div className="metric__label">Bedtime regularity</div></div>
         </div>
       </Glass>
+      <SleepFactorsCard h={h} />
     </>
   );
 }
