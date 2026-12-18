@@ -142,7 +142,9 @@ async def messages(hub: Any, now: datetime) -> list[dict[str, Any]]:
     if now.hour >= 18 and not sirisai_said:
         try:
             b = (await health.overview(hub)).get("bedtime") or {}
-            bed, bed_text = b.get("bedtime"), b.get("text")
+            # 12.44: with the 8-hour sleep plan on, SirisAI sends "Lights out" at lights-out instead (only if you're still up).
+            if not b.get("plan"):
+                bed, bed_text = b.get("bedtime"), b.get("text")
         except Exception:  # noqa: BLE001
             pass
     from app.work import service as work

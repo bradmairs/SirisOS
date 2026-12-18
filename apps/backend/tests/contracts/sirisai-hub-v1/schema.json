@@ -138,6 +138,18 @@
     "health_workouts": {
       "$ref": "#/$defs/HealthWorkouts"
     },
+    "health_sleep_plan_request": {
+      "$ref": "#/$defs/SleepPlanChange"
+    },
+    "health_sleep_plan": {
+      "$ref": "#/$defs/SleepPlan"
+    },
+    "health_rested_request": {
+      "$ref": "#/$defs/RestedRating"
+    },
+    "health_rested": {
+      "$ref": "#/$defs/RestedRecorded"
+    },
     "controls": {
       "$ref": "#/$defs/Controls"
     },
@@ -2155,6 +2167,23 @@
           "description": "The last mornings' kept readiness (4.06), oldest first: [{date, score, band}], for SirisGym's deload check",
           "title": "Readiness Recent"
         },
+        "readiness_history": {
+          "anyOf": [
+            {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The kept readiness of the last 90 mornings (4.44), oldest first: [{date, score, band}], for the trend graph in SirisOS Health",
+          "title": "Readiness History"
+        },
         "strain": {
           "anyOf": [
             {
@@ -2344,6 +2373,20 @@
           "default": null,
           "description": "Tonight's suggested bedtime and why",
           "title": "Bedtime"
+        },
+        "sleep_plan": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The 8-hour plan (4.49): target_h, wake, goal_bed, bed (this week's step), at_goal, week {made, nights, average_h}, history, month, caffeine_by, rested {average_pct, ratings, today}, factors {factors, clearest, text}, gp, text; null when off",
+          "title": "Sleep Plan"
         }
       },
       "required": [
@@ -4046,6 +4089,86 @@
       "title": "ReminderList",
       "type": "object"
     },
+    "RestedRating": {
+      "additionalProperties": false,
+      "description": "How rested you feel this morning, 1 (exhausted) to 5 (fully rested) (4.49).",
+      "properties": {
+        "rating": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Rating",
+          "type": "integer"
+        },
+        "date": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Date"
+        }
+      },
+      "required": [
+        "rating"
+      ],
+      "title": "RestedRating",
+      "type": "object"
+    },
+    "RestedRecorded": {
+      "additionalProperties": false,
+      "properties": {
+        "guest_mode": {
+          "title": "Guest Mode",
+          "type": "boolean"
+        },
+        "date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Date"
+        },
+        "rating": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rating"
+        },
+        "pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pct"
+        }
+      },
+      "required": [
+        "guest_mode"
+      ],
+      "title": "RestedRecorded",
+      "type": "object"
+    },
     "SceneControl": {
       "additionalProperties": false,
       "properties": {
@@ -4261,6 +4384,86 @@
         }
       },
       "title": "SensorStates",
+      "type": "object"
+    },
+    "SleepPlan": {
+      "additionalProperties": false,
+      "properties": {
+        "guest_mode": {
+          "title": "Guest Mode",
+          "type": "boolean"
+        },
+        "plan": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Plan"
+        }
+      },
+      "required": [
+        "guest_mode"
+      ],
+      "title": "SleepPlan",
+      "type": "object"
+    },
+    "SleepPlanChange": {
+      "additionalProperties": false,
+      "description": "Change the 8-hour plan (4.49). A new target or wake-up time starts the steps again from where you are.",
+      "properties": {
+        "on": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "On"
+        },
+        "target_h": {
+          "anyOf": [
+            {
+              "maximum": 10,
+              "minimum": 6,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target H"
+        },
+        "wake": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{2}:\\d{2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "HH:MM; leave out to keep, send null (with clear_wake) for the usual wake-up",
+          "title": "Wake"
+        },
+        "clear_wake": {
+          "default": false,
+          "title": "Clear Wake",
+          "type": "boolean"
+        }
+      },
+      "title": "SleepPlanChange",
       "type": "object"
     },
     "SpeedSample": {
@@ -5110,6 +5313,14 @@
           "default": null,
           "description": "4.41: the GPS accuracy in metres.",
           "title": "Accuracy M"
+        },
+        "zones": {
+          "description": "4.45: the names of Home Assistant's zones (not home), as the person's state shows them, so SirisOS can ask which are the gym and work.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Zones",
+          "type": "array"
         }
       },
       "title": "Whereabouts",

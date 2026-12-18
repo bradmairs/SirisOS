@@ -596,6 +596,8 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/health/log` |  |
 | `POST /api/v1/health/meal` |  |
 | `GET /api/v1/health/report` |  |
+| `POST /api/v1/health/rested` | This morning's "how rested do you feel?" (1-5, 20% a step). |
+| `PUT /api/v1/health/sleep-plan` | Turn the 8-hour plan on or off, or change its target or wake-up time (SirisAI keeps it). |
 | `GET /api/v1/health/sources` | The data inspector (6.93): each metric that day, every source's value and which one counts (from SirisAI 4.17). |
 | `GET /api/v1/health/today` |  |
 

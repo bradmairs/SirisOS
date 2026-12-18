@@ -26,6 +26,7 @@ asks for next year's goals straight away, instead of waiting for January.
 
 from __future__ import annotations
 
+import os
 import re
 import uuid
 from datetime import date, datetime
@@ -47,7 +48,7 @@ CATEGORIES: dict[str, str] = {
     "health": "Health", "fitness": "Fitness", "career": "Career", "development": "Development",
     "finance": "Finance", "relationships": "Relationships", "personal": "Personal",
 }
-_BY_KIND = {"running_km": "fitness", "lift": "fitness", "cpd_hours": "career", "chartered_ready": "career",
+_BY_KIND = {"sleep_avg_h": "health", "rested_avg": "health", "running_km": "fitness", "lift": "fitness", "cpd_hours": "career", "chartered_ready": "career",
             "journal_days": "personal", "tasks_done": "personal"}
 _WORDS: tuple[tuple[str, tuple[str, ...]], ...] = (  # first match wins: money words first, so "Save $10k" isn't a run
     ("finance", ("save", "saving", "invest", "debt", "mortgage", "$", "money", "budget", "super", "spend", "loan")),
@@ -75,8 +76,11 @@ def guess_category(title: str, kind: str = "done") -> str:
     return "personal"
 
 
-Kind = Literal["running_km", "cpd_hours", "journal_days", "tasks_done", "chartered_ready", "count", "done", "lift"]
+Kind = Literal["running_km", "cpd_hours", "journal_days", "tasks_done", "chartered_ready", "count", "done", "lift",
+               "sleep_avg_h", "rested_avg"]
 MEASURED: dict[str, tuple[str, str]] = {
+    "sleep_avg_h": ("h", "Sleep, average a night"),  # 12.44: from Apple Health, through SirisAI
+    "rested_avg": ("%", "Well rested, average"),  # 12.44: the morning "how rested?" tap, 1-5 as 20-100%
     "running_km": ("km", "Running"),
     "cpd_hours": ("h", "CPD hours"),
     "journal_days": ("days", "Journal days"),
@@ -160,7 +164,7 @@ async def measured(hub: Hub, year: int, today: date) -> dict[str, float | None]:
     start = date(year, 1, 1)
     end = min(today, date(year, 12, 31))
     if end < start:
-        return {k: 0.0 for k in MEASURED}
+        return {k: (None if k in AVERAGES else 0.0) for k in MEASURED}
     first, last = start.isoformat(), end.isoformat()
     within = lambda iso: first <= iso[:10] <= last  # noqa: E731
 
@@ -168,6 +172,9 @@ async def measured(hub: Hub, year: int, today: date) -> dict[str, float | None]:
     health = await sirisai_api.get(hub, "/siris/hub/v1/health/days", params={"days": min(400, days_back)}) if days_back <= 400 else None
     running = None if health is None else round(sum(float((d.get("metrics") or {}).get("running_km") or 0)
                                                     for d in health.get("days") or [] if within(str(d.get("date")))), 1)
+    this_year = [d.get("metrics") or {} for d in (health or {}).get("days") or [] if within(str(d.get("date")))]
+    slept = [float(m["sleep_hours"]) for m in this_year if isinstance(m.get("sleep_hours"), (int, float)) and m["sleep_hours"] > 0]
+    rated = [float(m["rested"]) * 20 for m in this_year if isinstance(m.get("rested"), (int, float)) and 1 <= m["rested"] <= 5]
 
     cpd = round(sum(r.hours for r in career_store.load().cpd.records if r.date and within(r.date)), 1)
 
@@ -183,7 +190,36 @@ async def measured(hub: Hub, year: int, today: date) -> dict[str, float | None]:
 
     ready = float(application.readiness(career_store.load())["percent"])
     return {"running_km": running, "cpd_hours": cpd, "journal_days": float(len(journal)), "tasks_done": float(done),
-            "chartered_ready": ready}
+            "chartered_ready": ready,
+            "sleep_avg_h": round(sum(slept) / len(slept), 2) if slept else None,
+            "rested_avg": round(sum(rated) / len(rated), 1) if rated else None}
+
+
+# 12.44: goals measured as an average, not a running total: on track while the average is at or above the target, and
+# only done once the year is over with it there.
+AVERAGES = {"sleep_avg_h", "rested_avg"}
+
+# 12.44: Brad's 2027 sleep goals, added once (SIRISOS_BUILT_IN_GOALS=0 leaves them out, for tests).
+BUILT_IN: dict[int, list[dict[str, Any]]] = {
+    2027: [
+        {"title": "Sleep 8 hours a night on average", "kind": "sleep_avg_h", "target": 8, "category": "health",
+         "notes": "Tracked from Apple Health. The 8-hour plan on Health → Sleep moves lights-out earlier to get there."},
+        {"title": "Feel 80% well rested on average", "kind": "rested_avg", "target": 80, "category": "health",
+         "notes": "From the morning \"How rested do you feel?\" tap on Home (1-5, each step 20%)."},
+    ],
+}
+
+
+def seed_built_in(year: int) -> None:
+    if os.environ.get("SIRISOS_BUILT_IN_GOALS", "1") == "0" or year not in BUILT_IN or f"seed:{year}" in _marks():
+        return
+    have = {g.title.casefold() for g in goals(year)}
+    for spec in BUILT_IN[year]:
+        if spec["title"].casefold() not in have:
+            add(year, Goal(**spec))
+    doc = _load()
+    doc[MARKS] = {**_marks(), f"seed:{year}": datetime.now().isoformat(timespec="seconds")}
+    json_store.write(_path(), doc)
 
 
 def _through(g: Goal, year: int, today: date, through: float) -> float:
@@ -216,6 +252,7 @@ async def overview(hub: Hub, year: int | None = None, today: date | None = None)
         sync_gym(today)
     except Exception:  # noqa: BLE001 - the gym page's goals are a bonus; Your year still opens without them
         pass
+    seed_built_in(year)
     items = goals(year)
     counts = await measured(hub, year, today) if any(g.kind in MEASURED for g in items) else {}
     through = _fraction_of_year(year, today)
@@ -230,6 +267,8 @@ async def overview(hub: Hub, year: int | None = None, today: date | None = None)
             state = "done" if g.done else "open"
         elif pct is None:
             state = "unknown"
+        elif g.kind in AVERAGES:
+            state = ("done" if today > date(year, 12, 31) else "on_track") if pct >= 100 else "behind"
         elif pct >= 100:
             state = "done"
         else:
