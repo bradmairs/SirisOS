@@ -15,6 +15,7 @@ import { preparePhoto } from "../lib/photoPrep";
 import { walkLine } from "../lib/walkPlan";
 import { routines } from "../api/routines";
 import { drawCard, gpxPoints, shareOrSave } from "../lib/shareCard";
+import { ShowMoreToggle } from "../components/ShowMore";
 
 /** SirisTrails (11.22): every walk of an hour or more and every hike, from Apple Health, on a map. */
 
@@ -398,8 +399,10 @@ function RepeatTimes({ g, onPick, current }: { g: RepeatRoute; onPick: (id: stri
   const max = Math.max(...g.times.map((t) => t.minutes ?? 0), 1);
   const newest = [...g.times].reverse();
   // the latest 8, and the best and this one when they're further back
-  const shown = all ? newest : newest.filter((t, i) => i < 8 || t.id === g.fastest?.id || t.id === current);
+  const few = newest.filter((t, i) => i < 8 || t.id === g.fastest?.id || t.id === current);
+  const shown = all ? newest : few;
   return (
+    <>
     <ul className="trail-where__regions trail-times">
       {shown.map((t) => (
         <li key={t.id}>
@@ -410,8 +413,9 @@ function RepeatTimes({ g, onPick, current }: { g: RepeatRoute; onPick: (id: stri
           </button>
         </li>
       ))}
-      {shown.length < newest.length && <li><button type="button" className="muted" onClick={() => setAll(true)}>All {newest.length} times</button></li>}
     </ul>
+    <ShowMoreToggle open={all} hidden={newest.length - few.length} onToggle={() => setAll(!all)} />
+    </>
   );
 }
 
@@ -435,7 +439,7 @@ function TripsCard({ d, walks, onFocus }: { d: Trails; walks: Walk[]; onFocus: F
           </li>
         ))}
       </ul>
-      {d.trips.length > 5 && <button type="button" className="button button--small" style={{ alignSelf: "flex-start" }} onClick={() => setAll(!all)}>{all ? "Fewer" : `All ${d.trips.length} trips`}</button>}
+      <ShowMoreToggle open={all} hidden={d.trips.length - 5} onToggle={() => setAll(!all)} />
     </Glass>
   );
 }
@@ -470,7 +474,7 @@ function LandmarksCard({ d, walks, onFocus }: { d: Trails; walks: Walk[]; onFocu
           </li>
         ))}
       </ul>
-      {items.length > 6 && <button type="button" className="button button--small" style={{ alignSelf: "flex-start" }} onClick={() => setAll(!all)}>{all ? "Fewer" : `All ${items.length}`}</button>}
+      <ShowMoreToggle open={all} hidden={items.length - 6} onToggle={() => setAll(!all)} />
     </Glass>
   );
 }

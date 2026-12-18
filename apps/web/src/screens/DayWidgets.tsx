@@ -8,16 +8,18 @@ import { useResource } from "../api/resource";
 import { isTaskText, tasks } from "../api/tasks";
 import type { Hud } from "../api/types";
 import { Glass } from "../components/Glass";
+import { useShowMore } from "../components/ShowMore";
 
 /** What Siris learned or updated today (4.9): at work, and winding down. */
 export function BrainTodayWidget({ items }: { items: NonNullable<Hud["brain"]> }) {
+  const { shown, toggle } = useShowMore(items, 5);
   return (
     <Glass as="section" className="widget" aria-label="Learned today">
       <header className="widget__head"><Brain aria-hidden="true" /><span>Learned today</span>
         <Link to="/brain" className="widget__source">Brain</Link></header>
       {items.length === 0 ? <p className="muted" style={{ margin: 0 }}>Nothing new in the brain today.</p> : (
         <ul className="items">
-          {items.slice(0, 5).map((n) => (
+          {shown.map((n) => (
             <li key={n.title} className="item">
               <span className="item__dot" aria-hidden="true" />
               <span className="item__text"><Link to={`/brain?q=${encodeURIComponent(n.title)}`} className="item__title">{n.title}</Link>
@@ -26,6 +28,7 @@ export function BrainTodayWidget({ items }: { items: NonNullable<Hud["brain"]> }
           ))}
         </ul>
       )}
+      {toggle}
     </Glass>
   );
 }

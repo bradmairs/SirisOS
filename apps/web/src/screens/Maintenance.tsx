@@ -9,7 +9,7 @@ import { useResource } from "../api/resource";
 import { FLOORS, roomById } from "../house/layout";
 import { Glass } from "../components/Glass";
 import { Sheet } from "../components/Sheet";
-import { useShowMore } from "../components/ShowMore";
+import { capped, ShowMoreToggle, useShowMore } from "../components/ShowMore";
 
 const roomName = (id: string) => roomById(id)?.name ?? id;
 const fmt = (iso: string | null) => iso ? new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
@@ -69,14 +69,15 @@ function JobRow({ job, run, onEdit, showRoom = true }: { job: HomeJob; run: (p: 
 /** On Home (5.2): the jobs due today or overdue. Hidden when there are none. */
 export function HomeJobsWidget() {
   const { data, run } = useMaintenance();
+  const [more, setMore] = useState(false);
   const needs = (data?.jobs ?? []).filter((j) => j.state === "overdue" || j.state === "due");
   if (!needs.length) return null;
   return (
     <Glass as="section" className="widget" aria-label="Around the house">
       <header className="widget__head"><Wrench aria-hidden="true" /><span>Around the house</span>
-        <Link to="/house?view=maintenance" className="widget__source">All jobs</Link></header>
-      <ul className="items">{needs.slice(0, 4).map((j) => <JobRow key={j.id} job={j} run={run} onEdit={() => undefined} />)}</ul>
-      {needs.length > 4 && <p className="muted" style={{ margin: 0, fontSize: 13 }}>And {needs.length - 4} more.</p>}
+        <Link to="/house?view=maintenance" className="widget__source">Maintenance</Link></header>
+      <ul className="items">{capped(needs, more, 4).shown.map((j) => <JobRow key={j.id} job={j} run={run} onEdit={() => undefined} />)}</ul>
+      <ShowMoreToggle open={more} hidden={capped(needs, more, 4).hidden} onToggle={() => setMore(!more)} />
     </Glass>
   );
 }

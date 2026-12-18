@@ -6,6 +6,7 @@ import { Glass } from "../components/Glass";
 import { LineChart } from "../components/Charts";
 import { useResource } from "../api/resource";
 import { ahead, money, type Budget, type CashFlow, type Recurring, type RecurringOverview, type Suggestions } from "../api/budget";
+import { ShowMoreToggle } from "../components/ShowMore";
 
 /**
  * 10.1: looking ahead with the money, from the bank imports: the balance to the next pay day, the recurring charges
@@ -116,11 +117,8 @@ export function RecurringCard() {
           </li>
         ))}
       </ul>
-      {r.items.length > shown.length || showAll ? (
-        <button type="button" className="brief-link link-button" style={{ alignSelf: "flex-start", fontSize: 13 }} onClick={() => setShowAll(!showAll)}>
-          {showAll ? "Only the ones worth a look" : `Show all ${r.items.length}`}
-        </button>
-      ) : null}
+      <ShowMoreToggle open={showAll} hidden={r.items.length - r.items.filter((i) => i.flags.length).slice(0, 8).length} onToggle={() => setShowAll(!showAll)}
+        fewer="Only the ones worth a look" />
       {note && <p className="muted" role="status" style={{ margin: 0, fontSize: 13 }}>{note}</p>}
     </Glass>
   );

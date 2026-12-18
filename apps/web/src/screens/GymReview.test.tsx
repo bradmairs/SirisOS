@@ -136,6 +136,28 @@ describe("Your history and your exercises (8.7)", () => {
     expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();  // your own exercise: editable
   });
 
+  it("shows recovery on the body figure, as My SETSTRA does, and remembers the choice (12.43)", async () => {
+    localStorage.removeItem("sirisos.gym.recovery.view");
+    const rec = [{ muscle: "quads", last: "2026-11-10T07:00:00Z", hours: 48, ready: 69, via: "main" as const }, { muscle: "chest", last: "2026-11-10T07:00:00Z", hours: 80, ready: 100, via: "main" as const }];
+    const { container, unmount } = render(<RecoveryCard recovery={rec} sets={{ quads: 12, chest: 6 }} />);
+    expect(screen.getByRole("list", { name: "How recovered each muscle is" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: "Figure" }));
+    expect(screen.getByRole("img", { name: "Front of the body" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Back of the body" })).toBeInTheDocument();
+    const quads = container.querySelector('path[data-muscle="quads"]') as SVGPathElement;
+    expect(quads.style.fill).toContain("--warning");
+    expect((container.querySelector('path[data-muscle="chest"]') as SVGPathElement).style.fill).toContain("--good");
+    expect((container.querySelector('path[data-muscle="calves"]') as SVGPathElement).style.fill).toBe("");  // not trained: faint
+    await userEvent.click(quads);
+    expect(screen.getByRole("status")).toHaveTextContent(/quads: 69% recovered, trained 2 days ago · 12 sets this week/i);
+    await userEvent.click(screen.getByRole("radio", { name: "Last 7 days" }));
+    expect((container.querySelector('path[data-muscle="chest"]') as SVGPathElement).style.fill).toContain("color-mix");
+    unmount();
+    render(<RecoveryCard recovery={rec} />);
+    expect(screen.getByRole("radio", { name: "Figure" })).toHaveAttribute("aria-checked", "true");
+    localStorage.removeItem("sirisos.gym.recovery.view");
+  });
+
   it("shows recovery, and repeats the last workout", async () => {
     signIn();
     render(<RecoveryCard recovery={(GYM as unknown as { recovery: never[] }).recovery} />);

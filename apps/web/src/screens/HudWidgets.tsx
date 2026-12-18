@@ -5,6 +5,7 @@ import { assistant } from "../api/hub";
 import { useResource } from "../api/resource";
 import type { HubApp, Hud } from "../api/types";
 import { Glass } from "../components/Glass";
+import { useShowMore } from "../components/ShowMore";
 
 const HUD_REFRESH_MS = 60_000;
 
@@ -108,13 +109,14 @@ export function AppHealthWidget({ apps, delay }: { apps: HubApp[]; delay?: numbe
 }
 
 export function ComingUpWidget({ events, delay }: { events: NonNullable<Hud["next_events"]>; delay?: number }) {
+  const { shown, toggle } = useShowMore(events, 5);
   return (
     <Card title="Coming up" Icon={CalendarClock} delay={delay}>
       {events.length === 0 ? (
         <p className="muted">Nothing on the calendar.</p>
       ) : (
         <ul className="items">
-          {events.slice(0, 5).map((e, i) => (
+          {shown.map((e, i) => (
             <li key={`${e.summary}-${i}`} className="item">
               <span className="item__dot" aria-hidden="true" />
               <span className="item__text">
@@ -125,6 +127,7 @@ export function ComingUpWidget({ events, delay }: { events: NonNullable<Hud["nex
           ))}
         </ul>
       )}
+      {toggle}
     </Card>
   );
 }

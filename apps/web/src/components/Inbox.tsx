@@ -8,6 +8,7 @@ import { readAloud } from "../api/command";
 import type { InboxAction, InboxCounts, InboxEvent, InboxItem } from "../api/types";
 import { Glass } from "./Glass";
 import { NotificationSettings } from "./NotificationSettings";
+import { ShowMoreToggle, capped } from "./ShowMore";
 
 /**
  * The inbox (ADR 110): everything that needs Brad, from SirisAI's attention
@@ -316,6 +317,7 @@ export function InboxPanel({ limit = 4 }: { limit?: number }) {
   const { items: all, counts, act, loaded, fixed } = useInbox();
   const [openUpkeep, setOpenUpkeep] = useState(false);
   const [clearing, setClearing] = useState(false);
+  const [more, setMore] = useState(false);
   if (!loaded || (all.length === 0 && !fixed)) return null;
   const upkeep = all.filter(isUpkeep);
   const items = all.filter((i) => !isUpkeep(i));
@@ -334,12 +336,13 @@ export function InboxPanel({ limit = 4 }: { limit?: number }) {
         <InboxIcon aria-hidden="true" />
         <span>Needs you</span>
         {counts.urgent > 0 && <span className="badge badge--urgent">{counts.urgent} urgent</span>}
-        {all.length > limit && <Link to="/inbox" className="widget__more">All {all.length}</Link>}
+        <Link to="/inbox" className="widget__more">Inbox</Link>
       </header>
       {fixed && <p className="tone-good inbox-fixed" role="status">{fixed}</p>}
       <ul className="inbox-list">
-        {items.slice(0, limit).map((item) => <InboxRow key={item.id} item={item} onAct={act} />)}
+        {capped(items, more, limit).shown.map((item) => <InboxRow key={item.id} item={item} onAct={act} />)}
       </ul>
+      <ShowMoreToggle open={more} hidden={capped(items, more, limit).hidden} onToggle={() => setMore(!more)} />
       {upkeep.length > 0 && (
         <div className="inbox-upkeep">
           <button type="button" className="inbox-upkeep__head" aria-expanded={openUpkeep} onClick={() => setOpenUpkeep(!openUpkeep)}>

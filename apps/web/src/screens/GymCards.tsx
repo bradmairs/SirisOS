@@ -6,6 +6,7 @@ import { AREAS, gym, loadActive, type AiWaiting, type Area, type Backup, type Fi
 import { useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
 import { gymTime } from "../components/Dock";
+import { useShowMore } from "../components/ShowMore";
 
 /** The week's one or two changes (7.0), from SirisAI: training, sleep, recovery and protein together. */
 export function GymCoachCard() {
@@ -183,12 +184,13 @@ export function BackupsCard({ onChange }: { onChange: () => void }) {
     onChange();
   };
   const list = res.data?.backups ?? [];
+  const { shown, toggle } = useShowMore(list, 8);
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Backups and export">
       <header className="widget__head"><Archive aria-hidden="true" /><span>Backups and export</span></header>
-      {list.length ? (
+      {list.length ? (<>
         <ul className="items">
-          {list.slice(0, 8).map((b) => (
+          {shown.map((b) => (
             <li key={b.name} className="item">
               <span className="item__text"><span className="item__title">{TAGS[b.tag] ?? b.tag.replace(/-/g, " ")}</span>
                 <span className="item__subtitle">{new Date(b.saved_at).toLocaleString()}{b.sessions != null ? ` · ${b.sessions} workouts` : ""} · {Math.max(1, Math.round(b.bytes / 1024))} KB</span></span>
@@ -196,7 +198,8 @@ export function BackupsCard({ onChange }: { onChange: () => void }) {
             </li>
           ))}
         </ul>
-      ) : <p className="muted" style={{ margin: 0, fontSize: 13 }}>No backups yet. SETSTRA saves one before any change it makes to your data on its own.</p>}
+        {toggle}
+      </>) : <p className="muted" style={{ margin: 0, fontSize: 13 }}>No backups yet. SETSTRA saves one before any change it makes to your data on its own.</p>}
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
         <button type="button" className="button" onClick={() => gym.download("csv")}><Download size={14} aria-hidden="true" /> Every set (CSV)</button>
         <button type="button" className="button" onClick={() => gym.download("json")}><Download size={14} aria-hidden="true" /> Everything (JSON)</button>

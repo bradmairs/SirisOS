@@ -92,6 +92,6 @@ describe("<TasksWidget />", () => {
     expect(await screen.findByText("Send levels to Dana")).toBeInTheDocument();
     expect(screen.getByText("Call Mum")).toBeInTheDocument();
     expect(screen.queryByText("Plan the garden")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "All tasks" })).toHaveAttribute("href", "/tasks");
+    expect(screen.getByRole("link", { name: "Tasks" })).toHaveAttribute("href", "/tasks");
   });
 });

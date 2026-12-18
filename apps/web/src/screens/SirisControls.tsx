@@ -6,6 +6,7 @@ import { useResource } from "../api/resource";
 import type { HomeControl, HomeControls, ProtocolPreview, ProtocolRunResult, SirisCar, SirisEnergy, SirisParcel, SirisProtocol, SirisWidgets } from "../api/types";
 import { Glass } from "../components/Glass";
 import { Sheet } from "../components/Sheet";
+import { useShowMore } from "../components/ShowMore";
 
 const WIDGETS_REFRESH_MS = 60_000;
 
@@ -236,10 +237,11 @@ export function EnergyWidget({ energy }: { energy: SirisEnergy }) {
 }
 
 export function SirisParcelsWidget({ parcels }: { parcels: SirisParcel[] }) {
+  const { shown, toggle } = useShowMore(parcels, 4);
   return (
     <Card title="Parcels" Icon={Package}>
       <ul className="items">
-        {parcels.slice(0, 4).map((p) => (
+        {shown.map((p) => (
           <li key={p.id} className="item">
             <span className="item__dot" aria-hidden="true" />
             <span className="item__text">
@@ -249,6 +251,7 @@ export function SirisParcelsWidget({ parcels }: { parcels: SirisParcel[] }) {
           </li>
         ))}
       </ul>
+      {toggle}
     </Card>
   );
 }

@@ -75,8 +75,9 @@ def duplicates(doc: store.GymDoc) -> list[dict[str, Any]]:
     return sorted(out, key=lambda d: (not d["sure"], d["into_name"]))
 
 
-def merge(doc: store.GymDoc, source: str, into: str) -> dict[str, Any]:
-    """Every set of `source` becomes `into`'s; routines follow. Raises ValueError for one that can't go."""
+def merge(doc: store.GymDoc, source: str, into: str, merge_id: str | None = None) -> dict[str, Any]:
+    """Every set of `source` becomes `into`'s; routines follow. Raises ValueError for one that can't go. `merge_id`
+    (12.43): a merge made in SETSTRA keeps its id here, so each side knows it already has it."""
     if source == into:
         raise ValueError("That's the same exercise.")
     if into not in service.exercises(doc):
@@ -85,6 +86,8 @@ def merge(doc: store.GymDoc, source: str, into: str) -> dict[str, Any]:
         raise ValueError("Only your own exercises can be merged away.")
     record = store.MergeRecord(at=datetime.now(timezone.utc).isoformat(timespec="seconds"), source=next(e for e in doc.exercises if e.id == source),
                                into=into, into_name=service.exercises(doc)[into]["name"])
+    if merge_id:
+        record.id = merge_id[:40]
     moved = workouts = 0
     for s in doc.sessions:
         if any(e.exercise == source for e in s.entries):

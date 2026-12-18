@@ -43,6 +43,7 @@ import { Glass } from "../components/Glass";
 import { PageHead } from "../components/PageHead";
 import { Sheet } from "../components/Sheet";
 import { ApplicationTab } from "./CareerApplication";
+import { useShowMore } from "../components/ShowMore";
 
 const VIEWS = [
   { id: "overview", label: "Overview" },
@@ -168,6 +169,7 @@ export function CpdProgress({ cpd }: { cpd: CpdSummary }) {
 function Overview({ career }: { career: Career }) {
   const { overview: ov, document: doc } = career;
   const cpd = ov.cpd;
+  const goals = useShowMore(ov.goals, 4);
   return (
     <div className="widget-grid" style={{ marginTop: 16 }}>
       <Card title="Next steps" Icon={Compass} wide>
@@ -244,9 +246,9 @@ function Overview({ career }: { career: Career }) {
       </Card>
 
       <Card title="Goals" Icon={Flag} action={<Link to="/career?view=goals" className="widget__source">Open</Link>}>
-        {ov.goals.length ? (
+        {ov.goals.length ? (<>
           <ul className="items">
-            {ov.goals.slice(0, 4).map((g) => (
+            {goals.shown.map((g) => (
               <li key={g.id} className="item">
                 <span className="item__dot" aria-hidden="true" />
                 <span className="item__text">
@@ -256,7 +258,8 @@ function Overview({ career }: { career: Career }) {
               </li>
             ))}
           </ul>
-        ) : (
+          {goals.toggle}
+        </>) : (
           <p className="muted" style={{ margin: 0 }}>No goals yet. <Link to="/career?view=goals" className="brief-link">Add one</Link></p>
         )}
       </Card>

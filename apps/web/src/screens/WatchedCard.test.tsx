@@ -31,7 +31,7 @@ describe("What SirisAI watches (8.4)", () => {
     expect(JSON.parse(String(calls.find((c) => c.init.method === "PUT")!.init.body))).toEqual({ kind: "container", name: "open-webui", tracked: false, why: "switched off in SirisOS" });
     expect(await within(card).findByText(/Not watched/)).toBeInTheDocument();
     expect(within(card).getByRole("switch", { name: "Watch open-webui" })).toHaveAttribute("aria-checked", "false");
-    await user.click(within(card).getByRole("button", { name: "All 2" }));
+    await user.click(within(card).getByRole("button", { name: "Show the 1 running too" }));
     expect(within(card).getByText("plex")).toBeInTheDocument();
   });
 
