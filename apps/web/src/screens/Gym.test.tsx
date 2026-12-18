@@ -295,24 +295,13 @@ describe("SirisGym 6.93", () => {
     expect(kept.entries[0]).toMatchObject({ exercise: "db-bench-press", sets: [{ weight: 34, reps: null, done: false }] });
   });
 
-  it("shows protein against the target and books gym time", async () => {
+  it("no longer shows the protein and gym time card (12.43)", async () => {
     signIn();
-    const calls = mockFetch({
-      "/api/v1/gym/protein": () => jsonResponse({ target_g: 160, eaten_g: 120, per_kg: 2, bodyweight: 80, training_day: true, left_g: 40 }),
-      "/api/v1/gym/schedule": (_u, init) => jsonResponse(JSON.parse(String(init?.body)).dry_run
-        ? { slot: { start: "2026-11-04T17:00:00+11:00", end: "2026-11-04T18:00:00+11:00" }, title: "Gym: Push" }
-        : { slot: { start: "2026-11-04T17:00:00+11:00", end: "2026-11-04T18:00:00+11:00" }, title: "Gym: Push", added: true }),
-      "/api/v1/gym": () => jsonResponse(GYM),
-    });
-    const user = userEvent.setup();
+    mockFetch({ "/api/v1/gym": () => jsonResponse(GYM) });
     render(<MemoryRouter><GymScreen /></MemoryRouter>);
-    const card = await screen.findByRole("region", { name: "Protein and gym time" });
-    expect(await within(card).findByText("120 / 160 g")).toBeInTheDocument();
-    expect(card).toHaveTextContent("40 g to go");
-    await user.click(within(card).getByRole("button", { name: "Find gym time today" }));
-    await user.click(await within(card).findByRole("button", { name: "Add to calendar" }));
-    expect(await within(card).findByText(/Added: Gym: Push/)).toBeInTheDocument();
-    expect(calls.filter((c) => c.url === "/api/v1/gym/schedule").map((c) => JSON.parse(String(c.init.body)).dry_run)).toEqual([true, false]);
+    expect(await screen.findByRole("button", { name: "Something's sore" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Protein and gym time" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Find gym time today" })).not.toBeInTheDocument();
   });
 });
 

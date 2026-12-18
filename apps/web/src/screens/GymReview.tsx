@@ -6,6 +6,8 @@ import { DecimalInput } from "../components/DecimalInput";
 import { Glass } from "../components/Glass";
 import { Sheet } from "../components/Sheet";
 import { runStartShortcut } from "./GymShared";
+import { BACK, FIGURE_HEIGHT, FIGURE_WIDTH, FRONT, partPath, type Part } from "./bodyFigure";
+import { ShowMoreToggle } from "../components/ShowMore";
 
 /** SETSTRA 8.7, from the review: link the routine to your history, tidy imported exercises, fix a set, how it felt,
  * recovery, and doing a workout again. */
@@ -58,7 +60,7 @@ export function LinkHistoryCard({ onChange }: { onChange: () => void }) {
           );
         })}
       </ul>
-      {links.length > 3 && <button type="button" className="show-more" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${links.length}`}</button>}
+      <ShowMoreToggle open={all} hidden={links.length - 3} onToggle={() => setAll(!all)} />
       {note && <p className="tone-good" role="status" style={{ margin: 0, fontSize: 13 }}>{note}</p>}
     </Glass>
   );
@@ -67,23 +69,108 @@ export function LinkHistoryCard({ onChange }: { onChange: () => void }) {
 const ago = (hours: number | null) => (hours == null ? "not lately" : hours < 36 ? `${hours} h ago` : hours < 24 * 14 ? `${Math.round(hours / 24)} days ago` : "over 2 weeks ago");
 
 /** How recovered each muscle is, by when it was last trained (8.7). */
-export function RecoveryCard({ recovery }: { recovery: Recovery[] }) {
+type Tone = "ready" | "rested" | "nearly" | "tired";
+const tone = (r: Recovery): Tone => r.ready == null ? "rested" : r.ready >= 100 ? "ready" : r.ready >= 60 ? "nearly" : "tired";
+const VIEW_KEY = "sirisos.gym.recovery.view";
+type RecoveryView = "list" | "figure";
+type FigureMode = "recovery" | "week";
+
+/** One side of the body figure (12.43, as My SETSTRA draws it): each muscle filled with its colour, tap one for its numbers. */
+function FigureSide({ parts, label, fill, picked, onPick }: { parts: Part[]; label: string; fill: (m: string) => string | null; picked: string | null; onPick: (m: string) => void }) {
+  return (
+    <figure className="gym-figure__side">
+      <svg viewBox={`0 0 ${FIGURE_WIDTH} ${FIGURE_HEIGHT}`} role="img" aria-label={`${label} of the body`}>
+        {parts.map(([m, xy], i) => {
+          const colour = m ? fill(m) : null;
+          return (
+            <path key={i} d={partPath(xy)} data-muscle={m ?? undefined}
+              className={`gym-figure__part${m ? "" : " gym-figure__part--plain"}${m && m === picked ? " gym-figure__part--picked" : ""}`}
+              style={colour ? { fill: colour } : undefined} onClick={m ? () => onPick(m) : undefined} />
+          );
+        })}
+      </svg>
+      <figcaption>{label}</figcaption>
+    </figure>
+  );
+}
+
+/** Each muscle's recovery (9.44), as a list or, since 12.43, on the body figure from My SETSTRA: coloured by how
+ * recovered it is, or by how hard it's worked this week. Which you last chose is remembered. */
+export function RecoveryCard({ recovery, sets }: { recovery: Recovery[]; sets?: Record<string, number> }) {
+  const [view, setView] = useState<RecoveryView>(() => (localStorage.getItem(VIEW_KEY) === "figure" ? "figure" : "list"));
+  const [mode, setMode] = useState<FigureMode>("recovery");
+  const [picked, setPicked] = useState<string | null>(null);
   if (!recovery.some((r) => r.hours != null)) return null;
   const sorted = [...recovery].sort((a, b) => (a.ready ?? 101) - (b.ready ?? 101));
+  const by = new Map(recovery.map((r) => [r.muscle, r]));
+  const week = sets ?? {};
+  const most = Math.max(20, ...Object.values(week));
+  const choose = (v: RecoveryView) => { setView(v); localStorage.setItem(VIEW_KEY, v); };
+  const fill = (m: string): string | null => {
+    if (mode === "week") {
+      const n = week[m] ?? 0;
+      return n > 0 ? `color-mix(in srgb, var(--warning, #fbbf24) ${Math.round(30 + 70 * Math.min(1, n / most))}%, transparent)` : null;
+    }
+    const r = by.get(m);
+    if (!r || r.hours == null) return null;
+    const t = tone(r);
+    return t === "nearly" ? "var(--warning, #fbbf24)" : t === "tired" ? "var(--critical, #f87171)" : "var(--good, #4ade80)";
+  };
+  const pick = picked ? by.get(picked) : undefined;
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Recovery">
-      <header className="widget__head"><Battery aria-hidden="true" /><span>Recovery</span></header>
-      <ul className="gym-recovery" aria-label="How recovered each muscle is">
-        {sorted.map((r) => (
-          <li key={r.muscle} className={`gym-recovery__item gym-recovery--${r.ready == null ? "rested" : r.ready >= 100 ? "ready" : r.ready >= 60 ? "nearly" : "tired"}`}
-            title={`${r.muscle}: trained ${ago(r.hours)}${r.via === "helper" ? ", helping another lift" : ""}`}>
-            <span className="gym-recovery__name">{r.muscle}</span>
-            <span className="gym-recovery__state">{r.ready == null ? "fresh" : r.ready >= 100 ? "ready" : `${r.ready}%`}</span>
-            <span className="gym-recovery__when muted">{ago(r.hours)}{r.via === "helper" ? " · helping" : ""}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="muted" style={{ margin: 0, fontSize: 12 }}>By the usual rule of thumb: about a day or so for arms, calves and abs, two for the upper body, three for legs; half that for a muscle that only helped (the triceps in a bench press).</p>
+      <header className="widget__head"><Battery aria-hidden="true" /><span>Recovery</span>
+        <span className="gym-chips" role="radiogroup" aria-label="Show recovery as" style={{ marginLeft: "auto", display: "flex", gap: 4 }}>
+          {(["list", "figure"] as const).map((v) => (
+            <button key={v} type="button" role="radio" aria-checked={view === v} className={`chip chip--button${view === v ? " chip--on" : ""}`} onClick={() => choose(v)}>
+              {v === "list" ? "List" : "Figure"}
+            </button>
+          ))}
+        </span>
+      </header>
+      {view === "figure" ? (
+        <div className="gym-figure">
+          {sets && (
+            <div className="row gym-chips" role="radiogroup" aria-label="Colour by">
+              {(["recovery", "week"] as const).map((v) => (
+                <button key={v} type="button" role="radio" aria-checked={mode === v} className={`chip chip--button${mode === v ? " chip--on" : ""}`} onClick={() => setMode(v)}>
+                  {v === "recovery" ? "Recovery" : "Last 7 days"}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="gym-figure__sides">
+            <FigureSide parts={FRONT} label="Front" fill={fill} picked={picked} onPick={(m) => setPicked(picked === m ? null : m)} />
+            <FigureSide parts={BACK} label="Back" fill={fill} picked={picked} onPick={(m) => setPicked(picked === m ? null : m)} />
+          </div>
+          <p className="gym-figure__legend muted">
+            {mode === "recovery" ? (
+              <><span><i style={{ background: "var(--good, #4ade80)" }} />Ready</span><span><i style={{ background: "var(--warning, #fbbf24)" }} />Nearly</span>
+                <span><i style={{ background: "var(--critical, #f87171)" }} />Recovering</span><span><i />Not trained</span></>
+            ) : (
+              <><span><i style={{ background: "color-mix(in srgb, var(--warning, #fbbf24) 35%, transparent)" }} />A few sets</span>
+                <span><i style={{ background: "var(--warning, #fbbf24)" }} />{most} or more</span><span><i />None</span></>
+            )}
+          </p>
+          <p className="muted" role="status" style={{ margin: 0, fontSize: 13, textTransform: "capitalize" }}>
+            {picked
+              ? <>{picked}: {pick?.hours == null ? "not trained lately" : pick.ready == null ? "fresh" : pick.ready >= 100 ? "ready" : `${pick.ready}% recovered`}{pick?.hours != null ? `, trained ${ago(pick.hours)}` : ""}{sets ? ` · ${week[picked] ?? 0} sets this week` : ""}</>
+              : <span style={{ textTransform: "none" }}>Tap a muscle for its numbers.</span>}
+          </p>
+        </div>
+      ) : (
+        <ul className="gym-recovery" aria-label="How recovered each muscle is">
+          {sorted.map((r) => (
+            <li key={r.muscle} className={`gym-recovery__item gym-recovery--${tone(r)}`}
+              title={`${r.muscle}: trained ${ago(r.hours)}${r.via === "helper" ? ", helping another lift" : ""}`}>
+              <span className="gym-recovery__name">{r.muscle}</span>
+              <span className="gym-recovery__state">{r.ready == null ? "fresh" : r.ready >= 100 ? "ready" : `${r.ready}%`}</span>
+              <span className="gym-recovery__when muted">{ago(r.hours)}{r.via === "helper" ? " · helping" : ""}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="muted" style={{ margin: 0, fontSize: 12 }}>By the usual rule of thumb: about a day or so for arms, calves and abs, two for the upper body, three for legs; half that for a muscle that only helped (the triceps in a bench press). A guide, not a measurement.</p>
     </Glass>
   );
 }
@@ -128,7 +215,7 @@ export function ExerciseFixesCard({ onChange }: { onChange: () => void }) {
           </li>
         ))}
       </ul>
-      {fixes.length > 6 && <button type="button" className="show-more" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${fixes.length}`}</button>}
+      <ShowMoreToggle open={all} hidden={fixes.length - 6} onToggle={() => setAll(!all)} />
       {note && <p className="tone-good" role="status" style={{ margin: 0, fontSize: 13 }}>{note}</p>}
     </Glass>
   );

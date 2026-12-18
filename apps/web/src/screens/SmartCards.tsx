@@ -9,6 +9,7 @@ import type { HomeContext } from "../api/home";
 import { shown, smart, type Change, type DinnerIdea, type NoteVersion } from "../api/smart";
 import { Glass } from "../components/Glass";
 import { Sheet } from "../components/Sheet";
+import { ShowMoreToggle, capped } from "../components/ShowMore";
 
 /**
  * SirisOS 12.12's cards: something's not working, something's not right at home, take it easy (getting sick),
@@ -25,6 +26,7 @@ const card = { minHeight: 0, marginTop: 14 } as const;
 /** Home: a job, a reminder or a feed that's failing or has stopped. Hidden when all is well. */
 export function NotWorkingCard() {
   const res = useResource("jobs:overview", () => jobsApi.overview(), { staleMs: 5 * 60_000 });
+  const [more, setMore] = useState(false);
   const d = res.data;
   if (!d || !d.problems) return null;
   const jobs = d.jobs.filter((j) => j.state === "failing" || j.state === "stale");
@@ -37,11 +39,12 @@ export function NotWorkingCard() {
     <Glass as="section" className="widget smart-card" style={card} aria-label="Something's not working">
       <header className="widget__head"><AlertTriangle aria-hidden="true" className="tone-critical" /><span>Something's not working</span></header>
       <ul className="items">
-        {lines.slice(0, 4).map((l) => (
+        {capped(lines, more, 4).shown.map((l) => (
           <li key={l.id} className="item"><span className="item__text"><span className="item__title">{l.text}</span><span className="item__subtitle">{l.why}</span></span></li>
         ))}
       </ul>
-      <p style={{ margin: "6px 0 0" }}><Link to="/jobs">{lines.length > 4 ? `All ${lines.length} on Background jobs` : "See Background jobs"}</Link></p>
+      <ShowMoreToggle open={more} hidden={capped(lines, more, 4).hidden} onToggle={() => setMore(!more)} />
+      <p style={{ margin: "6px 0 0" }}><Link to="/jobs">See Background jobs</Link></p>
     </Glass>
   );
 }
@@ -165,6 +168,7 @@ export function SlippingCard({ onChanged }: { onChanged?: () => void }) {
   const res = useResource("tasks:slipping", () => smart.slipping(), { staleMs: 60_000 });
   const [steps, setSteps] = useState<Record<string, string>>({});
   const [small, setSmall] = useState<string | null>(null);
+  const [more, setMore] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const items = res.data?.items ?? [];
@@ -186,7 +190,7 @@ export function SlippingCard({ onChanged }: { onChanged?: () => void }) {
       <header className="widget__head"><Snail aria-hidden="true" /><span>Keeps slipping</span></header>
       {done && <p className="tone-good" role="status" style={{ margin: 0 }}>{done}</p>}
       <ul className="items">
-        {items.slice(0, 5).map((t) => (
+        {capped(items, more, 5).shown.map((t) => (
           <li key={t.id} style={{ display: "grid", gap: 6, padding: "8px 0" }}>
             <span className="item__text"><span className="item__title">{t.title}</span><span className="item__subtitle">{t.why}</span></span>
             {small === t.id ? (
@@ -205,6 +209,7 @@ export function SlippingCard({ onChanged }: { onChanged?: () => void }) {
           </li>
         ))}
       </ul>
+      <ShowMoreToggle open={more} hidden={capped(items, more, 5).hidden} onToggle={() => setMore(!more)} />
       {error && <div className="error-banner" role="alert">{error}</div>}
     </Glass>
   );
@@ -214,6 +219,7 @@ export function SlippingCard({ onChanged }: { onChanged?: () => void }) {
 
 export function RepeatsCard({ onChanged }: { onChanged?: () => void }) {
   const res = useResource("tasks:repeats", () => smart.repeats(), { staleMs: 10 * 60_000 });
+  const [more, setMore] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const items = res.data?.items ?? [];
@@ -234,7 +240,7 @@ export function RepeatsCard({ onChanged }: { onChanged?: () => void }) {
       <header className="widget__head"><Repeat aria-hidden="true" /><span>Things you do every so often</span></header>
       {done && <p className="tone-good" role="status" style={{ margin: 0 }}>{done}</p>}
       <ul className="items">
-        {items.slice(0, 4).map((r) => (
+        {capped(items, more, 4).shown.map((r) => (
           <li key={r.id} style={{ display: "grid", gap: 6, padding: "8px 0" }}>
             <span className="item__text">
               <span className="item__title">{r.title}: every {r.gap}?</span>
@@ -247,6 +253,7 @@ export function RepeatsCard({ onChanged }: { onChanged?: () => void }) {
           </li>
         ))}
       </ul>
+      <ShowMoreToggle open={more} hidden={capped(items, more, 4).hidden} onToggle={() => setMore(!more)} />
       {error && <div className="error-banner" role="alert">{error}</div>}
     </Glass>
   );

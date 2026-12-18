@@ -942,6 +942,18 @@ h3.note__heading { font-size: 17px; }
 .gym-recovery--ready, .gym-recovery--rested { --tone: var(--good, #4ade80); }
 .gym-recovery--nearly { --tone: var(--warning, #fbbf24); }
 .gym-recovery--tired { --tone: var(--critical, #f87171); }
+/* 12.43: the recovery figure, from My SETSTRA: the front and back of a body, each muscle coloured. */
+.gym-figure { display: grid; gap: 10px; }
+.gym-figure__sides { display: flex; justify-content: center; gap: 18px; }
+.gym-figure__side { margin: 0; display: grid; gap: 4px; justify-items: center; }
+.gym-figure__side svg { height: 250px; width: auto; max-width: 42vw; overflow: visible; }
+.gym-figure__side figcaption { font-size: 11px; font-weight: 600; color: var(--ink-3); }
+.gym-figure__part { fill: color-mix(in srgb, var(--ink) 13%, transparent); stroke: var(--bg); stroke-width: 0.6; cursor: pointer; transition: fill 0.25s var(--ease); }
+.gym-figure__part--plain { fill: color-mix(in srgb, var(--ink) 7%, transparent); cursor: default; }
+.gym-figure__part--picked { stroke: var(--ink); stroke-width: 1.2; }
+.gym-figure__legend { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 12px; }
+.gym-figure__legend span { display: inline-flex; align-items: center; gap: 5px; }
+.gym-figure__legend i { width: 9px; height: 9px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 13%, transparent); }
 .gym-link { flex-direction: column; align-items: stretch; gap: 8px; }
 .gym-link .item__text { display: grid; gap: 4px; width: 100%; }
 .gym-link select { font-size: 16px; width: 100%; }

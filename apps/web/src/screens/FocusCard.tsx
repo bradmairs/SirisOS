@@ -6,6 +6,7 @@ import { tasks, type TaskItem } from "../api/tasks";
 import type { Hud } from "../api/types";
 import { Glass } from "../components/Glass";
 import { useTasks } from "./Tasks";
+import { ShowMoreToggle, capped } from "../components/ShowMore";
 
 const at = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 const dayOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -86,6 +87,7 @@ export function FocusCard({ ctx, events: hudEvents, parcels = 0, inbox = 0, now 
   inbox?: number;
   now?: Date;
 }) {
+  const [more, setMore] = useState(false);
   const events = eventsOf(ctx, hudEvents);
   const today = dayOf(now);
   const tomorrow = dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
@@ -137,7 +139,8 @@ export function FocusCard({ ctx, events: hudEvents, parcels = 0, inbox = 0, now 
         {/* What's still to come: all-day plans, then the rest by time. */}
         {(() => {
           const left = todays.filter((e) => !timed(e) || upcoming.includes(e));
-          return left.length > 0 ? left.slice(0, 4).map((e) => <EventLine key={`${e.title}-${e.start}`} e={e} />)
+          return left.length > 0 ? <>{capped(left, more, 4).shown.map((e) => <EventLine key={`${e.title}-${e.start}`} e={e} />)}
+            <ShowMoreToggle open={more} hidden={capped(left, more, 4).hidden} onToggle={() => setMore(!more)} /></>
             : <p className="muted" style={{ margin: 0 }}>{todays.length ? "Nothing else planned today." : "Nothing planned. A free day."}</p>;
         })()}
         <Weather w={ctx.weather_today} label="Outside today" />

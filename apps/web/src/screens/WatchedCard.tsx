@@ -3,6 +3,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { api } from "../api/client";
 import { useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
+import { ShowMoreToggle } from "../components/ShowMore";
 
 /** What SirisAI watches (8.4, SirisAI 5.51): GET/PUT /api/v1/assistant/tracking. */
 export interface Tracking {
@@ -37,7 +38,6 @@ export function WatchedCard() {
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="What SirisAI watches">
       <header className="widget__head"><Eye aria-hidden="true" /><span>What SirisAI watches</span>
-        {list.length > 0 && <button type="button" className="widget__source icon-link" onClick={() => setAll(!all)}>{all ? "Only stopped and off" : `All ${list.length}`}</button>}
       </header>
       <p className="muted" style={{ margin: 0, fontSize: 13 }}>Removed a container on purpose? Switch it off, and SirisAI stops telling you it's down (and won't restart or update it).</p>
       {!t && <div className="skeleton" style={{ height: 60 }} />}
@@ -68,6 +68,8 @@ export function WatchedCard() {
           </li>
         ))}
       </ul>
+      <ShowMoreToggle open={all} hidden={list.length - list.filter((c) => !c.tracked || c.state !== "running").length} onToggle={() => setAll(!all)}
+        more={`Show the ${list.length - list.filter((c) => !c.tracked || c.state !== "running").length} running too`} fewer="Only stopped and off" />
       {error && <p className="tone-critical" role="alert" style={{ margin: 0, fontSize: 13 }}>{error}</p>}
     </Glass>
   );
