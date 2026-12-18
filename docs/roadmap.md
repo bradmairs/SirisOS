@@ -279,6 +279,7 @@ roadmap, Sprints 0.4 to 1.0, is archived in
 12.44.0: an 8-hour sleep plan (lights out moving earlier 15 minutes a week, a caffeine cut-off, a lights-out cue instead of wind down), the morning "how rested?" tap, what's costing your sleep, and 2027 goals for 8 hours a night and 80% well rested
 12.45.0: go-to-bed nudges after lights out while you're still up (SirisAI 4.50), web push and the iPhone app switched separately, and habits that close out into Achieved once kept for their goal
 12.46.0: SirisAI keeps listening after each spoken answer until the conversation ends ("thanks", a goodbye, "stop") or you go quiet for 8 s (SirisAI 4.51)
+12.46.1: the morning's "how rested?" leads Home until you answer it (it sank below the cards you tap)
 
 ## Terminal (ADR 113)
 
