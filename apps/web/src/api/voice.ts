@@ -9,7 +9,7 @@ export type VoiceEvent =
   | { type: "speaker"; user_id: string; score: number }
   | { type: "sentence"; text: string; audio: string | null; filler?: boolean }
   | { type: "tool_start" | "tool_end"; name: string; status?: string }
-  | { type: "final"; conversation_id: string | null; response: string | null; expects_reply?: boolean; confirmation_required?: unknown; stopped?: boolean }
+  | { type: "final"; conversation_id: string | null; response: string | null; expects_reply?: boolean; ends_conversation?: boolean; confirmation_required?: unknown; stopped?: boolean; error?: string }
   | { type: "error"; detail: string };
 
 /** Reads newline-delimited JSON from a streamed response body. */
@@ -118,6 +118,11 @@ export interface RecordOptions {
   stopOnSilence?: boolean;
   /** Longest recording, in seconds (default 12). */
   maxSeconds?: number;
+  /**
+   * 12.46: a follow-up. Give up if nothing is said within this many seconds; once you start talking, you get the
+   * full maxSeconds from there.
+   */
+  waitSeconds?: number;
   /** Save at this sample rate (e.g. 16000 for a memo: plenty for speech, a third of the size). */
   sampleRate?: number;
 }
@@ -142,7 +147,7 @@ export function downsample(chunks: Float32Array[], from: number, to: number): { 
 }
 
 export async function startRecording(options: RecordOptions = {}): Promise<Recording> {
-  const { stopOnSilence = true, maxSeconds = 12, sampleRate } = options;
+  const { stopOnSilence = true, maxSeconds = 12, waitSeconds, sampleRate } = options;
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
   const ctx = micContext();
   await running(ctx);  // 9.42: a context still waking records nothing
@@ -155,6 +160,7 @@ export async function startRecording(options: RecordOptions = {}): Promise<Recor
   let heard = false;
   let captured = false;
   let finished = false;
+  let timer = 0;
   let resolve!: (wav: Blob) => void;
   const done = new Promise<Blob>((r) => (resolve = r));
 
@@ -174,6 +180,10 @@ export async function startRecording(options: RecordOptions = {}): Promise<Recor
     const rms = Math.sqrt(samples.reduce((a, s) => a + s * s, 0) / samples.length);
     if (rms > 0) captured = true;
     if (rms > 0.02) {
+      if (!heard && waitSeconds !== undefined) {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(stop, maxSeconds * 1000);
+      }
       heard = true;
       silentFor = 0;
     } else if (heard) {
@@ -184,7 +194,7 @@ export async function startRecording(options: RecordOptions = {}): Promise<Recor
   source.connect(analyser);
   source.connect(processor);
   processor.connect(ctx.destination);
-  const timer = window.setTimeout(stop, maxSeconds * 1000);
+  timer = window.setTimeout(stop, (waitSeconds ?? maxSeconds) * 1000);
   return { analyser, done, stop, heard: () => heard, captured: () => captured };
 }
 

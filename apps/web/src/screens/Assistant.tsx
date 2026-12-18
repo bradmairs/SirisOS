@@ -312,20 +312,21 @@ export function Assistant() {
   }
 
   /**
-   * Records one turn and sends it. followUp: SirisAI has just asked something, so
-   * this starts by itself; if nothing is said it stops quietly instead of sending silence.
+   * Records one turn and sends it. followUp: this starts by itself after an answer, because SirisAI has just asked
+   * something ("answer") or the conversation carries on ("more", 12.46); if nothing is said within 8 s it stops
+   * quietly instead of sending silence.
    */
-  async function listen(followUp: boolean) {
+  async function listen(followUp: false | "answer" | "more") {
     let rec: Recording;
     try {
-      rec = await startRecording(followUp ? { maxSeconds: 8 } : {});
+      rec = await startRecording(followUp ? { waitSeconds: 8 } : {});
     } catch (err) {
       setHint(followUp ? "Tap to answer" : `Microphone unavailable: ${err instanceof Error ? err.message : "permission denied"}`);
       return;
     }
     setRecording(rec);
     setOrb("listening");
-    setHint(followUp ? "Listening for your answer…" : "Listening…");
+    setHint(followUp === "answer" ? "Listening for your answer…" : followUp ? "Still listening… say “thanks” when you're done" : "Listening…");
     const wav = await rec.done;
     setRecording(null);
     if (!alive.current) return;
@@ -354,6 +355,7 @@ export function Assistant() {
     setOrb("thinking");
     setHint("Thinking…");
     let expectsReply = false;
+    let carryOn = false;   // 12.46: the conversation isn't over, so listen again without a tap
     let started = false;
     const update = (fn: (m: Message) => Message) => setMessages((all) => [...all.slice(0, -1), fn(all[all.length - 1])]);
     try {
@@ -377,6 +379,7 @@ export function Assistant() {
             setConversationId(event.conversation_id);
           }
           expectsReply = !!event.expects_reply;
+          carryOn = event.ends_conversation === false && !event.stopped && !event.error;
           if (event.stopped && started) {
             // 10.01: "stop" / "never mind": nothing to answer.
             setMessages((all) => (all[all.length - 1]?.role === "assistant" && !all[all.length - 1].text ? all.slice(0, -1) : all));
@@ -399,7 +402,7 @@ export function Assistant() {
     if (turn.current !== myTurn) return;   // cut off by a tap: the new turn owns the orb now
     setOrb("idle");
     setHint((h) => (h === "Thinking…" ? (expectsReply ? "Tap to answer" : "Tap to talk") : h));
-    if (expectsReply && !controller.signal.aborted && alive.current) await listen(true);
+    if ((expectsReply || carryOn) && !controller.signal.aborted && alive.current) await listen(expectsReply ? "answer" : "more");
   }
 
   /** Files a reply (and what was asked) into Siris' inbox. */
