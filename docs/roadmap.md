@@ -277,6 +277,7 @@ roadmap, Sprints 0.4 to 1.0, is archived in
 12.43.0: SETSTRA's recovery figure (front and back, by recovery or the week's sets); protein and gym time card removed; exercises, merges, routines, body, niggles, cues and loading synced both ways with My SETSTRA; lists end with show more and show fewer
 12.43.1: pull down to refresh moves only the page (top bar and section tabs stay) and refreshes it in place
 12.44.0: an 8-hour sleep plan (lights out moving earlier 15 minutes a week, a caffeine cut-off, a lights-out cue instead of wind down), the morning "how rested?" tap, what's costing your sleep, and 2027 goals for 8 hours a night and 80% well rested
+12.45.0: go-to-bed nudges after lights out while you're still up (SirisAI 4.50), web push and the iPhone app switched separately, and habits that close out into Achieved once kept for their goal
 
 ## Terminal (ADR 113)
 

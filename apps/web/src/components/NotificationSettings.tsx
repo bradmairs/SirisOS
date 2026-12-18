@@ -127,6 +127,7 @@ export function NotificationSettings() {
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>Last one went out {ago(state.delivery.last_ok)}.</p>
       )}
       {message && <p className="muted" role="status" style={{ margin: 0 }}>{message}</p>}
+      <ChannelSettings />
       {state.kind === "on" && <DigestSettings />}
       {state.kind === "on" && <SmartSettings />}
       <Devices current={state.kind === "on" ? state.endpoint : null} />
@@ -203,6 +204,40 @@ function DigestSettings() {
 const MODE_LABEL: Record<KindMode, string> = { auto: "Automatic", normal: "Always", roundup: "Roundup only", off: "Off" };
 
 /** 10.6: what was sent this week, by kind, and a choice for each. */
+/** 12.45: web push and the iPhone app, switched separately, so a notification doesn't arrive twice. Off keeps each
+ * device registered, so switching back on needs nothing set up again. */
+export function ChannelSettings() {
+  const [d, setD] = useState<Smart | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { smart.get().then(setD).catch(() => setD(null)); }, []);
+  const c = d?.channels;
+  if (!c) return null;
+  const flip = async (which: "web" | "app") => {
+    setError(null);
+    try { setD(await smart.setChannels({ [which]: !c[which] })); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+  };
+  return (
+    <section aria-label="Where notifications go" className="stack" style={{ gap: 6 }}>
+      <h3 className="maint__h" style={{ margin: "6px 0 0" }}>Where notifications go</h3>
+      <label className="notify__topic">
+        <input type="checkbox" checked={c.web} onChange={() => void flip("web")} />
+        <span>Web push (browsers and the home-screen web app)</span>
+      </label>
+      <label className="notify__topic">
+        <input type="checkbox" checked={c.app} onChange={() => void flip("app")} />
+        <span>The SirisOS iPhone app</span>
+      </label>
+      <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+        {c.web && c.app ? "Both on: the iPhone gets them through the app only, and your other browsers through web push."
+          : c.app ? "Only the iPhone app. Browsers stay set up, ready if you switch web push back on."
+          : c.web ? "Only web push, the iPhone's home-screen web app included. The iPhone app stays paired, ready to switch back on."
+          : "Both off: no notifications go out. They're still in the Inbox."}
+      </p>
+      {error && <p className="error-banner" role="alert" style={{ margin: 0 }}>{error}</p>}
+    </section>
+  );
+}
+
 export function SmartSettings() {
   const [d, setD] = useState<Smart | null>(null);
   const [error, setError] = useState<string | null>(null);

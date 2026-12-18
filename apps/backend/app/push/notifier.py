@@ -47,6 +47,7 @@ def message(key: str, topic: str, title: str, body: str = "", url: str = "/", ur
 
 
 WIND_DOWN = re.compile(r"\bwind(ing)?[ -]down\b", re.I)
+BEDTIME = re.compile(r"^(Lights out|Still up\?|Bed now)$")
 
 
 def _zone():
@@ -61,6 +62,12 @@ def inbox_messages(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if item["severity"] not in ("urgent", "attention"):
             continue
         topic = "apps" if item.get("source") == "hub" else "inbox"
+        # 12.45: SirisAI's lights out and its go-to-bed follow-ups (SirisAI 4.50) come at bedtime on purpose, so they're
+        # never held as "asleep", and each new one replaces the last on the lock screen.
+        if BEDTIME.match(str(item.get("title") or "")) and item.get("source") == "health" and item.get("origin") == "sirisai":
+            out.append(message(f"sirisai-bedtime:{item['id']}", "nudges", item["title"], item.get("body") or "", "/health?view=sleep",
+                               "normal", f"inbox:{item['id']}", actions.for_inbox(item)))
+            continue
         out.append(message(f"inbox:{item['id']}", topic, item["title"], item.get("body") or "", "/inbox",
                            "high" if item["severity"] == "urgent" else "normal", f"inbox:{item['id']}", actions.for_inbox(item)))
     return out
@@ -332,8 +339,12 @@ async def deliver(messages: list[dict[str, Any]]) -> int:
         return 0
     from app.push import appfeed
 
-    app_targets = appfeed.targets()
-    subs: list[Any] = [*without_replaced(store.subscriptions(), app_targets), *app_targets]  # 12.25: the iPhone app's queues too
+    from app.push import smart
+
+    on = smart.channels()  # 12.45: web push and the iPhone app, each on or off by itself
+    app_targets = appfeed.targets() if on["app"] else []
+    web = without_replaced(store.subscriptions(), app_targets) if on["web"] else []
+    subs: list[Any] = [*web, *app_targets]  # 12.25: the iPhone app's queues too
     sent_keys: list[str] = []
     count = 0
     client = shared_client()
@@ -381,6 +392,10 @@ async def check_in(now: datetime) -> int:
     'still working' note, so a phone that stopped receiving (a changed key,
     iOS dropping the subscription) shows up as failing instead of silent.
     Web Push on iPhone can't be silent, so it's a real, low-urgency one."""
+    from app.push import smart
+
+    if not smart.channels()["web"]:  # 12.45: web push is switched off: nothing to check
+        return 0
     cutoff = (now.astimezone(timezone.utc) - timedelta(days=QUIET_DAYS)).isoformat(timespec="seconds")
     health = store.health()
     due = [s for s in store.subscriptions()

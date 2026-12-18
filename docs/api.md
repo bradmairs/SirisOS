@@ -870,6 +870,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/push/seen` | Cards on screen: their notifications won't be sent (and any waiting are dropped). |
 | `GET /api/v1/push/smart` |  |
 | `PUT /api/v1/push/smart` |  |
+| `PUT /api/v1/push/smart/channels` | 12.45: web push and the iPhone app's notifications, on or off each by itself. |
 | `PUT /api/v1/push/smart/kinds/{kind}` |  |
 | `POST /api/v1/push/subscribe` |  |
 | `GET /api/v1/push/subscriptions` |  |

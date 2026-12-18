@@ -191,3 +191,40 @@ def test_mindful_minutes_tick_the_meditation_habit(client):
     client.post(f"/api/v1/mind/habits/{hid}/check", json={"done": False})
     assert service.fill_from_health(health) == 0
     assert not {x["name"]: x for x in service.habits()}["Meditate"]["today"]
+
+
+def test_a_habit_kept_for_its_goal_closes_out_into_achieved(client):
+    """12.45: 30 days in a row (or the habit's own goal) and it's achieved: off the list, into Achieved."""
+    t = service.today()
+    h = client.post("/api/v1/mind/habits", json={"name": "No phone in bed", "goal_days": 5}).json()["habits"][0]
+    assert h["goal_days"] == 5 and h["to_go"] == 5
+    for back in (4, 3, 2, 1):
+        client.post(f"/api/v1/mind/habits/{h['id']}/check", json={"date": (t - timedelta(days=back)).isoformat()})
+    assert client.get("/api/v1/mind/habits").json()["habits"][0]["to_go"] == 1
+    done = client.post(f"/api/v1/mind/habits/{h['id']}/check", json={}).json()
+    assert done["habits"] == []
+    [a] = done["achieved"]
+    assert (a["name"], a["on"], a["streak"], a["goal"], a["auto"], a["current"]) == ("No phone in bed", t.isoformat(), 5, 5, True, True)
+    listed = client.get("/api/v1/mind/habits").json()
+    assert listed["stopped"] == [] and len(listed["achieved"]) == 1
+
+    # Keep going: back on the list with no end (its run already meets the goal), the achievement kept.
+    back = client.patch(f"/api/v1/mind/habits/{h['id']}", json={"archived": False}).json()
+    assert back["habits"][0]["goal_days"] is None and back["habits"][0]["streak"] == 5
+    assert back["achieved"][0]["current"] is False and back["achieved"][0]["on"] == t.isoformat()
+
+
+def test_a_habit_with_no_end_and_closing_one_out_by_hand(client):
+    h = client.post("/api/v1/mind/habits", json={"name": "Read", "goal_days": 0}).json()["habits"][0]
+    assert h["goal_days"] is None and h["to_go"] is None
+    t = service.today()
+    for back in range(40, -1, -1):
+        service.mark_habit(h["id"], True, (t - timedelta(days=back)).isoformat())
+    assert service.habits()[0]["streak"] == 41  # no end: never closes by itself
+    got = client.patch(f"/api/v1/mind/habits/{h['id']}", json={"achieved": True}).json()
+    assert got["habits"] == [] and got["achieved"][0]["auto"] is False and got["achieved"][0]["streak"] == 41
+    # Habits from before 12.45 have the 30-day goal.
+    doc = service.load()
+    doc["habits"].append({"id": "old", "name": "Floss", "created": t.isoformat(), "done": []})
+    service.save(doc)
+    assert {x["name"]: x for x in service.habits()}["Floss"]["goal_days"] == 30
