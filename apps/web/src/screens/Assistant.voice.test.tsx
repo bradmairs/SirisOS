@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { jsonResponse, mockFetch, signIn } from "../test/helpers";
 
-const recordings: { maxSeconds?: number }[] = [];
+const recordings: { maxSeconds?: number; waitSeconds?: number }[] = [];
 /** What each recording in turn picks up: speech or nothing. */
 let heardPlan: boolean[] = [];
 /** Whether each recording got any sound at all (9.42: false when the phone's audio was asleep). */
@@ -24,7 +24,7 @@ vi.mock("../api/voice", async (importOriginal) => {
     ReplyPlayer: FakePlayer,
     micUnavailableReason: () => null,
     micContext: () => ({}),
-    startRecording: async (options: { maxSeconds?: number } = {}) => {
+    startRecording: async (options: { maxSeconds?: number; waitSeconds?: number } = {}) => {
       recordings.push(options);
       const heard = heardPlan.shift() ?? false;
       const captured = capturedPlan.shift() ?? true;
@@ -74,11 +74,78 @@ describe("<Assistant /> voice", () => {
     await user.click((await screen.findAllByRole("button", { name: "Talk to SirisAI" }))[0]);
 
     expect(await screen.findByText("Done.")).toBeInTheDocument();
-    expect(recordings).toEqual([{}, { maxSeconds: 8 }]);           // the second one started without a tap
+    expect(recordings).toEqual([{}, { waitSeconds: 8 }]);          // the second one started without a tap
     const converse = calls.filter((c) => c.url.endsWith("/voice/converse"));
     expect(converse).toHaveLength(2);
     expect((converse[1].init.body as FormData).get("conversation_id")).toBe("c3");
     await waitFor(() => expect(recordings).toHaveLength(2));       // and it doesn't keep going after a plain answer
+  });
+
+  it("keeps listening while the conversation carries on, and stops when it ends (12.46)", async () => {
+    signIn();
+    heardPlan = [true, true, true];
+    let turn = 0;
+    const calls = mockFetch({
+      "/api/v1/assistant/voice/converse": () => {
+        turn += 1;
+        if (turn === 1)
+          return ndjson([
+            { type: "transcript", text: "what's the weather" },
+            { type: "sentence", text: "Sunny and 24.", audio: null },
+            { type: "final", conversation_id: "c5", response: "Sunny and 24.", expects_reply: false, ends_conversation: false },
+          ]);
+        if (turn === 2)
+          return ndjson([
+            { type: "transcript", text: "and tomorrow" },
+            { type: "sentence", text: "Rain from midday.", audio: null },
+            { type: "final", conversation_id: "c5", response: "Rain from midday.", expects_reply: false, ends_conversation: false },
+          ]);
+        return ndjson([
+          { type: "transcript", text: "thanks" },
+          { type: "sentence", text: "You're welcome, sir.", audio: null },
+          { type: "final", conversation_id: "c5", response: "You're welcome, sir.", expects_reply: false, ends_conversation: true },
+        ]);
+      },
+      "/api/v1/assistant/voice": () => jsonResponse({ stt: true, tts: true }),
+    });
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <Assistant />
+      </MemoryRouter>,
+    );
+    await user.click((await screen.findAllByRole("button", { name: "Talk to SirisAI" }))[0]);
+
+    expect(await screen.findByText("You're welcome, sir.")).toBeInTheDocument();
+    expect(recordings).toEqual([{}, { waitSeconds: 8 }, { waitSeconds: 8 }]);   // two follow-ups without a tap
+    const converse = calls.filter((c) => c.url.endsWith("/voice/converse"));
+    expect(converse).toHaveLength(3);
+    expect((converse[2].init.body as FormData).get("conversation_id")).toBe("c5");
+    await waitFor(() => expect(recordings).toHaveLength(3));                     // "thanks" ended it
+    expect(await screen.findByText("Tap to talk")).toBeInTheDocument();
+  });
+
+  it("stops listening when you go quiet in a conversation (12.46)", async () => {
+    signIn();
+    heardPlan = [true, false];
+    const calls = mockFetch({
+      "/api/v1/assistant/voice/converse": () =>
+        ndjson([
+          { type: "transcript", text: "what's on today" },
+          { type: "final", conversation_id: "c6", response: "Nothing until 3.", expects_reply: false, ends_conversation: false },
+        ]),
+      "/api/v1/assistant/voice": () => jsonResponse({ stt: true, tts: true }),
+    });
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <Assistant />
+      </MemoryRouter>,
+    );
+    await user.click((await screen.findAllByRole("button", { name: "Talk to SirisAI" }))[0]);
+    await waitFor(() => expect(recordings).toHaveLength(2));
+    expect(await screen.findByText("Tap to talk")).toBeInTheDocument();
+    expect(calls.filter((c) => c.url.endsWith("/voice/converse"))).toHaveLength(1);
   });
 
   it("stops quietly when nothing is said after a question", async () => {
