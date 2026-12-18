@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { NotificationSettings } from "./NotificationSettings";
+import { ChannelSettings, NotificationSettings } from "./NotificationSettings";
 import { jsonResponse, mockFetch, signIn } from "../test/helpers";
 
 function stubPush() {
@@ -63,5 +63,24 @@ describe("<NotificationSettings />", () => {
     await user.click(screen.getByRole("button", { name: /Turn off/ }));
     expect(await screen.findByRole("button", { name: /Turn on notifications/ })).toBeInTheDocument();
     expect(subscription.unsubscribe).toHaveBeenCalled();
+  });
+
+  it("switches web push and the iPhone app separately (12.45)", async () => {
+    signIn();
+    let channels = { web: true, app: true };
+    const calls = mockFetch({
+      "/api/v1/push/smart/channels": (_u, init) => {
+        channels = { ...channels, ...JSON.parse(String(init.body)) };
+        return jsonResponse({ on: true, cap: 8, channels, kinds: [], week: {}, using_now: false, devices: 1, waiting: 0 });
+      },
+      "/api/v1/push/smart": () => jsonResponse({ on: true, cap: 8, channels, kinds: [], week: {}, using_now: false, devices: 1, waiting: 0 }),
+    });
+    const user = userEvent.setup();
+    render(<ChannelSettings />);
+    expect(await screen.findByText(/the iPhone gets them through the app only/)).toBeInTheDocument();
+    await user.click(screen.getByLabelText(/Web push/));
+    expect(await screen.findByText(/Only the iPhone app\./)).toBeInTheDocument();
+    expect(JSON.parse(String(calls.find((c) => c.url.endsWith("/channels"))!.init.body))).toEqual({ web: false });
+    expect(screen.getByLabelText(/The SirisOS iPhone app/)).toBeChecked();
   });
 });

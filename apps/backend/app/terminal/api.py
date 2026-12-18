@@ -172,16 +172,11 @@ def _same_origin(ws: WebSocket) -> bool:
 async def _notify(host: str, client: str) -> None:
     """A phone notification for every terminal that opens, to every device with notifications on."""
     try:
-        from app.hub.service import shared_client
-        from app.push import store as push_store, webpush
+        from app.push import notifier
 
-        payload = {"title": "Terminal opened", "body": f"{host}, from {client}. Not you? Turn 2FA off on the Terminal page.",
-                   "url": "/terminal", "tag": f"terminal-{int(time.time())}"}
-        for sub in push_store.subscriptions():
-            try:
-                await webpush.send(shared_client(), sub.model_dump(), payload, urgency="high")
-            except Exception:  # noqa: BLE001 - a notification never blocks the terminal
-                pass
+        # 12.45: through the usual delivery, so it reaches whichever of web push and the iPhone app is switched on.
+        await notifier.deliver([notifier.message(f"terminal:{int(time.time())}", "apps", "Terminal opened",
+                                                 f"{host}, from {client}. Not you? Turn 2FA off on the Terminal page.", "/terminal", "high")])
     except Exception as exc:  # noqa: BLE001
         logger.info("Terminal notification skipped: %s", exc)
 

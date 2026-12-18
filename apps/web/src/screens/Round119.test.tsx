@@ -59,7 +59,7 @@ describe("SirisOS 11.10", () => {
     await user.type(name, "Read 20 pages");
     await user.click(within(form).getByRole("button", { name: "Save" }));
     const sent = calls.find((c) => c.url.endsWith("/habits/h1") && c.init.method === "PATCH");
-    expect(JSON.parse(String(sent?.init.body))).toEqual({ name: "Read 20 pages", days: [] });
+    expect(JSON.parse(String(sent?.init.body))).toEqual({ name: "Read 20 pages", days: [], goal_days: 30 });
     await user.click(screen.getByRole("button", { name: "Stopped habits (1)" }));
     await user.click(screen.getByRole("button", { name: "Bring back" }));
     const back = calls.find((c) => c.url.endsWith("/habits/h9"));

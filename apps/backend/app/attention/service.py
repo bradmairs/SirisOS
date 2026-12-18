@@ -275,8 +275,10 @@ def backup_items() -> list[dict[str, Any]]:
 
 def push_items() -> list[dict[str, Any]]:
     """A device notifications stopped reaching (6.0), so the silence is noticed."""
-    from app.push import store
+    from app.push import smart, store
 
+    if not smart.channels()["web"]:  # 12.45: web push is off, so a quiet browser isn't a fault
+        return []
     health = store.health()
     out = []
     for sub in store.subscriptions():

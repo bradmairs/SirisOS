@@ -38,7 +38,7 @@ IGNORED_AFTER_HOURS = 12
 IGNORED_STREAK = 5
 LATER_HOURS = 18
 # At a time you chose: never held for sleep, meetings or the cap, never moved to the roundup by being ignored.
-EXPLICIT = ("task", "fuel", "nudge", "sirisai-wind-down", "travel", "push-check", "timesheet", "cashflow", "bedroom")
+EXPLICIT = ("task", "fuel", "nudge", "sirisai-wind-down", "sirisai-bedtime", "travel", "push-check", "timesheet", "cashflow", "bedroom")
 # 11.8.0: a reminder at a time you chose is only "seen already" if you saw it in the app this close to it. The fuel card
 # is on Home from 6pm the evening before with the same key as the 5:30am push, so seeing it on Tuesday evening dropped
 # Wednesday morning's reminder.
@@ -48,7 +48,7 @@ HOME_ONLY = ("bins", "garden", "bedroom", "appliance")  # 12.18: the washing's d
 PER_ITEM = ("inbox", "task", "renewal", "homejob")
 LABELS = {
     "inbox": "Inbox and app alerts", "brief": "Daily brief", "task": "Tasks at their time", "nudge": "Nudges (bedtime, breaks)",
-    "sirisai-wind-down": "Wind down", "digest": "Roundups", "wrapup": "Wrap up your day", "work-wrapup": "Wrap up work",
+    "sirisai-wind-down": "Wind down", "sirisai-bedtime": "Lights out and go-to-bed nudges", "digest": "Roundups", "wrapup": "Wrap up your day", "work-wrapup": "Wrap up work",
     "review": "Weekly review", "recap": "Monthly recap", "timesheet": "Timesheet reminder", "cashflow": "Money before pay",
     "renewal": "Renewals", "homejob": "Jobs around the house", "travel": "Trips", "fuel": "Fuel on the way",
     "bins": "Bin night", "garden": "Garden", "bedroom": "Bedroom before bed", "weekend": "Weekend outside",
@@ -69,9 +69,28 @@ def _path():
 def load() -> dict[str, Any]:
     doc = json_store.read(_path(), {}) or {}
     for k, v in (("on", True), ("cap", DEFAULT_CAP), ("seen", {}), ("active", {}), ("busy_until", None), ("inapp", []),
-                 ("later", []), ("kinds", {}), ("pending", {}), ("log", []), ("today", {"date": None, "count": 0}), ("context", {})):
+                 ("later", []), ("kinds", {}), ("pending", {}), ("log", []), ("today", {"date": None, "count": 0}), ("context", {}),
+                 ("channels", {})):
         doc.setdefault(k, v)
+    doc["channels"] = {**CHANNELS, **{k: bool(v) for k, v in (doc.get("channels") or {}).items() if k in CHANNELS}}
     return doc
+
+
+# 12.45: where notifications go, each switched on its own, so the web app's push and the iPhone app's don't double up.
+# "web": Web Push to browsers and home-screen web apps (kept, for a server-only setup); "app": the SirisOS iPhone app.
+# Off keeps the devices registered: switching back on needs nothing set up again.
+CHANNELS = {"web": True, "app": True}
+
+
+def channels() -> dict[str, bool]:
+    return dict(load()["channels"])
+
+
+def set_channels(changes: dict[str, bool]) -> dict[str, bool]:
+    doc = load()
+    doc["channels"].update({k: bool(v) for k, v in changes.items() if k in CHANNELS and v is not None})
+    save(doc)
+    return dict(doc["channels"])
 
 
 def save(doc: dict[str, Any]) -> None:
@@ -533,7 +552,7 @@ def report(now: datetime) -> dict[str, Any]:
                      "effective": mode(doc, k), "demoted": bool(entry.get("demoted")), "explicit": k.startswith(EXPLICIT)})
     rows.sort(key=lambda r: (-r["pushed"], r["label"]))
     totals = {x: sum(r[x] for r in rows) for x in ("pushed", "opened", "ignored", "spared")}
-    return {"on": doc["on"], "cap": doc["cap"], "kinds": rows, "week": totals, "using_now": using_now(doc, now),
+    return {"on": doc["on"], "cap": doc["cap"], "channels": doc["channels"], "kinds": rows, "week": totals, "using_now": using_now(doc, now),
             "devices": len(doc["active"]), "waiting": len(doc["later"])}
 
 

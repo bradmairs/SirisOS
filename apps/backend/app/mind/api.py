@@ -9,7 +9,7 @@
                                          private streak for five minutes: X-Mind-Unlock carries the token
     POST   /api/v1/mind/unlock/device    (12.29) the same token for the paired iPhone app, after its own Face ID check
     GET    /api/v1/mind/habits; POST /api/v1/mind/habits {name}; POST /api/v1/mind/habits/{id}/check {done, date?};
-    PATCH  /api/v1/mind/habits/{id} {name?, archived?, days?, move?}   (9.2) daily habits with streaks; 11.10: rename,
+    PATCH  /api/v1/mind/habits/{id} {name?, archived?, days?, move?, goal_days?, achieved?}   (9.2) daily habits with streaks; 11.10: rename,
                                              12.30: a meditation habit ticks itself from Apple Health's mindful minutes;
                                              move up (-1) or down (1), archived false brings one back; GET lists `stopped`
     PUT    /api/v1/mind/clarity/nudge {on}   (9.2)
@@ -229,6 +229,7 @@ def nudge(body: NudgeIn) -> dict[str, Any]:
 class HabitIn(BaseModel):
     name: str = Field(min_length=1, max_length=60)
     days: list[int] | None = Field(default=None, max_length=7)  # 9.8: 0 = Monday; none, every day
+    goal_days: int = Field(default=30, ge=0, le=366)  # 12.45: closes out once kept this many days in a row; 0, no end
 
 
 class HabitCheck(BaseModel):
@@ -241,6 +242,8 @@ class HabitChange(BaseModel):
     archived: bool | None = None  # 11.10: false brings a stopped habit back
     days: list[int] | None = Field(default=None, max_length=7)
     move: int | None = Field(default=None, ge=-1, le=1)  # 11.10: up (-1) or down (1) the list
+    goal_days: int | None = Field(default=None, ge=0, le=366)  # 12.45: 0, no end
+    achieved: bool = False  # 12.45: close it out as achieved now
 
 
 _filled_at = 0.0
@@ -255,12 +258,12 @@ async def habits(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
         body = await sirisai_api.get(hub, "/siris/hub/v1/health/days", params={"days": 14}, timeout=4.0)
         if body and not body.get("guest_mode"):
             service.fill_from_health(list(body.get("days") or []))
-    return {"habits": service.habits(), "stopped": service.stopped_habits()}
+    return {"habits": service.habits(), "stopped": service.stopped_habits(), "achieved": service.achieved_habits()}
 
 
 @router.post("/habits")
 def add_habit(body: HabitIn) -> dict[str, Any]:
-    return {"habits": service.add_habit(body.name, body.days)}
+    return {"habits": service.add_habit(body.name, body.days, body.goal_days)}
 
 
 @router.post("/habits/{habit_id}/check")
@@ -270,12 +273,13 @@ def check_habit(habit_id: str, body: HabitCheck) -> dict[str, Any]:
     out = service.mark_habit(habit_id, body.done, body.date)
     if out is None:
         raise HTTPException(status_code=404, detail="No such habit.")
-    return {"habits": out}
+    return {"habits": out, "achieved": service.achieved_habits()}  # 12.45: a tick can close a habit out
 
 
 @router.patch("/habits/{habit_id}")
 def change_habit(habit_id: str, body: HabitChange) -> dict[str, Any]:
-    out = service.change_habit(habit_id, body.name, body.archived, body.days, body.move)
+    out = (service.achieve_habit(habit_id) if body.achieved
+           else service.change_habit(habit_id, body.name, body.archived, body.days, body.move, body.goal_days))
     if out is None:
         raise HTTPException(status_code=404, detail="No such habit.")
-    return {"habits": out, "stopped": service.stopped_habits()}
+    return {"habits": out, "stopped": service.stopped_habits(), "achieved": service.achieved_habits()}

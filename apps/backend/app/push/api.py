@@ -185,6 +185,11 @@ class SmartIn(BaseModel):
     cap: int | None = Field(default=None, ge=1, le=30)
 
 
+class ChannelsIn(BaseModel):
+    web: bool | None = None
+    app: bool | None = None
+
+
 class KindIn(BaseModel):
     mode: str = Field(pattern=r"^(auto|normal|roundup|off)$")
 
@@ -237,6 +242,15 @@ def put_smart(body: SmartIn) -> dict[str, Any]:
     from app.push import smart
 
     smart.change(body.on, body.cap)
+    return smart.report(_now())
+
+
+@router.put("/smart/channels")
+def put_channels(body: ChannelsIn) -> dict[str, Any]:
+    """12.45: web push and the iPhone app's notifications, on or off each by itself."""
+    from app.push import smart
+
+    smart.set_channels(body.model_dump(exclude_none=True))
     return smart.report(_now())
 
 

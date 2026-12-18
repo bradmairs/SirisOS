@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { undoable } from "../components/Undo";
-import { ArrowDown, ArrowUp, BookHeart, Brain, Check, ChevronDown, Flower2, LifeBuoy, Lightbulb, Lock, Pencil, Repeat, Shield, Smile, Trash2, Wind } from "lucide-react";
-import { lockNow, mind, useUnlocked, type Clarity, type Habit, type StoppedHabit, type JournalEntry, type Mind, type MindDay } from "../api/mind";
+import { ArrowDown, ArrowUp, BookHeart, Brain, Check, ChevronDown, Flower2, LifeBuoy, Lightbulb, Lock, Pencil, Repeat, Shield, Smile, Trash2, Trophy, Wind } from "lucide-react";
+import { lockNow, mind, useUnlocked, type Clarity, type HabitList, type JournalEntry, type Mind, type MindDay } from "../api/mind";
 import { useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
 
@@ -480,19 +480,42 @@ export function DayPicker({ days, onChange, label }: { days: number[]; onChange:
   );
 }
 
+// 12.45: how many days in a row closes a habit out (0: no end).
+const GOALS = [7, 14, 21, 30, 60, 90, 100, 0];
+const goalWords = (g: number) => (g ? `${g} days in a row` : "No end");
+
+function GoalPicker({ label, value, onChange }: { label: string; value: number; onChange: (g: number) => void }) {
+  return (
+    <select className="field" aria-label={label} value={value} style={{ width: "auto" }} onChange={(e) => onChange(Number(e.target.value))}>
+      {GOALS.map((g) => <option key={g} value={g}>{g ? `Achieved after ${g} days in a row` : "No end"}</option>)}
+    </select>
+  );
+}
+
 export function HabitsView() {
-  const res = useResource<{ habits: Habit[]; stopped?: StoppedHabit[] }>("mind:habits", () => mind.habits(), { staleMs: 30_000, persist: true });
+  const res = useResource<HabitList>("mind:habits", () => mind.habits(), { staleMs: 30_000, persist: true });
   const [name, setName] = useState("");
   const [newDays, setNewDays] = useState<number[]>([]);
   const [daysOf, setDaysOf] = useState<string | null>(null);  // the habit whose days are being changed
-  const [editing, setEditing] = useState<{ id: string; name: string; days: number[] } | null>(null);  // 11.10
+  const [editing, setEditing] = useState<{ id: string; name: string; days: number[]; goal: number } | null>(null);  // 11.10
+  const [newGoal, setNewGoal] = useState(30);
   const [showStopped, setShowStopped] = useState(false);
+  const [showAchieved, setShowAchieved] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [cheer, setCheer] = useState<string | null>(null);
   const habits = res.data?.habits ?? [];
   const stopped = res.data?.stopped ?? [];
-  const run = async (fn: () => Promise<{ habits: Habit[]; stopped?: StoppedHabit[] }>) => {
+  const achieved = res.data?.achieved ?? [];
+  const run = async (fn: () => Promise<HabitList>) => {
     setMsg(null);
-    try { const next = await fn(); res.mutate?.({ stopped, ...next }); } catch (e) { setMsg(e instanceof Error ? e.message : "Couldn't save that."); }
+    try {
+      const next = await fn();
+      // 12.45: a habit that just closed out is worth saying so.
+      const was = new Set(achieved.filter((a) => a.current).map((a) => a.id));
+      const now = (next.achieved ?? []).filter((a) => a.current && !was.has(a.id));
+      if (now.length) setCheer(now.map((a) => `${a.name}: ${a.streak} day${a.streak === 1 ? "" : "s"} in a row`).join(", "));
+      res.mutate?.({ stopped, achieved, ...next });
+    } catch (e) { setMsg(e instanceof Error ? e.message : "Couldn't save that."); }
   };
   return (
     <>
@@ -508,21 +531,23 @@ export function HabitsView() {
               <span className="item__text">
                 {editing?.id === h.id ? (
                   <form className="stack habit-edit" style={{ gap: 6 }} aria-label={`Edit ${h.name}`}
-                    onSubmit={(e) => { e.preventDefault(); const n = editing.name.trim(); if (n) void run(() => mind.changeHabit(h.id, { name: n, days: editing.days })).then(() => setEditing(null)); }}>
+                    onSubmit={(e) => { e.preventDefault(); const n = editing.name.trim(); if (n) void run(() => mind.changeHabit(h.id, { name: n, days: editing.days, goal_days: editing.goal })).then(() => setEditing(null)); }}>
                     <input className="field" aria-label="Habit name" value={editing.name} maxLength={60} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
                     <DayPicker label={`Days for ${h.name}`} days={editing.days} onChange={(days) => setEditing({ ...editing, days })} />
+                    <GoalPicker label={`Goal for ${h.name}`} value={editing.goal} onChange={(goal) => setEditing({ ...editing, goal })} />
                     <span className="row" style={{ gap: 6, flexWrap: "wrap" }}>
                       <button type="submit" className="button button--primary button--small" disabled={!editing.name.trim()}>Save</button>
                       <button type="button" className="button button--small" onClick={() => setEditing(null)}>Cancel</button>
                       <button type="button" className="chip chip--button" aria-label={`Move ${h.name} up`} disabled={habits[0]?.id === h.id} onClick={() => run(() => mind.changeHabit(h.id, { move: -1 }))}><ArrowUp size={12} aria-hidden="true" /> Up</button>
                       <button type="button" className="chip chip--button" aria-label={`Move ${h.name} down`} disabled={habits.at(-1)?.id === h.id} onClick={() => run(() => mind.changeHabit(h.id, { move: 1 }))}><ArrowDown size={12} aria-hidden="true" /> Down</button>
+                      <button type="button" className="chip chip--button" onClick={() => { setEditing(null); void run(() => mind.changeHabit(h.id, { achieved: true })); }}><Trophy size={12} aria-hidden="true" /> Achieved</button>
                       <button type="button" className="chip chip--button tone-critical" onClick={() => { setEditing(null); undoable({ text: `Stopped tracking ${h.name}`, run: () => run(() => mind.changeHabit(h.id, { archived: true })) }); }}>Stop tracking</button>
                     </span>
                   </form>
                 ) : <span className="item__title">{h.name}</span>}
                 <span className="item__subtitle" style={{ whiteSpace: "normal" }}>
                   <button type="button" className="habit-when" aria-expanded={daysOf === h.id} onClick={() => setDaysOf(daysOf === h.id ? null : h.id)}>{h.when ?? "Every day"}</button>
-                  {" · "}{h.streak ? `${h.streak}-day streak` : "No streak yet"} · best {h.best} · {h.rate}% in 30 days</span>
+                  {" · "}{h.streak ? `${h.streak}-day streak` : "No streak yet"}{h.to_go != null ? ` · ${h.to_go} to go` : ""} · best {h.best} · {h.rate}% in 30 days</span>
                 {daysOf === h.id && (
                   <DayPicker label={`Days for ${h.name}`} days={h.days ?? []} onChange={(days) => run(() => mind.changeHabit(h.id, { days }))} />
                 )}
@@ -535,12 +560,12 @@ export function HabitsView() {
               </span>
               {editing?.id !== h.id && (
                 <button type="button" className="icon-link" aria-label={`Edit ${h.name}`}
-                  onClick={() => { setDaysOf(null); setEditing({ id: h.id, name: h.name, days: h.days ?? [] }); }}><Pencil size={14} aria-hidden="true" /></button>
+                  onClick={() => { setDaysOf(null); setEditing({ id: h.id, name: h.name, days: h.days ?? [], goal: h.goal_days === undefined ? 30 : h.goal_days ?? 0 }); }}><Pencil size={14} aria-hidden="true" /></button>
               )}
             </li>
           ))}
         </ul>
-        <form className="stack" style={{ gap: 6 }} onSubmit={(e) => { e.preventDefault(); if (name.trim()) run(() => mind.addHabit(name.trim(), newDays)).then(() => { setName(""); setNewDays([]); }); }}>
+        <form className="stack" style={{ gap: 6 }} onSubmit={(e) => { e.preventDefault(); if (name.trim()) run(() => mind.addHabit(name.trim(), newDays, newGoal)).then(() => { setName(""); setNewDays([]); setNewGoal(30); }); }}>
           <span className="row" style={{ gap: 8 }}>
             <input className="field" style={{ flex: 1, minWidth: 0 }} placeholder="A new habit" aria-label="New habit" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
             <button type="submit" className="button">Add</button>
@@ -549,9 +574,34 @@ export function HabitsView() {
             <span className="row" style={{ gap: 6, flexWrap: "wrap", alignItems: "center" }}>
               <span className="muted" style={{ fontSize: 12 }}>{newDays.length && newDays.length < 7 ? "On" : "Every day, or pick days:"}</span>
               <DayPicker label="Days for the new habit" days={newDays} onChange={setNewDays} />
+              <GoalPicker label="Goal for the new habit" value={newGoal} onChange={setNewGoal} />
             </span>
           )}
         </form>
+        {cheer && (
+          <p className="tone-good" role="status" style={{ margin: 0 }}>
+            <Trophy size={14} aria-hidden="true" /> Achieved: {cheer}. It's in Achieved below.
+          </p>
+        )}
+        {achieved.length > 0 && (
+          <>
+            <button type="button" className="chip chip--button" style={{ alignSelf: "flex-start" }} aria-expanded={showAchieved} onClick={() => setShowAchieved(!showAchieved)}>
+              <Trophy size={12} aria-hidden="true" /> Achieved ({achieved.length})</button>
+            {showAchieved && (
+              <ul className="items" aria-label="Achieved habits">
+                {achieved.map((a) => (
+                  <li key={`${a.id}:${a.on}`} className="item">
+                    <span className="item__text">
+                      <span className="item__title">{a.name}</span>
+                      <span className="item__subtitle">{a.streak} day{a.streak === 1 ? "" : "s"} in a row{a.auto && a.goal ? ` (goal ${goalWords(a.goal)})` : ""} · achieved {shortDay(a.on)}</span>
+                    </span>
+                    {a.current && <button type="button" className="chip chip--button" onClick={() => run(() => mind.changeHabit(a.id, { archived: false }))}>Keep going</button>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
         {stopped.length > 0 && (
           <>
             <button type="button" className="chip chip--button" style={{ alignSelf: "flex-start" }} aria-expanded={showStopped} onClick={() => setShowStopped(!showStopped)}>

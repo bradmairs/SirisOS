@@ -17,9 +17,14 @@ export interface Mind {
 }
 /** 11.10: a habit you stopped tracking, to bring back with its history. */
 export interface StoppedHabit { id: string; name: string; days_done: number }
+/** 12.45: a habit closed out as achieved (by its goal, or by hand); `current` while it's still closed. */
+export interface AchievedHabit { id: string; name: string; on: string; streak: number; goal: number | null; auto: boolean; days_done: number; current: boolean }
+export interface HabitList { habits: Habit[]; stopped?: StoppedHabit[]; achieved?: AchievedHabit[] }
 export interface Habit { id: string; name: string; created: string; streak: number; best: number; today: boolean; rate: number;
   /** 9.8: the weekdays it's for (0 = Monday; empty, every day), whether today is one, and those days in words. */
   days?: number[]; due_today?: boolean; when?: string;
+  /** 12.45: days in a row to close it out (30 unless changed; null, no end) and how many are left. */
+  goal_days?: number | null; to_go?: number | null;
   month: { date: string; done: boolean; due?: boolean }[] }
 export interface Clarity {
   started: string | null; streak: number; best: number; next: { days: number; left: number } | null; clear_last_30: number;
@@ -91,11 +96,11 @@ export const mind = {
     changed();
   },
   journalList: () => locked<{ journal: JournalEntry[] }>(`${M}/journal`),
-  habits: () => api<{ habits: Habit[]; stopped?: StoppedHabit[] }>(`${M}/habits`),
-  addHabit: (name: string, days: number[] = []) => api<{ habits: Habit[] }>(`${M}/habits`, json({ name, days })),
-  markHabit: (id: string, done: boolean, date?: string) => api<{ habits: Habit[] }>(`${M}/habits/${encodeURIComponent(id)}/check`, json({ done, date: date ?? null })),
-  changeHabit: (id: string, change: { name?: string; archived?: boolean; days?: number[]; move?: -1 | 1 }) =>
-    api<{ habits: Habit[]; stopped?: StoppedHabit[] }>(`${M}/habits/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(change) }),
+  habits: () => api<HabitList>(`${M}/habits`),
+  addHabit: (name: string, days: number[] = [], goalDays = 30) => api<HabitList>(`${M}/habits`, json({ name, days, goal_days: goalDays })),
+  markHabit: (id: string, done: boolean, date?: string) => api<HabitList>(`${M}/habits/${encodeURIComponent(id)}/check`, json({ done, date: date ?? null })),
+  changeHabit: (id: string, change: { name?: string; archived?: boolean; days?: number[]; move?: -1 | 1; goal_days?: number; achieved?: boolean }) =>
+    api<HabitList>(`${M}/habits/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(change) }),
   nudge: (on: boolean) => locked<Clarity>(`${M}/clarity/nudge`, { method: "PUT", body: JSON.stringify({ on }) }),
   get: () => api<Mind>(M),
   journal: (kind: JournalEntry["kind"], text: string, extra: Record<string, string> = {}) => api<JournalEntry>(`${M}/journal`, json({ kind, text, extra })),

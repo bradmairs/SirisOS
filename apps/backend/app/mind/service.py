@@ -383,8 +383,9 @@ def _habit_stats(h: dict[str, Any], on: date) -> dict[str, Any]:
     month = [on - timedelta(days=i) for i in range(29, -1, -1)]
     span = [x for x in month if x.isoformat() >= created and _due(h, x)]
     days = sorted(h.get("days") or [])
+    goal = goal_of(h)
     return {"id": h["id"], "name": h["name"], "created": created, "streak": streak, "best": best, "today": on.isoformat() in done,
-            "days": days, "due_today": _due(h, on),
+            "days": days, "due_today": _due(h, on), "goal_days": goal, "to_go": max(0, goal - streak) if goal else None,
             "when": "Every day" if not days or len(days) == 7 else ("Weekdays" if days == [0, 1, 2, 3, 4] else
                     "Weekends" if days == [5, 6] else ", ".join(WEEKDAYS[i] for i in days)),
             "month": [{"date": x.isoformat(), "done": x.isoformat() in done, "due": _due(h, x)} for x in month],
@@ -396,14 +397,62 @@ def habits(on: date | None = None) -> list[dict[str, Any]]:
     return [_habit_stats(h, on) for h in load()["habits"] if not h.get("archived")]
 
 
+# 12.45: a habit kept for its goal (30 days in a row unless you choose otherwise) closes out by itself, into the
+# Achieved list. None (0 when set) is a habit with no end. A day it isn't for (9.8) neither counts nor breaks the run.
+DEFAULT_GOAL_DAYS = 30
+
+
+def goal_of(h: dict[str, Any]) -> int | None:
+    goal = h.get("goal_days", DEFAULT_GOAL_DAYS)
+    return int(goal) if goal else None
+
+
+def _close_out(doc: dict[str, Any], on: date) -> list[str]:
+    """Close out each habit whose run has reached its goal; returns their names."""
+    closed = []
+    for h in doc["habits"]:
+        if h.get("archived") or not goal_of(h):
+            continue
+        stats = _habit_stats(h, on)
+        if stats["streak"] >= goal_of(h):
+            h["archived"] = True
+            h["achieved"] = {"on": on.isoformat(), "streak": stats["streak"], "goal": goal_of(h), "auto": True}
+            closed.append(h["name"])
+    return closed
+
+
+def achieve_habit(habit_id: str) -> list[dict[str, Any]] | None:
+    """Close a habit out as achieved now, by hand, whatever its run."""
+    doc = load()
+    h = _habit(doc, habit_id)
+    if h is None:
+        return None
+    on = today()
+    h["archived"] = True
+    h["achieved"] = {"on": on.isoformat(), "streak": _habit_stats(h, on)["streak"], "goal": goal_of(h), "auto": False}
+    save(doc)
+    return habits()
+
+
+def achieved_habits() -> list[dict[str, Any]]:
+    """Habits closed out as achieved, newest first, with each earlier time too (a habit kept going and achieved again)."""
+    out = []
+    for h in load()["habits"]:
+        for a in [*(h.get("achievements") or []), *([h["achieved"]] if h.get("achieved") else [])]:
+            out.append({"id": h["id"], "name": h["name"], "on": a["on"], "streak": a.get("streak", 0), "goal": a.get("goal"),
+                        "auto": bool(a.get("auto")), "days_done": len(h.get("done", [])), "current": a is h.get("achieved")})
+    return sorted(out, key=lambda a: a["on"], reverse=True)
+
+
 def _clean_days(days: list[int] | None) -> list[int]:
     out = sorted({int(d) for d in days or [] if 0 <= int(d) <= 6})
     return [] if len(out) == 7 else out
 
 
-def add_habit(name: str, days: list[int] | None = None) -> list[dict[str, Any]]:
+def add_habit(name: str, days: list[int] | None = None, goal_days: int | None = DEFAULT_GOAL_DAYS) -> list[dict[str, Any]]:
     doc = load()
-    doc["habits"].append({"id": _id(), "name": name.strip(), "created": today().isoformat(), "done": [], "days": _clean_days(days)})
+    doc["habits"].append({"id": _id(), "name": name.strip(), "created": today().isoformat(), "done": [], "days": _clean_days(days),
+                          "goal_days": goal_days or 0})
     doc["habits"] = doc["habits"][-50:]
     save(doc)
     return habits()
@@ -426,6 +475,7 @@ def mark_habit(habit_id: str, done: bool, day: str | None = None) -> list[dict[s
     off = set(h.get("unticked", []))
     (off.discard if done else off.add)(d)
     h["unticked"] = sorted(off)[-400:]
+    _close_out(doc, today())
     save(doc)
     return habits()
 
@@ -450,12 +500,13 @@ def fill_from_health(health_days: list[dict[str, Any]] | None) -> int:
             h["done"] = sorted(done | new)[-1500:]
             ticked += len(new)
     if ticked:
+        _close_out(doc, today())
         save(doc)
     return ticked
 
 
 def change_habit(habit_id: str, name: str | None = None, archived: bool | None = None,
-                 days: list[int] | None = None, move: int | None = None) -> list[dict[str, Any]] | None:
+                 days: list[int] | None = None, move: int | None = None, goal_days: int | None = None) -> list[dict[str, Any]] | None:
     """Rename, change the days, stop or (11.10) bring back a stopped one, and move it up or down the list."""
     doc = load()
     h = _habit(doc, habit_id) if archived is not False else next((x for x in doc["habits"] if x["id"] == habit_id), None)
@@ -465,10 +516,16 @@ def change_habit(habit_id: str, name: str | None = None, archived: bool | None =
         h["name"] = name.strip()
     if days is not None:
         h["days"] = _clean_days(days)
+    if goal_days is not None:
+        h["goal_days"] = goal_days  # 0: no end
     if archived:
         h["archived"] = True
     elif archived is False:
         h.pop("archived", None)
+        if h.get("achieved"):  # 12.45: kept going after achieving it: the achievement stays in the list
+            h.setdefault("achievements", []).append(h.pop("achieved"))
+            if goal_days is None and goal_of(h) and _habit_stats(h, today())["streak"] >= goal_of(h):
+                h["goal_days"] = 0  # its run already meets the goal, so it would close again at once: no end now
     if move:
         live = [x for x in doc["habits"] if not x.get("archived")]
         i = live.index(h)
@@ -482,7 +539,8 @@ def change_habit(habit_id: str, name: str | None = None, archived: bool | None =
 
 def stopped_habits() -> list[dict[str, Any]]:
     """The habits you stopped tracking (11.10), newest last, to bring one back with its history."""
-    return [{"id": h["id"], "name": h["name"], "days_done": len(h.get("done", []))} for h in load()["habits"] if h.get("archived")]
+    return [{"id": h["id"], "name": h["name"], "days_done": len(h.get("done", []))} for h in load()["habits"]
+            if h.get("archived") and not h.get("achieved")]
 
 
 def week(days: list[dict[str, Any]], monday: date, today_: date) -> dict[str, Any] | None:
