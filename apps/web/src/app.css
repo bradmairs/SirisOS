@@ -1829,3 +1829,14 @@ section[aria-label="Map of walks"] { scroll-margin-top: 84px; }  /* below the st
 .goals__group-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 6px 0 0; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .goals__group-head .muted { font-size: 12px; font-weight: 400; text-transform: none; letter-spacing: 0; }
 .goal__category { background: transparent; border: 0; color: inherit; font: inherit; padding: 0; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+
+/* 12.43.1: pull down to refresh. Only the page moves: the top bar and section tabs stay put, and the browser's (or
+   the iPhone app's) own pull, which dragged the whole screen down and reloaded everything, is held off. */
+html { overscroll-behavior-y: none; }
+.pull__indicator {
+  display: grid; place-items: center; overflow: hidden; color: var(--ink-2);
+  transition: height 0.3s var(--ease), opacity 0.3s var(--ease);
+}
+.pull--dragging .pull__indicator { transition: none; }
+.pull__indicator svg { width: 22px; height: 22px; }
+@media (prefers-reduced-motion: reduce) { .pull__indicator { transition: none; } }

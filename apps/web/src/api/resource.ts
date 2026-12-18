@@ -155,6 +155,12 @@ function stopPolling<T>(e: Entry<T>) {
   }
 }
 
+/** Fetch afresh everything the screen is showing (12.43.1: pull down to refresh). */
+export function refreshShown(): Promise<void> {
+  const shown = [...entries.values()].filter((e) => e.listeners.size > 0);
+  return Promise.allSettled(shown.map((e) => load(e, true))).then(() => undefined);
+}
+
 if (typeof document !== "undefined") {
   // Back from the background: catch up on anything that went stale.
   document.addEventListener("visibilitychange", () => {
