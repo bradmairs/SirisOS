@@ -282,6 +282,7 @@ roadmap, Sprints 0.4 to 1.0, is archived in
 12.46.1: the morning's "how rested?" leads Home until you answer it (it sank below the cards you tap)
 12.47.0: in the iPhone app (0.17.0, iOS 26) the tab bar is the app's own, in real Liquid Glass; the page tells it the tabs and hides it under sheets and workouts
 12.48.0: SirisAI suggests how to track a year goal (target, category, a way to track it); new measures such as "5 days a week on average" from mindful minutes, saved to the list; Tasks' text no longer cramped on a phone
+12.49.0: the iPhone app's own Home Screen and Lock Screen widgets read a signed-in glance with the year's goals (app 0.18.0)
 
 ## Terminal (ADR 113)
 

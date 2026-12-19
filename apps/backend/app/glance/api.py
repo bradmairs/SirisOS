@@ -4,6 +4,8 @@ paste it into the widget script, and make a new one (which stops the old) if a p
 
     GET    /api/v1/glance?key=     the next event, tasks today, readiness, the next workout, habits, a rest running,
                                    a renewal due within 30 days
+    GET    /api/v1/glance/app      the same, for the iPhone app's own widgets (12.49), signed in with its device's
+                                   session; adds the year's goals that are tracked
     GET    /api/v1/glance/key      whether a key is set (signed in)
     POST   /api/v1/glance/key      a new key, shown once (signed in)
     DELETE /api/v1/glance/key      stop the widget (signed in)
@@ -78,6 +80,31 @@ async def glance(key: str = Query(default="", max_length=100), hub: Hub = Depend
     stored = _stored().get("hash")
     if not stored or not key or not hmac.compare_digest(stored, _hash(key)):
         raise HTTPException(status_code=401, detail="Make a widget key in SirisOS Settings.")
+    return await _feed(hub)
+
+
+@router.get("/app", dependencies=[Depends(require_user)])
+async def app_glance(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """12.49: the iPhone app's Home Screen and Lock Screen widgets. No widget key: the app signs in as its device."""
+    out = await _feed(hub)
+    out["goals"] = await _quiet(_goals(hub), 8.0)
+    return out
+
+
+async def _goals(hub: Hub) -> list[dict[str, Any]] | None:
+    """The year's goals with a number to show, the ones that need a push first (behind, then on track), at most 4."""
+    from app.goals import service as goals
+
+    o = await goals.overview(hub)
+    rank = {"behind": 0, "on_track": 1, "open": 2}
+    shown = [g for g in o.get("goals") or [] if g.get("target") and not g.get("done") and g.get("state") in rank]
+    shown.sort(key=lambda g: (rank[g["state"]], g.get("percent") or 0))
+    return [{"id": g["id"], "title": g["title"], "value": g.get("value"), "target": g.get("target"), "unit": g.get("unit") or "",
+             "percent": g.get("percent") or 0, "state": g["state"], "per": g.get("per"),
+             "today_logged": g.get("today_logged")} for g in shown[:4]]
+
+
+async def _feed(hub: Hub) -> dict[str, Any]:
     from app.brief.service import zone
 
     now = datetime.now(zone())

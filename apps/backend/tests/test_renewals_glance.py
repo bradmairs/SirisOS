@@ -78,3 +78,25 @@ def test_habits_in_what_helps_and_the_review(client):
     assert w["mood"] == 0.5 and w["mood_before"] == 0.1 and w["word"] == "Pleasant"
     assert w["mindful_minutes"] == 10 * (t.weekday() + 1) and w["mindful_before"] == 35
     assert w["habits"][0]["name"] == "Stretch" and w["habits"][0]["of"] == t.weekday() + 1
+
+
+def test_the_apps_widgets_read_the_glance_signed_in_with_its_goals(client, monkeypatch):
+    """12.49: the iPhone app's own widgets, signed in as the device, with no widget key."""
+    assert TestClient(app).get("/api/v1/glance/app").status_code == 401
+    from app.goals import service as goals
+
+    async def overview(hub, year=None, today=None):
+        g = {"unit": "", "today_logged": None, "per": None}
+        return {"goals": [
+            {**g, "id": "a", "title": "Read 12 books", "target": 12, "value": 9, "percent": 75, "state": "on_track"},
+            {**g, "id": "b", "title": "Meditate 5 days a week", "target": 5, "value": 4.2, "percent": 84, "state": "behind",
+             "unit": "days a week", "per": "week", "today_logged": 0},
+            {**g, "id": "c", "title": "Get chartered", "target": None, "value": None, "percent": None, "state": "open"},
+            {**g, "id": "d", "title": "Run 1,000 km", "target": 1000, "value": 1000, "percent": 100, "state": "done", "done": True},
+        ]}
+    monkeypatch.setattr(goals, "overview", overview)
+    g = client.get("/api/v1/glance/app").json()
+    assert [x["id"] for x in g["goals"]] == ["b", "a"]
+    assert g["goals"][0] == {"id": "b", "title": "Meditate 5 days a week", "value": 4.2, "target": 5, "unit": "days a week",
+                             "percent": 84, "state": "behind", "per": "week", "today_logged": 0}
+    assert "tasks" in g and "habits" in g and "event" in g and "readiness" in g and "at" in g

@@ -444,6 +444,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | Route | What it does |
 | --- | --- |
 | `GET /api/v1/glance` |  |
+| `GET /api/v1/glance/app` | 12.49: the iPhone app's Home Screen and Lock Screen widgets. No widget key: the app signs in as its device. |
 | `DELETE /api/v1/glance/key` |  |
 | `GET /api/v1/glance/key` |  |
 | `POST /api/v1/glance/key` |  |
