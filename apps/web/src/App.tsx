@@ -295,7 +295,7 @@ function Shell({ user, onSignOut }: { user: string; onSignOut: () => void }) {
         </StaleCodeBoundary>
         </PullToRefresh>
       </main>
-      {!inWorkout && <Dock />}
+      <Dock hidden={inWorkout} />
       {talking && (
         <Suspense fallback={null}>
           <Talk onClose={closeTalk} />
