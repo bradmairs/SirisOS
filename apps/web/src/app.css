@@ -686,6 +686,13 @@ html, body { overflow-x: clip; }
 .task--late .task__sub { color: var(--critical, #ff6b6b); }
 .task__sub { display: flex; align-items: center; gap: 5px; }
 .task__snooze { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 0 100%; padding-left: 34px; }
+/* 12.48: on a phone the title has the row to itself and the controls (snooze, date, area, history, delete) sit on a
+   line below it, under the title; side by side they squeezed it to a word a line ("Cance / l / Ancen / story"). */
+@media (max-width: 640px) {
+  .task--full > .item__text { flex: 1 1 calc(100% - 48px); }
+  .task--full > .suggest__actions { flex: 1 0 100%; flex-wrap: wrap; gap: 6px; padding-left: 34px; margin-top: -2px; }
+  .task--full > .suggest__actions > :last-child { margin-left: auto; }
+}
 
 /* Wrap-up and the brief's top 3 (2.10) */
 .brief-top3 { margin: 0; padding-left: 22px; display: grid; gap: 6px; font-size: 16px; font-weight: 600; }
@@ -1840,3 +1847,9 @@ html { overscroll-behavior-y: none; }
 .pull--dragging .pull__indicator { transition: none; }
 .pull__indicator svg { width: 22px; height: 22px; }
 @media (prefers-reduced-motion: reduce) { .pull__indicator { transition: none; } }
+
+/* 12.48: SirisAI's suggestion for how to track a new goal, and ticking today on a goal it made up. */
+.goals__suggestion { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.goals__suggestion svg { vertical-align: -2px; color: var(--accent); }
+.goal__today { font-size: 12px; padding: 3px 9px; gap: 4px; flex: none; }
+.goal__today--on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 14%, transparent); }

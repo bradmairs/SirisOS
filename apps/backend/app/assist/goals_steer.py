@@ -22,7 +22,7 @@ def project(g: dict[str, Any], today: date) -> dict[str, Any]:
     left_days = max(0, (end - today).days)
     weeks_left = max(1, math.ceil(left_days / 7))
     value, target = g.get("value"), g.get("target")
-    if g.get("kind") == "done" or value is None or not target:
+    if g.get("kind") == "done" or value is None or not target or (g.get("kind") == "measure" and g.get("per") != "year"):
         return {"projected": None, "projected_percent": None, "weekly": None, "weeks_left": weeks_left}
     projected = value + value / elapsed * left_days
     need = max(0.0, target - value)
@@ -48,6 +48,16 @@ def step(g: dict[str, Any], p: dict[str, Any]) -> dict[str, Any] | None:
         return {"text": "Spend an hour on the Chartered application this week: one competency's claim.", "today": "Chartered application: one claim", "minutes": 60}
     if kind == "lift":
         return {"text": f"Train {g.get('exercise') or 'the lift'} twice this week, adding a little weight when the reps are there.", "today": None, "minutes": 0}
+    if kind == "measure" and g.get("per") == "week" and g.get("entry") == "day":
+        # 12.48: a running weekly average: the days this week that bring it back up.
+        from app.goals import measures
+
+        need = measures.this_week_need(measures.MeasureSpec(entry="day", per="week"), float(g.get("total") or 0),
+                                       int(g.get("days_gone") or 1), float(g.get("target") or 0))
+        if need:
+            return {"text": f"{need} day{'s' if need > 1 else ''} of \"{g['title']}\" this week brings the weekly average back to {g.get('target'):g}.",
+                    "today": g["title"], "minutes": 15}
+        return None
     if kind == "count" and w:
         return {"text": f"{w:g} more {unit or 'of it'} this week to get back on pace.", "today": f"{g['title']}: a step", "minutes": 30}
     return None

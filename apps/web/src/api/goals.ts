@@ -1,6 +1,6 @@
 import { api, json } from "./client";
 
-export type GoalKind = "sleep_avg_h" | "rested_avg" | "running_km" | "cpd_hours" | "journal_days" | "tasks_done" | "chartered_ready" | "lift" | "count" | "done";
+export type GoalKind = "sleep_avg_h" | "rested_avg" | "running_km" | "cpd_hours" | "journal_days" | "tasks_done" | "chartered_ready" | "lift" | "count" | "done" | "measure";
 
 /** 12.36: what part of life a goal is about. */
 export type GoalCategory = "health" | "fitness" | "career" | "development" | "finance" | "relationships" | "personal";
@@ -32,6 +32,38 @@ export interface YearGoal {
   from_app?: "setstra" | "gym" | null;
   by?: string | null;
   reps?: number | null;
+  /** 12.48: tracked a way SirisAI made up: the measure's id, and for it the total so far, whether it counts days or
+   *  amounts, over the year or as an average a week or month, and what's logged today. */
+  measure?: string | null;
+  total?: number | null;
+  days_gone?: number;
+  entry?: "day" | "amount";
+  per?: "year" | "week" | "month";
+  today_logged?: number;
+}
+
+/** 12.48: a way of tracking a goal, made up by SirisAI and kept for next time. */
+export interface MeasureSpec {
+  entry: "day" | "amount";
+  per: "year" | "week" | "month";
+  direction: "at_least" | "at_most";
+  source: "manual" | "mindful" | "gym" | "run";
+  unit: string;
+  label: string;
+}
+export interface Measure extends MeasureSpec { id: string; by: "sirisai" | "you" }
+
+/** 12.48: how SirisAI would track a goal. */
+export interface GoalSuggestion {
+  kind: GoalKind;
+  measure: string | null;
+  new_measure: MeasureSpec | null;
+  target: number | null;
+  unit: string;
+  category: GoalCategory;
+  why: string;
+  /** "sirisai": SirisAI's model worked it out; "words": the goal said it plainly. */
+  by: "sirisai" | "words";
 }
 
 export interface YearGoals {
@@ -50,6 +82,8 @@ export interface YearGoals {
   later?: { year: number; id: string; title: string; by: string | null }[];
   /** 12.36: each category with goals in it, in order. */
   categories?: CategorySummary[];
+  /** 12.48: the ways of tracking SirisAI has made up, offered in "How it's tracked". */
+  measures?: Measure[];
 }
 
 export const KIND_LABEL: Record<GoalKind, string> = {
@@ -63,11 +97,19 @@ export const KIND_LABEL: Record<GoalKind, string> = {
   rested_avg: "How rested you feel, on average (%, from the morning tap)",
   count: "A number I'll count",
   done: "Done or not",
+  measure: "A way SirisAI made up",
 };
+
+/** The fixed ways, in the order "How it's tracked" offers them (12.48: "measure" comes from the saved ones instead). */
+export const FIXED_KINDS = (Object.keys(KIND_LABEL) as GoalKind[]).filter((k) => k !== "measure");
 
 const G = "/api/v1/goals";
 
-export interface NewGoalInput { title: string; kind: GoalKind; target?: number | null; unit?: string; exercise?: string; category?: GoalCategory }
+export interface NewGoalInput {
+  title: string; kind: GoalKind; target?: number | null; unit?: string; exercise?: string; category?: GoalCategory;
+  /** 12.48: a saved way of tracking, or a new one SirisAI suggested, saved with the goal. */
+  measure?: string; new_measure?: MeasureSpec;
+}
 
 export interface GoalsPrompt {
   kind: "set" | "review"; year: number; goals: number;
@@ -83,5 +125,10 @@ export const goals = {
   add: (year: number, goal: NewGoalInput) => api<YearGoal>(`${G}?year=${year}`, json(goal)),
   change: (year: number, id: string, changes: Partial<Pick<YearGoal, "title" | "target" | "progress" | "done" | "notes" | "unit" | "category">>) =>
     api<YearGoal>(`${G}/${encodeURIComponent(id)}?year=${year}`, { ...json(changes), method: "PATCH" }),
+  /** 12.48: how SirisAI would track a goal, its target and category. */
+  suggest: (title: string) => api<GoalSuggestion>(`${G}/suggest`, json({ title })),
+  /** 12.48: a day ticked (1) or not (0), or a day's amount. */
+  log: (year: number, id: string, day: string, amount: number) =>
+    api<YearGoal>(`${G}/${encodeURIComponent(id)}/log?year=${year}`, json({ day, amount })),
   remove: (year: number, id: string) => api<void>(`${G}/${encodeURIComponent(id)}?year=${year}`, { method: "DELETE" }),
 };

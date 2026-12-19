@@ -1,13 +1,17 @@
 """Yearly goals (4.4). See service.py.
 
     GET    /api/v1/goals?year=          the year's goals with progress (default: this year)
-    POST   /api/v1/goals?year=          {title, kind, target?, unit?, notes?}
+    POST   /api/v1/goals?year=          {title, kind, target?, unit?, notes?, measure?, new_measure?}
     PATCH  /api/v1/goals/{id}?year=     {title?, target?, progress?, done?, notes?, category?}
     GET    /api/v1/goals/categories         (12.36) the categories, in order, and a guess for a new goal (?title=&kind=)
     DELETE /api/v1/goals/{id}?year=
     GET    /api/v1/goals/prompt             (8.3) what SirisAI asks on Home: set this year's goals, or review a year's
     POST   /api/v1/goals/set?year=          (8.3) "I've set my goals": the January prompt stops
     POST   /api/v1/goals/review?year=       (8.3) {carry: [ids]}: finish the review; those goals start again next year
+    POST   /api/v1/goals/suggest        (12.48) {title}: how SirisAI would track it: {kind, measure?, new_measure?, target,
+                                            unit, category, why, by}
+    POST   /api/v1/goals/{id}/log?year= (12.48) {day, amount}: a day ticked (1) or not (0), or a day's amount, on a goal
+                                            tracked a way SirisAI made up
     PUT    /api/v1/goals/setstra            (12.39) {goals: [{exercise, name, target, by, reps}]}: My SETSTRA's lift goals,
                                             each kept in step in the year of its day
 """
@@ -72,6 +76,38 @@ def goals_review(body: Review, year: int | None = Year) -> dict[str, Any]:
     return {"carried": [g.model_dump() for g in moved], "into": y + 1, "prompt": service.prompt(tasks.today())}
 
 
+class SuggestBody(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+
+
+@router.post("/suggest")
+async def suggest_goal(body: SuggestBody, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """12.48: how a goal could be tracked, its target and its category."""
+    found = await service.m_.suggest(hub, body.title, service.saved_measures(), service.guess_category)
+    return found.model_dump()
+
+
+class LogBody(BaseModel):
+    day: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    amount: float = Field(ge=0, le=1_000_000)
+
+
+@router.post("/{goal_id}/log")
+def log_goal(goal_id: str, body: LogBody, year: int | None = Year) -> dict[str, Any]:
+    y = _year(year)
+    if not body.day.startswith(str(y)):
+        raise HTTPException(status_code=422, detail=f"That day isn't in {y}.")
+    try:
+        return service.log_entry(y, goal_id, body.day, body.amount).model_dump()
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail="No such goal.") from exc
+
+
+class NewGoal(service.Goal):
+    """12.48: a goal, and a way of tracking it SirisAI made up, saved with it."""
+    new_measure: service.m_.MeasureSpec | None = None
+
+
 class SetstraGoals(BaseModel):
     goals: list[service.SetstraGoal] = Field(default_factory=list, max_length=100)
 
@@ -88,7 +124,14 @@ async def list_goals(year: int | None = Year, hub: Hub = Depends(get_hub)) -> di
 
 
 @router.post("")
-def add_goal(goal: service.Goal, year: int | None = Year) -> dict[str, Any]:
+def add_goal(body: NewGoal, year: int | None = Year) -> dict[str, Any]:
+    spec = body.new_measure
+    goal = service.Goal.model_validate(body.model_dump(exclude={"new_measure"}))
+    if goal.kind == "measure":
+        if spec is not None:
+            goal.measure = service.save_measure(spec).id
+        if not goal.measure or not any(x.id == goal.measure for x in service.saved_measures()):
+            raise HTTPException(status_code=422, detail="Pick how it's tracked.")
     if goal.kind == "lift" and not goal.exercise:
         raise HTTPException(status_code=422, detail="Pick the lift from SETSTRA's exercises.")
     if goal.kind != "done" and not goal.target:
