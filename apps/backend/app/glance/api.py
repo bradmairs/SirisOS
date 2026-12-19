@@ -5,7 +5,8 @@ paste it into the widget script, and make a new one (which stops the old) if a p
     GET    /api/v1/glance?key=     the next event, tasks today, readiness, the next workout, habits, a rest running,
                                    a renewal due within 30 days
     GET    /api/v1/glance/app      the same, for the iPhone app's own widgets (12.49), signed in with its device's
-                                   session; adds the year's goals that are tracked
+                                   session; adds the year's goals that are tracked, and (12.50) the last 7 days of
+                                   health, today's agenda, each habit and the gym week, for the app's charts
     GET    /api/v1/glance/key      whether a key is set (signed in)
     POST   /api/v1/glance/key      a new key, shown once (signed in)
     DELETE /api/v1/glance/key      stop the widget (signed in)
@@ -87,8 +88,70 @@ async def glance(key: str = Query(default="", max_length=100), hub: Hub = Depend
 async def app_glance(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     """12.49: the iPhone app's Home Screen and Lock Screen widgets. No widget key: the app signs in as its device."""
     out = await _feed(hub)
-    out["goals"] = await _quiet(_goals(hub), 8.0)
+    goals_now, days, agenda = await asyncio.gather(_quiet(_goals(hub), 8.0), _quiet(_days(hub), 8.0), _quiet(_agenda(hub)))
+    out.update(goals=goals_now, days=days, agenda=agenda, habit_list=_safe(_habit_list), gym_week=_safe(_gym_week), sleep_goal=8)
     return out
+
+
+# 12.50: the series the app's widgets draw. Each part is None when its source didn't answer in time.
+DAY_KEYS = ("steps", "sleep_hours", "exercise_minutes", "mindful_minutes", "active_energy", "resting_heart_rate", "rested")
+
+
+async def _days(hub: Hub) -> list[dict[str, Any]] | None:
+    """The last 7 days, oldest first, today last (so far): the numbers the Sleep and Activity widgets chart."""
+    from app.brief.service import zone
+    from app.hub import sirisai_api
+
+    today = datetime.now(zone()).date()
+    body = await sirisai_api.get(hub, "/siris/hub/v1/health/days", params={"days": 8})
+    if body is None:
+        return None
+    by_date = {str(d.get("date"))[:10]: d.get("metrics") or {} for d in body.get("days") or []}
+    out = []
+    for i in range(6, -1, -1):
+        day = (today - timedelta(days=i)).isoformat()
+        m = by_date.get(day, {})
+        out.append({"date": day, **{k: (float(m[k]) if isinstance(m.get(k), (int, float)) else None) for k in DAY_KEYS}})
+    return out
+
+
+async def _agenda(hub: Hub) -> list[dict[str, Any]] | None:
+    """What's left on today's calendar (and anything still running), at most 6."""
+    from app.brief.service import zone
+    from app.calendar import service as calendar
+
+    now = datetime.now(zone())
+    today = now.date()
+    cal = await calendar.events(hub, today, today + timedelta(days=1))
+    if cal.get("events") is None:
+        return None
+    timed = [e for e in cal["events"] if len(str(e.get("start", ""))) > 10 and str(e["start"])[:10] == today.isoformat()]
+    left = [e for e in timed if str(e.get("end") or e["start"]) >= now.isoformat()[:16]]
+    left.sort(key=lambda e: str(e["start"]))
+    return [{"title": e.get("summary") or "Busy", "start": e["start"], "end": e.get("end"), "location": e.get("location") or None}
+            for e in left[:6]]
+
+
+def _habit_list() -> list[dict[str, Any]] | None:
+    from app.mind import service as mind
+
+    today = mind.today()
+    hs = [h for h in mind.habits(today) if h.get("due_today", True) or h["today"]]
+    return [{"name": h["name"], "done": bool(h["today"]), "streak": int(h.get("streak") or 0)} for h in hs[:8]]
+
+
+def _gym_week() -> dict[str, Any] | None:
+    """This week, Monday first: which days had a workout, and how many the routine has a week."""
+    from app.brief.service import zone
+    from app.gym import service as gym, store as gym_store
+
+    doc = gym_store.load()
+    today = datetime.now(zone()).date()
+    monday = today - timedelta(days=today.weekday())
+    trained = {gym.day_of(s.started_at) for s in gym_store.counted(doc)}
+    active = next((r for r in doc.routines if r.active), None)
+    return {"days": [(monday + timedelta(days=i)).isoformat() in trained for i in range(7)], "today": today.weekday(),
+            "per_week": len(active.days) if active and active.days else None}
 
 
 async def _goals(hub: Hub) -> list[dict[str, Any]] | None:
