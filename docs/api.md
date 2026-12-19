@@ -460,8 +460,10 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/goals/set` |  |
 | `PUT /api/v1/goals/setstra` | 12.39: My SETSTRA's lift goals, all of them each time; the yearly goals are made to match. |
 | `GET /api/v1/goals/steer` |  |
+| `POST /api/v1/goals/suggest` | 12.48: how a goal could be tracked, its target and its category. |
 | `DELETE /api/v1/goals/{goal_id}` |  |
 | `PATCH /api/v1/goals/{goal_id}` |  |
+| `POST /api/v1/goals/{goal_id}/log` |  |
 
 ### `/api/v1/gym`
 

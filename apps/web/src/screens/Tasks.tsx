@@ -37,7 +37,7 @@ export function TaskRow({ task, onChanged, compact }: { task: TaskItem; onChange
 
   const sub = [dueLabel(task), task.source === "siris" ? task.detail : task.source === "reminder" ? "SirisAI reminder" : task.detail].filter(Boolean).join(" · ");
   return (
-    <li className={`item task${task.group === "overdue" ? " task--late" : ""}`}>
+    <li className={`item task${task.group === "overdue" ? " task--late" : ""}${compact ? "" : " task--full"}`}>
       <button type="button" className="task__tick" disabled={busy} aria-label={`Done: ${task.title}`}
         onClick={() => run(async () => {
           let r: Awaited<ReturnType<typeof tasks.done>>;

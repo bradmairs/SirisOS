@@ -22,6 +22,10 @@ missed is asked for first thing in January. Each also sends one notification.
 year groups them, so it shows how each part of life is going. A new goal's category is guessed from how it's tracked
 and its words, and can be changed. Toward the end of the year it runs on: once December's review is done, SirisAI
 asks for next year's goals straight away, instead of waiting for January.
+
+12.48: SirisAI suggests how a goal is tracked, its target and its category from its words, and can make up a new way
+to track it (`measures.py`): "Meditate at least 5 days a week on average" becomes days a week, a running average over
+the year, counted from Apple Health's mindful minutes. A new way is saved and offered for every goal after.
 """
 
 from __future__ import annotations
@@ -35,6 +39,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from app.career import store as career_store
+from app.goals import measures as m_
 from app.hub import sirisai_api
 from app.hub.service import Hub
 from app.services import json_store
@@ -77,7 +82,7 @@ def guess_category(title: str, kind: str = "done") -> str:
 
 
 Kind = Literal["running_km", "cpd_hours", "journal_days", "tasks_done", "chartered_ready", "count", "done", "lift",
-               "sleep_avg_h", "rested_avg"]
+               "sleep_avg_h", "rested_avg", "measure"]
 MEASURED: dict[str, tuple[str, str]] = {
     "sleep_avg_h": ("h", "Sleep, average a night"),  # 12.44: from Apple Health, through SirisAI
     "rested_avg": ("%", "Well rested, average"),  # 12.44: the morning "how rested?" tap, 1-5 as 20-100%
@@ -106,6 +111,10 @@ class Goal(BaseModel):
     reps: int | None = Field(default=None, ge=1, le=100)
     by: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     from_app: Literal["setstra", "gym"] | None = None  # 12.39.2: "gym", the lift goals set on SirisOS's own gym page
+    # 12.48: a goal tracked a way SirisAI made up (`measure`, a saved measure's id), with its days or amounts by date.
+    measure: str | None = Field(default=None, max_length=60)
+    log: dict[str, float] = Field(default_factory=dict)
+    created: str | None = Field(default=None, max_length=10)  # set when added; older goals count from 1 January
 
 
 def category_of(goal: Goal) -> str:
@@ -131,13 +140,63 @@ def _save(year: int, items: list[Goal]) -> None:
     json_store.write(_path(), doc)
 
 
+MEASURES = "_measures"  # 12.48: in goals.json beside the years: the ways of tracking SirisAI made up
+
+
+def saved_measures() -> list[m_.Measure]:
+    out = []
+    for raw in _load().get(MEASURES) or []:
+        try:
+            out.append(m_.Measure.model_validate(raw))
+        except ValueError:
+            continue
+    return out
+
+
+def measure_of(goal: Goal) -> m_.Measure | None:
+    return next((x for x in saved_measures() if x.id == goal.measure), None) if goal.kind == "measure" else None
+
+
+def save_measure(spec: m_.MeasureSpec, by: str = "sirisai") -> m_.Measure:
+    """A new way of tracking, kept for every goal after; one the same as a saved one is that one."""
+    spec = m_.finish(spec)
+    have = saved_measures()
+    if found := next((x for x in have if m_.same(x, spec)), None):
+        return found
+    new = m_.Measure(**spec.model_dump(), id=m_.measure_id(spec), by=by)  # type: ignore[arg-type]
+    doc = _load()
+    doc[MEASURES] = [x.model_dump() for x in [*have, new]][-50:]
+    json_store.write(_path(), doc)
+    return new
+
+
+def log_entry(year: int, goal_id: str, day: str, amount: float) -> Goal:
+    """12.48: a day ticked (1) or unticked (0), or the amount for a day, on a goal tracked a way SirisAI made up."""
+    items = goals(year)
+    for i, g in enumerate(items):
+        if g.id == goal_id:
+            log = {**g.log}
+            if amount > 0:
+                log[day] = amount
+            else:
+                log.pop(day, None)
+            items[i] = g.model_copy(update={"log": dict(sorted(log.items())[-800:])})
+            _save(year, items)
+            return items[i]
+    raise LookupError(goal_id)
+
+
 def add(year: int, goal: Goal) -> Goal:
+    if goal.created is None:
+        goal.created = tasks.today().isoformat()
     if goal.category is None:
         goal.category = guess_category(goal.title, goal.kind)  # type: ignore[assignment]
     if goal.kind in MEASURED and not goal.unit:
         goal.unit = MEASURED[goal.kind][0]
     if goal.kind == "lift" and not goal.unit:
         goal.unit = "kg"
+    if goal.kind == "measure" and not goal.unit and (found := measure_of(goal)):
+        goal.unit = found.unit
     _save(year, [*goals(year), goal])
     return goal
 
@@ -157,6 +216,15 @@ def delete(year: int, goal_id: str) -> None:
     if not any(g.id == goal_id for g in items):
         raise LookupError(goal_id)
     _save(year, [g for g in items if g.id != goal_id])
+
+
+async def _health_days(hub: Hub, year: int, today: date) -> list[dict[str, Any]] | None:
+    """SirisAI's health by day for `year` so far (12.48: for mindful and running days), or None."""
+    days_back = (today - date(year, 1, 1)).days + 1
+    if days_back < 1 or days_back > 400:
+        return None
+    health = await sirisai_api.get(hub, "/siris/hub/v1/health/days", params={"days": days_back})
+    return (health or {}).get("days") or None
 
 
 async def measured(hub: Hub, year: int, today: date) -> dict[str, float | None]:
@@ -256,8 +324,23 @@ async def overview(hub: Hub, year: int | None = None, today: date | None = None)
     items = goals(year)
     counts = await measured(hub, year, today) if any(g.kind in MEASURED for g in items) else {}
     through = _fraction_of_year(year, today)
+    saved = {x.id: x for x in saved_measures()}
+    needs_health = any(g.kind == "measure" and (saved.get(g.measure or "") or m_.MeasureSpec()).source in ("mindful", "run") for g in items)
+    health_days = await _health_days(hub, year, today) if needs_health else None
     out = []
     for g in items:
+        if g.kind == "measure":
+            spec = saved.get(g.measure or "")
+            if spec is None:
+                out.append({**g.model_dump(), "category": category_of(g), "value": None, "percent": None, "state": "unknown",
+                            "source": None, "total": None})
+                continue
+            got = m_.progress(spec, g.log, year, today, m_.start_of(g.created), health_days)
+            pct, state = m_.state(spec, got["value"], g.target, year, today, _through(g, year, today, through))
+            out.append({**g.model_dump(), "category": category_of(g), "value": got["value"], "percent": pct, "state": state,
+                        "source": spec.label, "total": got["total"], "days_gone": got["days"],
+                        "entry": spec.entry, "per": spec.per, "today_logged": g.log.get(today.isoformat(), 0)})
+            continue
         if g.kind == "done":
             value, pct = (1.0 if g.done else 0.0), (100 if g.done else 0)
         else:
@@ -278,6 +361,7 @@ async def overview(hub: Hub, year: int | None = None, today: date | None = None)
     asked = prompt(today)
     setting_next = today.month == 12 and year == today.year + 1  # 12.36: next year's goals, set in December
     return {"year": year, "today": today.isoformat(), "through_year": round(through * 100), "goals": out,
+            "measures": [x.model_dump() for x in saved.values()],
             "categories": categories(out),
             "set_them": not items and ((today.year == year and today.month == 1) or (setting_next and f"review:{today.year}" in _marks())),
             "setting_due": bool(asked and asked["kind"] == "set" and asked["year"] == year),
@@ -355,6 +439,7 @@ def carry(year: int, ids: list[str]) -> list[Goal]:
     for g in goals(year):
         if g.id in ids and g.title.casefold() not in have:
             fresh = Goal(title=g.title, kind=g.kind, target=g.target, unit=g.unit, exercise=g.exercise, reps=g.reps, category=category_of(g),  # type: ignore[arg-type]
+                         measure=g.measure,
                          notes=(f"Carried from {year}. " + g.notes).strip()[:1000])
             nxt.append(fresh)
             moved.append(fresh)

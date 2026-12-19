@@ -44,7 +44,7 @@ describe("<GoalsCard />", () => {
     await user.selectOptions(screen.getByRole("combobox", { name: "How it's tracked" }), "running_km");
     await user.type(screen.getByRole("spinbutton", { name: "Target" }), "1000");
     await user.click(screen.getByRole("button", { name: "Add goal" }));
-    const post = calls.find((c) => c.init.method === "POST")!;
+    const post = calls.find((c) => c.init.method === "POST" && c.url.startsWith("/api/v1/goals?"))!;
     expect(JSON.parse(String(post.init.body))).toEqual({ title: "Run 1,000 km", kind: "running_km", target: 1000 });
   });
 });
