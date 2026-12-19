@@ -100,3 +100,38 @@ def test_the_apps_widgets_read_the_glance_signed_in_with_its_goals(client, monke
     assert g["goals"][0] == {"id": "b", "title": "Meditate 5 days a week", "value": 4.2, "target": 5, "unit": "days a week",
                              "percent": 84, "state": "behind", "per": "week", "today_logged": 0}
     assert "tasks" in g and "habits" in g and "event" in g and "readiness" in g and "at" in g
+
+
+def test_the_apps_widgets_get_a_week_of_health_the_agenda_habits_and_the_gym_week(client, monkeypatch):
+    """12.50: the series the app's Sleep, Activity, Agenda, Habits and SirisGym widgets draw."""
+    from app.brief.service import zone
+    from app.calendar import service as calendar
+    from app.hub import sirisai_api
+    from datetime import datetime
+
+    today = datetime.now(zone()).date()
+    real_get = sirisai_api.get
+
+    async def fake_get(hub, path, params=None, **kw):
+        if path == "/siris/hub/v1/health/days":
+            return {"days": [{"date": (today - timedelta(days=1)).isoformat(), "metrics": {"steps": 9120, "sleep_hours": 7.4}},
+                             {"date": today.isoformat(), "metrics": {"steps": 3200, "exercise_minutes": 12}}]}
+        return await real_get(hub, path, params=params, **kw)
+    monkeypatch.setattr(sirisai_api, "get", fake_get)
+
+    later = datetime.now(zone()).replace(hour=23, minute=0, second=0, microsecond=0)
+
+    async def events(hub, start, end):
+        return {"events": [{"summary": "Late call", "start": later.isoformat(), "end": later.replace(minute=30).isoformat()},
+                           {"summary": "All day", "start": today.isoformat()}]}
+    monkeypatch.setattr(calendar, "events", events)
+    mind.add_habit("Stretch")
+    g = client.get("/api/v1/glance/app").json()
+    assert len(g["days"]) == 7 and g["days"][-1]["date"] == today.isoformat()
+    assert g["days"][-1]["steps"] == 3200 and g["days"][-1]["exercise_minutes"] == 12 and g["days"][-1]["sleep_hours"] is None
+    assert g["days"][-2]["sleep_hours"] == 7.4
+    if later > datetime.now(zone()):
+        assert [e["title"] for e in g["agenda"]] == ["Late call"]
+    assert g["habit_list"] == [{"name": "Stretch", "done": False, "streak": 0}]
+    assert len(g["gym_week"]["days"]) == 7 and g["gym_week"]["today"] == today.weekday()
+    assert g["sleep_goal"] == 8
