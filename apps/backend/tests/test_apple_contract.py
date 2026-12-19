@@ -50,6 +50,7 @@ APP_ROUTES = [
     ("POST", "/api/v1/work/tracker/resume"),
     ("POST", "/api/v1/work/tracker/stop"),
     ("POST", "/api/v1/work/tracker/keep"),
+    ("GET", "/api/v1/glance/app"),  # 12.49: the Home Screen and Lock Screen widgets
 ]
 
 
