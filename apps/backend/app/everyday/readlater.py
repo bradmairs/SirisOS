@@ -44,6 +44,12 @@ def _age_days(item: dict[str, Any], key: str, today: date) -> int:
         return 0
 
 
+def _today() -> date:
+    """The day by the same clock the stamps use (12.47: a test on a fixed day cleared its own stories once the real
+    date was a fortnight on)."""
+    return datetime.fromisoformat(now_iso()).date()
+
+
 def tidy(doc: dict[str, Any], today: date) -> dict[str, Any]:
     keep = []
     for i in doc["items"]:
@@ -143,7 +149,7 @@ async def add(hub: Any, story: dict[str, Any]) -> dict[str, Any]:
     url = str(story.get("url") or "")
     if not url.startswith(("http://", "https://")):
         raise ValueError("That story has no link.")
-    doc = tidy(_load(), date.today())
+    doc = tidy(_load(), _today())
     sid = short_id(url)
     found = next((i for i in doc["items"] if i["id"] == sid), None)
     if found:
@@ -155,7 +161,7 @@ async def add(hub: Any, story: dict[str, Any]) -> dict[str, Any]:
     item = await summarise(hub, item)
     doc = _load()
     doc["items"].append(item)
-    json_store.write(_path(), tidy(doc, date.today()))
+    json_store.write(_path(), tidy(doc, _today()))
     return item
 
 

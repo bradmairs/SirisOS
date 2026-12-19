@@ -40,6 +40,9 @@ The iPhone app shows this web app in a web view, so every screen is in the app f
   `POST /api/v1/health/import/app` with its device session (whole days in hours, sleep segments, workouts with heart
   rate, activity rings). It goes the same way as an export, kept as source `sirisos`. Health Auto Export's setup is
   hidden on the web (`SHOW_HEALTH_AUTO_EXPORT` in `apps/web/src/features.ts`), not removed.
+- **The tab bar (12.47):** with `window.sirisosApp = {tabs: true}` set by the app, the page draws no tab bar and posts
+  `{type: "tabs", tabs, active, hidden}`; the app draws it natively and calls `window.sirisosTab(to)` on a tap. Without
+  the flag (Safari, older apps, iOS before 26) the web bar stays.
 
 ## For the app
 
@@ -86,4 +89,5 @@ A change that's server-only (jobs, integrations, the engineering tools) doesn't 
 - [ ] (12.45.0) Notification settings: `channels` `{web, app}` in `GET /api/v1/push/smart`, set with `PUT /api/v1/push/smart/channels`. The app's own notification screen could show the "iPhone app" switch.
 - [ ] (12.45.0) Habits: a goal (`goal_days`, `to_go`), an "Achieved" action (`PATCH {achieved: true}`) and the collapsed Achieved list (`achieved` in `GET /api/v1/mind/habits`), with "Keep going".
 - [ ] (12.46.0) Voice: the Siris screen keeps listening after each answer until the conversation ends or you're quiet for 8 s (`ends_conversation` on the converse stream's final event). It's the web screen, so the app has it already; a native tap to talk (Siri, a widget, the Action button) should do the same. Keep the microphone allowed in the web view.
+- [x] (12.47.0) The tab bar drawn by the app in Liquid Glass: the app sets `window.sirisosApp = {tabs: true}` before the page runs; the page then shows no bar and posts `{type: "tabs", tabs: [{to, label, symbol, badge?}], active, hidden}` whenever they change (`hidden` in a workout or while a sheet, dialog or the menu is open), and the app calls `window.sirisosTab(to)` on a tap: app 0.17.0
 - [x] (12.38.0) Work's Now tracker, one timer on the server for every device: `GET /api/v1/work/tracker` (running: what, code, project, started, elapsed_min, focus with ends; paused; recent; codewords), `POST /api/v1/work/tracker/start` `{text}` (also switches), `/pause`, `/resume`, `/stop`, `/keep` ("Still on X?": yes), `/focus` `{minutes|null}`. Wanted in the app: a Lock Screen and Dynamic Island Live Activity for what's running (name, code, a timer from `started`, focus countdown), a Home Screen quick action ("Switch task", with recent and codewords), Siri and Shortcuts ("Switch to pump station", "Stop the timer", "Pause for lunch"), and the Watch showing what's running with Switch, Pause and Stop (through the phone). The Work page posts `{type: "work"}` to the app's `sirisos` message handler after each tracker change, so the Live Activity can follow. The push "Still on X?" opens `/work?still=1`.: app 0.14.0 (the Live Activity with Pause and Stop, Siri's Switch task, Pause, Resume and Stop work, and the "Switch task" quick action; the Watch is still to come)

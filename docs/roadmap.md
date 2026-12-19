@@ -280,6 +280,7 @@ roadmap, Sprints 0.4 to 1.0, is archived in
 12.45.0: go-to-bed nudges after lights out while you're still up (SirisAI 4.50), web push and the iPhone app switched separately, and habits that close out into Achieved once kept for their goal
 12.46.0: SirisAI keeps listening after each spoken answer until the conversation ends ("thanks", a goodbye, "stop") or you go quiet for 8 s (SirisAI 4.51)
 12.46.1: the morning's "how rested?" leads Home until you answer it (it sank below the cards you tap)
+12.47.0: in the iPhone app (0.17.0, iOS 26) the tab bar is the app's own, in real Liquid Glass; the page tells it the tabs and hides it under sheets and workouts
 
 ## Terminal (ADR 113)
 

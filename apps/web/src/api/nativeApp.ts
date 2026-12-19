@@ -46,3 +46,34 @@ export async function nativeFaceId(): Promise<{ token: string; seconds: number }
   if (reply && typeof reply.token === "string" && reply.token) return { token: reply.token, seconds: typeof reply.seconds === "number" ? reply.seconds : 300 };
   return null;
 }
+
+/** 12.47: the iPhone app draws the tab bar itself, in real Liquid Glass (app 0.17.0, on iOS 26). The app says so with
+ *  `window.sirisosApp = { tabs: true }` before the page runs, so the page never shows its own bar first. In Safari, on a
+ *  computer and in an older app, the web tab bar stays. */
+export function nativeTabBar(): boolean {
+  const w = window as unknown as { sirisosApp?: { tabs?: unknown } };
+  return inNativeApp() && w.sirisosApp?.tabs === true;
+}
+
+/** One tab for the app's bar: where it goes, its label, an SF Symbol and, when something's waiting, why. */
+export type NativeTab = { to: string; label: string; symbol: string; badge?: string };
+
+/** The tabs, which one you're on (-1 for none) and whether the bar should be out of the way (a workout, a sheet). */
+export function sendTabs(tabs: NativeTab[], active: number, hidden: boolean): void {
+  const b = bridge();
+  if (!b) return;
+  try {
+    const sent = b.postMessage({ type: "tabs", tabs, active, hidden });
+    if (sent && typeof (sent as Promise<unknown>).catch === "function") (sent as Promise<unknown>).catch(() => undefined);
+  } catch {
+    /* the app went away */
+  }
+}
+
+/** The app calls `window.sirisosTab("/brain")` when a tab is tapped. Returns a function that stops listening. */
+export function onNativeTab(handler: (to: string) => void): () => void {
+  const w = window as unknown as { sirisosTab?: (to: unknown) => void };
+  const listener = (to: unknown) => { if (typeof to === "string" && to.startsWith("/")) handler(to); };
+  w.sirisosTab = listener;
+  return () => { if (w.sirisosTab === listener) delete w.sirisosTab; };
+}

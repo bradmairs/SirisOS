@@ -8,6 +8,7 @@ import type { InboxItem } from "../api/types";
 import { Glass } from "./Glass";
 import { useInbox } from "./Inbox";
 import { NAV } from "./Sidebar";
+import { nativeTabBar, onNativeTab, sendTabs, type NativeTab } from "../api/nativeApp";
 
 type Tab = (typeof NAV)[number];
 
@@ -67,8 +68,28 @@ export function dockBadges(items: Pick<InboxItem, "source" | "app">[], brainInbo
   return badges;
 }
 
-/** Phone tab bar. Wide screens use the sidebar instead (hidden in CSS). */
-export function Dock() {
+/** 12.47: the SF Symbol for each screen, for the iPhone app's own tab bar (its fallback is a grid). */
+export const SYMBOLS: Record<string, string> = {
+  "/": "house", "/assistant": "sparkles", "/brain": "brain", "/links": "square.grid.2x2", "/career": "rosette",
+  "/brief": "sunrise", "/wrapup": "moon.stars", "/work": "briefcase", "/house": "homekit", "/tasks": "checklist",
+  "/gym": "dumbbell", "/projects": "folder", "/review": "calendar", "/year": "chart.bar", "/health": "heart.text.square",
+  "/life": "doc.text", "/budget": "wallet.bifold", "/tax": "doc.text.magnifyingglass", "/meals": "fork.knife",
+  "/week": "calendar.badge.clock", "/travel": "airplane", "/things": "shippingbox", "/gifts": "gift",
+  "/fitness": "figure.walk", "/timeline": "clock.arrow.circlepath", "/ask": "questionmark.bubble", "/trails": "mountain.2",
+  "/site-visit": "hammer", "/engineering": "ruler", "/status": "waveform.path.ecg", "/jobs": "timer",
+  "/done-for-you": "hands.sparkles", "/homelab": "network", "/terminal": "terminal", "/security": "checkmark.shield",
+};
+
+/** The tabs as the app's bar wants them. */
+export function nativeTabs(tabs: Pick<Tab, "to" | "label">[], badges: Record<string, string>): NativeTab[] {
+  return tabs.map(({ to, label }) => ({ to, label, symbol: SYMBOLS[to] ?? "square.grid.2x2", ...(badges[to] ? { badge: badges[to] } : {}) }));
+}
+
+/** Open overlays the app's bar would sit on top of: sheets and dialogs, the menu. */
+const COVERS = '[role="dialog"], [aria-modal="true"], .sidebar--open';
+
+/** The tabs, the one you're on and what's waiting, on the clock as well as on data. */
+function useDockTabs() {
   // The same context Home reads (shared and cached), so the two agree.
   const ctx = useResource<HomeContext>("home:context", () => homeContext(), { refreshMs: 5 * 60_000, persist: true });
   const brainInbox = useResource("brain:inbox:count", () => brain.inboxCount(), { staleMs: 600_000, persist: true });
@@ -89,6 +110,50 @@ export function Dock() {
   const navigate = useNavigate();
   const tabs = dockItems(ctx.data ?? null, adaptive(), now);
   const active = activeTab(tabs, location.pathname);
+  return { tabs, active, badges, location, navigate };
+}
+
+/** Phone tab bar. Wide screens use the sidebar instead (hidden in CSS). 12.47: in the iPhone app on iOS 26 the app
+ *  draws it natively instead, and this tells it what to show. `hidden` during a workout. */
+export function Dock({ hidden = false }: { hidden?: boolean }) {
+  if (nativeTabBar()) return <NativeDock hidden={hidden} />;
+  return hidden ? null : <WebDock />;
+}
+
+/** 12.47: no bar on the page: the app's Liquid Glass bar shows these tabs, and a tap there comes back here. */
+function NativeDock({ hidden }: { hidden: boolean }) {
+  const { tabs, active, badges, location, navigate } = useDockTabs();
+  const [covered, setCovered] = useState(() => !!document.querySelector(COVERS));
+  useEffect(() => {
+    let frame = 0;
+    const look = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => { frame = 0; setCovered(!!document.querySelector(COVERS)); });
+    };
+    const watch = new MutationObserver(look);
+    watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "role", "aria-modal"] });
+    look();
+    return () => { watch.disconnect(); if (frame) cancelAnimationFrame(frame); };
+  }, []);
+  const payload = JSON.stringify([nativeTabs(tabs, badges), active, hidden || covered]);
+  useEffect(() => {
+    const [t, a, h] = JSON.parse(payload) as [NativeTab[], number, boolean];
+    sendTabs(t, a, h);
+  }, [payload]);
+  // Gone when the page goes (signed out): the app takes its bar away.
+  useEffect(() => () => sendTabs([], -1, true), []);
+  const here = useRef(location);
+  here.current = location;
+  useEffect(() => onNativeTab((to) => {
+    // As on the web bar: the tab you're on goes back to the top.
+    if (here.current.pathname === to && !here.current.search) window.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" });
+    else navigate(to);
+  }), [navigate]);
+  return null;
+}
+
+function WebDock() {
+  const { tabs, active, badges, location, navigate } = useDockTabs();
 
   // 10.3: one bubble (the "lens") that slides to the tab you're on, and follows your finger when you drag along the
   // bar, like iOS's Liquid Glass tab bar. Let go over a tab to open it.
