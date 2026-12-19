@@ -983,6 +983,15 @@ async def setstra_sync(body: setstra.SetstraSync, hub: Hub = Depends(get_hub)) -
     return {**out.model_dump(exclude={"notes"}), "status": setstra.status(doc), "total_sessions": len(doc.sessions)}
 
 
+@router.put("/setstra/recovery")
+def setstra_recovery(body: setstra.SetstraRecovery) -> dict[str, Any]:
+    """12.51: My SETSTRA's recovery for each muscle, so the SETSTRA page shows the same as the app."""
+    doc = store.load()
+    setstra.keep_recovery(doc, body)
+    store.save(doc)
+    return {"ok": True, "recovery": coach.recovery(doc, datetime.now(timezone.utc))}
+
+
 @router.put("/sessions/{session_id}/note")
 async def set_note(session_id: str, body: NoteIn) -> dict[str, Any]:
     """A note on a finished workout (11.14), read at once for what it asks; the local model reads it too, after."""

@@ -26,7 +26,7 @@ never brings the old exercise back.
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -378,6 +378,33 @@ def apply(doc: store.GymDoc, body: SetstraSync, now: datetime | None = None) -> 
         "synced_total": int(doc.setstra.get("synced_total", 0)) + len(out.created) + len(out.updated),
     }
     return out
+
+
+class RecoveryMuscle(BaseModel):
+    muscle: str = Field(min_length=1, max_length=30)
+    last: str | None = Field(default=None, max_length=40)
+    needs_h: float | None = Field(default=None, gt=0, le=24 * 30)
+    via: Literal["main", "helper"] | None = None
+    outside: str | None = Field(default=None, max_length=120)
+
+
+class SetstraRecovery(BaseModel):
+    """12.51: how recovered each muscle is, as My SETSTRA works it out (app/gym/coach.py: from_setstra)."""
+    at: str = Field(min_length=10, max_length=40)
+    app_version: str | None = Field(default=None, max_length=20)
+    muscles: list[RecoveryMuscle] = Field(default_factory=list, max_length=20)
+
+
+def keep_recovery(doc: store.GymDoc, body: SetstraRecovery) -> None:
+    """Keep My SETSTRA's latest report in place of the last one."""
+    doc.setstra["recovery"] = {"at": body.at, "app_version": body.app_version,
+                               "muscles": [m.model_dump(exclude_none=True) for m in body.muscles if m.muscle in coach_muscles()]}
+
+
+def coach_muscles() -> set[str]:
+    from app.gym.coach import RECOVERY_HOURS
+
+    return set(RECOVERY_HOURS)
 
 
 def status(doc: store.GymDoc) -> dict[str, Any]:

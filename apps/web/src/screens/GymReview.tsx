@@ -117,6 +117,7 @@ export function RecoveryCard({ recovery, sets }: { recovery: Recovery[]; sets?: 
     return t === "nearly" ? "var(--warning, #fbbf24)" : t === "tired" ? "var(--critical, #f87171)" : "var(--good, #4ade80)";
   };
   const pick = picked ? by.get(picked) : undefined;
+  const setstra = recovery.some((r) => r.from === "setstra");
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Recovery">
       <header className="widget__head"><Battery aria-hidden="true" /><span>Recovery</span>
@@ -154,7 +155,7 @@ export function RecoveryCard({ recovery, sets }: { recovery: Recovery[]; sets?: 
           </p>
           <p className="muted" role="status" style={{ margin: 0, fontSize: 13, textTransform: "capitalize" }}>
             {picked
-              ? <>{picked}: {pick?.hours == null ? "not trained lately" : pick.ready == null ? "fresh" : pick.ready >= 100 ? "ready" : `${pick.ready}% recovered`}{pick?.hours != null ? `, trained ${ago(pick.hours)}` : ""}{sets ? ` · ${week[picked] ?? 0} sets this week` : ""}</>
+              ? <>{picked}: {pick?.hours == null ? "not trained lately" : pick.ready == null ? "fresh" : pick.ready >= 100 ? "ready" : `${pick.ready}% recovered`}{pick?.hours != null ? `, trained ${ago(pick.hours)}` : ""}{pick?.outside ? ` (${pick.outside})` : ""}{sets ? ` · ${week[picked] ?? 0} sets this week` : ""}</>
               : <span style={{ textTransform: "none" }}>Tap a muscle for its numbers.</span>}
           </p>
         </div>
@@ -162,15 +163,16 @@ export function RecoveryCard({ recovery, sets }: { recovery: Recovery[]; sets?: 
         <ul className="gym-recovery" aria-label="How recovered each muscle is">
           {sorted.map((r) => (
             <li key={r.muscle} className={`gym-recovery__item gym-recovery--${tone(r)}`}
-              title={`${r.muscle}: trained ${ago(r.hours)}${r.via === "helper" ? ", helping another lift" : ""}`}>
+              title={`${r.muscle}: trained ${ago(r.hours)}${r.via === "helper" ? ", helping another lift" : ""}${r.outside ? `, after ${r.outside}` : ""}`}>
               <span className="gym-recovery__name">{r.muscle}</span>
               <span className="gym-recovery__state">{r.ready == null ? "fresh" : r.ready >= 100 ? "ready" : `${r.ready}%`}</span>
-              <span className="gym-recovery__when muted">{ago(r.hours)}{r.via === "helper" ? " · helping" : ""}</span>
+              <span className="gym-recovery__when muted">{ago(r.hours)}{r.outside ? ` · ${r.outside.split(",")[0]}` : r.via === "helper" ? " · helping" : ""}</span>
             </li>
           ))}
         </ul>
       )}
-      <p className="muted" style={{ margin: 0, fontSize: 12 }}>By the usual rule of thumb: about a day or so for arms, calves and abs, two for the upper body, three for legs; half that for a muscle that only helped (the triceps in a bench press). A guide, not a measurement.</p>
+      {setstra ? <p className="muted" style={{ margin: 0, fontSize: 12 }}>As My SETSTRA works it out, with your soreness ratings and the runs and rides it counts. A guide, not a measurement.</p>
+        : <p className="muted" style={{ margin: 0, fontSize: 12 }}>By the usual rule of thumb: about a day or so for arms, calves and abs, two for the upper body, three for legs; half that for a muscle that only helped (the triceps in a bench press). A guide, not a measurement.</p>}
     </Glass>
   );
 }

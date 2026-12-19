@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { BedDouble, Coffee, Moon, Smile, Sunrise } from "lucide-react";
-import { health, type Health, type SleepPlan } from "../api/health";
+import { health, type Health, type RestedToday, type SleepPlan } from "../api/health";
 import { refreshResource, useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
 
@@ -28,7 +28,7 @@ export const RESTED = [
 
 function after() {
   const year = new Date().getFullYear();
-  for (const key of ["health", `goals:${year}`, `goals:${year + 1}`]) refreshResource(key);
+  for (const key of ["health", "health:rested", `goals:${year}`, `goals:${year + 1}`]) refreshResource(key);
 }
 
 /** The five buttons: 1 to 5, each 20%. */
@@ -200,29 +200,35 @@ export function SleepFactorsCard({ h }: { h: Health }) {
   );
 }
 
-/** Home: the morning "how rested?" tap until noon, then the caffeine cut-off until it passes, then lights out. */
-/** 12.46.1: the morning's "how rested?" is still to answer (4 am to noon, the plan on, not rated today): Home puts it first. */
-export function restedDue(h: Health | undefined | null, now: Date = new Date()): boolean {
-  const p = h?.sleep_plan;
+/** Home: the morning "how rested?" tap until 2 pm, then the caffeine cut-off until it passes. */
+/** 12.46.1: the morning's "how rested?" is still to answer: Home puts it first. 12.51: it goes on a quick read of
+ * today's record (`/api/v1/health/rested`), not the whole Health overview: that was slow enough some mornings, or came
+ * back without the sleep plan, that the question never showed. It's asked 4 am to 2 pm, whether or not the plan is on. */
+export function restedDue(r: RestedToday | undefined | null, now: Date = new Date()): boolean {
   const t = now.getHours() * 60 + now.getMinutes();
-  return !!p && t >= 4 * 60 && t < 12 * 60 && p.rested.today == null;
+  return !!r?.available && r.today == null && t >= 4 * 60 && t < 14 * 60;
+}
+
+/** Today's rating, kept fresh: Home asks for it when it opens and when you come back to it. */
+export function useRestedToday() {
+  return useResource<RestedToday>("health:rested", () => health.restedToday(), { staleMs: 60_000, persist: true });
 }
 
 export function SleepHomeCard({ now = new Date() }: { now?: Date }) {
   const res = useResource<Health>("health", () => health.get(), { staleMs: 60_000, persist: true });
+  const rested = useRestedToday();
   const [thanks, setThanks] = useState<number | null>(null);
   const p = res.data?.sleep_plan;
-  if (!p) return null;
   const t = now.getHours() * 60 + now.getMinutes();
   if (thanks != null) {
     return (
       <Glass as="section" className="widget" style={{ ...card, marginTop: 14 }} aria-label="How rested do you feel?">
         <header className="widget__head"><Sunrise aria-hidden="true" /><span>How rested do you feel?</span></header>
-        <p style={{ margin: 0 }}>{thanks}% today. {p.rested.average_pct != null ? `Your 30-day average is ${Math.round(p.rested.average_pct)}%, against a goal of 80%.` : ""}</p>
+        <p style={{ margin: 0 }}>{thanks}% today. {p?.rested.average_pct != null ? `Your 30-day average is ${Math.round(p.rested.average_pct)}%, against a goal of 80%.` : ""}</p>
       </Glass>
     );
   }
-  if (restedDue(res.data, now)) {
+  if (restedDue(rested.data, now)) {
     return (
       <Glass as="section" className="widget" style={{ ...card, marginTop: 14 }} aria-label="How rested do you feel?">
         <header className="widget__head"><Sunrise aria-hidden="true" /><span>How rested do you feel?</span></header>
@@ -230,6 +236,7 @@ export function SleepHomeCard({ now = new Date() }: { now?: Date }) {
       </Glass>
     );
   }
+  if (!p) return null;
   const cut = minutes(p.caffeine_by);
   if (t >= 11 * 60 && t < cut) {
     return (

@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { jsonResponse, mockFetch, signIn } from "../test/helpers";
-import type { Health, SleepPlan } from "../api/health";
+import type { Health, RestedToday, SleepPlan } from "../api/health";
 import { SleepFactorsCard, SleepHomeCard, SleepPlanCard, restedDue, time12 } from "./SleepPlan";
 import { leadFirst } from "./SmartCards";
 
@@ -19,6 +19,7 @@ const plan: SleepPlan = {
   gp: null, text: "Lights out 22:30 this week, on the way to 22:00.",
 };
 const h = { sleep_plan: plan } as unknown as Health;
+const notYet: RestedToday = { date: "2027-01-05", available: true, today: null };
 
 describe("The 8-hour sleep plan (12.44)", () => {
   beforeEach(() => { localStorage.clear(); signIn(); });
@@ -44,19 +45,19 @@ describe("The 8-hour sleep plan (12.44)", () => {
 
   it("asks how rested you feel on Home in the morning and sends the tap", async () => {
     const calls = mockFetch({
-      "/api/v1/health/rested": () => jsonResponse({ date: "2027-01-05", rating: 4, pct: 80 }),
+      "/api/v1/health/rested": (_u, init) => jsonResponse(init.method === "POST" ? { date: "2027-01-05", rating: 4, pct: 80 } : notYet),
       "/api/v1/health": () => jsonResponse({ ...h, available: true }),
     });
     render(<MemoryRouter><SleepHomeCard now={new Date(2027, 0, 5, 7, 30)} /></MemoryRouter>);
     await userEvent.click(await screen.findByRole("button", { name: /4 · Rested/ }));
     await waitFor(() => expect(screen.getByText(/80% today/)).toBeTruthy());
-    const sent = calls.find((c) => c.url.includes("/api/v1/health/rested"));
+    const sent = calls.find((c) => c.url.includes("/api/v1/health/rested") && c.init.method === "POST");
     expect(JSON.parse(String(sent?.init.body))).toEqual({ rating: 4 });
   });
 
   it("shows the caffeine cut-off on Home in the afternoon, and nothing after it", async () => {
-    mockFetch({ "/api/v1/health": () => jsonResponse({ ...h, available: true }) });
-    const { unmount } = render(<MemoryRouter><SleepHomeCard now={new Date(2027, 0, 5, 13, 0)} /></MemoryRouter>);
+    mockFetch({ "/api/v1/health/rested": () => jsonResponse(notYet), "/api/v1/health": () => jsonResponse({ ...h, available: true }) });
+    const { unmount } = render(<MemoryRouter><SleepHomeCard now={new Date(2027, 0, 5, 14, 10)} /></MemoryRouter>);
     expect(await screen.findByText("Last coffee by 2:30 pm")).toBeTruthy();
     unmount();
     localStorage.clear(); signIn();
@@ -65,13 +66,35 @@ describe("The 8-hour sleep plan (12.44)", () => {
     expect(container.textContent).toBe("");
   });
 
-  it("puts the morning's \"how rested?\" first on Home until it's answered (12.46.1)", () => {
+  it("puts the morning's \"how rested?\" first on Home until it's answered (12.46.1, 12.51)", () => {
     const morning = new Date(2027, 0, 5, 7, 30);
-    expect(restedDue(h, morning)).toBe(true);
-    expect(restedDue(h, new Date(2027, 0, 5, 12, 30))).toBe(false);                                   // the afternoon
-    expect(restedDue({ sleep_plan: { ...plan, rested: { ...plan.rested, today: 4 } } } as unknown as Health, morning)).toBe(false);  // answered
-    expect(restedDue({ sleep_plan: null } as unknown as Health, morning)).toBe(false);                 // the plan is off
+    expect(restedDue(notYet, morning)).toBe(true);
+    expect(restedDue(notYet, new Date(2027, 0, 5, 13, 30))).toBe(true);                               // a late morning (12.51)
+    expect(restedDue(notYet, new Date(2027, 0, 5, 14, 30))).toBe(false);                              // the afternoon
+    expect(restedDue({ ...notYet, today: 4 }, morning)).toBe(false);                                   // answered
+    expect(restedDue({ ...notYet, available: false }, morning)).toBe(false);                          // SirisAI can't say
+    expect(restedDue(undefined, morning)).toBe(false);
     const today = [{ id: "plan" }, { id: "pay-day" }, { id: "sleep-plan" }];
-    expect(leadFirst(today, restedDue(h, morning) ? ["sleep-plan"] : []).map((s) => s.id)).toEqual(["sleep-plan", "plan", "pay-day"]);
+    expect(leadFirst(today, restedDue(notYet, morning) ? ["sleep-plan"] : []).map((s) => s.id)).toEqual(["sleep-plan", "plan", "pay-day"]);
+  });
+});
+
+describe("Home's \"how rested?\" doesn't wait on the Health overview (12.51)", () => {
+  beforeEach(() => { localStorage.clear(); signIn(); });
+
+  it("asks even when the overview fails or comes back without the sleep plan", async () => {
+    mockFetch({
+      "/api/v1/health/rested": () => jsonResponse(notYet),
+      "/api/v1/health": () => jsonResponse({ detail: "SirisAI took too long" }, 502),
+    });
+    render(<MemoryRouter><SleepHomeCard now={new Date(2027, 0, 5, 8, 0)} /></MemoryRouter>);
+    expect(await screen.findByRole("button", { name: /3 · OK/ })).toBeTruthy();
+  });
+
+  it("doesn't ask once it's answered", async () => {
+    mockFetch({ "/api/v1/health/rested": () => jsonResponse({ ...notYet, today: 5 }), "/api/v1/health": () => jsonResponse({ ...h, available: true }) });
+    const { container } = render(<MemoryRouter><SleepHomeCard now={new Date(2027, 0, 5, 8, 0)} /></MemoryRouter>);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(container.textContent).toBe("");
   });
 });

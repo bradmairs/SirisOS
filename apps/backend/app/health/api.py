@@ -13,6 +13,7 @@
     DELETE /api/v1/health/data              ?start=&end=&source=
     PUT    /api/v1/health/sleep-plan        the 8-hour sleep plan: {"on", "target_h", "wake", "clear_wake"} (12.44, SirisAI 4.49)
     POST   /api/v1/health/rested            this morning's "how rested?" 1-5 (12.44)
+    GET    /api/v1/health/rested            12.51: whether it's rated today, a quick read for Home's question
 """
 
 from __future__ import annotations
@@ -172,6 +173,21 @@ async def _send(hub: Hub, method: str, path: str, body: dict[str, Any]) -> Any:
 async def sleep_plan(body: SleepPlanRequest, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     """Turn the 8-hour plan on or off, or change its target or wake-up time (SirisAI keeps it)."""
     return await _send(hub, "PUT", "/siris/hub/v1/health/sleep-plan", body.model_dump(exclude_none=True))
+
+
+@router.get("/rested")
+async def rested_today(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """12.51: today's "how rested?" rating, or null: what Home's morning question goes on. It used to wait for the
+    whole Health overview, the slowest thing SirisOS asks SirisAI for, and when that was slow or came back without the
+    sleep plan the question never showed. This is one day of the daily records: a quick read."""
+    from app.tasks import service as tasks
+
+    day = tasks.today().isoformat()
+    body = await sirisai_api.get(hub, "/siris/hub/v1/health/days", params={"days": 1}, timeout=8.0)
+    if body is None or body.get("guest_mode"):
+        return {"date": day, "available": False, "today": None}
+    rating = next((d.get("metrics", {}).get("rested") for d in body.get("days") or [] if d.get("date") == day), None)
+    return {"date": day, "available": True, "today": rating}
 
 
 @router.post("/rested")

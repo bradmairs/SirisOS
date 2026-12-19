@@ -545,6 +545,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `PUT /api/v1/gym/sessions/{session_id}/note` | A note on a finished workout (11.14), read at once for what it asks; the local model reads it too, after. |
 | `POST /api/v1/gym/sessions/{session_id}/review` | Your call on an imported day too big to be one workout. It's never deleted: "real" counts it, "wrong" keeps it out. |
 | `PUT /api/v1/gym/sessions/{session_id}/sets` | Correct one exercise's working sets in a saved workout (8.7), in order, e.g. a 210 kg squat that was 21 or 70. Warm-ups and the rest of the workout stay as they were. |
+| `PUT /api/v1/gym/setstra/recovery` | 12.51: My SETSTRA's recovery for each muscle, so the SETSTRA page shows the same as the app. |
 | `POST /api/v1/gym/setstra/sync` | 12.37: SETSTRA's workouts and your exercises, saved by id (app/gym/setstra.py), then sent to SirisAI. |
 | `PUT /api/v1/gym/settings` |  |
 | `GET /api/v1/gym/sirisai` |  |
@@ -599,6 +600,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/health/log` |  |
 | `POST /api/v1/health/meal` |  |
 | `GET /api/v1/health/report` |  |
+| `GET /api/v1/health/rested` | 12.51: today's "how rested?" rating, or null: what Home's morning question goes on. It used to wait for the whole Health overview, the slowest thing SirisOS asks SirisAI for, and when that was slow or came back without the sleep plan the question never showed. This is one day of the daily records: a quick read. |
 | `POST /api/v1/health/rested` | This morning's "how rested do you feel?" (1-5, 20% a step). |
 | `PUT /api/v1/health/sleep-plan` | Turn the 8-hour plan on or off, or change its target or wake-up time (SirisAI keeps it). |
 | `GET /api/v1/health/sources` | The data inspector (6.93): each metric that day, every source's value and which one counts (from SirisAI 4.17). |

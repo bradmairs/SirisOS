@@ -128,6 +128,49 @@ RECOVERY_HOURS = {"chest": 48, "back": 48, "shoulders": 48, "biceps": 36, "trice
 
 
 def recovery(doc: GymDoc, now: datetime) -> list[dict[str, Any]]:
+    """Each muscle's recovery now. 12.51: as My SETSTRA works it out, when it has sent its report (`from_setstra`): it
+    counts runs and rides from Apple Health and its own soreness ratings, which SirisOS doesn't have, so the two used to
+    disagree. A workout logged here after the report still counts, by SirisOS's own rule (`own`): a muscle is as
+    recovered as the slower of the two. Without a report, it's SirisOS's own, as before."""
+    sent = (doc.setstra or {}).get("recovery") or {}
+    mine = from_setstra(sent, now) if sent.get("muscles") else None
+    if mine is None:
+        return own(doc, now)
+    since = _aware(sent.get("at"))
+    newer = {r["muscle"]: r for r in own(doc, now, since=since)}
+    out = []
+    for r in mine:
+        n = newer.get(r["muscle"])
+        out.append(n if n and n["ready"] is not None and (r["ready"] is None or n["ready"] < r["ready"]) else r)
+    return out
+
+
+def from_setstra(sent: dict[str, Any], now: datetime) -> list[dict[str, Any]] | None:
+    """12.51: My SETSTRA's report worked out for now: each muscle's last hard work and the hours it needs to be fully
+    recovered from it (its soreness and, for a run or a ride, how long and hard it was, already in them), so the
+    percentage moves on with the clock exactly as it does in the app, rounded the same way (half to even)."""
+    by = {m.get("muscle"): m for m in sent.get("muscles") or [] if isinstance(m, dict)}
+    if not by:
+        return None
+    out = []
+    for m in RECOVERY_HOURS:
+        r = by.get(m) or {}
+        last, needs = r.get("last"), r.get("needs_h")
+        if not last or not needs:
+            out.append({"muscle": m, "last": None, "hours": None, "ready": None, "via": None})
+            continue
+        when = _aware(str(last))
+        if when is None:
+            out.append({"muscle": m, "last": None, "hours": None, "ready": None, "via": None})
+            continue
+        hours = (now - when).total_seconds() / 3600
+        ready = min(100, max(0, round(hours / float(needs) * 100)))
+        out.append({"muscle": m, "last": when.isoformat(), "hours": round(hours), "ready": ready, "via": r.get("via"),
+                    "from": "setstra", **({"outside": r["outside"]} if r.get("outside") else {})})
+    return out
+
+
+def own(doc: GymDoc, now: datetime, since: datetime | None = None) -> list[dict[str, Any]]:
     """Each muscle: when it was last trained, and how recovered it is by the usual rule of thumb (8.7): about 24-36 h
     for small muscles, 48 h for the upper body, 72 h for the legs.
 
@@ -139,7 +182,7 @@ def recovery(doc: GymDoc, now: datetime) -> list[dict[str, Any]]:
     last: dict[tuple[str, str], datetime] = {}  # (muscle, "main" | "helper") -> the newest
     for s in reversed(counted(doc)):
         when = _aware(s.started_at)
-        if when is None:
+        if when is None or (since is not None and when <= since):
             continue
         for e in s.entries:
             ex = names.get(e.exercise) or {}
