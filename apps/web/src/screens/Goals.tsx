@@ -6,6 +6,7 @@ import { gym } from "../api/gym";
 import { CATEGORY_LABEL, FIXED_KINDS, goals, KIND_LABEL, type CategorySummary, type GoalCategory, type GoalKind, type GoalSuggestion, type Measure,
   type MeasureSpec, type NewGoalInput, type YearGoal } from "../api/goals";
 import { Glass } from "../components/Glass";
+import { GoalPace, GoalRings, useGoalsView, ViewSwitch } from "./GoalsViews";
 
 const STATE: Record<YearGoal["state"], { label: string; tone: string }> = {
   done: { label: "Done", tone: "tone-good" },
@@ -28,6 +29,7 @@ export function GoalsCard({ thisYear }: { thisYear: number }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [reviewed, setReviewed] = useState<string | null>(null);
+  const [view, setView] = useGoalsView();
 
   async function run(work: () => Promise<unknown>) {
     setBusy(true);
@@ -58,8 +60,13 @@ export function GoalsCard({ thisYear }: { thisYear: number }) {
       {data && list.length === 0 && !data.set_them && <p className="muted" style={{ margin: 0, fontSize: 14 }}>No goals for {year}{year === thisYear ? " yet" : ""}.</p>}
       {list.length > 0 && (
         <>
-          {year === thisYear && <p className="muted" style={{ margin: 0, fontSize: 13 }}>{data!.through_year}% of the way through {year}.</p>}
-          {groups(list, data?.categories).map(({ summary, items }) => (
+          <div className="goals__bar">
+            {year === thisYear ? <p className="muted" style={{ margin: 0, fontSize: 13 }}>{data!.through_year}% of the way through {year}.</p> : <span />}
+            <ViewSwitch view={view} onChange={setView} />
+          </div>
+          {view === "rings" && <GoalRings groups={groups(list, data?.categories)} through={year === thisYear ? data!.through_year : year < thisYear ? 100 : 0} />}
+          {view === "pace" && <GoalPace list={list} through={year === thisYear ? data!.through_year : year < thisYear ? 100 : 0} />}
+          {view === "list" && groups(list, data?.categories).map(({ summary, items }) => (
             <section key={summary.id} className="goals__group" aria-label={`${summary.label} goals`}>
               <h3 className="goals__group-head">
                 <span>{summary.label}</span>
