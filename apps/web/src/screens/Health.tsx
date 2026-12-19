@@ -223,7 +223,7 @@ function TodayView({ h }: { h: Health }) {
               <div style={{ display: "grid", gap: 6 }}>
                 <p style={{ margin: 0, fontSize: 16 }}>{r.advice}</p>
                 {r.early && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Early days: SirisOS needs a week of your data to know your usual, so this sharpens soon.</p>}
-                <p className="muted" style={{ margin: 0, fontSize: 13 }}>From last night's sleep, overnight HRV and vitals. {lockedNote(r)}.</p>
+                <p className="muted" style={{ margin: 0, fontSize: 13 }}>From last night's sleep, your sleep debt over two weeks, overnight HRV and vitals. {lockedNote(r)}.</p>
               </div>
             </div>
             <ul className="items">
