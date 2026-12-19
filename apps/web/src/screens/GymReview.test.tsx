@@ -158,6 +158,14 @@ describe("Your history and your exercises (8.7)", () => {
     localStorage.removeItem("sirisos.gym.recovery.view");
   });
 
+  it("says when the numbers are My SETSTRA's, and the run it counted (12.51)", () => {
+    localStorage.removeItem("sirisos.gym.recovery.view");
+    render(<RecoveryCard recovery={[{ muscle: "hamstrings", last: "2026-12-18T16:00:00Z", hours: 20, ready: 50, via: "main", from: "setstra", outside: "Running, 52 min, hard" }]} />);
+    expect(screen.getByTitle("hamstrings: trained 20 h ago, after Running, 52 min, hard")).toHaveTextContent("50%");
+    expect(screen.getByText(/As My SETSTRA works it out/)).toBeInTheDocument();
+    expect(screen.queryByText(/usual rule of thumb/)).toBeNull();
+  });
+
   it("shows recovery, and repeats the last workout", async () => {
     signIn();
     render(<RecoveryCard recovery={(GYM as unknown as { recovery: never[] }).recovery} />);

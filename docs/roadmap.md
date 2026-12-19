@@ -284,6 +284,7 @@ roadmap, Sprints 0.4 to 1.0, is archived in
 12.48.0: SirisAI suggests how to track a year goal (target, category, a way to track it); new measures such as "5 days a week on average" from mindful minutes, saved to the list; Tasks' text no longer cramped on a phone
 12.49.0: the iPhone app's own Home Screen and Lock Screen widgets read a signed-in glance with the year's goals (app 0.18.0)
 12.50.0: the year's goals as a list, rings or a pace chart; the widgets' glance adds a week of health, today's agenda, each habit and the gym week, for the app's Sleep, Activity, Agenda, Habits and SirisGym widgets (app 0.19.0)
+12.51.0: the SETSTRA page's recovery is My SETSTRA's own (`PUT /api/v1/gym/setstra/recovery`); the rested question on Home has its own quick call (`GET /api/v1/health/rested`)
 
 ## Terminal (ADR 113)
 

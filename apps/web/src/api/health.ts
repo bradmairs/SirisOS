@@ -58,6 +58,7 @@ export interface Bedtime { bedtime: string; wake: string; sleep_target_h: number
   /** 12.44 (SirisAI 4.49): set by the 8-hour plan, with the day's caffeine cut-off. */
   plan?: boolean; caffeine_by?: string }
 /** 12.44: one evening habit against the sleep that followed (patterns in your data, not proof). */
+export interface RestedToday { date: string; available: boolean; today: number | null }
 export interface SleepFactor { factor: string; evenings: number; others: number; sleep_diff_h: number; readiness_diff: number | null; rested_diff: number | null; weight: number; text?: string; costs?: boolean }
 /** 12.44 (SirisAI 4.49): the 8-hour sleep plan. Lights out moves earlier 15 minutes a week, after 5 nights made. */
 export interface SleepPlan {
@@ -145,6 +146,8 @@ export const health = {
   /** 12.44: turn the 8-hour plan on or off, or change its target or wake-up time. */
   setSleepPlan: (change: { on?: boolean; target_h?: number; wake?: string; clear_wake?: boolean }) =>
     api<{ plan: SleepPlan | null }>("/api/v1/health/sleep-plan", { ...json(change), method: "PUT" }),
+  /** 12.51: whether this morning's "how rested?" is answered: a quick read, so Home's question doesn't wait on the overview. */
+  restedToday: () => api<RestedToday>("/api/v1/health/rested"),
   /** 12.44: this morning's "how rested do you feel?" (1-5). */
   rested: (rating: number) => api<{ date: string; rating: number; pct: number }>("/api/v1/health/rested", json({ rating })),
   backfill: (file: File) => upload<{ source: string; days: number; readings: number; workouts: number; from: string | null }>("/api/v1/health/apple-export", file),

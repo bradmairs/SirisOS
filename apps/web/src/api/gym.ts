@@ -88,7 +88,8 @@ export interface Gym {
   /** 12.37: workouts are logged in SETSTRA (Brad's own build) and synced here; null until it first syncs. */
   setstra?: SetstraStatus;
 }
-export interface Recovery { muscle: string; last: string | null; hours: number | null; ready: number | null; /** 9.44 */ via?: "main" | "helper" | null }
+export interface Recovery { muscle: string; last: string | null; hours: number | null; ready: number | null; /** 9.44 */ via?: "main" | "helper" | null;
+  /** 12.51: worked out by My SETSTRA, and the run or ride it counted ("Running, 52 min, hard") */ from?: "setstra"; outside?: string }
 export interface HistoryLink { exercise: string; name: string; sessions: number; options: { id: string; name: string; sessions: number; equipment: string | null }[] }
 export interface ExerciseFix { id: string; name: string; sessions: number; now: { kind: Kind; equipment: string; primary: string }; change: Partial<{ kind: Kind; equipment: string; primary: string }> }
 export interface Compare { date: string; title: string; sets: number; volume: number; minutes: number | null }

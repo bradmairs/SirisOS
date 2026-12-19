@@ -26,8 +26,7 @@ import { DebriefCard } from "./DebriefCard";
 import { ReviewCard } from "./ReviewCard";
 import { HereCard, HomeWatchCard, NotWorkingCard, TakeItEasyCard, leadFirst } from "./SmartCards";
 import { EarlyNightCard, SmartHomeCards } from "./SmartCards2";
-import { SleepHomeCard, restedDue } from "./SleepPlan";
-import { health, type Health } from "../api/health";
+import { SleepHomeCard, restedDue, useRestedToday } from "./SleepPlan";
 import { SiteVisitHomeCard } from "./SiteVisit";
 import { UnusedCard } from "../components/UnusedCard";
 import { LinksStrip } from "../components/LinksStrip";
@@ -262,7 +261,11 @@ export function Home() {
   const navigate = useNavigate();
   // 11.10: back in the app after a while, the part of the day may have moved on: ask at once, not at the next 5 minutes.
   useEffect(() => {
-    const back = () => { if (document.visibilityState === "visible") void ctxRes.reload?.(true).catch(() => undefined); };
+    const back = () => {
+      if (document.visibilityState !== "visible") return;
+      void ctxRes.reload?.(true).catch(() => undefined);
+      void restedRes.reload?.(true).catch(() => undefined);  // 12.51: a new morning asks again
+    };
     document.addEventListener("visibilitychange", back);
     return () => document.removeEventListener("visibilitychange", back);
   }, []);  // eslint-disable-line react-hooks/exhaustive-deps
@@ -272,7 +275,7 @@ export function Home() {
   const phase = ctx?.phase ?? localPhase();
   const [showAll, setShowAll] = useState(false);
   const usageRes = useResource<Usage>("home:usage", () => homeUsage.get(), { staleMs: 30 * 60_000, persist: true });
-  const healthRes = useResource<Health>("health", () => health.get(), { staleMs: 60_000, persist: true });
+  const restedRes = useRestedToday();
   useHomeUsage(phase);
   // Tasks and Coming up follow the part of the day (4.9): work tasks in work hours, yours after.
   const taskArea = phase === "work" ? "work" : phase === "morning" ? undefined : "personal";
@@ -358,7 +361,7 @@ export function Home() {
   // 12.12: where you are leads: at the gym, at work or driving, those cards come first and aren't tucked away.
   // 12.46.1: so does the morning's "how rested?" until you answer it: as a new card it sank below the ones you tap,
   // under Smart Home on a weekend morning, and was easy to miss.
-  const lead = [...(!hideMine && restedDue(healthRes.data) ? ["sleep-plan"] : []), ...(adapt ? ctx?.where?.lead ?? [] : [])];
+  const lead = [...(!hideMine && restedDue(restedRes.data) ? ["sleep-plan"] : []), ...(adapt ? ctx?.where?.lead ?? [] : [])];
   const leftOut = (id: string) => adapt && !showAll && !id.startsWith("loading-") && !pins.has(id) && !lead.includes(id) && (hiddenNow(id, dayHidden) || quiet(id) || tucked(id));
   const byUse = (a: Slot, b: Slot) => (learned[b.id]?.score ?? 0) - (learned[a.id]?.score ?? 0);
   const daySections = sectionList.map((sec) => ({ ...sec, slots: { ...sec.slots, shown: leadFirst(keepPinned(sec.slots.shown.filter((slot) => !leftOut(slot.id)), adapt ? byUse : null, pins), lead) } }));
