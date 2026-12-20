@@ -166,3 +166,38 @@ def test_a_gym_page_goal_edited_or_removed_here_changes_the_gym_page_too(client)
     assert gym.load().lift_goals == [] and service.goals(2027) == []
     client.get("/api/v1/goals?year=2027", headers=AUTH)  # opening Your year syncs the gym page again: it stays gone
     assert service.goals(2027) == []
+
+
+# 12.53: nothing counts toward a year's goals before 1 January of that year.
+
+def test_next_years_goals_record_no_progress_before_the_year_starts(client, monkeypatch):
+    monkeypatch.setattr(tasks, "today", lambda: date(2027, 12, 20))
+    doc = gym.load()
+    doc.lift_goals = [{"exercise": "bench-press", "target": 100, "by": "2028-12-19"}]
+    gym.save(doc)
+    workout(client, "w1", "2027-12-10", [(100, 8)])  # lifted this December: not 2028's progress
+    books = client.post("/api/v1/goals?year=2028", headers=AUTH, json={"title": "Read 12 books", "kind": "count", "target": 12, "progress": 3}).json()
+    chartered = client.post("/api/v1/goals?year=2028", headers=AUTH, json={"title": "Get chartered", "kind": "done"}).json()
+    assert books["progress"] == 0
+    assert client.patch(f"/api/v1/goals/{books['id']}?year=2028", headers=AUTH, json={"progress": 1}).status_code == 422
+    assert client.patch(f"/api/v1/goals/{chartered['id']}?year=2028", headers=AUTH, json={"done": True}).status_code == 422
+    assert client.patch(f"/api/v1/goals/{books['id']}?year=2028", headers=AUTH, json={"target": 15}).status_code == 200  # editing is fine
+    assert client.post(f"/api/v1/goals/{books['id']}/log?year=2028", headers=AUTH, json={"day": "2028-01-02", "amount": 1}).status_code == 422
+    body = client.get("/api/v1/goals?year=2028", headers=AUTH).json()
+    assert body["starts"] == "2028-01-01" and body["through_year"] == 0
+    assert {(g["title"], g["state"], g["value"], g["percent"], g["starts"]) for g in body["goals"]} == {
+        ("Bench Press 100 kg", "open", None, None, "2028-01-01"), ("Read 12 books", "open", None, None, "2028-01-01"),
+        ("Get chartered", "open", None, None, "2028-01-01")}
+    # From 1 January it counts: this December's lift still isn't 2028's.
+    monkeypatch.setattr(tasks, "today", lambda: date(2028, 1, 2))
+    body = client.get("/api/v1/goals?year=2028", headers=AUTH).json()
+    bench = next(g for g in body["goals"] if g["kind"] == "lift")
+    assert body.get("starts") is None and bench["value"] == 0 and "starts" not in bench
+
+
+def test_progress_put_on_next_years_goals_early_is_cleared(client, monkeypatch):
+    monkeypatch.setattr(tasks, "today", lambda: date(2027, 12, 20))
+    service._save(2028, [service.Goal(title="Read 12 books", kind="count", target=12, progress=4),
+                         service.Goal(title="Get chartered", kind="done", done=True)])
+    client.get("/api/v1/goals?year=2028", headers=AUTH)
+    assert [(g.progress, g.done) for g in service.goals(2028)] == [(0, False), (0, False)]

@@ -177,10 +177,13 @@ function GoalRow({ goal: g, busy, through, today, onChange, onRemove, onLog }: {
   // 12.48: an average a week or month says what it's an average of: "23 days so far".
   const sofar = g.kind === "measure" && g.per !== "year" && g.total != null ? `${num(g.total)} ${g.entry === "day" ? (g.total === 1 ? "day" : "days") : "so far"}${g.entry === "day" ? " so far" : ""}` : null;
   const logged = g.today_logged ?? 0;
+  // 12.53: next year's goals record nothing until 1 January: no ticks, counts or bar, just the target.
+  const waiting = Boolean(g.starts);
+  const target = g.kind === "done" || g.target == null ? null : `target ${num(g.target)}${g.unit ? ` ${g.unit}` : ""}`;
   if (gone) return null;
   return (
     <li className="item goal">
-      {g.kind === "done" ? (
+      {g.kind === "done" && !waiting ? (
         <button type="button" className={`icon-link goal__check ${g.done ? "goal__check--on" : ""}`} disabled={busy} aria-pressed={g.done}
           aria-label={g.done ? `Mark "${g.title}" not done` : `Mark "${g.title}" done`} onClick={() => onChange({ done: !g.done })}>
           <Check size={15} aria-hidden="true" />
@@ -189,9 +192,9 @@ function GoalRow({ goal: g, busy, through, today, onChange, onRemove, onLog }: {
       <span className="item__text">
         <div className="item__title">{g.title}</div>
         <div className="item__subtitle">
-          <span className={state.tone}>{state.label}</span>
-          {amount && <> · <span title={g.kind === "measure" && g.source ? g.source : undefined}>{amount}</span></>}
-          {sofar && <> · {sofar}</>}
+          {waiting ? <span className="muted">Starts {dueDay(g.starts!)}</span> : <span className={state.tone}>{state.label}</span>}
+          {waiting ? (target && <> · {target}</>) : amount && <> · <span title={g.kind === "measure" && g.source ? g.source : undefined}>{amount}</span></>}
+          {!waiting && sofar && <> · {sofar}</>}
           {g.by && <> · by {dueDay(g.by)}</>}
           {g.from_app === "setstra" && <> · <span title="Set in My SETSTRA: change it there">from SETSTRA</span></>}
           {g.from_app === "gym" && <> · <span title="Set in Lift goals on the gym page: change it there">from the gym page</span></>}
@@ -201,7 +204,7 @@ function GoalRow({ goal: g, busy, through, today, onChange, onRemove, onLog }: {
             {(Object.keys(CATEGORY_LABEL) as GoalCategory[]).map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}
           </select>
         </div>
-        {g.kind !== "done" && g.percent != null && (
+        {!waiting && g.kind !== "done" && g.percent != null && (
           <div className="goal__bar" role="img" aria-label={`${g.percent}% there`}>
             <span className={`goal__fill goal__fill--${g.state}`} style={{ width: `${g.percent}%` }} />
             {through < 100 && <span className="goal__mark" style={{ left: `${through}%` }} title="Where you'd be at an even pace" />}
@@ -221,7 +224,7 @@ function GoalRow({ goal: g, busy, through, today, onChange, onRemove, onLog }: {
           <button type="button" className="icon-link" disabled={busy} aria-label={`One more today for "${g.title}"`} onClick={() => onLog(today, logged + 1)}><Plus size={15} aria-hidden="true" /></button>
         </span>
       )}
-      {g.kind === "count" && (
+      {g.kind === "count" && !waiting && (
         <span className="row" style={{ gap: 2 }}>
           <button type="button" className="icon-link" disabled={busy || g.progress <= 0} aria-label={`One less for "${g.title}"`} onClick={() => onChange({ progress: Math.max(0, g.progress - 1) })}><Minus size={15} aria-hidden="true" /></button>
           <button type="button" className="icon-link" disabled={busy} aria-label={`One more for "${g.title}"`} onClick={() => onChange({ progress: g.progress + 1 })}><Plus size={15} aria-hidden="true" /></button>

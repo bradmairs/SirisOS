@@ -70,10 +70,10 @@ def test_an_average_at_target_is_on_track_until_the_year_is_over(setup):
     assert overview(today=date(2028, 1, 2))["goals"][0]["state"] == "done"
 
 
-def test_before_the_year_starts_an_average_is_unknown_not_zero(setup):
+def test_before_the_year_starts_an_average_is_not_yet_not_zero(setup):
     service.add(2027, service.Goal(title="Sleep 8", kind="sleep_avg_h", target=8))
     goal = overview(today=date(2026, 12, 18))["goals"][0]
-    assert goal["value"] is None and goal["state"] == "unknown"
+    assert goal["value"] is None and goal["state"] == "open" and goal["starts"] == "2027-01-01"  # 12.53
 
 
 def test_built_in_goals_stay_out_when_turned_off(setup):

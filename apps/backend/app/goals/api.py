@@ -101,6 +101,8 @@ def log_goal(goal_id: str, body: LogBody, year: int | None = Year) -> dict[str, 
         return service.log_entry(y, goal_id, body.day, body.amount).model_dump()
     except LookupError as exc:
         raise HTTPException(status_code=404, detail="No such goal.") from exc
+    except ValueError as exc:  # 12.53: not before the year starts, nor ahead of today
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 class NewGoal(service.Goal):
