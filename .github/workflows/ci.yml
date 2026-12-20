@@ -100,3 +100,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t sirisos-ci .
+      # 12.59.2: nginx sends every /api address to the API, even one ending in .jpg (a receipt photo), not to the
+      # static-file rule. FastAPI answers JSON (401 without a sign-in); nginx's own 404 is HTML.
+      - name: API addresses ending in .jpg reach the API
+        run: |
+          docker run -d --name sirisos-ci -p 6464:6464 -e SIRISOS_ALLOW_DEV_SECRETS=1 sirisos-ci
+          for i in $(seq 60); do curl -sf http://127.0.0.1:6464/health >/dev/null && break; sleep 2; done
+          for path in /api/v1/life/documents/1/files/IMG_0001.jpg /api/v1/life/documents/1/files/scan.png; do
+            type=$(curl -s -o /dev/null -w '%{content_type}' "http://127.0.0.1:6464$path")
+            echo "$path -> $type"
+            case "$type" in application/json*) ;; *) docker logs sirisos-ci | tail -40; exit 1 ;; esac
+          done

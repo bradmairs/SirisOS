@@ -44,6 +44,19 @@ afterEach(() => {
 });
 
 describe("the iPhone app's own Liquid Glass tab bar (12.47)", () => {
+  it("marks the page while the app's own bar is up, so the composer sits just above it (12.59.2)", () => {
+    inApp(true);
+    const { unmount } = show();
+    expect(document.documentElement.classList.contains("native-tabs")).toBe(true);
+    unmount();
+    expect(document.documentElement.classList.contains("native-tabs")).toBe(false);
+  });
+
+  it("leaves the page unmarked with the web dock", () => {
+    show();
+    expect(document.documentElement.classList.contains("native-tabs")).toBe(false);
+  });
+
   it("is only on when the app says it draws the bar", () => {
     expect(nativeTabBar()).toBe(false);
     inApp(false);
