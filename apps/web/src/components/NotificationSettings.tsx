@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { BellOff, BellRing, KeyRound, Send } from "lucide-react";
 import { push, smart, type Digest, type KindMode, type Phones, type Smart } from "../api/push";
+import { inNativeApp, openAppSettings } from "../api/nativeApp";
 import { Glass } from "./Glass";
 import { List } from "./List";
 
@@ -39,7 +40,7 @@ export function NotificationSettings() {
       {!ready && !note && <p className="muted" style={{ margin: 0 }}>Checking…</p>}
       {ready && d.phones.length === 0 && (
         <p style={{ margin: 0 }}>
-          No iPhone has them on. In the SirisOS app: Settings → Notifications → Turn on notifications.
+          No iPhone has them on. {inNativeApp() ? "Turn them on in this app's settings." : "Open this page in the SirisOS app on your iPhone to turn them on."}
           {d.browsers > 0 && " Until then, the browsers you set up before still get them."}
         </p>
       )}
@@ -61,6 +62,11 @@ export function NotificationSettings() {
             </li>
           ))}
         </List>
+      )}
+      {ready && inNativeApp() && (
+        <button type="button" className="button button--small" style={{ alignSelf: "flex-start" }} onClick={() => void openAppSettings().then((ok) => {
+          if (!ok) setNote({ ok: false, text: "Hold the SirisOS icon on your Home Screen, tap SirisGym and settings, then Settings. (Update the app to open them from here.)" });
+        })}>This iPhone's settings</button>
       )}
       {note && <p className={note.ok ? "tone-good" : "tone-critical"} role="status" style={{ margin: 0, fontSize: 14 }}>{note.text}</p>}
       {ready && (d.key.on && !keying

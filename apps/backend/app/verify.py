@@ -129,7 +129,7 @@ async def push(send_test: bool) -> list[Result]:
     key = apns.status()
     out = [Result("Phone notifications", "ok" if phones else "skip",
                   ", ".join(f"{p['label']} ({'instant' if p['instant'] else 'when the app checks'})" for p in phones) if phones
-                  else "no iPhone has them on (the SirisOS app → Settings → Notifications)"),
+                  else "no iPhone has them on (in the SirisOS app: Inbox → Notifications)"),
            Result("Apple's push key", "ok" if key["on"] else "warn", "set up" if key["on"] else "missing " + ", ".join(key["missing"]))]
     if send_test:
         for p in phones:

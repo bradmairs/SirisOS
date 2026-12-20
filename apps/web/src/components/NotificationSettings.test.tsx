@@ -46,6 +46,23 @@ describe("<NotificationSettings /> (12.55: the iPhone app's)", () => {
     signIn();
     mockFetch({ "/api/v1/push/phones": () => jsonResponse({ ...on, phones: [] }) });
     render(<NotificationSettings />);
-    expect(await screen.findByText(/In the SirisOS app: Settings → Notifications/)).toHaveTextContent("the browsers you set up before still get them");
+    expect(await screen.findByText(/Open this page in the SirisOS app/)).toHaveTextContent("the browsers you set up before still get them");
+    expect(screen.queryByRole("button", { name: "This iPhone's settings" })).not.toBeInTheDocument();
+  });
+
+  it("opens the app's settings from inside the app, and says how in an older one", async () => {
+    signIn();
+    mockFetch({ "/api/v1/push/phones": () => jsonResponse(on) });
+    const postMessage = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(null);
+    vi.stubGlobal("webkit", { messageHandlers: { sirisos: { postMessage } } });
+    try {
+      render(<NotificationSettings />);
+      const button = await screen.findByRole("button", { name: "This iPhone's settings" });
+      await userEvent.click(button);
+      expect(postMessage).toHaveBeenCalledWith({ type: "settings" });
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+      await userEvent.click(button);
+      expect(await screen.findByRole("status")).toHaveTextContent("Hold the SirisOS icon");
+    } finally { vi.unstubAllGlobals(); }
   });
 });

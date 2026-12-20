@@ -164,7 +164,7 @@ def push() -> list[dict[str, Any]]:
     phones = appfeed.phones()
     if not phones:
         return [_item("push", "Phone notifications", "You", "off", "No iPhone has the SirisOS app's notifications on: no network alerts, home jobs or approvals on the phone.",
-                      "On your iPhone: the SirisOS app → Settings → Notifications → Turn on.", link="/inbox")]
+                      "On your iPhone: in the SirisOS app, open Inbox → Notifications and tap This iPhone's settings.", link="/inbox")]
     broken = [p for p in phones if p["last_error"]]
     if broken:
         return [_item("push", "Phone notifications", "You", "problem", "; ".join(f"{p['label']}: {p['last_error']}" for p in broken),
