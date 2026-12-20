@@ -156,7 +156,9 @@ export interface SplitSource {
     lines?: { id: string; name: string; monthly: number; of: number; whole: boolean }[] }[];
 }
 /** 11.13: Expenses, Spending, or one savings type, and who pays it. `rule`: "auto", "shared" or an income id. */
-export interface SplitBlock { key: string; name: string; monthly: number; rule: string; paid_by: { id: string; name: string; monthly: number; share: number }[] }
+export interface SplitBlock { key: string; name: string; monthly: number; rule: string; paid_by: { id: string; name: string; monthly: number; share: number }[];
+  /** 12.56, Relocation only: the salaries it's split between when it's shared. */
+  salaries?: { id: string; name: string }[] }
 export interface Split {
   method: SplitMethod; sources: SplitSource[]; left_out: { id: string; name: string; income: number }[]; total: number; income: number; short: number;
   personal: Record<string, string>; suggested: Record<string, string>; lines: { id: string; name: string; section: string; monthly: number }[];

@@ -103,4 +103,27 @@ describe("<SplitCard />", () => {
     expect(within(card).getByText("$1,600.50")).toBeInTheDocument();
     expect(within(card).getByText(/Alex's Pay \$1,800, Sam's Pay \$300/)).toBeInTheDocument();
   });
+
+  it("turns Relocation's split between the salaries off and on (12.56)", async () => {
+    signIn();
+    const salaries = [{ id: "sam", name: "Sam's Pay" }, { id: "alex", name: "Alex's Pay" }];
+    const result = (rule: string) => ({ ...split("blocks"), blocks: [{ key: "reloc", name: "Relocation", monthly: 500, rule, salaries,
+      paid_by: rule === "shared" ? [{ ...salaries[0], monthly: 300, share: 60 }, { ...salaries[1], monthly: 200, share: 40 }] : [{ ...salaries[0], monthly: 500, share: 100 }] }] });
+    const calls = mockFetch({
+      "/api/v1/budget/split/preview": (_u, init) => jsonResponse(result(JSON.parse(String(init?.body)).blocks?.reloc ?? "shared")),
+      "/api/v1/budget/split": () => jsonResponse({ saved: null, now: result("shared"), stale: false, changes: [], settings: { sources: [], method: "blocks", personal: {}, blocks: {} } }),
+    });
+    const user = userEvent.setup();
+    render(<SplitCard savedAt={0} />);
+    const toggle = await screen.findByRole("switch", { name: "Split Relocation between salaries" });
+    expect(toggle).toBeChecked();
+    expect(screen.getByText("Split Relocation between Sam's Pay and Alex's Pay")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Who pays Relocation" })).toBeNull();
+    await user.click(toggle);
+    await waitFor(() => expect(screen.getByRole("switch", { name: "Split Relocation between salaries" })).not.toBeChecked());
+    expect(JSON.parse(String(calls.filter((c) => c.url.endsWith("/split/preview")).at(-1)?.init.body)).blocks).toEqual({ reloc: "auto" });
+    expect(screen.getByRole("combobox", { name: "Who pays Relocation" })).toHaveValue("auto");
+    await user.click(screen.getByRole("switch", { name: "Split Relocation between salaries" }));
+    await waitFor(() => expect(screen.getByRole("switch", { name: "Split Relocation between salaries" })).toBeChecked());
+  });
 });
