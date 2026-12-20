@@ -182,7 +182,11 @@ def own(doc: GymDoc, now: datetime, since: datetime | None = None) -> list[dict[
     last: dict[tuple[str, str], datetime] = {}  # (muscle, "main" | "helper") -> the newest
     for s in reversed(counted(doc)):
         when = _aware(s.started_at)
-        if when is None or (since is not None and when <= since):
+        if when is None:
+            continue
+        # 12.51.2: "after the report" by when it ended, not when it started. A report sent mid-workout was timed
+        # after the start but didn't have the workout, which then counted nowhere, so a muscle just trained showed ready.
+        if since is not None and (_aware(s.ended_at) or when) <= since:
             continue
         for e in s.entries:
             ex = names.get(e.exercise) or {}

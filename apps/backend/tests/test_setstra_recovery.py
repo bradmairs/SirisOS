@@ -58,6 +58,30 @@ def test_a_workout_logged_here_after_the_report_still_counts(client):
     assert chest["ready"] == 4 and chest["hours"] == 2  # SirisOS's own rule for the newer workout, the slower of the two
 
 
+def test_a_report_sent_mid_workout_doesn_t_hide_that_workout(client):
+    """12.51.2: the app sent a report while the workout was going (so without it). The workout started before the
+    report but ended after it, and still counts."""
+    client.put("/api/v1/gym/setstra/recovery", headers=AUTH, json=report(NOW - timedelta(minutes=50), chest=(NOW - timedelta(hours=60), 48.0, "main")))
+    doc = gym.load()
+    doc.sessions.append(gym.Session.model_validate(
+        {"id": "now", "title": "Chest", "started_at": iso(NOW - timedelta(hours=1)), "ended_at": iso(NOW - timedelta(minutes=25)),
+         "entries": [{"exercise": "bench-press", "sets": [{"weight": 80, "reps": 8}, {"weight": 80, "reps": 8}]}]}))
+    gym.save(doc)
+    chest = next(x for x in coach.recovery(gym.load(), NOW) if x["muscle"] == "chest")
+    assert chest["ready"] == 2 and chest["hours"] == 1  # not 100: the report didn't have this workout
+
+
+def test_a_workout_the_report_already_has_isn_t_counted_twice(client):
+    client.put("/api/v1/gym/setstra/recovery", headers=AUTH, json=report(NOW - timedelta(minutes=10), chest=(NOW - timedelta(hours=1), 96.0, "main")))
+    doc = gym.load()
+    doc.sessions.append(gym.Session.model_validate(
+        {"id": "had", "title": "Chest", "started_at": iso(NOW - timedelta(hours=1)), "ended_at": iso(NOW - timedelta(minutes=25)),
+         "entries": [{"exercise": "bench-press", "sets": [{"weight": 80, "reps": 8}, {"weight": 80, "reps": 8}]}]}))
+    gym.save(doc)
+    chest = next(x for x in coach.recovery(gym.load(), NOW) if x["muscle"] == "chest")
+    assert chest["from"] == "setstra" and chest["ready"] == 1  # the app's 96 hours (a very sore chest), not SirisOS's 48
+
+
 def test_without_a_report_it_is_sirisos_s_own(client):
     doc = gym.load()
     doc.sessions.append(gym.Session.model_validate(
