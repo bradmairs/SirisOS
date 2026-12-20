@@ -1,6 +1,7 @@
 // Visual checks (6.0): open the main screens of the built app at phone and
 // desktop widths, with the API answered from fixtures, and fail when a page
-// scrolls sideways, a widget pokes out of the screen or anything out of its card (12.52), the dock isn't at the
+// scrolls sideways, a widget pokes out of the screen or anything out of its card (12.52), a picture or canvas is
+// drawn out of shape (12.59.1), the dock isn't at the
 // bottom, or a screen throws. Screenshots land in visual-check/ (CI keeps
 // them as an artifact). Run after `npm run build`: `npm run visual`.
 import { spawn } from "node:child_process";
@@ -355,13 +356,25 @@ try {
           .filter(({ el }, _, all) => !all.some((o) => o.el !== el && o.el.contains(el)))  // the outermost one says enough
           .map(({ el, card, r }) => { const c = card.getBoundingClientRect();
             return `${(typeof el.className === "string" && el.className) || el.tagName.toLowerCase()} "${(el.textContent || "").trim().slice(0, 40)}" (${Math.round(r.left)}–${Math.round(r.right)} in a card ${Math.round(c.left)}–${Math.round(c.right)})`; });
+        // 12.59.1: a picture or canvas drawn out of shape (squashed one way by a size cap, as the SirisAI orb was).
+        const ratio = (w, h) => (w > 0 && h > 0 ? w / h : null);
+        const squashed = [...document.querySelectorAll(".shell canvas, .shell img")].flatMap((el) => {
+          const r = el.getBoundingClientRect();
+          if (r.width < 8 || r.height < 8) return [];
+          const shown = ratio(r.width, r.height);
+          const own = el.tagName === "CANVAS" ? ratio(el.width, el.height)
+            : getComputedStyle(el).objectFit === "fill" ? ratio(el.naturalWidth, el.naturalHeight) : null;
+          if (!own || !shown || Math.abs(shown / own - 1) < 0.04) return [];
+          return [`${(typeof el.className === "string" && el.className) || el.tagName.toLowerCase()} (${Math.round(r.width)}×${Math.round(r.height)}, drawn ${own.toFixed(2)}:1)`];
+        });
         const dock = document.querySelector(".dock");
         const d = dock && getComputedStyle(dock).display !== "none" ? dock.getBoundingClientRect() : null;
-        return { scroll: document.documentElement.scrollWidth, width, wide: wide.slice(0, 5), spill: spill.slice(0, 5), dockBottom: d ? Math.round(innerHeight - d.bottom) : null };
+        return { scroll: document.documentElement.scrollWidth, width, wide: wide.slice(0, 5), spill: spill.slice(0, 5), squashed: squashed.slice(0, 5), dockBottom: d ? Math.round(innerHeight - d.bottom) : null };
       });
       if (layout.scroll > layout.width + 1) failures.push(`${where}: the page scrolls sideways (${layout.scroll}px wide on a ${layout.width}px screen)`);
       for (const w of layout.wide) failures.push(`${where}: pokes out of the screen: ${w}`);
       for (const w of layout.spill) failures.push(`${where}: pokes out of its card: ${w}`);
+      for (const w of layout.squashed) failures.push(`${where}: drawn out of shape: ${w}`);
       if (layout.dockBottom != null && (layout.dockBottom < 0 || layout.dockBottom > 60)) failures.push(`${where}: the dock is ${layout.dockBottom}px off the bottom`);
       for (const e of errors) failures.push(`${where}: threw ${e}`);
       await page.screenshot({ path: `${OUT}/${size.name}${screen === "/" ? "-home" : screen.replace(/[/?=]/g, "-")}.png`, fullPage: true });
