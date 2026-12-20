@@ -29,6 +29,13 @@ def handler(request: httpx.Request) -> httpx.Response:
             {"date": "2027-01-02", "metrics": {"sleep_hours": 7.5, "rested": 4}},
             {"date": "2027-01-03", "metrics": {"sleep_hours": 8.25}},
             {"date": "2027-01-04", "metrics": {"sleep_hours": 7.75, "rested": 3}}]})
+    if path == "/siris/hub/v1/health/sleep-debt":  # 12.59
+        body = json.loads(request.content or b"{}")
+        SEEN.append((request.method, path, body))
+        if body.get("target_h") == 9.5:
+            return httpx.Response(422, json={"detail": "The sleep target is between 6 and 10 hours."})
+        return httpx.Response(200, json={"guest_mode": False, "target_h": body.get("target_h", 7.5), "in_readiness": body.get("in_readiness", True),
+                                         "updated_at": body.get("updated_at", "2026-12-20T09:00:00Z"), "changed": request.method == "PUT", "rescored": 3})
     if path in ("/siris/hub/v1/health/sleep-plan", "/siris/hub/v1/health/rested"):
         body = json.loads(request.content or b"{}")
         SEEN.append((request.method, path, body))
@@ -118,3 +125,18 @@ def test_no_wind_down_nudge_when_the_plan_is_on(monkeypatch):
     assert asyncio.run(nudges.messages(None, now)) == []
     monkeypatch.setattr(health, "overview", plan_off)
     assert [m["title"] for m in asyncio.run(nudges.messages(None, now))] == ["Time to start winding down"]
+
+
+def test_the_sleep_debt_settings_go_to_sirisai(setup):
+    """12.59: SirisOS's Settings and My SETSTRA both read and change them through here; SirisAI keeps the newer."""
+    SEEN.clear()
+    with TestClient(app) as client:
+        got = client.get("/api/v1/health/sleep-debt", headers=AUTH).json()
+        assert (got["target_h"], got["in_readiness"]) == (7.5, True)
+        put = client.put("/api/v1/health/sleep-debt", headers=AUTH, json={"in_readiness": False, "updated_at": "2026-12-20T10:00:00Z"}).json()
+        assert put["in_readiness"] is False and put["rescored"] == 3
+        assert client.put("/api/v1/health/sleep-debt", headers=AUTH, json={"target_h": 11}).status_code == 422
+        assert client.put("/api/v1/health/sleep-debt", headers=AUTH, json={"target_h": 9.5}).status_code == 422
+    assert SEEN == [("GET", "/siris/hub/v1/health/sleep-debt", {}),
+                    ("PUT", "/siris/hub/v1/health/sleep-debt", {"in_readiness": False, "updated_at": "2026-12-20T10:00:00Z"}),
+                    ("PUT", "/siris/hub/v1/health/sleep-debt", {"target_h": 9.5})]
