@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { BrainCircuit, Pencil, RotateCcw, Search, Trash2, Undo2 } from "lucide-react";
+import { Archive, BrainCircuit, Pencil, RotateCcw, Search, Trash2, Undo2 } from "lucide-react";
 import { brain, memories } from "../api/hub";
 import { useResource } from "../api/resource";
-import type { BrainDeleted, SirisMemory } from "../api/types";
+import type { BrainArchived, BrainDeleted, SirisMemory } from "../api/types";
 import { Glass } from "../components/Glass";
 import { useShowMore } from "../components/ShowMore";
 
@@ -16,14 +16,17 @@ export function useDeletedNotes() {
   return useResource<BrainDeleted[]>("brain:deleted", () => brain.deleted(), { staleMs: 30_000 });
 }
 
-/** Housekeeping for the brain: SirisAI's own memories, and notes deleted recently. (8.5: no handwriting check: OneNote is out of Siris.) */
+/** Housekeeping for the brain: SirisAI's own memories, the archive, and notes deleted recently. (8.5: no handwriting check: OneNote is out of Siris.) */
 export function BrainManage({ onRestored }: { onRestored?: (title: string) => void }) {
+  // Both panels share one list of deleted notes, so what's deleted from the archive can be restored just below.
+  const deleted = useDeletedNotes();
   return (
     <section aria-labelledby="manage-title">
       <h2 id="manage-title" className="section-title">Manage</h2>
       <div className="widget-grid">
         <MemoriesPanel />
-        <DeletedPanel onRestored={onRestored} />
+        <ArchivePanel onDeleted={() => deleted.reload(true).catch(() => undefined)} />
+        <DeletedPanel res={deleted} onRestored={onRestored} />
       </div>
     </section>
   );
@@ -153,8 +156,126 @@ function MemoriesPanel() {
   );
 }
 
-function DeletedPanel({ onRestored }: { onRestored?: (title: string) => void }) {
-  const res = useDeletedNotes();
+const FOLDERS: Record<string, string> = {
+  Inbox: "Filed capture",
+  Merged: "Merged into another note",
+  History: "Older updates of a note you still have",
+};
+
+/** 12.56: what Siris has put away (captures already filed, merged notes, older updates), with a way to delete it.
+ *  Deleted ones go to Recently deleted, like any other note. */
+function ArchivePanel({ onDeleted }: { onDeleted: () => void }) {
+  const res = useResource<BrainArchived[]>("brain:archived", () => brain.archived(), { staleMs: 60_000 });
+  const [q, setQ] = useState("");
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [confirming, setConfirming] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const items = res.data ?? null;
+  const words = q.trim().toLowerCase();
+  const found = (items ?? []).filter((n) => !words || `${n.title} ${n.excerpt}`.toLowerCase().includes(words));
+  const { shown, toggle } = useShowMore(found);
+  const chosen = found.filter((n) => picked.has(n.path));
+  const histories = chosen.filter((n) => n.folder === "History").length;
+
+  const pick = (path: string) => {
+    setDone(null);
+    setConfirming(false);
+    setPicked((p) => {
+      const next = new Set(p);
+      if (!next.delete(path)) next.add(path);
+      return next;
+    });
+  };
+
+  async function remove() {
+    setError(null);
+    const gone = new Set<string>();
+    let failed: string | null = null;
+    for (const [i, n] of chosen.entries()) {
+      setProgress(i + 1);
+      try {
+        await brain.remove(n.title);
+        gone.add(n.path);
+      } catch (err) {
+        failed = `${n.title}: ${err instanceof Error ? err.message : "that didn't work."}`;
+        break;
+      }
+    }
+    setProgress(null);
+    setConfirming(false);
+    setPicked((p) => new Set([...p].filter((x) => !gone.has(x))));
+    if (gone.size) {
+      res.mutate((items ?? []).filter((n) => !gone.has(n.path)));
+      setDone(`Deleted ${gone.size} archived note${gone.size === 1 ? "" : "s"}. Restore from Recently deleted.`);
+      onDeleted();
+    }
+    if (failed) setError(failed);
+  }
+
+  return (
+    <Glass className="widget" aria-label="Archived notes">
+      <div className="widget__head">
+        <Archive aria-hidden="true" /> Archived notes{items && items.length > 0 ? ` (${items.length})` : ""}
+      </div>
+      <p className="muted" style={{ margin: 0, fontSize: 13 }}>What Siris has put away. Tick the ones you don't need and delete them; they can still be restored afterwards.</p>
+      <label className="mini-search">
+        <Search size={14} aria-hidden="true" />
+        <input placeholder="Find an archived note" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Find an archived note" />
+      </label>
+      {done && <p className="tone-good" role="status" style={{ margin: 0, fontSize: 13 }}>{done}</p>}
+      {(error || (!items && res.error)) && <p className="tone-critical" role="alert" style={{ margin: 0 }}>{error ?? res.error}</p>}
+      {items === null && !res.error ? (
+        <div className="skeleton" style={{ height: 60 }} />
+      ) : items && found.length === 0 ? (
+        <p className="muted" style={{ margin: 0 }}>{words ? "No archived notes match." : "The archive is empty."}</p>
+      ) : items ? (
+        <>
+          <ul className="items manage__list">
+            {shown.map((n) => (
+              <li key={n.path} className="item">
+                <label className="manage__pick">
+                  <input type="checkbox" checked={picked.has(n.path)} onChange={() => pick(n.path)} disabled={progress !== null} aria-label={`Select ${n.title}`} />
+                  <span className="item__text">
+                    <div className="item__title manage__memory">{n.title}</div>
+                    <div className="item__subtitle">{[FOLDERS[n.folder] ?? "Archived", n.date && dayLabel(n.date)].filter(Boolean).join(" · ")}</div>
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          {toggle}
+          {confirming ? (
+            <div className="stack" style={{ gap: 8 }}>
+              <p style={{ margin: 0, fontSize: 14 }}>
+                Delete {chosen.length === 1 ? `“${chosen[0].title}”` : `these ${chosen.length} archived notes`}?
+                {histories > 0 && ` ${histories === 1 ? "One holds" : `${histories} hold`} the older updates of a note you still have.`}
+              </p>
+              <span className="manage__confirm">
+                <button type="button" className="chip chip--button delete-chip" onClick={remove} disabled={progress !== null}>
+                  {progress !== null ? `Deleting ${progress} of ${chosen.length}…` : "Delete"}
+                </button>
+                <button type="button" className="chip chip--button" onClick={() => setConfirming(false)} disabled={progress !== null}>Keep</button>
+              </span>
+            </div>
+          ) : (
+            <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+              <button type="button" className="chip chip--button delete-chip" onClick={() => setConfirming(true)} disabled={chosen.length === 0}>
+                <Trash2 size={13} aria-hidden="true" /> {chosen.length ? `Delete ${chosen.length} selected` : "Delete selected"}
+              </button>
+              <button type="button" className="chip chip--button" onClick={() => { setDone(null); setPicked(chosen.length === found.length ? new Set() : new Set(found.map((n) => n.path))); }}>
+                {chosen.length === found.length ? "Select none" : `Select all ${found.length}`}
+              </button>
+            </div>
+          )}
+        </>
+      ) : null}
+    </Glass>
+  );
+}
+
+function DeletedPanel({ res, onRestored }: { res: ReturnType<typeof useDeletedNotes>; onRestored?: (title: string) => void }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);

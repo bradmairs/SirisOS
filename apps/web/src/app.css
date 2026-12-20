@@ -63,6 +63,8 @@
   padding: 8px 8px 8px 20px;
   z-index: 25;
 }
+.siris--typing .composer { bottom: calc(var(--keyboard, 0px) + 10px); }  /* 12.56: just above the phone's keyboard */
+.siris--typing .chat__log { padding-bottom: 60vh; }  /* room to scroll the last words above it */
 .composer__input { flex: 1; border: 0; outline: none; background: none; resize: none; font-size: 16px; padding: 8px 0; max-height: 140px; position: relative; z-index: 2; }
 .composer__input::placeholder { color: var(--ink-3); }
 
@@ -545,6 +547,8 @@ html, body { overflow-x: clip; }
 .mini-search { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: var(--r-pill); border: 1px solid var(--hairline); color: var(--ink-3); }
 .mini-search input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font-size: 14px; color: var(--ink); }
 .manage__list { max-height: 360px; overflow-y: auto; }
+.manage__pick { display: flex; align-items: flex-start; gap: 12px; flex: 1; min-width: 0; cursor: pointer; }
+.manage__pick input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent); }
 .manage__list .item { align-items: center; }
 .manage__memory { white-space: normal; overflow: visible; }
 .manage__confirm { display: flex; align-items: center; gap: 4px; flex: none; }
