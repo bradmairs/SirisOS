@@ -75,7 +75,7 @@ export const HANDBOOK: Section[] = [
   ] },
   { title: "Scheduling and services", about: "Things that run by themselves: cron and systemd.", commands: [
     { cmd: "crontab -l", what: "Your scheduled jobs." },
-    { cmd: "crontab -e", what: "Edit them. min hour day month weekday command, e.g. 0 3 * * * runs at 3am daily." },
+    { cmd: "crontab -e", what: "Edit them. min hour day month weekday command, e.g. 0 3 * * * runs at 3am daily. Or use Server → Cron." },
     { cmd: "systemctl list-timers", what: "systemd's scheduled jobs and when each runs next." },
     { cmd: "systemctl --failed", what: "Services that failed to start." },
     { cmd: "sudo systemctl enable --now <service>", what: "Start a service now and every boot." },

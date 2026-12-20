@@ -1940,3 +1940,15 @@ html { overscroll-behavior-y: none; }
   .thing-row .item__text { flex: 1 0 100%; }
   .thing-row .item__title, .thing-row .item__subtitle { white-space: normal; }
 }
+
+/* Cron jobs (12.58) */
+.cron-detail { min-width: 0; }
+.cron-command { display: block; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 6%, transparent); font: 13px/1.45 ui-monospace, Menlo, monospace; overflow-wrap: anywhere; white-space: pre-wrap; }
+.cron-mono { font-family: ui-monospace, Menlo, monospace; }
+textarea.field.cron-mono { height: auto; padding: 10px 12px; resize: vertical; line-height: 1.45; }
+.cron-chips { gap: 6px; flex-wrap: wrap; }
+.cron-form .chip--button { text-transform: none; }
+.cron-form .field { color: var(--ink); }
+.cron-when { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 10px; }
+.cron-when legend { padding: 0 0 6px; font-size: 13px; color: var(--ink-3); }
+.cron-preview { display: grid; gap: 4px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 5%, transparent); font-size: 14px; overflow-wrap: anywhere; }
