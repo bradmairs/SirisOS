@@ -194,6 +194,14 @@ async def add_thing(body: dict[str, Any], hub: Hub = Depends(get_hub)) -> Any:
     return await _call(hub, "POST", "/siris/things", json=body)
 
 
+@router.post("/things/{thing_id}/receipt")
+async def attach_receipt(thing_id: int = Path(ge=1), file: UploadFile = File(...), hub: Hub = Depends(get_hub)) -> Any:
+    """12.54: a photo or PDF kept as this thing's receipt (SirisAI 4.55). One already kept is linked by PUT with document_id."""
+    data = await file.read()
+    return await _call(hub, "POST", f"/siris/things/{thing_id}/receipt", timeout=300.0,
+                       files={"file": (file.filename or "receipt", data, file.content_type or "application/octet-stream")})
+
+
 @router.put("/things/{thing_id}")
 async def update_thing(body: dict[str, Any], thing_id: int = Path(ge=1), hub: Hub = Depends(get_hub)) -> Any:
     return await _call(hub, "PUT", f"/siris/things/{thing_id}", json=body)

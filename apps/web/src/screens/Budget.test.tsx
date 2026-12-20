@@ -32,6 +32,15 @@ describe("budget maths", () => {
     expect(per(t.income, "week")).toBeCloseTo(1500);
   });
 
+  it("counts a month as 4 weeks for a pay that says so (12.54)", () => {
+    const four = { amount: 3000, every: "fortnightly" as const, four_weeks: true };
+    expect(monthly(four)).toBe(6000);
+    expect(monthly({ ...four, every: "weekly" })).toBe(12000);
+    expect(monthly({ ...four, every: "monthly" })).toBe(3000);  // only weekly and fortnightly
+    expect(per(6000, "fortnight", true)).toBe(3000);  // a pay shows as what's paid
+    expect(per(6000, "year", true)).toBe(72000);
+  });
+
   it("measures against 50/30/20, works out goals and projects savings", () => {
     const rule = rule503020(totals(PLAN));
     expect(rule.map((r) => [r.label, Math.round(r.share * 100), r.target])).toEqual([["Needs", 32, 0.5], ["Wants", 13, 0.3], ["Savings", 8, 0.2]]);
@@ -43,6 +52,28 @@ describe("budget maths", () => {
 });
 
 describe("<BudgetScreen />", () => {
+  it("ticking 4-week month makes a fortnightly pay 2 a month, and saves it (12.54)", async () => {
+    signIn();
+    const saved: Budget[] = [];
+    mockFetch({
+      "/api/v1/budget": (_url, init) => {
+        if (init.method === "PUT") { saved.push(JSON.parse(String(init.body))); return jsonResponse({ ...PLAN, ...JSON.parse(String(init.body)) }); }
+        return jsonResponse(PLAN);
+      },
+    });
+    const user = userEvent.setup();
+    render(<BudgetScreen />);
+    const tiles = await screen.findByRole("region", { name: "Totals" });
+    const tick = screen.getByRole("checkbox", { name: "Salary: a month is 4 weeks, 2 pays" });
+    expect(tick).not.toBeChecked();
+    expect(screen.queryByRole("checkbox", { name: /Groceries/ })).toBeNull();  // pay only
+    await user.click(tick);
+    expect(within(tiles).getByText("$6,000")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Fortnight" }));
+    expect(within(tiles).getByText("$3,000")).toBeInTheDocument();
+    await waitFor(() => expect(saved.at(-1)?.income[0].four_weeks).toBe(true), { timeout: 3000 });
+  });
+
   it("shows the totals and charts, switches period, and saves edits", async () => {
     signIn();
     const saved: unknown[] = [];

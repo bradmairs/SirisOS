@@ -30,6 +30,8 @@ describe("SirisOS 12.53: adding a receipt by hand", () => {
 
   it("says when what was on it is already in Things, or there was nothing to keep", () => {
     expect(receiptText({ ...doc, things: [], already: 1 })).toBe("Kept the receipt from Harvey Norman. One thing on it was in Things already.");
+    expect(receiptText({ ...doc, things: [], already: 1, linked: [{ id: 1, name: "Fridge" }] }))
+      .toBe("Kept the receipt from Harvey Norman. One thing on it was in Things already. Added this receipt to Fridge, which had none.");
     expect(receiptText({ ...doc, sender: "", things: [], already: 0 })).toBe("Kept the receipt. Nothing on it to keep track of in Things (food and consumables are left out).");
   });
 });

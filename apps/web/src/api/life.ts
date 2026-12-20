@@ -15,6 +15,8 @@ export interface Doc {
 export interface AddedReceipt extends Doc {
   things: { id: number; name: string; shop?: string | null; bought?: string | null; warranty_until?: string | null; return_until?: string | null }[];
   already: number;
+  /** 12.54 (SirisAI 4.55): the ones already there with no receipt, given this one. */
+  linked?: { id: number; name: string }[];
   problem?: string;
 }
 export interface Bill {
@@ -87,7 +89,9 @@ export const life = {
 /** Things you own and people (7.7, SirisAI 5.0). */
 export interface Thing {
   id: number; name: string; brand: string; model: string; room: string; bought: string | null; price: number | null; shop: string;
-  warranty_until: string | null; manual: string; notes: string; document_id: number | null; warranty_days_left?: number; under_warranty?: boolean;
+  warranty_until: string | null; manual: string; notes: string; document_id: number | null;
+  /** 12.54 (SirisAI 4.55): the receipt it came with, in short. */
+  receipt?: { title: string; sender: string; summary: string } | null; warranty_days_left?: number; under_warranty?: boolean;
   /** SirisAI 5.94: the last day it can go back (from the receipt, or set by hand). */
   return_until?: string | null; return_days_left?: number;
 }
@@ -100,6 +104,12 @@ export const things = {
   list: (q = "") => api<Thing[]>(`${L}/things${q ? `?q=${encodeURIComponent(q)}` : ""}`),
   add: (t: Partial<Thing> & { warranty_months?: number }) => api<Thing>(`${L}/things`, json(t)),
   update: (id: number, t: Partial<Thing>) => api<Thing>(`${L}/things/${id}`, { method: "PUT", body: JSON.stringify(t) }),
+  /** 12.54: a photo or PDF kept as this thing's receipt. */
+  attachReceipt: (id: number, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return api<Thing>(`${L}/things/${id}/receipt`, { method: "POST", body: form });
+  },
   remove: (id: number) => api<{ deleted: number }>(`${L}/things/${id}`, { method: "DELETE" }),
 };
 

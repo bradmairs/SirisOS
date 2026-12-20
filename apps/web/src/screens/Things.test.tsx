@@ -28,6 +28,50 @@ describe("Things & People (7.7)", () => {
     expect(JSON.parse(String(post!.init.body))).toMatchObject({ name: "TV", warranty_months: 24 });
   });
 
+  it("shows each thing's receipt, and gives one to a thing without (12.54)", async () => {
+    signIn();
+    clearResources();
+    let given: number | null = null;
+    const base = { brand: "", model: "", room: "", bought: "2026-12-19", price: 199, shop: "Bunnings", warranty_until: null, manual: "", notes: "" };
+    const receipt = { title: "Bunnings: tools", sender: "Bunnings", summary: "Bunnings, 19 Dec 2026, $348.00" };
+    const calls = mockFetch({
+      "/api/v1/life/things/2/receipt": () => { given = 8; return jsonResponse({ id: 2 }); },
+      "/api/v1/life/things/2": (_u, init) => { given = JSON.parse(String(init.body)).document_id; return jsonResponse({ id: 2 }); },
+      "/api/v1/life/things": () => jsonResponse([{ ...base, id: 1, name: "Drill", document_id: 7, receipt }, { ...base, id: 2, name: "Sander", document_id: given, receipt: given ? receipt : null }]),
+      "/api/v1/life/documents": () => jsonResponse([
+        { id: 4, added_at: "2026-03-01T00:00:00", title: "JB Hi-Fi: TV", summary: "JB Hi-Fi, 1 Mar 2026", kind: "receipt", sender: "JB Hi-Fi", due: [] },
+        { id: 7, added_at: "2026-12-19T00:00:00", title: "Bunnings: tools", summary: receipt.summary, kind: "receipt", sender: "Bunnings", due: [] }]),
+    });
+    const user = userEvent.setup();
+    render(<ThingsCard />);
+    const card = await screen.findByRole("region", { name: "Things you own" });
+    expect(await within(card).findAllByText("Receipt: Bunnings, 19 Dec 2026, $348.00")).toHaveLength(1);
+    await user.click(within(card).getByRole("button", { name: "Add the receipt for Sander" }));
+    const list = await screen.findByRole("list", { name: "Kept receipts" });
+    const picks = await within(list).findAllByRole("button");
+    expect(picks[0]).toHaveTextContent("Bunnings: tools");  // bought the same day: first
+    await user.click(picks[0]);
+    expect(await within(card).findAllByText("Receipt: Bunnings, 19 Dec 2026, $348.00")).toHaveLength(2);
+    expect(JSON.parse(String(calls.find((c) => c.init.method === "PUT")!.init.body))).toEqual({ document_id: 7 });
+    expect(within(card).queryByRole("button", { name: /Add the receipt/ })).toBeNull();
+  });
+
+  it("sends a photo as a thing's receipt (12.54)", async () => {
+    signIn();
+    clearResources();
+    const calls = mockFetch({
+      "/api/v1/life/things/2/receipt": () => jsonResponse({ id: 2, document_id: 8 }),
+      "/api/v1/life/things": () => jsonResponse([{ id: 2, name: "Couch", brand: "", model: "", room: "", bought: null, price: null, shop: "", warranty_until: null, manual: "", notes: "", document_id: null }]),
+      "/api/v1/life/documents": () => jsonResponse([]),
+    });
+    const user = userEvent.setup();
+    render(<ThingsCard />);
+    await user.click(await screen.findByRole("button", { name: "Add the receipt for Couch" }));
+    await user.upload(await screen.findByLabelText("Choose the receipt for Couch"), new File(["jpg"], "couch.jpg", { type: "image/jpeg" }));
+    const sent = calls.find((c) => c.url === "/api/v1/life/things/2/receipt")!;
+    expect((sent.init.body as FormData).get("file")).toBeInstanceOf(File);
+  });
+
   it("shows birthdays and gift ideas", async () => {
     signIn();
     clearResources();

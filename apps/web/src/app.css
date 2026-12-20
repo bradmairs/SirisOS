@@ -1294,6 +1294,7 @@ section:has(> .widget-grid:empty) { display: none; }
 .budget-line__pay { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .budget-line__pay label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .budget-line__pay .field { min-width: 140px; }
+.budget-line__pay .budget-line__four { min-height: 32px; cursor: pointer; }
 .budget-line__next { font-size: 12px; white-space: nowrap; }
 .budget-line__goal label { display: flex; align-items: center; gap: 6px; font-size: 13px; flex: 1; }
 .budget-line__goal .field { width: 100%; min-width: 90px; }
@@ -1591,6 +1592,9 @@ code.handbook-cmd { padding: 6px 8px; border-radius: 8px; background: color-mix(
 .budget-split__seg--spending { background: var(--warning, #f5a524); }
 .budget-split__lines { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; font-size: 13px; }
 .budget-split__lines li { display: flex; justify-content: space-between; gap: 8px; }
+.budget-split__lines .budget-split__part { flex-wrap: wrap; }
+.budget-split__part > .budget-split__lines { flex: 1 0 100%; margin: 0 0 4px; padding-left: 12px; }
+.budget-split__even { display: grid; gap: 4px; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--ink-3) 10%, transparent); }
 .budget-split__lines li span:last-child { font-variant-numeric: tabular-nums; }
 .budget-split__pick select { max-width: 46%; }
 /* 11.14: a set's number when set types are tucked away, and what a note asked for */
@@ -1919,3 +1923,10 @@ html { overscroll-behavior-y: none; }
 /* 12.53: adding a receipt by hand, on Receipts and on Things. */
 .add-receipt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .add-receipt__note { margin: 0; font-size: 14px; flex: 1 1 100%; }
+
+/* 12.54: on a phone a thing's buttons go under it, so its receipt and warranty can be read. */
+@media (max-width: 640px) {
+  .thing-row { flex-wrap: wrap; }
+  .thing-row .item__text { flex: 1 0 100%; }
+  .thing-row .item__title, .thing-row .item__subtitle { white-space: normal; }
+}

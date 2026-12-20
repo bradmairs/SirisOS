@@ -4,7 +4,7 @@ import { budget, type Split, type SplitChoices, type SplitMethod, type SplitStat
 import { Glass } from "../components/Glass";
 
 const METHODS: { id: SplitMethod; label: string; about: string }[] = [
-  { id: "blocks", label: "Blocks", about: "Expenses as one, Spending as one, and each savings type on its own: each goes to one income, as close to everyone paying the same share of their income as whole blocks allow. Any block can be shared by income instead." },
+  { id: "blocks", label: "Best split", about: "Everyone pays exactly the same share of their income. Expenses, Spending and each savings type each go to one income where they can, and only a line or so is shared to make it come out even. You can also choose who pays a block." },
   { id: "income", label: "By income", about: "Everyone puts in the same share of what they earn." },
   { id: "equal", label: "Equally", about: "Everyone puts in the same amount." },
   { id: "lines", label: "Whole lines", about: "Each line goes to one source, as close to by-income as whole lines allow: fewer transfers." },
@@ -12,11 +12,14 @@ const METHODS: { id: SplitMethod; label: string; about: string }[] = [
 const SECTION = { expenses: "Expenses", savings: "Savings", spending: "Spending" } as const;
 const PER = { weekly: "week", fortnightly: "fortnight", monthly: "month", quarterly: "quarter", yearly: "year" } as const;
 const money = (n: number) => `$${Math.round(n).toLocaleString()}`;
+/** To the cent when there are cents: what to transfer. */
+const exact = (n: number) => `$${n.toLocaleString(undefined, Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const when = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
 /** How the expenses, savings and spending are best split between the incomes (11.12): all of them or some, by income,
  * equally or by whole lines, with personal lines kept to their owner. 11.13: by blocks (Expenses, Spending, each
- * savings type), each block to one income or shared by income. A kept split is checked against the budget, and
+ * savings type), each block to one income or shared by income; 12.54: then a line or so is shared between the incomes,
+ * so each pays exactly the same share. A kept split is checked against the budget, and
  * when the budget changes it says what changed, with Redo. `savedAt` changes when the budget is saved. */
 export function SplitCard({ savedAt }: { savedAt: number }) {
   const [state, setState] = useState<SplitState | null>(null);
@@ -113,7 +116,7 @@ export function SplitCard({ savedAt }: { savedAt: number }) {
               <li key={s.id} className="budget-split__source">
                 <button type="button" className="budget-split__head" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>
                   <span className="budget-split__name">{s.name}</span>
-                  <span className="budget-split__amount">{money(s.per_pay)} <span className="muted">a {PER[s.every]}</span></span>
+                  <span className="budget-split__amount">{exact(s.per_pay)} <span className="muted">a {PER[s.every]}</span></span>
                 </button>
                 <div className="budget-split__bar" aria-hidden="true">
                   {(Object.keys(SECTION) as (keyof typeof SECTION)[]).map((k) => (
@@ -129,7 +132,14 @@ export function SplitCard({ savedAt }: { savedAt: number }) {
                 {shown.method === "blocks" && s.blocks && (
                   <ul className="budget-split__lines" aria-label={`${s.name}: the blocks`}>
                     {s.blocks.map((b) => (
-                      <li key={b.key}><span>{b.name}{b.shared ? <span className="muted"> · {b.share}% share</span> : null}</span><span>{money(b.monthly)}</span></li>
+                      <li key={b.key} className={b.lines?.length ? "budget-split__part" : undefined}>
+                        <span>{b.name}{b.shared ? <span className="muted"> · {b.lines?.length ? "part" : `${b.share}% share`}</span> : null}</span><span>{money(b.monthly)}</span>
+                        {!!b.lines?.length && (
+                          <ul className="budget-split__lines muted" aria-label={`${s.name}: its part of ${b.name}`}>
+                            {b.lines.map((l) => <li key={l.id}><span>{l.name}{l.whole ? "" : ` · shared, of ${exact(l.of)}`}</span><span>{l.whole ? money(l.monthly) : exact(l.monthly)}</span></li>)}
+                          </ul>
+                        )}
+                      </li>
                     ))}
                   </ul>
                 )}
@@ -144,6 +154,17 @@ export function SplitCard({ savedAt }: { savedAt: number }) {
             ))}
           </ul>
 
+          {!!shown.split_lines?.length && (
+            <div className="budget-split__even" role="note" aria-label="Shared to make it even">
+              {shown.split_lines.map((l) => (
+                <p key={l.id} style={{ margin: 0, fontSize: 13 }}><strong>{l.name}</strong> ({exact(l.monthly)} a month) is shared so it comes out even: {l.paid_by.map((p) => {
+                  const every = shown.sources.find((s) => s.id === p.id)?.every ?? "monthly";
+                  return `${p.name} ${exact(p.monthly)} a month${every === "monthly" ? "" : ` (${exact(p.per_pay)} a ${PER[every]})`}`;
+                }).join(", ")}.</p>
+              ))}
+            </div>
+          )}
+
           {shown.method === "blocks" && (
             <details className="budget-split__personal" open>
               <summary style={{ fontSize: 14 }}>Who pays each block</summary>
@@ -151,7 +172,7 @@ export function SplitCard({ savedAt }: { savedAt: number }) {
                 {shown.blocks.map((b) => (
                   <li key={b.key} className="item budget-split__pick">
                     <span className="item__text"><span className="item__title">{b.name}</span>
-                      <span className="item__subtitle" style={{ whiteSpace: "normal" }}>{money(b.monthly)} a month · {b.paid_by.length > 1 ? "shared by income" : `${b.paid_by[0]?.name ?? ""}${b.rule === "auto" ? " (worked out)" : ""}`}</span></span>
+                      <span className="item__subtitle" style={{ whiteSpace: "normal" }}>{money(b.monthly)} a month · {b.rule === "shared" ? "shared by income" : b.paid_by.length > 1 ? b.paid_by.map((p) => `${p.name} ${money(p.monthly)}`).join(", ") : `${b.paid_by[0]?.name ?? ""}${b.rule === "auto" ? " (worked out)" : ""}`}</span></span>
                     <select className="field" aria-label={`Who pays ${b.name}`} value={b.rule}
                       onChange={(e) => setChoices({ ...choices, blocks: { ...(choices.blocks ?? {}), [b.key]: e.target.value } })}>
                       <option value="auto">Worked out</option>

@@ -79,4 +79,28 @@ describe("<SplitCard />", () => {
       expect(JSON.parse(String(last?.init.body)).blocks).toEqual({ expenses: "alex" });
     });
   });
+
+  it("shows the line shared to make it come out even, to the cent (12.54)", async () => {
+    signIn();
+    const even = {
+      ...split("blocks"),
+      sources: [{ ...src("sam", "Sam's Pay", "monthly", 4800, 6000), blocks: [{ key: "expenses", name: "Expenses", monthly: 4500, shared: false, share: 100, lines: [] },
+        { key: "spending", name: "Spending", monthly: 300, shared: true, share: 14.3, lines: [{ id: "ss", name: "Sam", monthly: 300, of: 500, whole: false }] }] },
+      { ...src("alex", "Alex's Pay", "fortnightly", 3200, 4000), per_pay: 1600.5, blocks: [{ key: "spending", name: "Spending", monthly: 1800, shared: true, share: 85.7,
+        lines: [{ id: "joint", name: "Joint", monthly: 1600, of: 1600, whole: true }, { id: "ss", name: "Sam", monthly: 200, of: 500, whole: false }] }] }],
+      blocks: [{ key: "spending", name: "Spending", monthly: 2100, rule: "auto", paid_by: [{ id: "alex", name: "Alex's Pay", monthly: 1800, share: 85.7 }, { id: "sam", name: "Sam's Pay", monthly: 300, share: 14.3 }] }],
+      split_lines: [{ id: "ss", name: "Sam", section: "spending", monthly: 500, paid_by: [{ id: "sam", name: "Sam's Pay", monthly: 300, per_pay: 300 }, { id: "alex", name: "Alex's Pay", monthly: 200, per_pay: 92.31 }] }],
+    };
+    mockFetch({
+      "/api/v1/budget/split/preview": () => jsonResponse(even),
+      "/api/v1/budget/split": () => jsonResponse({ saved: null, now: even, stale: false, changes: [], settings: { sources: [], method: "blocks", personal: {}, blocks: {} } }),
+    });
+    render(<SplitCard savedAt={0} />);
+    const card = await screen.findByRole("region", { name: "Split between incomes" });
+    expect(await within(card).findByRole("note", { name: "Shared to make it even" }))
+      .toHaveTextContent("Sam ($500 a month) is shared so it comes out even: Sam's Pay $300 a month, Alex's Pay $200 a month ($92.31 a fortnight).");
+    expect(within(card).getByRole("list", { name: "Alex's Pay: its part of Spending" })).toHaveTextContent("Joint$1,600Sam · shared, of $500$200");
+    expect(within(card).getByText("$1,600.50")).toBeInTheDocument();
+    expect(within(card).getByText(/Alex's Pay \$1,800, Sam's Pay \$300/)).toBeInTheDocument();
+  });
 });
