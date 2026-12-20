@@ -5,7 +5,8 @@ Choose the income sources to share it (all of them, or some: say both pays but n
 - **blocks** (11.13, the default): Expenses as one block, Spending as one block, and each savings type on its own.
   Each block goes to one income, the assignment closest to everyone paying the same share of their income, and then
   (12.54) as few lines as can be are split between the incomes, spending first, so everyone pays exactly that share.
-  A block can instead be shared, weighted by income (Relocation is, unless changed), or given to one income whole;
+  A block can instead be shared, weighted by income, or given to one income whole. Relocation is shared unless it's
+  turned off, and (12.56) only between the salaries, each person's main pay, not a car allowance or other extras;
 - **income**: everyone puts in the same share of what they earn, so a bigger income pays more;
 - **equal**: everyone puts in the same amount;
 - **lines**: each line goes whole to one source (fewer transfers: "Sam pays the rent, Alex pays the power"),
@@ -38,7 +39,7 @@ RULES = ("auto", "shared")  # a block's rule: one of these, or an income's id
 SHARED_BY_DEFAULT = re.compile(r"relocat", re.I)  # 11.13: Relocation is shared between the incomes by default
 SEARCH_LIMIT = 200_000  # assignments tried in full before falling back to biggest-first
 EXPENSE_COST = 0.15  # splitting a bill is as bad as moving this share of the budget: spending and savings split first
-ENGINE = 2  # 12.54: blocks come out exact. A kept blocks split from before says so and can be redone
+ENGINE = 3  # 12.54 (2): blocks come out exact. 12.56 (3): Relocation is shared by the salaries only
 SECTION_LABEL = {"expenses": "Expenses", "savings": "Savings", "spending": "Spending"}
 
 
@@ -114,8 +115,24 @@ def blocks_of(doc: dict[str, Any]) -> list[dict[str, Any]]:
     return out
 
 
+def _between_salaries(block: dict[str, Any]) -> bool:
+    return block["key"] not in ("expenses", "spending") and bool(SHARED_BY_DEFAULT.search(block["name"]))
+
+
+def salaries(sources: list[dict[str, Any]]) -> list[str]:
+    """Each person's main pay (12.56): the biggest income named after them. All the incomes when fewer than two people
+    are named."""
+    main: dict[str, dict[str, Any]] = {}
+    for s in sources:
+        who = owner(s)
+        if who and (who not in main or service.monthly(s) > service.monthly(main[who])):
+            main[who] = s
+    keep = {s["id"] for s in main.values()}
+    return [s["id"] for s in sources if len(keep) < 2 or s["id"] in keep]
+
+
 def default_rules(doc: dict[str, Any]) -> dict[str, str]:
-    return {b["key"]: "shared" for b in blocks_of(doc) if SHARED_BY_DEFAULT.search(b["name"]) and b["key"] not in ("expenses", "spending")}
+    return {b["key"]: "shared" for b in blocks_of(doc) if _between_salaries(b)}
 
 
 def _assign(sizes: list[float], room: dict[str, float], soft: list[bool] | None = None) -> list[str]:
@@ -283,10 +300,12 @@ def _blocks(doc: dict[str, Any], every: dict[str, Any], ids: list[str], income: 
     by_id = {line["id"]: line for line in lines}
     alloc: dict[str, dict[str, int]] = {i: {} for i in ids}  # income -> line id -> cents a month
     auto = [b for b in all_blocks if rule[b["key"]] == "auto"]
+    pays_of = salaries([every[i] for i in ids])
+    by_salary = {i: weight[i] / sum(weight[k] for k in pays_of) for i in pays_of}
     for b in all_blocks:
         if rule[b["key"]] == "auto":
             continue
-        part = dict(weight) if rule[b["key"]] == "shared" else {rule[b["key"]]: 1.0}
+        part = {rule[b["key"]]: 1.0} if rule[b["key"]] != "shared" else by_salary if _between_salaries(b) else weight
         for lid in b["lines"]:
             for i, cents in _cents({i: by_id[lid]["monthly"] * p for i, p in part.items()}).items():
                 if cents:
@@ -303,7 +322,8 @@ def _blocks(doc: dict[str, Any], every: dict[str, Any], ids: list[str], income: 
         pays = {i: sum(alloc[i].get(lid, 0) for lid in b["lines"]) for i in ids}
         block_out.append({"key": b["key"], "name": b["name"], "monthly": b["monthly"], "rule": rule[b["key"]],
                           "paid_by": [{"id": i, "name": every[i]["name"], "monthly": c / 100, "share": round(c / b["monthly"], 1)}
-                                      for i, c in sorted(pays.items(), key=lambda kv: -kv[1] if rule[b["key"]] != "shared" else 0) if c]})
+                                      for i, c in sorted(pays.items(), key=lambda kv: -kv[1] if rule[b["key"]] != "shared" else 0) if c],
+                          **({"salaries": [{"id": i, "name": every[i]["name"]} for i in pays_of]} if _between_salaries(b) else {})})
     split_lines = [{"id": lid, "name": line["name"], "section": line["section"], "monthly": line["monthly"],
                     "paid_by": [{"id": i, "name": every[i]["name"], "monthly": alloc[i][lid] / 100,
                                  "per_pay": round(alloc[i][lid] / 100 / service.times_a_month(every[i]), 2)} for i in ids if alloc[i].get(lid)]}
@@ -366,17 +386,22 @@ def get() -> dict[str, Any]:
         except ValueError as exc:
             return {"saved": None, "now": None, "stale": False, "changes": [], "settings": _settings(None), "error": str(exc)}
     settings = _settings(saved.get("settings"))
-    older = settings["method"] == "blocks" and saved.get("engine", 1) < ENGINE
+    engine = saved.get("engine", 1) if settings["method"] == "blocks" else ENGINE
+    older = engine < 2
     stale = older or saved.get("fingerprint") != fingerprint(doc)
     known = {i["id"] for i in doc.get("income") or []}
     settings["sources"] = [s for s in settings["sources"] if s in known]
+    moved = False
     try:
-        now = compute(doc, **settings) if stale else saved.get("result")
+        now = compute(doc, **settings) if stale or engine < ENGINE else saved.get("result")
+        if not stale and engine < ENGINE:  # only said when it makes a difference to this split
+            moved = stale = now["sources"] != (saved.get("result") or {}).get("sources")
         error = None
     except ValueError as exc:
         now, error = None, str(exc)
     return {"saved": {"made_at": saved.get("made_at"), "result": saved.get("result")}, "now": now, "stale": stale,
-            "changes": [*changes(saved.get("snapshot") or {}, doc), *(["Splits now come out exact, with a line or so shared"] if older else [])] if stale else [], "settings": settings, "error": error}
+            "changes": [*changes(saved.get("snapshot") or {}, doc), *(["Splits now come out exact, with a line or so shared"] if older else []),
+                        *(["Relocation is now split between the salaries only"] if moved else [])] if stale else [], "settings": settings, "error": error}
 
 
 def save(sources: list[str] | None, method: str, personal: dict[str, str] | None, blocks: dict[str, str] | None = None) -> dict[str, Any]:
