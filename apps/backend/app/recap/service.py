@@ -12,11 +12,12 @@
 - **Where you went** (11.15): the sections opened most, and ones not opened at all (from 11.10's visit counts).
 - **Coming up** (11.15): renewals due in the next 30 days.
 
-From the 1st (after 8am) it shows on Home until you've seen it, a notification
-says it's ready, and it's filed in Siris as "<Month> recap" (tagged
-monthly-recap).
+From the 1st (after 8am) it shows on Home until you've seen it, and a
+notification says it's ready. It isn't filed in Siris (12.55.1): everything in it
+is already here, and Brad doesn't want health numbers copied into his notes.
 
-Kept in recap.json (SIRISOS_RECAP_PATH): which months were filed and seen.
+Kept in recap.json (SIRISOS_RECAP_PATH): which months were announced
+(`filed_at`, from when it was also filed) and seen.
 """
 
 from __future__ import annotations
@@ -272,7 +273,7 @@ def seen(ym: str) -> None:
 
 
 async def push_message(hub: Hub, local_now: datetime) -> list[dict[str, Any]]:
-    """On the 1st (from 8am) or soon after: file last month's recap in Siris, once, and say it's ready."""
+    """On the 1st (from 8am) or soon after: say last month's recap is ready, once."""
     today = local_now.date()
     if today.day > SHOW_DAYS or (today.day == 1 and local_now.hour < RECAP_HOUR):
         return []
@@ -282,13 +283,7 @@ async def push_message(hub: Hub, local_now: datetime) -> list[dict[str, Any]]:
         return []
     r = await build(hub, ym, today)
     text = as_text(r)
-    filed = None
-    try:
-        res = await sirisai_api.post(hub, "/siris/brain/capture", json={"title": title(ym), "text": text, "tags": ["monthly-recap"]}, timeout=30.0)
-        filed = (res or {}).get("title") or title(ym)
-    except sirisai_api.SirisAIError:
-        return []  # SirisAI's away: try again next time
-    state.setdefault(ym, {}).update({"filed_as": filed, "filed_at": local_now.isoformat(timespec="minutes")})
+    state.setdefault(ym, {}).update({"filed_at": local_now.isoformat(timespec="minutes")})
     _save(state)
     first = text.splitlines()[0][2:] if text else ""
     return [{"key": f"recap:{ym}", "topic": "brief", "title": f"Your {date.fromisoformat(ym + '-01'):%B} in short",
