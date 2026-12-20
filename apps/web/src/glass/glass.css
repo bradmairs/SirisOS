@@ -99,6 +99,11 @@
   box-sizing: border-box;
 }
 
+/* 12.52: a form control, picture or table is never wider than the card it's in (a file picker once poked out on a phone). */
+input, select, textarea, button, img, video, canvas, table {
+  max-width: 100%;
+}
+
 html {
   background: var(--bg);
 }
@@ -545,6 +550,9 @@ a {
   list-style: none;
   margin: 0;
   padding: 0;
+  /* 12.52: a list sitting in a grid or flex row can shrink to its card; its long lines wrap or end in "…" instead of
+     widening the card past the screen. */
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;

@@ -131,3 +131,38 @@ def test_a_goal_setstra_has_too_is_not_doubled(client):
     client.put("/api/v1/gym/lift-goals", headers=AUTH, json=[{"exercise": "bench-press", "target": 100, "by": "2027-12-19"}])
     client.put(SYNC, headers=AUTH, json={"goals": [BENCH]})
     assert [(g.title, g.from_app) for g in service.goals(2027)] == [("Bench Press 110 kg", "setstra")]
+
+
+# 12.52: yearly goals can be edited and removed, and one another app keeps in step stays that way.
+
+def test_your_own_goal_can_be_renamed_retargeted_and_removed(client):
+    gid = client.post("/api/v1/goals?year=2027", headers=AUTH, json={"title": "Read 12 books", "kind": "count", "target": 12, "unit": "books"}).json()["id"]
+    r = client.patch(f"/api/v1/goals/{gid}?year=2027", headers=AUTH, json={"title": "Read 20 books", "target": 20, "unit": "novels", "notes": "Fiction counts"})
+    assert r.status_code == 200
+    assert (r.json()["title"], r.json()["target"], r.json()["unit"], r.json()["notes"]) == ("Read 20 books", 20, "novels", "Fiction counts")
+    assert client.delete(f"/api/v1/goals/{gid}?year=2027", headers=AUTH).status_code == 204
+    assert service.goals(2027) == []
+
+
+def test_a_setstra_goal_removed_here_stays_removed_until_changed_there(client):
+    gid = client.put(SYNC, headers=AUTH, json={"goals": [BENCH]}).json()["added"][0]
+    assert client.patch(f"/api/v1/goals/{gid}?year=2027", headers=AUTH, json={"target": 120}).status_code == 422
+    assert client.patch(f"/api/v1/goals/{gid}?year=2027", headers=AUTH, json={"category": "health"}).status_code == 200
+    assert client.delete(f"/api/v1/goals/{gid}?year=2027", headers=AUTH).status_code == 204
+    assert client.put(SYNC, headers=AUTH, json={"goals": [BENCH]}).json()["added"] == []
+    assert service.goals(2027) == []
+    back = client.put(SYNC, headers=AUTH, json={"goals": [{**BENCH, "target": 115}]}).json()["added"]
+    assert [g.title for g in service.goals(2027)] == ["Bench Press 115 kg"] and len(back) == 1
+
+
+def test_a_gym_page_goal_edited_or_removed_here_changes_the_gym_page_too(client):
+    client.put("/api/v1/gym/lift-goals", headers=AUTH, json=[{"exercise": "bench-press", "target": 100, "by": "2027-12-19"}])
+    gid = service.goals(2027)[0].id
+    r = client.patch(f"/api/v1/goals/{gid}?year=2027", headers=AUTH, json={"target": 105})
+    assert r.status_code == 200 and r.json()["title"] == "Bench Press 105 kg" and r.json()["id"] == gid
+    assert [g["target"] for g in gym.load().lift_goals] == [105]
+    assert client.patch(f"/api/v1/goals/{gid}?year=2027", headers=AUTH, json={"title": "Bench lots"}).status_code == 422
+    assert client.delete(f"/api/v1/goals/{gid}?year=2027", headers=AUTH).status_code == 204
+    assert gym.load().lift_goals == [] and service.goals(2027) == []
+    client.get("/api/v1/goals?year=2027", headers=AUTH)  # opening Your year syncs the gym page again: it stays gone
+    assert service.goals(2027) == []

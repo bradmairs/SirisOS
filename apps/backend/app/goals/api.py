@@ -145,6 +145,8 @@ def change_goal(goal_id: str, body: Change, year: int | None = Year) -> dict[str
         return service.update(_year(year), goal_id, body.model_dump(exclude_none=True)).model_dump()
     except LookupError as exc:
         raise HTTPException(status_code=404, detail="No such goal.") from exc
+    except ValueError as exc:  # 12.52: a goal another app keeps in step
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.delete("/{goal_id}", status_code=204, response_class=Response)

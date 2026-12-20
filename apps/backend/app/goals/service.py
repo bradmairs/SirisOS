@@ -201,10 +201,23 @@ def add(year: int, goal: Goal) -> Goal:
     return goal
 
 
+# 12.52: what can be edited on a goal another app keeps in step. SETSTRA's are its own (change the weight there); the
+# gym page's target is changed on the gym page's lift goals too, so it stays changed.
+SYNCED_EDITS = {"setstra": {"category", "notes"}, "gym": {"category", "notes", "target"}}
+
+
 def update(year: int, goal_id: str, changes: dict[str, Any]) -> Goal:
     items = goals(year)
     for i, g in enumerate(items):
         if g.id == goal_id:
+            if g.from_app:
+                if set(changes) - SYNCED_EDITS[g.from_app]:
+                    where = "My SETSTRA" if g.from_app == "setstra" else "the gym page's lift goals"
+                    raise ValueError(f"This goal comes from {where}: change it there.")
+                if g.from_app == "gym" and "target" in changes:
+                    _gym_goal(g, year, target=float(changes["target"]))
+                    items = goals(year)  # sync_gym rewrote its title and target
+                    g = next(x for x in items if x.id == goal_id)
             items[i] = Goal.model_validate({**g.model_dump(), **changes, "id": g.id})
             _save(year, items)
             return items[i]
@@ -212,10 +225,45 @@ def update(year: int, goal_id: str, changes: dict[str, Any]) -> Goal:
 
 
 def delete(year: int, goal_id: str) -> None:
+    """12.52: a goal from the gym page is taken off its lift goals too, and one from SETSTRA is remembered as removed,
+    so neither comes back with the next sync (a SETSTRA goal does if its weight or day is changed there)."""
     items = goals(year)
-    if not any(g.id == goal_id for g in items):
+    goal = next((g for g in items if g.id == goal_id), None)
+    if goal is None:
         raise LookupError(goal_id)
-    _save(year, [g for g in items if g.id != goal_id])
+    if goal.from_app == "gym":
+        _gym_goal(goal, year, target=None)
+    elif goal.from_app == "setstra":
+        doc = _load()
+        gone = [d for d in doc.get(DISMISSED) or [] if isinstance(d, dict)]
+        gone.append(_dismissal("setstra", year, goal.exercise, goal.target, goal.by, goal.reps))
+        doc[DISMISSED] = gone[-100:]
+        json_store.write(_path(), doc)
+    _save(year, [g for g in goals(year) if g.id != goal_id])
+
+
+DISMISSED = "_dismissed"  # 12.52: in goals.json beside the years: SETSTRA goals removed here, kept off until changed there
+
+
+def _dismissal(app: str, year: int, exercise: str | None, target: float | None, by: str | None, reps: int | None) -> dict[str, Any]:
+    return {"app": app, "year": year, "exercise": exercise, "target": target, "by": by, "reps": reps}
+
+
+def _gym_goal(goal: Goal, year: int, target: float | None) -> None:
+    """The gym page's lift goal behind `goal`: its target changed, or (None) taken off. Your year then follows it."""
+    from app.gym import store as gym_store
+
+    doc = gym_store.load()
+    kept = []
+    for raw in doc.lift_goals or []:
+        if raw.get("exercise") == goal.exercise and str(raw.get("by", ""))[:4] == str(year):
+            if target is None:
+                continue
+            raw = {**raw, "target": target}
+        kept.append(raw)
+    doc.lift_goals = kept
+    gym_store.save(doc)
+    sync_gym(tasks.today())
 
 
 async def _health_days(hub: Hub, year: int, today: date) -> list[dict[str, Any]] | None:
@@ -520,6 +568,7 @@ def _sync(app: str, incoming: list[SetstraGoal], today: date) -> dict[str, list[
     doc = _load()
     years = {int(y) for y, v in doc.items() if y.isdigit() and any((x or {}).get("from_app") == app for x in v)} | set(by_year)
     out: dict[str, list[str]] = {"added": [], "changed": [], "removed": [], "kept": []}
+    dismissed = [d for d in doc.get(DISMISSED) or [] if isinstance(d, dict)]
     for year in sorted(years):
         items = goals(year)
         wanted = {g.exercise: g for g in by_year.get(year, [])}
@@ -542,6 +591,8 @@ def _sync(app: str, incoming: list[SetstraGoal], today: date) -> dict[str, list[
                 out["changed"].append(g.id)
             kept.append(fresh)
         for new in wanted.values():
+            if _dismissal(app, year, new.exercise, new.target, new.by, new.reps) in dismissed:
+                continue  # 12.52: removed on Your year
             g = Goal(title=setstra_title(new), kind="lift", target=new.target, unit="kg", exercise=new.exercise, reps=new.reps,
                      by=new.by, from_app=app, category="fitness", notes=NOTES[app])  # type: ignore[arg-type]
             kept.append(g)
