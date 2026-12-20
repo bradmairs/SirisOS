@@ -224,3 +224,46 @@ def test_a_four_week_month_counts_two_fortnightly_pays(client):
             "sections": {"expenses": [{"id": "r", "name": "Rent", "amount": 500, "every": "fortnightly", "four_weeks": True}]}}
     other = client.put("/api/v1/budget", json=body).json()
     assert "four_weeks" not in other["income"][0] and other["totals"]["expenses"] == 1083.33
+
+
+# -- 12.56: Relocation between the salaries, or an ordinary savings line -------------------------------------------------
+
+def test_relocation_is_split_between_the_two_salaries_only_and_everyone_still_pays_the_same_share(client):
+    _budget_with_relocation(client)
+    r = client.post("/api/v1/budget/split/preview", json={"sources": []}).json()  # the car allowance shares the budget too
+    reloc = next(b for b in r["blocks"] if b["key"] == "reloc")
+    assert [s["id"] for s in reloc["salaries"]] == ["sam", "alex"]
+    assert {p["id"]: p["share"] for p in reloc["paid_by"]} == {"sam": 60.0, "alex": 40.0}
+    assert len({s["percent_of_income"] for s in r["sources"]}) == 1 and len(r["sources"]) == 3
+    assert all("salaries" not in b for b in r["blocks"] if b["key"] != "reloc")
+
+
+def test_relocation_turned_off_is_an_ordinary_savings_line_and_stays_off(client):
+    _budget_with_relocation(client)
+    kept = client.put("/api/v1/budget/split", json={"sources": ["sam", "alex"], "method": "blocks", "blocks": {"reloc": "auto"}}).json()
+    reloc = next(b for b in kept["now"]["blocks"] if b["key"] == "reloc")
+    assert reloc["rule"] == "auto" and len(reloc["paid_by"]) == 1 and len(reloc["salaries"]) == 2
+    assert client.get("/api/v1/budget/split").json()["settings"]["blocks"] == {"reloc": "auto"}
+
+
+def test_salaries_are_each_persons_main_pay():
+    def src(n, amount):
+        return {"id": n, "name": n, "amount": amount, "every": "monthly"}
+    assert split.salaries([src("Sam's Pay", 5000), src("Sam's Car Allowance", 900), src("Alex's Pay", 4000), src("Dividends", 9000)]) == ["Sam's Pay", "Alex's Pay"]
+    assert split.salaries([src("Work", 5000), src("Alex's Pay", 4000)]) == ["Work", "Alex's Pay"]  # can't tell: all of them
+
+
+def test_a_kept_split_is_only_offered_again_when_relocation_moves(client):
+    from app.services import json_store
+
+    _budget_with_relocation(client)
+    for sources, moves in ((["sam", "alex"], False), ([], True)):
+        client.put("/api/v1/budget/split", json={"sources": sources, "method": "blocks"})
+        saved = json_store.read(split._path(), None)
+        saved["engine"] = 2
+        if moves:  # as it was: the car allowance paid part of it
+            saved["result"]["sources"][0]["total"] -= 10
+        json_store.write(split._path(), saved)
+        got = client.get("/api/v1/budget/split").json()
+        assert got["stale"] is moves
+        assert got["changes"] == (["Relocation is now split between the salaries only"] if moves else [])
