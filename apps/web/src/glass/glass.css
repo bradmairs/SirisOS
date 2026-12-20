@@ -99,9 +99,15 @@
   box-sizing: border-box;
 }
 
-/* 12.52: a form control, picture or table is never wider than the card it's in (a file picker once poked out on a phone). */
-input, select, textarea, button, img, video, canvas, table {
+/* 12.52: a form control, picture or table is never wider than the card it's in (a file picker once poked out on a phone).
+   12.59.1: a picture held narrower keeps its shape (object-fit) rather than being squashed, and canvases are left out:
+   each is sized by its own component, and the SirisAI orb is drawn wider than its box on purpose, so its glow isn't
+   clipped (capping it stretched the orb into an oval). */
+input, select, textarea, button, img, video, table {
   max-width: 100%;
+}
+img, video {
+  object-fit: contain;
 }
 
 html {
