@@ -62,6 +62,7 @@ from app.health.api import router as health_router
 from app.life.api import router as life_router
 from app.budget.api import router as budget_router, tap_router as budget_tap_router
 from app.tax.api import router as tax_router
+from app.cron.api import router as cron_router
 from app.jobs_api import router as jobs_router
 from app.engineering.minutes_api import router as minutes_router
 from app.timeline_api import router as timeline_router
@@ -132,6 +133,7 @@ for router in (
     budget_tap_router,
     tax_router,
     jobs_router,  # 12.7
+    cron_router,  # 12.58
     minutes_router,  # 12.17
     timeline_router,  # 12.9
     trails_explore_router,  # 12.6: before /{walk_id}

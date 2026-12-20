@@ -326,6 +326,15 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | --- | --- |
 | `POST /api/v1/command` |  |
 
+### `/api/v1/cron`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/cron` |  |
+| `POST /api/v1/cron/edit` |  |
+| `POST /api/v1/cron/preview` |  |
+| `POST /api/v1/cron/unlock` |  |
+
 ### `/api/v1/decisions`
 
 | Route | What it does |

@@ -14,6 +14,8 @@ const EVENTS: Record<string, string> = {
   unlocked: "Unlocked", "session-start": "Terminal opened", "session-end": "Terminal closed", "code-refused": "Wrong code",
   "password-refused": "Wrong password", "2fa-on": "2FA turned on", "2fa-off": "2FA turned off", "2fa-setup-started": "2FA setup started",
   "2fa-reset-on-server": "2FA reset on the server", "host-key-pinned": "Host key remembered", "host-key-forgotten": "Host key forgotten",
+  "cron-unlocked": "Cron jobs unlocked", "cron-add": "Cron job added", "cron-change": "Cron job changed", "cron-delete": "Cron job removed",
+  "cron-enable": "Cron job switched on", "cron-disable": "Cron job switched off", "cron-watch": "Cron job watched", "cron-unwatch": "Cron job no longer watched",
 };
 
 /** A six-digit code box that suits phone autofill and authenticator apps. */

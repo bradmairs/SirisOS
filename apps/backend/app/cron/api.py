@@ -1,0 +1,130 @@
+"""Cron jobs on the servers (12.58): see them, and add, change or remove them, through SirisAI (4.59), which reads each
+server's crontab over SSH.
+
+    GET  /api/v1/cron            every server and its jobs. `cached`: what SirisAI last saw, at once
+    POST /api/v1/cron/preview    {schedule, command?, host?}: in words, the next runs, and what would stop it working
+    POST /api/v1/cron/unlock     {code}: a fresh 2FA code allows changes for 10 minutes; gives the key /edit needs
+    POST /api/v1/cron/edit       {key, action, host, ...}: add, change, delete, enable, disable, watch or unwatch a job
+
+A cron job is a command that runs on a server, so changing one is guarded like the terminal: a signed-in session isn't
+enough. The key lives in this process's memory and the page's, and only works from where it was unlocked. Each change is
+in the terminal's activity list, with what was changed but never the command (it can hold a password).
+"""
+
+from __future__ import annotations
+
+import secrets
+import threading
+import time
+from typing import Any, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field
+
+from app.auth import require_user
+from app.hub import sirisai_api
+from app.hub.service import Hub, get_hub
+from app.security import api as security_api
+from app.terminal import service as terminal
+from app.terminal import store
+from app.terminal.api import _check_code
+
+router = APIRouter(prefix="/api/v1/cron", tags=["cron"], dependencies=[Depends(require_user)])
+
+UNLOCK_SECONDS = 600
+OLD_SIRISAI = "Update SirisAI to 4.59 or later to change cron jobs from here."
+
+_unlocked: dict[str, tuple[str, float]] = {}  # key -> (client, expires)
+_lock = threading.Lock()
+
+
+def _new_key(client: str) -> str:
+    key, now = secrets.token_urlsafe(32), time.monotonic()
+    with _lock:
+        for k in [k for k, v in _unlocked.items() if v[1] < now]:
+            _unlocked.pop(k, None)
+        _unlocked[key] = (client, now + UNLOCK_SECONDS)
+    return key
+
+
+def _is_unlocked(key: str, client: str) -> bool:
+    with _lock:
+        found = _unlocked.get(key)
+    return bool(found) and found[0] == client and found[1] >= time.monotonic()
+
+
+def reset() -> None:
+    with _lock:
+        _unlocked.clear()
+
+
+def _fail(exc: sirisai_api.SirisAIError) -> HTTPException:
+    text = str(exc).removeprefix("SirisAI: ")
+    if exc.status in (404, 405):
+        return HTTPException(status_code=409, detail=OLD_SIRISAI)
+    return HTTPException(status_code=exc.status, detail=text)
+
+
+@router.get("")
+async def overview(cached: bool = False, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    body = await sirisai_api.get(hub, "/siris/cron_jobs/overview", params={"cached": "true"} if cached else None, timeout=45.0)
+    ok = isinstance(body, dict)
+    return {"available": ok, "hosts": body.get("hosts") or [] if ok else [], "at": body.get("at") if ok else None,
+            "cached": cached, "two_factor": terminal.two_factor()["set_up"]}
+
+
+class Preview(BaseModel):
+    schedule: str = Field(max_length=200)
+    command: str = Field("", max_length=4000)
+    host: str = Field("", max_length=300)
+
+
+@router.post("/preview")
+async def preview(body: Preview, hub: Hub = Depends(get_hub)) -> Any:
+    try:
+        return await sirisai_api.post(hub, "/siris/cron_jobs/preview", json=body.model_dump(), timeout=15.0)
+    except sirisai_api.SirisAIError as exc:
+        raise _fail(exc) from None
+
+
+class Code(BaseModel):
+    code: str = Field(min_length=6, max_length=12)
+
+
+@router.post("/unlock")
+def unlock(body: Code, request: Request) -> dict[str, Any]:
+    if not terminal.two_factor()["set_up"]:
+        raise HTTPException(status_code=403, detail="Set up 2FA on the Terminal page first.")
+    client = security_api.client_of(request)
+    try:
+        _check_code(body.code, client, "cron")
+    except HTTPException as exc:  # a 401 would sign the web app out, and only the code was wrong
+        if exc.status_code != 401:
+            raise
+        raise HTTPException(status_code=422, detail=exc.detail) from None
+    store.audit("cron-unlocked", client=client)
+    return {"key": _new_key(client), "expires_in": UNLOCK_SECONDS}
+
+
+class Edit(BaseModel):
+    key: str = Field(max_length=100)
+    action: Literal["add", "change", "delete", "enable", "disable", "watch", "unwatch"]
+    host: str = Field(min_length=1, max_length=300)
+    line: str = Field("", max_length=5000)
+    schedule: str | None = Field(None, max_length=200)
+    command: str | None = Field(None, max_length=4000)
+    name: str | None = Field(None, max_length=200)
+    watch: bool = False
+
+
+@router.post("/edit")
+async def edit(body: Edit, request: Request, hub: Hub = Depends(get_hub)) -> Any:
+    client = security_api.client_of(request)
+    if not _is_unlocked(body.key, client):
+        raise HTTPException(status_code=403, detail="locked: enter a 2FA code to change cron jobs.")
+    try:
+        out = await sirisai_api.post(hub, "/siris/cron_jobs/edit", json=body.model_dump(exclude={"key"}, exclude_none=True), timeout=45.0)
+    except sirisai_api.SirisAIError as exc:
+        raise _fail(exc) from None
+    store.audit(f"cron-{body.action}", client=client, host=body.host)
+    return out
