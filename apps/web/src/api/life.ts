@@ -11,6 +11,12 @@ export interface Doc {
   /** Which file is the receipt itself: the invoice PDF, a photo, or the email (SirisAI 5.41). */
   receipt_file?: string | null;
 }
+/** 12.53: what adding a receipt did: the receipt kept, the things added, how many were in Things already. */
+export interface AddedReceipt extends Doc {
+  things: { id: number; name: string; shop?: string | null; bought?: string | null; warranty_until?: string | null; return_until?: string | null }[];
+  already: number;
+  problem?: string;
+}
 export interface Bill {
   id: number; kind: "renewal" | "trial_ending" | "price_rise" | "bill_due"; service: string; subject: string;
   amount: number | null; old_amount: number | null; currency: string; due_date: string | null; status: string; label: string;
@@ -59,6 +65,12 @@ export const life = {
     const form = new FormData();
     form.append("file", file);
     return api<Doc>(`${L}/documents`, { method: "POST", body: form });
+  },
+  /** 12.53: a receipt added by hand; SirisAI keeps it and adds what was bought to Things. */
+  addReceipt: (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return api<AddedReceipt>(`${L}/receipts`, { method: "POST", body: form });
   },
   document: (id: number) => api<Doc>(`${L}/documents/${id}`),
   deleteDocument: (id: number) => api<{ deleted: number }>(`${L}/documents/${id}`, { method: "DELETE" }),

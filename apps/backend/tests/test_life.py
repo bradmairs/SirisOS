@@ -25,6 +25,8 @@ def client(monkeypatch, seen):
     def handler(request: httpx.Request) -> httpx.Response:
         path = request.url.path
         seen.append((request.method, path, dict(request.url.params), request.content))
+        if path == "/siris/documents/receipts" and request.method == "POST":  # 12.53
+            return httpx.Response(200, json={"id": 9, "kind": "receipt", "sender": "Harvey Norman", "things": [{"id": 1, "name": "Fridge"}], "already": 0})
         if path == "/siris/documents" and request.method == "POST":
             if b"zip" in request.content[:400]:
                 return httpx.Response(422, json={"detail": "Send a PDF, a photo (JPEG or PNG) or a text file."})
@@ -125,3 +127,9 @@ def test_a_receipts_original_comes_with_nothing_able_to_run(client, seen):
     assert seen[-1][1] == "/siris/documents/7/files/email.html"
     assert client.get("/api/v1/life/documents?kind=receipt&limit=300", headers=AUTH).status_code == 200
     assert seen[-1][2]["kind"] == "receipt" and seen[-1][2]["limit"] == "300"
+
+
+def test_a_receipt_added_by_hand_goes_to_sirisai(client, seen):
+    r = client.post("/api/v1/life/receipts", headers=AUTH, files={"file": ("IMG_2201.jpg", b"\xff\xd8jpg", "image/jpeg")})
+    assert r.status_code == 200 and r.json()["things"] == [{"id": 1, "name": "Fridge"}]
+    assert seen[-1][0:2] == ("POST", "/siris/documents/receipts") and b"IMG_2201.jpg" in seen[-1][3]
