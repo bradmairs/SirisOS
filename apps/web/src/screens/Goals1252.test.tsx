@@ -47,3 +47,27 @@ describe("SirisOS 12.52: editing a year's goal", () => {
     expect(screen.getByRole("textbox", { name: "Notes" })).toBeInTheDocument();
   });
 });
+
+describe("SirisOS 12.53: next year's goals record nothing until 1 January", () => {
+  it("shows when each starts and its target, with no ticks, counts or bar", async () => {
+    signIn();
+    mockFetch({
+      "/api/v1/goals?year=2027": () => jsonResponse({ year: 2027, today: "2026-12-20", through_year: 0, set_them: false, starts: "2027-01-01",
+        goals: [
+          goal({ id: "run", title: "Run 500 km total", kind: "running_km", target: 500, unit: "km", value: null, percent: null, state: "open", starts: "2027-01-01" }),
+          goal({ id: "books", title: "Read 12 books", kind: "count", target: 12, unit: "books", value: null, percent: null, state: "open", starts: "2027-01-01" }),
+          goal({ id: "cp", title: "Get chartered", value: null, percent: null, state: "open", starts: "2027-01-01" }),
+        ] }),
+    });
+    render(<GoalsCard thisYear={2026} />);
+    // ?goals=2027 isn't set, so step to next year
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Next year" }));
+    expect(await screen.findByText(/target 500 km/)).toBeInTheDocument();
+    expect(screen.getAllByText("Starts 1 Jan")).toHaveLength(3);
+    expect(screen.queryByText("On track")).toBeNull();
+    expect(screen.queryByRole("button", { name: 'One more for "Read 12 books"' })).toBeNull();
+    expect(screen.queryByRole("button", { name: 'Mark "Get chartered" done' })).toBeNull();
+    expect(screen.queryByRole("img", { name: /% there/ })).toBeNull();
+    expect(screen.getByRole("button", { name: 'Edit "Read 12 books"' })).toBeInTheDocument();
+  });
+});

@@ -15,6 +15,7 @@ from app.entrypoint import app
 from app.goals import measures, service
 from app.hub import service as hub_service
 from app.hub.service import reset_hub
+from app.tasks import service as tasks
 from tests.test_hub import AUTH, ENV
 
 STATE: dict = {"llm": None, "days": []}
@@ -101,7 +102,8 @@ def test_a_running_weekly_average_makes_up_a_short_week():
     assert done == (100, "done")
 
 
-def test_the_meditation_goal_counts_apple_healths_mindful_days_and_ticks(setup):
+def test_the_meditation_goal_counts_apple_healths_mindful_days_and_ticks(setup, monkeypatch):
+    monkeypatch.setattr(tasks, "today", lambda: date(2026, 12, 20))  # set in December, for next year
     c = TestClient(app)
     STATE["days"] = [{"date": "2026-12-31", "metrics": {"mindful_minutes": 10}},  # last year
                      *({"date": f"2027-01-0{d}", "metrics": {"mindful_minutes": 12}} for d in (1, 2, 3, 5))]
@@ -112,7 +114,8 @@ def test_the_meditation_goal_counts_apple_healths_mindful_days_and_ticks(setup):
     assert added.status_code == 200, added.text
     goal = added.json()
     assert goal["measure"] == "day-week-mindful" and goal["unit"] == "days a week"
-    # Ticked by hand on the 6th (a walk with no watch), on top of Apple Health's days.
+    # Ticked by hand on the 6th (a walk with no watch), on top of Apple Health's days (12.53: once the year's begun).
+    monkeypatch.setattr(tasks, "today", lambda: date(2027, 1, 7))
     assert c.post(f"/api/v1/goals/{goal['id']}/log?year=2027", json={"day": "2027-01-06", "amount": 1}, headers=AUTH).status_code == 200
     assert c.post(f"/api/v1/goals/{goal['id']}/log?year=2026", json={"day": "2027-01-06", "amount": 1}, headers=AUTH).status_code == 422
     body = asyncio.run(service.overview(hub_service.get_hub(), 2027, date(2027, 1, 7)))

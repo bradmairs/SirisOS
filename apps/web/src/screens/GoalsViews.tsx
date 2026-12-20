@@ -36,6 +36,7 @@ const num = (v: number) => (Number.isInteger(v) ? v.toLocaleString() : v.toLocal
 
 /** "4.6 of 5 days a week", "Done", "Not yet". */
 export function figure(g: YearGoal): string {
+  if (g.starts) return `Starts ${new Date(`${g.starts}T12:00:00`).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}`;  // 12.53
   if (g.target == null || g.kind === "done") return g.done || g.state === "done" ? "Done" : "Not yet";
   return `${num(g.value ?? 0)} of ${num(g.target)}${g.unit ? ` ${g.unit}` : ""}`;
 }
@@ -104,7 +105,7 @@ export function GoalRings({ groups, through }: { groups: { summary: CategorySumm
             {items.map((g) => (
               <li key={g.id} className={`goal-tile goal-tile--${TONE[g.state]}`}>
                 <Ring value={pct(g)} tone={TONE[g.state]}>
-                  {g.state === "done" ? <span aria-hidden="true">✓</span> : <strong>{Math.round(pct(g))}%</strong>}
+                  {g.state === "done" ? <span aria-hidden="true">✓</span> : g.starts ? <strong>–</strong> : <strong>{Math.round(pct(g))}%</strong>}
                 </Ring>
                 <span className="goal-tile__title">{g.title}</span>
                 <span className="goal-tile__figure">{figure(g)}</span>
@@ -144,7 +145,7 @@ export function GoalPace({ list, through }: { list: YearGoal[]; through: number 
               <div className="pace-row__track" role="img" aria-label={`${Math.round(pct(g))}% there, ${ahead >= 0 ? `${ahead} points ahead of` : `${-ahead} points behind`} the year`}>
                 <div className="pace-row__fill" style={{ width: `${pct(g)}%` }} />
               </div>
-              <span className="pace-row__delta">{g.state === "done" ? "Done" : ahead >= 0 ? `+${ahead}` : `${ahead}`}</span>
+              <span className="pace-row__delta">{g.starts ? "–" : g.state === "done" ? "Done" : ahead >= 0 ? `+${ahead}` : `${ahead}`}</span>
             </div>
           );
         })}

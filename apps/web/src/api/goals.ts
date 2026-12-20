@@ -40,6 +40,8 @@ export interface YearGoal {
   entry?: "day" | "amount";
   per?: "year" | "week" | "month";
   today_logged?: number;
+  /** 12.53: the year hasn't started (YYYY-01-01): no progress is recorded or shown until then. */
+  starts?: string;
 }
 
 /** 12.48: a way of tracking a goal, made up by SirisAI and kept for next time. */
@@ -84,6 +86,8 @@ export interface YearGoals {
   categories?: CategorySummary[];
   /** 12.48: the ways of tracking SirisAI has made up, offered in "How it's tracked". */
   measures?: Measure[];
+  /** 12.53: set while the year hasn't started. */
+  starts?: string | null;
 }
 
 export const KIND_LABEL: Record<GoalKind, string> = {

@@ -172,6 +172,8 @@ def save_measure(spec: m_.MeasureSpec, by: str = "sirisai") -> m_.Measure:
 
 def log_entry(year: int, goal_id: str, day: str, amount: float) -> Goal:
     """12.48: a day ticked (1) or unticked (0), or the amount for a day, on a goal tracked a way SirisAI made up."""
+    if day < date(year, 1, 1).isoformat() or day > tasks.today().isoformat():
+        raise ValueError(f"Progress on your {year} goals is only for days from 1 January to today.")
     items = goals(year)
     for i, g in enumerate(items):
         if g.id == goal_id:
@@ -187,6 +189,8 @@ def log_entry(year: int, goal_id: str, day: str, amount: float) -> Goal:
 
 
 def add(year: int, goal: Goal) -> Goal:
+    if not_started(year):  # 12.53: nothing counts before 1 January
+        goal = goal.model_copy(update={"progress": 0, "done": False, "log": {}})
     if goal.created is None:
         goal.created = tasks.today().isoformat()
     if goal.category is None:
@@ -207,6 +211,8 @@ SYNCED_EDITS = {"setstra": {"category", "notes"}, "gym": {"category", "notes", "
 
 
 def update(year: int, goal_id: str, changes: dict[str, Any]) -> Goal:
+    if not_started(year) and ({"progress", "done"} & set(changes)):
+        raise ValueError(f"Progress on your {year} goals starts on 1 January.")
     items = goals(year)
     for i, g in enumerate(items):
         if g.id == goal_id:
@@ -370,6 +376,8 @@ async def overview(hub: Hub, year: int | None = None, today: date | None = None)
         pass
     seed_built_in(year)
     items = goals(year)
+    if today < date(year, 1, 1):
+        return _not_started(year, today, items)
     counts = await measured(hub, year, today) if any(g.kind in MEASURED for g in items) else {}
     through = _fraction_of_year(year, today)
     saved = {x.id: x for x in saved_measures()}
@@ -415,6 +423,29 @@ async def overview(hub: Hub, year: int | None = None, today: date | None = None)
             "setting_due": bool(asked and asked["kind"] == "set" and asked["year"] == year),
             "review_due": bool(asked and asked["kind"] == "review" and asked["year"] == year),
             "reviewed": f"review:{year}" in _marks(), "later": later_from_setstra(year)}
+
+
+def _not_started(year: int, today: date, items: list[Goal]) -> dict[str, Any]:
+    """12.53: a year that hasn't started (next year's goals, set in December) records no progress: every goal is "not
+    yet", with no figure, until 1 January. A count, tick or logged day put on one early is cleared."""
+    first = date(year, 1, 1).isoformat()
+    clean = [g.model_copy(update={"progress": 0, "done": False, "log": {d: v for d, v in g.log.items() if d >= first}}) for g in items]
+    if clean != items:
+        _save(year, clean)
+    out = [{**g.model_dump(), "category": category_of(g), "value": None, "percent": None, "state": "open", "starts": first,
+            "source": MEASURED[g.kind][1] if g.kind in MEASURED else "SETSTRA" if g.kind == "lift" else None,
+            "total": None, "today_logged": 0} for g in clean]
+    asked = prompt(today)
+    setting_next = today.month == 12 and year == today.year + 1
+    return {"year": year, "today": today.isoformat(), "through_year": 0, "goals": out, "starts": first,
+            "measures": [x.model_dump() for x in saved_measures()], "categories": categories(out),
+            "set_them": not items and setting_next and f"review:{today.year}" in _marks(),
+            "setting_due": bool(asked and asked["kind"] == "set" and asked["year"] == year),
+            "review_due": False, "reviewed": f"review:{year}" in _marks(), "later": later_from_setstra(year)}
+
+
+def not_started(year: int) -> bool:
+    return tasks.today() < date(year, 1, 1)
 
 
 def later_from_setstra(year: int) -> list[dict[str, Any]]:
