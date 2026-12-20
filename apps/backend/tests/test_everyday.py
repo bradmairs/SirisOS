@@ -142,6 +142,8 @@ def test_return_windows_from_the_receipt_or_the_shop(client):
     c.post("/api/v1/returns/2", json={"by": "2026-12-06"}, headers=AUTH)
     w = {x["id"]: x for x in c.get("/api/v1/returns", headers=AUTH).json()["windows"]}
     assert w["1"]["state"] == "keeping" and not w["1"]["open"] and w["2"]["from"] == "yours"
+    c.post("/api/v1/returns/3", json={"state": "removed"}, headers=AUTH)  # 12.60: deleted from Life Admin
+    assert "3" not in {x["id"] for x in c.get("/api/v1/returns", headers=AUTH).json()["windows"]}
 
 
 # -- 4. appliances ------------------------------------------------------------------------------------------------------------

@@ -37,7 +37,7 @@ export const readLater = {
 
 export const returnsApi = {
   list: () => api<{ windows: ReturnWindow[]; unavailable?: string }>("/api/v1/returns"),
-  change: (id: string, c: { by?: string; state?: "keeping" | "returned" | "" }) => api<Record<string, string>>(`/api/v1/returns/${id}`, json(c)),
+  change: (id: string, c: { by?: string; state?: "keeping" | "returned" | "removed" | "" }) => api<Record<string, string>>(`/api/v1/returns/${id}`, json(c)),
 };
 
 export const siteVisit = {

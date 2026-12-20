@@ -12,6 +12,7 @@ import { AddReceipt } from "../components/AddReceipt";
 import { ReturnsCard } from "../components/ReturnsCard";
 import { SaveButton } from "../components/SaveButton";
 import { RenewalsCard } from "./RenewalsCard";
+import { RowDelete, without } from "../components/RowDelete";
 
 function day(iso: string) {
   return new Date(iso.length <= 10 ? `${iso}T00:00:00` : iso).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
@@ -26,6 +27,7 @@ export function DocumentsCard() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ tone: "good" | "critical"; text: string } | null>(null);
   const [open, setOpen] = useState<Doc | null>(null);
+  const [gone, setGone] = useState<Set<string | number>>(new Set());  // 12.60: deleted, waiting on Undo
   const picker = useRef<HTMLInputElement>(null);
 
   async function add(file: File) {
@@ -77,16 +79,20 @@ export function DocumentsCard() {
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>{q ? "Nothing matches." : "None yet."}</p>
       ) : (
         <List className="items">
-          {(data ?? []).map((d) => (
+          {without(data, gone, (d) => d.id).map((d) => (
             <li key={d.id}>
-              <button type="button" className="item item--button" onClick={async () => setOpen(open?.id === d.id ? null : await life.document(d.id))}>
-                <span className="item__text">
-                  <div className="item__title">{d.title}</div>
-                  <div className="item__subtitle">
-                    {[d.sender, day(d.added_at), d.due[0] ? `due ${day(d.due[0].date)}${d.due[0].amount ? ` ${money(d.due[0].amount)}` : ""}` : ""].filter(Boolean).join(" · ")}
-                  </div>
-                </span>
-              </button>
+              <div className="row-with-delete">
+                <button type="button" className="item item--button" onClick={async () => setOpen(open?.id === d.id ? null : await life.document(d.id))}>
+                  <span className="item__text">
+                    <div className="item__title">{d.title}</div>
+                    <div className="item__subtitle">
+                      {[d.sender, day(d.added_at), d.due[0] ? `due ${day(d.due[0].date)}${d.due[0].amount ? ` ${money(d.due[0].amount)}` : ""}` : ""].filter(Boolean).join(" · ")}
+                    </div>
+                  </span>
+                </button>
+                <RowDelete name={d.title} run={async () => { await life.deleteDocument(d.id); await reload(true); }}
+                  hide={() => setGone((g) => new Set(g).add(d.id))} restore={() => setGone((g) => { const n = new Set(g); n.delete(d.id); return n; })} />
+              </div>
               {open?.id === d.id && (
                 <div style={{ padding: "4px 12px 12px" }}>
                   <p style={{ margin: "0 0 8px" }}>{open.summary}</p>
@@ -149,6 +155,7 @@ export function ReceiptsCard() {
   const [open, setOpen] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [gone, setGone] = useState<Set<string | number>>(new Set());  // 12.60: deleted, waiting on Undo
 
   async function check(days: number) {
     setBusy(true);
@@ -163,7 +170,7 @@ export function ReceiptsCard() {
     }
   }
 
-  const receipts = list.data ?? [];
+  const receipts = without(list.data, gone, (d) => d.id);
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Receipts">
       <header className="widget__head"><Mail aria-hidden="true" /><span>Receipts{receipts.length ? ` (${receipts.length})` : ""}</span>
@@ -191,12 +198,16 @@ export function ReceiptsCard() {
         <LatestThenGrouped items={receipts} label="receipts" latest={q ? Number.MAX_SAFE_INTEGER : 5} newest={(a, b) => b.added_at.localeCompare(a.added_at)}
           category={(d) => categoryOf(d.title, d.sender)} render={(d) => (
             <li key={d.id}>
-              <button type="button" className="item item--button" aria-expanded={open === d.id} onClick={() => setOpen(open === d.id ? null : d.id)}>
-                <span className="item__text">
-                  <div className="item__title">{d.title}</div>
-                  <div className="item__subtitle">{d.summary || d.sender}</div>
-                </span>
-              </button>
+              <div className="row-with-delete">
+                <button type="button" className="item item--button" aria-expanded={open === d.id} onClick={() => setOpen(open === d.id ? null : d.id)}>
+                  <span className="item__text">
+                    <div className="item__title">{d.title}</div>
+                    <div className="item__subtitle">{d.summary || d.sender}</div>
+                  </span>
+                </button>
+                <RowDelete name={d.title} what={`Deleted the receipt ${d.title} (it stays in your email)`} run={async () => { await life.deleteDocument(d.id); await list.reload(true); }}
+                  hide={() => setGone((g) => new Set(g).add(d.id))} restore={() => setGone((g) => { const n = new Set(g); n.delete(d.id); return n; })} />
+              </div>
               {open === d.id && <div style={{ padding: "4px 12px 12px" }}><ReceiptView id={d.id} onRemoved={() => { setOpen(null); void list.reload(true); }} /></div>}
             </li>
           )} />
@@ -210,6 +221,7 @@ const BILL_KIND: Record<Bill["kind"], string> = { renewal: "Renews", trial_endin
 /** Renewals, trials ending, price rises and bills due, found in email (7.3). */
 export function BillsCard() {
   const { data, reload } = useResource("life:bills", () => life.bills(), { staleMs: 60_000 });
+  const [gone, setGone] = useState<Set<string | number>>(new Set());  // 12.60: deleted, waiting on Undo
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
@@ -241,7 +253,7 @@ export function BillsCard() {
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>Nothing renewing or due in your email.</p>
       ) : (
         <List className="items">
-          {(data ?? []).map((b) => (
+          {without(data, gone, (b) => b.id).map((b) => (
             <li key={b.id} className="item">
               <span className="item__text">
                 <div className="item__title">{b.label}</div>
@@ -250,6 +262,8 @@ export function BillsCard() {
               <span className="row" style={{ gap: 6 }}>
                 <button type="button" className="button button--small" onClick={() => mark(b, "done")}>Done</button>
                 <button type="button" className="button button--small" onClick={() => mark(b, "ignored")}>Ignore</button>
+                <RowDelete name={b.label} run={async () => { await life.deleteBill(b.id); await reload(true); }}
+                  hide={() => setGone((g) => new Set(g).add(b.id))} restore={() => setGone((g) => { const n = new Set(g); n.delete(b.id); return n; })} />
               </span>
             </li>
           ))}
@@ -259,12 +273,15 @@ export function BillsCard() {
   );
 }
 
-function TripRow({ trip, onAway }: { trip: Trip; onAway: (on: boolean) => Promise<void> }) {
+function TripRow({ trip, onAway, remove }: { trip: Trip; onAway: (on: boolean) => Promise<void>; remove: React.ReactNode }) {
   const highs = trip.weather.map((w) => w.high_c).filter((v): v is number => v != null);
   const lows = trip.weather.map((w) => w.low_c).filter((v): v is number => v != null);
   return (
     <li className="item" style={{ display: "block" }}>
-      <div className="item__title">{trip.destination} · {day(trip.start)}{trip.nights ? `, ${trip.nights} night${trip.nights === 1 ? "" : "s"}` : ""}</div>
+      <div className="row-with-delete">
+        <div className="item__title" style={{ flex: 1, minWidth: 0 }}>{trip.destination} · {day(trip.start)}{trip.nights ? `, ${trip.nights} night${trip.nights === 1 ? "" : "s"}` : ""}</div>
+        {remove}
+      </div>
       {highs.length > 0 && <div className="item__subtitle">{Math.round(Math.min(...lows))}–{Math.round(Math.max(...highs))}°C there</div>}
       <p style={{ margin: "6px 0", fontSize: 14 }}><strong>Pack:</strong> {trip.packing.join(", ")}</p>
       <p className="muted" style={{ margin: "0 0 8px", fontSize: 14 }}><strong>House:</strong> {trip.house.join("; ")}</p>
@@ -279,6 +296,7 @@ function TripRow({ trip, onAway }: { trip: Trip; onAway: (on: boolean) => Promis
 /** Trips in the calendar, with the weather there and what to pack (7.3). */
 export function TravelCard() {
   const { data, reload } = useResource("life:travel", () => life.travel(), { staleMs: 10 * 60_000 });
+  const [gone, setGone] = useState<Set<string | number>>(new Set());  // 12.60: deleted, waiting on Undo
   async function away(on: boolean) {
     await life.away(on);
     await reload(true);
@@ -289,7 +307,9 @@ export function TravelCard() {
       {data && data.length === 0 ? (
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>No trips in the calendar for the next three weeks.</p>
       ) : (
-        <List className="items">{(data ?? []).map((t) => <TripRow key={t.key} trip={t} onAway={away} />)}</List>
+        <List className="items">{without(data, gone, (t) => t.key).map((t) => <TripRow key={t.key} trip={t} onAway={away} remove={
+          <RowDelete name={`the trip to ${t.destination}`} what={`Took the trip to ${t.destination} off (it stays in your calendar)`}
+            run={async () => { await life.hideTrip(t.key); await reload(true); }} hide={() => setGone((g) => new Set(g).add(t.key))} restore={() => setGone((g) => { const n = new Set(g); n.delete(t.key); return n; })} />} />)}</List>
       )}
     </Glass>
   );

@@ -6,6 +6,7 @@ import { clearResources } from "../api/resource";
 import { MemoryRouter } from "react-router-dom";
 import { BillsCard, DocumentsCard, ReceiptsCard, TravelCard } from "./Life";
 import { SpeedCard } from "./SpeedCard";
+import { flushUndoables } from "../components/Undo";
 
 describe("Life Admin (7.3)", () => {
   it("adds a letter and says what's due", async () => {
@@ -66,7 +67,7 @@ describe("Life Admin (7.3)", () => {
     });
     render(<MemoryRouter><ReceiptsCard /></MemoryRouter>);
     expect(await screen.findByText(/everything in your receipts folder is kept/i)).toBeInTheDocument();
-    await userEvent.click(await screen.findByRole("button", { name: /JB: soundbar/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^JB: soundbar/ }));
     const frame = await screen.findByTitle("Receipt: JB: soundbar");
     expect(frame).toHaveAttribute("sandbox", "");
     expect(frame.getAttribute("srcdoc")).toContain("Thanks");
@@ -118,6 +119,33 @@ describe("Life Admin (7.3)", () => {
     expect(within(card).getByText(/Sunscreen, ID or passport/)).toBeInTheDocument();
     await user.click(within(card).getByRole("checkbox"));
     expect(calls.some((c) => c.url === "/api/v1/life/travel/away?on=true")).toBe(true);
+  });
+
+  it("deletes from every Life Admin list, with Undo first (12.60)", async () => {
+    signIn();
+    clearResources();
+    const calls = mockFetch({
+      "/api/v1/life/bills/5": () => jsonResponse({ deleted: 5 }),
+      "/api/v1/life/bills": () => jsonResponse([{ id: 5, kind: "renewal", service: "Netflix", subject: "s", amount: 22.99, old_amount: null,
+        currency: "$", due_date: "2026-11-09", status: "open", label: "Netflix renews" }]),
+      "/api/v1/life/travel/hide": () => jsonResponse({ hidden: "2026-11-08:sydney" }),
+      "/api/v1/life/travel": () => jsonResponse([{ title: "Flight", destination: "Sydney", start: "2026-11-08T07:00:00+11:00", end: "2026-11-11",
+        nights: 3, key: "2026-11-08:sydney", weather: [], packing: [], house: [], away_mode: false }]),
+      "/api/v1/life/documents/7": () => jsonResponse({ deleted: 7 }),
+      "/api/v1/life/documents": () => jsonResponse([{ id: 7, title: "Rates notice", sender: "Council", added_at: "2026-11-01", due: [], summary: "", kind: "letter", filename: "", note_title: null }]),
+    });
+    const user = userEvent.setup();
+    render(<MemoryRouter><BillsCard /><TravelCard /><DocumentsCard /></MemoryRouter>);
+    await user.click(await screen.findByRole("button", { name: "Delete Netflix renews" }));
+    await user.click(await screen.findByRole("button", { name: "Delete the trip to Sydney" }));
+    await user.click(await screen.findByRole("button", { name: "Delete Rates notice" }));
+    expect(screen.queryByText("Netflix renews")).not.toBeInTheDocument();
+    expect(calls.some((c) => c.init.method === "DELETE")).toBe(false);  // not yet: Undo is still on offer
+    flushUndoables();
+    await screen.findByText("Netflix renews").catch(() => undefined);
+    expect(calls.some((c) => c.url === "/api/v1/life/bills/5" && c.init.method === "DELETE")).toBe(true);
+    expect(calls.some((c) => c.url === "/api/v1/life/travel/hide" && JSON.parse(String(c.init.body)).key === "2026-11-08:sydney")).toBe(true);
+    expect(calls.some((c) => c.url === "/api/v1/life/documents/7" && c.init.method === "DELETE")).toBe(true);
   });
 
   it("shows how fast SirisAI answers", async () => {

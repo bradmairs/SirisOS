@@ -78,6 +78,10 @@ export const life = {
   deleteDocument: (id: number) => api<{ deleted: number }>(`${L}/documents/${id}`, { method: "DELETE" }),
   bills: (all = false) => api<Bill[]>(`${L}/bills${all ? "?all=true" : ""}`),
   scanBills: () => api<{ looked_at?: number; added?: number; skipped?: string }>(`${L}/bills/scan`, { method: "POST" }),
+  /** 12.60 (SirisAI 4.61): deleted, and not found in email again. */
+  deleteBill: (id: number) => api<{ deleted: number }>(`${L}/bills/${id}`, { method: "DELETE" }),
+  /** 12.60: a trip from the calendar out of Life Admin; the calendar event stays. */
+  hideTrip: (key: string) => api<{ hidden: string }>(`${L}/travel/hide`, json({ key })),
   setBill: (id: number, status: "done" | "ignored" | "open") => api<Bill>(`${L}/bills/${id}/status`, json({ status })),
   email: () => api<EmailStatus>(`${L}/email`),
   thingsFromEmail: (days: number) => api<FromEmail>(`${L}/things/from-email?days=${days}`, { method: "POST" }),

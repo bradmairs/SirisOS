@@ -109,7 +109,7 @@ async def receipts(hub: Any) -> list[dict[str, Any]]:
 
 
 async def current(hub: Any, today: date) -> list[dict[str, Any]]:
-    return [w for w in windows(await receipts(hub), today) if w["open"] or w["state"] or 0 <= -w["days_left"] <= 7]
+    return [w for w in windows(await receipts(hub), today) if w["state"] != "removed" and (w["open"] or w["state"] or 0 <= -w["days_left"] <= 7)]
 
 
 def change(receipt_id: str, by: str | None = None, state: str | None = None) -> dict[str, Any]:
@@ -119,8 +119,8 @@ def change(receipt_id: str, by: str | None = None, state: str | None = None) -> 
         date.fromisoformat(by)
         mine["by"] = by
     if state is not None:
-        if state not in ("keeping", "returned", ""):
-            raise ValueError("Keeping or returned.")
+        if state not in ("keeping", "returned", "removed", ""):  # removed: deleted from Life Admin (12.60)
+            raise ValueError("Keeping, returned or removed.")
         mine["state"] = state or None
     doc["set"][receipt_id] = {k: v for k, v in mine.items() if v}
     json_store.write(_path(), doc)

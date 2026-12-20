@@ -12,7 +12,9 @@ answering. The data is SirisAI's (4.6); these pass it through.
     GET    /api/v1/life/bills                 ?all=
     POST   /api/v1/life/bills/scan
     POST   /api/v1/life/bills/{id}/status     {"status": "done" | "ignored" | "open"}
+    DELETE /api/v1/life/bills/{id}            deleted, and not found in email again (12.60, SirisAI 4.61)
     GET    /api/v1/life/travel
+    POST   /api/v1/life/travel/hide           {"key"}: a calendar trip out of Life Admin; the calendar stays (12.60)
     POST   /api/v1/life/travel/away           ?on=
     GET    /api/v1/life/speed                 per-stage reply times and the background jobs
 """
@@ -149,6 +151,22 @@ class BillStatus(BaseModel):
 @router.post("/bills/{bill_id}/status")
 async def bill_status(request: BillStatus, bill_id: int = Path(ge=1), hub: Hub = Depends(get_hub)) -> Any:
     return await _call(hub, "POST", f"/siris/bills/{bill_id}/status", json=request.model_dump())
+
+
+@router.delete("/bills/{bill_id}")
+async def delete_bill(bill_id: int = Path(ge=1), hub: Hub = Depends(get_hub)) -> Any:
+    """12.60 (SirisAI 4.61): deleted, and kept as removed so checking email again doesn't add it back."""
+    return await _call(hub, "DELETE", f"/siris/bills/{bill_id}")
+
+
+class TripKey(BaseModel):
+    key: str = Field(min_length=1, max_length=80)
+
+
+@router.post("/travel/hide")
+async def hide_trip(body: TripKey, hub: Hub = Depends(get_hub)) -> Any:
+    """12.60 (SirisAI 4.61): a trip from the calendar taken out of Life Admin. The calendar event isn't touched."""
+    return await _call(hub, "POST", "/siris/travel/hide", json={"key": body.key})
 
 
 @router.get("/travel")
