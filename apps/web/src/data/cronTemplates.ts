@@ -29,8 +29,8 @@ export const TEMPLATES: CronTemplate[] = [
 /** A value as one shell word. $HOME still works; a % gets the backslash cron needs. */
 export function shellWord(value: string): string {
   const v = value.trim();
-  const quoted = /^[\w@%+=:,./~$-]+$/.test(v) && !/\$(?!HOME\b)/.test(v) ? v : `"${v.replace(/^~(?=\/)/, "$HOME").replace(/(["\\`])/g, "\\$1").replace(/\$(?!HOME\b)/g, "\\$")}"`;
-  return quoted.replace(/%/g, "\\%");
+  if (/^[\w@+=:,./~$-]+$/.test(v) && !/\$(?!HOME\b)/.test(v)) return v;
+  return `"${v.replace(/^~(?=\/)/, "$HOME").replace(/["\\`%]|\$(?!HOME\b)/g, "\\$&")}"`;
 }
 
 /** Why a field isn't ready, or null. */

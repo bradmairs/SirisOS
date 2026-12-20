@@ -53,6 +53,7 @@ describe("templates", () => {
     expect(shellWord("~/a b")).toBe('"$HOME/a b"');
     expect(shellWord("a$(reboot)`x`;")).toBe('"a\\$(reboot)\\`x\\`;"');
     expect(shellWord("https://x.y/?a=1&b=50%")).toBe('"https://x.y/?a=1&b=50\\%"');
+    expect(shellWord('a\\"b\\%')).toBe('"a\\\\\\"b\\\\\\%"');
     expect(withLog("a && b", "My job!")).toBe('( a && b ) >> "$HOME/cron-my-job.log" 2>&1');
   });
   it("won't clear a whole disk or home folder", () => {

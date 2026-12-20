@@ -22,7 +22,7 @@ JOB = {"host": "brad@nas", "line": "0 3 * * * /bin/a --token hunter2"}
 @pytest.fixture
 def world(monkeypatch, tmp_path):
     monkeypatch.setenv("SIRISOS_TERMINAL_STATE_PATH", str(tmp_path / "terminal.json"))
-    monkeypatch.setenv("SIRISOS_TERMINAL_HOSTS", "home=brad@127.0.0.1:2222")
+    monkeypatch.setenv("SIRISOS_TERMINAL_HOSTS", "home=brad@nas")
     state = {"step": 60_000_000, "sent": [], "old": False, "refuse": None}
     monkeypatch.setattr(totp, "current_step", lambda now=None: state["step"])
 
@@ -82,7 +82,7 @@ def test_a_change_needs_a_fresh_code_which_lasts_ten_minutes(world, monkeypatch)
     assert client.post("/api/v1/cron/edit", json={"key": key, **edit}).json() == {"line": "new"}
     assert state["sent"] == [{"action": "delete", "watch": False, **JOB}]  # the key stays here
     # only from where it was unlocked, and only for ten minutes
-    assert client.post("/api/v1/cron/edit", json={"key": key, **edit}, headers={"x-forwarded-for": "10.9.9.9"}).status_code == 403
+    assert client.post("/api/v1/cron/edit", json={"key": key, **edit}, headers={"x-forwarded-for": "another-device"}).status_code == 403
     now = cron_api.time.monotonic()
     monkeypatch.setattr(cron_api.time, "monotonic", lambda: now + cron_api.UNLOCK_SECONDS + 5)
     r = client.post("/api/v1/cron/edit", json={"key": key, **edit})
