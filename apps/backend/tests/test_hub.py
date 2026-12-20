@@ -165,6 +165,9 @@ class FakeApps:
                 return httpx.Response(422, json={"detail": "Health is one of the hubs the brain is organised around, so it can't be deleted"})
             action = {"delete": "deleted", "restore": "restored", "purge": "purged"}[path.rsplit("/", 1)[1]]
             return httpx.Response(200, json={"action": action, **body})
+        if path == "/siris/brain/archived":
+            return httpx.Response(200, json=[{"title": "Old capture", "path": "04-Archive/Inbox/Old capture.md", "type": "capture",
+                                              "date": "2026-11-02", "folder": "Inbox", "excerpt": "Something"}])
         if path == "/siris/brain/deleted":
             return httpx.Response(200, json=[{"title": "Old Router", "type": "note", "path": "Notes/Old Router.md",
                                               "date": "2026-10-16", "linked_from": ["Home Lab"], "restorable": True}])
@@ -566,6 +569,8 @@ def test_brain_delete_restore_purge_and_deleted_proxies(client, apps):
     assert client.post("/api/v1/brain/restore", headers=AUTH, json={"title": "Old Router"}).json()["action"] == "restored"
     assert client.post("/api/v1/brain/purge", headers=AUTH, json={"title": "Old Router"}).json()["action"] == "purged"
     assert client.get("/api/v1/brain/deleted", headers=AUTH).json()[0]["title"] == "Old Router"
+    assert client.get("/api/v1/brain/archived", headers=AUTH).json()[0]["folder"] == "Inbox"
+    assert client.get("/api/v1/brain/archived").status_code == 401
     hub = client.post("/api/v1/brain/delete", headers=AUTH, json={"title": "Health"})
     assert hub.status_code == 422 and "hubs" in hub.json()["detail"]
     assert client.post("/api/v1/brain/delete", headers=AUTH, json={"title": ""}).status_code == 422

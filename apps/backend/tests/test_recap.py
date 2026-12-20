@@ -77,7 +77,7 @@ def test_recap_card_and_filing(c, monkeypatch):
     msgs = asyncio.run(recap.push_message(get_hub(), datetime(2026, 12, 1, 8, 5)))
     assert msgs[0]["key"] == "recap:2026-11" and msgs[0]["title"] == "Your November in short"
     assert asyncio.run(recap.push_message(get_hub(), datetime(2026, 12, 1, 9, 0))) == []  # said once
-    assert c.captured == []  # 12.56.1: not copied into Siris
+    assert c.captured == []  # 12.57.1: not copied into Siris
 
     c.post("/api/v1/recap/2026-11/seen", headers=AUTH)
     assert c.get("/api/v1/recap", headers=AUTH).json()["show"] is False
