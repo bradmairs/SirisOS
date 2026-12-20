@@ -12,6 +12,7 @@ import { HealthSyncCard } from "./HealthSync";
 import { HEALTH_SENDER, SHOW_HEALTH_AUTO_EXPORT } from "../features";
 import { HabitsView, MindView } from "./HealthMind";
 import { RestedCard, SleepFactorsCard, SleepPlanCard } from "./SleepPlan";
+import { SleepDebtCard } from "./SleepDebt";
 
 // 8.5: Fitness (activity, training load, workouts) moved to the Fitness page, with running.
 const VIEWS = [{ id: "today", label: "Today" }, { id: "sleep", label: "Sleep" }, { id: "vitals", label: "Vitals" },
@@ -224,7 +225,7 @@ function TodayView({ h }: { h: Health }) {
               <div style={{ display: "grid", gap: 6 }}>
                 <p style={{ margin: 0, fontSize: 16 }}>{r.advice}</p>
                 {r.early && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Early days: SirisOS needs a week of your data to know your usual, so this sharpens soon.</p>}
-                <p className="muted" style={{ margin: 0, fontSize: 13 }}>From last night's sleep, your sleep debt over two weeks, overnight HRV and vitals. {lockedNote(r)}.</p>
+                <p className="muted" style={{ margin: 0, fontSize: 13 }}>From last night's sleep, the sleep you owe over two weeks, overnight HRV and vitals. {lockedNote(r)}.</p>
               </div>
             </div>
             <List className="items">
@@ -453,10 +454,13 @@ function SleepView({ h }: { h: Health }) {
         <Bars points={s.nights.map((x) => ({ date: x.date, value: x.hours }))} label="Hours asleep each night" unit=" h" format={hm} line={s.need} lineLabel="need" />
         <div className="metrics metrics--compact">
           <div><div className="metric__value">{hm(s.average_7d)}</div><div className="metric__label">7-night average</div></div>
-          <div><div className="metric__value">{hm(s.debt_7d)}</div><div className="metric__label">Sleep debt this week</div></div>
+          {s.debt_h !== undefined
+            ? <div><div className="metric__value">{hm(s.debt_h)}</div><div className="metric__label">Sleep owed, 2 weeks</div></div>
+            : <div><div className="metric__value">{hm(s.debt_7d)}</div><div className="metric__label">Sleep debt this week</div></div>}
           <div><div className="metric__value">{s.bedtime_spread_min != null ? `±${s.bedtime_spread_min} min` : "–"}</div><div className="metric__label">Bedtime regularity</div></div>
         </div>
       </Glass>
+      <SleepDebtCard h={h} />
       <SleepFactorsCard h={h} />
     </>
   );

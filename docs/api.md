@@ -612,6 +612,8 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/health/report` |  |
 | `GET /api/v1/health/rested` | 12.51: today's "how rested?" rating, or null: what Home's morning question goes on. It used to wait for the whole Health overview, the slowest thing SirisOS asks SirisAI for, and when that was slow or came back without the sleep plan the question never showed. This is one day of the daily records: a quick read. |
 | `POST /api/v1/health/rested` | This morning's "how rested do you feel?" (1-5, 20% a step). |
+| `GET /api/v1/health/sleep-debt` | 12.59: the sleep debt settings, kept by SirisAI: target_h (the hours a night it's counted against, 7.5 unless changed), in_readiness (whether it counts against readiness) and updated_at. My SETSTRA reads them to stay in step. |
+| `PUT /api/v1/health/sleep-debt` | 12.59: change the sleep debt settings, from Settings here or from My SETSTRA (which sends when it changed them, `updated_at`): the newer change wins, and SirisAI scores every kept readiness morning again. |
 | `PUT /api/v1/health/sleep-plan` | Turn the 8-hour plan on or off, or change its target or wake-up time (SirisAI keeps it). |
 | `GET /api/v1/health/sources` | The data inspector (6.93): each metric that day, every source's value and which one counts (from SirisAI 4.17). |
 | `GET /api/v1/health/today` |  |

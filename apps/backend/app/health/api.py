@@ -12,6 +12,8 @@
     GET    /api/v1/health/report            a printable summary for a doctor
     DELETE /api/v1/health/data              ?start=&end=&source=
     PUT    /api/v1/health/sleep-plan        the 8-hour sleep plan: {"on", "target_h", "wake", "clear_wake"} (12.44, SirisAI 4.49)
+    GET    /api/v1/health/sleep-debt        the sleep debt settings: target_h, in_readiness, updated_at (12.59, SirisAI 4.60)
+    PUT    /api/v1/health/sleep-debt        change them: {"target_h", "in_readiness", "updated_at"}; the newer change wins
     POST   /api/v1/health/rested            this morning's "how rested?" 1-5 (12.44)
     GET    /api/v1/health/rested            12.51: whether it's rated today, a quick read for Home's question
 """
@@ -51,6 +53,12 @@ class SleepPlanRequest(BaseModel):
     target_h: float | None = Field(default=None, ge=6, le=10)
     wake: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     clear_wake: bool = False
+
+
+class SleepDebtRequest(BaseModel):
+    target_h: float | None = Field(default=None, ge=6, le=10)
+    in_readiness: bool | None = None
+    updated_at: str | None = Field(default=None, max_length=40)
 
 
 class RestedRequest(BaseModel):
@@ -153,13 +161,14 @@ async def report(days: int = Query(90, ge=7, le=730), hub: Hub = Depends(get_hub
     return HTMLResponse(response.text)
 
 
-async def _send(hub: Hub, method: str, path: str, body: dict[str, Any]) -> Any:
+async def _send(hub: Hub, method: str, path: str, body: dict[str, Any] | None,
+                needs: str = "SirisAI needs 4.49 or later for the sleep plan.") -> Any:
     try:
         response = await sirisai_api.raw(hub, method, path, json=body)
     except sirisai_api.SirisAIError as exc:
         raise _fail(exc) from None
     if response.status_code == 404:
-        raise HTTPException(status_code=502, detail="SirisAI needs 4.49 or later for the sleep plan.")
+        raise HTTPException(status_code=502, detail=needs)
     if response.status_code >= 400:
         try:
             detail = response.json().get("detail", response.text)
@@ -173,6 +182,23 @@ async def _send(hub: Hub, method: str, path: str, body: dict[str, Any]) -> Any:
 async def sleep_plan(body: SleepPlanRequest, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     """Turn the 8-hour plan on or off, or change its target or wake-up time (SirisAI keeps it)."""
     return await _send(hub, "PUT", "/siris/hub/v1/health/sleep-plan", body.model_dump(exclude_none=True))
+
+
+DEBT_NEEDS = "SirisAI needs 4.60 or later for the sleep debt settings."
+
+
+@router.get("/sleep-debt")
+async def sleep_debt(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """12.59: the sleep debt settings, kept by SirisAI: target_h (the hours a night it's counted against, 7.5 unless
+    changed), in_readiness (whether it counts against readiness) and updated_at. My SETSTRA reads them to stay in step."""
+    return await _send(hub, "GET", "/siris/hub/v1/health/sleep-debt", None, DEBT_NEEDS)
+
+
+@router.put("/sleep-debt")
+async def sleep_debt_change(body: SleepDebtRequest, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """12.59: change the sleep debt settings, from Settings here or from My SETSTRA (which sends when it changed them,
+    `updated_at`): the newer change wins, and SirisAI scores every kept readiness morning again."""
+    return await _send(hub, "PUT", "/siris/hub/v1/health/sleep-debt", body.model_dump(exclude_none=True), DEBT_NEEDS)
 
 
 @router.get("/rested")

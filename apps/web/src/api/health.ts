@@ -54,6 +54,9 @@ export interface WeightTrend { latest: number; latest_date: string; trend: numbe
 export interface Insight { factor: string; minutes?: number; nights_with?: number; nights_without?: number; text: string;
   /** SirisAI 6.78: sleep, the next morning's recovery, or the month's trend, and whether it's good news. */
   kind?: "sleep" | "recovery" | "trend"; good?: boolean }
+/** 12.59 (SirisAI 4.60): what sleep debt is counted against, and whether it counts in readiness. */
+export interface SleepDebtSettings { target_h: number; in_readiness: boolean; updated_at: string | null }
+
 export interface Bedtime { bedtime: string; wake: string; sleep_target_h: number; debt_7d: number; because: string; text: string;
   /** 12.44 (SirisAI 4.49): set by the 8-hour plan, with the day's caffeine cut-off. */
   plan?: boolean; caffeine_by?: string }
@@ -88,7 +91,13 @@ export interface Health {
   strain?: Strain | null;
   sleep_week?: SleepWeek | null;
   setup?: HealthSetup | null;
-  sleep: { need: number; last_night: Night | null; score: number | null; debt_7d: number; bedtime_spread_min: number | null; average_7d: number | null; nights: Night[] };
+  sleep: {
+    need: number; last_night: Night | null; score: number | null; debt_7d: number; bedtime_spread_min: number | null; average_7d: number | null; nights: Night[];
+    /** SirisAI 4.60: hours owed against debt_target_h over the last 14 nights; null with fewer than 7 on file. */
+    debt_h?: number | null; debt_nights?: number; debt_target_h?: number; debt_in_readiness?: boolean;
+  };
+  /** SirisAI 4.60: the sleep debt settings, the same in My SETSTRA. */
+  sleep_debt_settings?: SleepDebtSettings | null;
   activity: {
     steps: number | null; active_energy_kcal: number | null; exercise_minutes: number | null; stand_hours: number | null;
     load: { acute_min_per_day: number; chronic_min_per_day: number; ratio: number | null; zone: "low" | "sweet spot" | "building" | "spike" | null };
@@ -146,6 +155,11 @@ export const health = {
   /** 12.44: turn the 8-hour plan on or off, or change its target or wake-up time. */
   setSleepPlan: (change: { on?: boolean; target_h?: number; wake?: string; clear_wake?: boolean }) =>
     api<{ plan: SleepPlan | null }>("/api/v1/health/sleep-plan", { ...json(change), method: "PUT" }),
+  /** 12.59: the sleep debt settings (SirisAI keeps them, My SETSTRA shares them). */
+  sleepDebt: () => api<SleepDebtSettings>("/api/v1/health/sleep-debt"),
+  /** 12.59: change them; every kept readiness morning is scored again. */
+  setSleepDebt: (change: { target_h?: number; in_readiness?: boolean }) =>
+    api<SleepDebtSettings & { changed?: boolean; rescored?: number }>("/api/v1/health/sleep-debt", { ...json(change), method: "PUT" }),
   /** 12.51: whether this morning's "how rested?" is answered: a quick read, so Home's question doesn't wait on the overview. */
   restedToday: () => api<RestedToday>("/api/v1/health/rested"),
   /** 12.44: this morning's "how rested do you feel?" (1-5). */
