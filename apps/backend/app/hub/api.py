@@ -627,7 +627,7 @@ async def brain_purge(request: BrainNoteRef, connector: SirisAIConnector = Depen
 
 @router.get("/brain/archived", tags=["brain"])
 async def brain_archived(connector: SirisAIConnector = Depends(_sirisai)) -> Any:
-    """Every archived note, newest first, to look through and delete (12.56; SirisAI 4.57)."""
+    """Every archived note, newest first, to look through and delete (12.57; SirisAI 4.57)."""
     return await _forward(connector, "GET", "/siris/brain/archived")
 
 

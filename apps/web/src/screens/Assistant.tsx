@@ -122,7 +122,7 @@ export function Assistant() {
   // 12.40.1: it scrolls only as far as the newest words need, just clear of the composer, never to the page's very
   // end: the chat's bottom padding made a short chat scroll too, tucking the orb's top under the bar. And it glides:
   // each frame closes part of the gap to the end, so a streaming reply is followed smoothly instead of in jumps.
-  // 12.56: only a finger, a wheel or a key stops it. Any scroll event used to be taken for you scrolling, but an iPhone
+  // 12.57: only a finger, a wheel or a key stops it. Any scroll event used to be taken for you scrolling, but an iPhone
   // sends them by itself while its keyboard is up, and the reply ended hidden behind the composer. A bubble emptied for
   // a lookup could also pull the page up; the chat now keeps its height until the answer is in.
   const stick = useRef(true);
@@ -202,7 +202,7 @@ export function Assistant() {
       window.visualViewport?.removeEventListener("resize", follow);
     };
   }, [toEnd]);
-  // 12.56: with a phone's keyboard up, the composer sits just above it (it kept the dock's room, so it floated up the screen).
+  // 12.57: with a phone's keyboard up, the composer sits just above it (it kept the dock's room, so it floated up the screen).
   useEffect(() => {
     const vv = window.visualViewport;
     const root = logRef.current?.closest<HTMLElement>(".siris");
@@ -589,7 +589,7 @@ export function Assistant() {
         <div ref={endRef} />
       </div>
 
-      {/* 12.56: a tap on a button here leaves the message box focused. Losing it closed the phone's keyboard and moved Send
+      {/* 12.57: a tap on a button here leaves the message box focused. Losing it closed the phone's keyboard and moved Send
           out from under the finger, so the message wasn't sent. */}
       <Glass as="form" shape="pill" className="composer" onSubmit={submit}
         onMouseDown={(e: ReactMouseEvent) => { if ((e.target as HTMLElement).closest("button")) e.preventDefault(); }}>

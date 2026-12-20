@@ -63,7 +63,7 @@
   padding: 8px 8px 8px 20px;
   z-index: 25;
 }
-.siris--typing .composer { bottom: calc(var(--keyboard, 0px) + 10px); }  /* 12.56: just above the phone's keyboard */
+.siris--typing .composer { bottom: calc(var(--keyboard, 0px) + 10px); }  /* 12.57: just above the phone's keyboard */
 .siris--typing .chat__log { padding-bottom: 60vh; }  /* room to scroll the last words above it */
 .composer__input { flex: 1; border: 0; outline: none; background: none; resize: none; font-size: 16px; padding: 8px 0; max-height: 140px; position: relative; z-index: 2; }
 .composer__input::placeholder { color: var(--ink-3); }

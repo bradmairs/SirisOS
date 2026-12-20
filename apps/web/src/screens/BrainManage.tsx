@@ -162,7 +162,7 @@ const FOLDERS: Record<string, string> = {
   History: "Older updates of a note you still have",
 };
 
-/** 12.56: what Siris has put away (captures already filed, merged notes, older updates), with a way to delete it.
+/** 12.57: what Siris has put away (captures already filed, merged notes, older updates), with a way to delete it.
  *  Deleted ones go to Recently deleted, like any other note. */
 function ArchivePanel({ onDeleted }: { onDeleted: () => void }) {
   const res = useResource<BrainArchived[]>("brain:archived", () => brain.archived(), { staleMs: 60_000 });
