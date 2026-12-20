@@ -7,6 +7,7 @@ import { life, type Bill, type Doc, type FromEmail, type Trip } from "../api/lif
 import { Glass } from "../components/Glass";
 import { categoryOf, LatestThenGrouped } from "../components/Grouped";
 import { ReceiptView } from "./ReceiptView";
+import { AddReceipt } from "../components/AddReceipt";
 import { ReturnsCard } from "../components/ReturnsCard";
 import { SaveButton } from "../components/SaveButton";
 import { RenewalsCard } from "./RenewalsCard";
@@ -165,8 +166,12 @@ export function ReceiptsCard() {
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Receipts">
       <header className="widget__head"><Mail aria-hidden="true" /><span>Receipts{receipts.length ? ` (${receipts.length})` : ""}</span>
-        {data?.connected && <button type="button" className="button button--small" style={{ marginLeft: "auto" }} disabled={busy} onClick={() => check(30)}>{busy ? "Reading…" : "Check email"}</button>}
+        <span className="row" style={{ marginLeft: "auto", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
+          {data?.connected && <button type="button" className="button button--small" disabled={busy} onClick={() => check(30)}>{busy ? "Reading…" : "Check email"}</button>}
+        </span>
       </header>
+      <div className="add-receipt"><AddReceipt label="Add a receipt" onAdded={() => void list.reload(true).catch(() => undefined)} /></div>
+      <p className="muted" style={{ margin: 0, fontSize: 13 }}>Take a photo of a paper receipt or choose a PDF. What you bought goes in <Link to="/things">Things</Link> with its warranty; food and consumables are left out.</p>
       {data && !data.connected && (
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>Email isn't connected yet. Once it is, your receipts are kept here and what you buy shows up in Things, with its warranty. Connecting is done on the server: run scripts/setup_gmail.sh in SirisAI's folder.</p>
       )}

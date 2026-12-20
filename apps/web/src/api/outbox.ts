@@ -11,7 +11,7 @@ import { tasks } from "./tasks";
 export type Item = { kind: "task"; text: string; due?: string | null } | { kind: "capture"; body: Parameters<typeof brain.capture>[0] }
   /** 8.9: a task ticked off, and a receipt or letter uploaded, with no connection. */
   | { kind: "task_done"; task: import("./tasks").TaskItem }
-  | { kind: "document"; name: string; type: string; data: string }
+  | { kind: "document"; name: string; type: string; data: string; receipt?: boolean }
   | { kind: "gym"; session: import("./gym").Session }
   /** 7.7: a health log (water, mood, a symptom) made with no connection. */
   | { kind: "health_log"; log: { kind: string; amount?: number; text?: string } }
@@ -91,7 +91,7 @@ export function describe(p: Pending): string {
     case "task": return `New task: ${p.text}`;
     case "task_done": return `Done: ${p.task.title}`;
     case "capture": return p.body.text ? `Capture: ${p.body.text.slice(0, 60)}` : p.body.url ? `Link: ${p.body.url}` : "Photo capture";
-    case "document": return `Upload: ${p.name}`;
+    case "document": return `${p.receipt ? "Receipt" : "Upload"}: ${p.name}`;
     case "gym": return `Workout: ${p.session.title ?? "SETSTRA"}`;
     case "health_log": return `Health log: ${p.log.kind}`;
     case "inbox": return `Inbox: ${p.action}`;
@@ -171,7 +171,8 @@ export function flush(): Promise<number> {
         else if (next.kind === "document") {
           const { life } = await import("./life");
           const bytes = Uint8Array.from(atob(next.data), (c) => c.charCodeAt(0));
-          await life.addDocument(new File([bytes], next.name, { type: next.type }));
+          const file = new File([bytes], next.name, { type: next.type });
+          await (next.receipt ? life.addReceipt(file) : life.addDocument(file));  // 12.53: a receipt added offline
         }
         else if (next.kind === "gym") await (await import("./gym")).gym.finish(next.session);
         else if (next.kind === "health_log") await api("/api/v1/health/log", json({ ...next.log, text: next.log.text ?? "" }));

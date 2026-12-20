@@ -1915,3 +1915,7 @@ html { overscroll-behavior-y: none; }
 .pace-row--warning .pace-row__delta { color: var(--warning); }
 .pace-row--open .pace-row__delta { color: var(--ink-3); }
 @media (max-width: 640px) { .pace-row { grid-template-columns: 1fr 40px; } .pace-row__label { grid-column: 1 / -1; } .pace-row--head > span:first-child { display: none; } .goal-tile__title { font-size: 12px; } }
+
+/* 12.53: adding a receipt by hand, on Receipts and on Things. */
+.add-receipt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.add-receipt__note { margin: 0; font-size: 14px; flex: 1 1 100%; }

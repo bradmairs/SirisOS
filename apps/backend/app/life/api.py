@@ -7,6 +7,7 @@ answering. The data is SirisAI's (4.6); these pass it through.
     GET    /api/v1/life/documents/{id}
     GET    /api/v1/life/documents/{id}/download   one receipt to save (11.8.0)
     GET    /api/v1/life/receipts/download         ?q=&ids=&start=&end=: receipts as a zip with receipts.csv (11.8.0)
+    POST   /api/v1/life/receipts                  a receipt added by hand; what was bought goes into Things (12.53)
     DELETE /api/v1/life/documents/{id}
     GET    /api/v1/life/bills                 ?all=
     POST   /api/v1/life/bills/scan
@@ -111,6 +112,14 @@ async def add_document(file: UploadFile = File(...), hub: Hub = Depends(get_hub)
     data = await file.read()
     return await _call(hub, "POST", "/siris/documents", timeout=300.0,
                        files={"file": (file.filename or "document", data, file.content_type or "application/octet-stream")})
+
+
+@router.post("/receipts")
+async def add_receipt(file: UploadFile = File(...), hub: Hub = Depends(get_hub)) -> Any:
+    """12.53: a receipt added by hand (a photo or PDF). SirisAI keeps it and adds what was bought to Things."""
+    data = await file.read()
+    return await _call(hub, "POST", "/siris/documents/receipts", timeout=300.0,
+                       files={"file": (file.filename or "receipt", data, file.content_type or "application/octet-stream")})
 
 
 @router.get("/documents/{doc_id}")

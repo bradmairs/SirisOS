@@ -6,6 +6,7 @@ import { Glass } from "../components/Glass";
 import { categoryOf, LatestThenGrouped } from "../components/Grouped";
 import { Sheet } from "../components/Sheet";
 import { ReceiptView } from "./ReceiptView";
+import { AddReceipt } from "../components/AddReceipt";
 
 const day = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
@@ -27,7 +28,8 @@ function returnBy(t: Thing): { text: string; tone?: "warning" } | null {
 /** Newest first: by when it was bought, then by when it was added. */
 const newestThing = (a: Thing, b: Thing) => (b.bought ?? "").localeCompare(a.bought ?? "") || b.id - a.id;
 
-/** What you own, its warranty and its manual (7.7, SirisAI 5.0). Receipts added under Life Admin fill this in too. */
+/** What you own, its warranty and its manual (7.7, SirisAI 5.0). Receipts added under Life Admin fill this in too,
+ *  and 12.53 adds one here: a photo or PDF of a receipt adds what was bought. */
 export function ThingsCard() {
   const [q, setQ] = useState("");
   const { data, reload } = useResource(`things:${q}`, () => things.list(q), { staleMs: 30_000 });
@@ -57,6 +59,7 @@ export function ThingsCard() {
       <header className="widget__head"><Package aria-hidden="true" /><span>Things you own</span>
         <button type="button" className="button button--small" style={{ marginLeft: "auto" }} onClick={() => setAdding(!adding)}>{adding ? "Cancel" : "Add"}</button>
       </header>
+      <div className="add-receipt"><AddReceipt label="From a receipt" onAdded={() => void reload(true)} /></div>
       {adding && (
         <form className="stack" style={{ gap: 6 }} onSubmit={add} aria-label="Add a thing">
           <input className="field" required placeholder="What (e.g. Dishwasher)" aria-label="What" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />

@@ -698,6 +698,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `DELETE /api/v1/life/people/{person_id}` |  |
 | `PUT /api/v1/life/people/{person_id}` |  |
 | `GET /api/v1/life/people/{person_id}/gifts` |  |
+| `POST /api/v1/life/receipts` | 12.53: a receipt added by hand (a photo or PDF). SirisAI keeps it and adds what was bought to Things. |
 | `GET /api/v1/life/receipts/download` | 11.8.0: receipts as a zip (a search, a date range or chosen ids), each file named by date and who it's from, with receipts.csv listing them. |
 | `GET /api/v1/life/reliability` |  |
 | `GET /api/v1/life/speed` |  |
