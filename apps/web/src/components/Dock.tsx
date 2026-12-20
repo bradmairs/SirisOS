@@ -136,6 +136,11 @@ function NativeDock({ hidden }: { hidden: boolean }) {
     look();
     return () => { watch.disconnect(); if (frame) cancelAnimationFrame(frame); };
   }, []);
+  // 12.59.2: marks the page, so what sits above the bar (the chat's composer) goes by Apple's bar, not the web dock.
+  useEffect(() => {
+    document.documentElement.classList.add("native-tabs");
+    return () => document.documentElement.classList.remove("native-tabs");
+  }, []);
   const payload = JSON.stringify([nativeTabs(tabs, badges), active, hidden || covered]);
   useEffect(() => {
     const [t, a, h] = JSON.parse(payload) as [NativeTab[], number, boolean];
