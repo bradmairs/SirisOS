@@ -3,9 +3,10 @@
 Choose the income sources to share it (all of them, or some: say both pays but not the car allowance) and how:
 
 - **blocks** (11.13, the default): Expenses as one block, Spending as one block, and each savings type on its own.
-  Each block goes whole to one income, the assignment closest to everyone paying the same share of their income;
-  a block can instead be shared, weighted by income (Relocation is, unless changed), or given to one income;
-- **income** (the default): everyone puts in the same share of what they earn, so a bigger income pays more;
+  Each block goes to one income, the assignment closest to everyone paying the same share of their income, and then
+  (12.54) as few lines as can be are split between the incomes, spending first, so everyone pays exactly that share.
+  A block can instead be shared, weighted by income (Relocation is, unless changed), or given to one income whole;
+- **income**: everyone puts in the same share of what they earn, so a bigger income pays more;
 - **equal**: everyone puts in the same amount;
 - **lines**: each line goes whole to one source (fewer transfers: "Sam pays the rent, Alex pays the power"),
   balanced as close as whole lines allow to the in-proportion amounts.
@@ -36,6 +37,8 @@ METHODS = ("blocks", "income", "equal", "lines")
 RULES = ("auto", "shared")  # a block's rule: one of these, or an income's id
 SHARED_BY_DEFAULT = re.compile(r"relocat", re.I)  # 11.13: Relocation is shared between the incomes by default
 SEARCH_LIMIT = 200_000  # assignments tried in full before falling back to biggest-first
+EXPENSE_COST = 0.15  # splitting a bill is as bad as moving this share of the budget: spending and savings split first
+ENGINE = 2  # 12.54: blocks come out exact. A kept blocks split from before says so and can be redone
 SECTION_LABEL = {"expenses": "Expenses", "savings": "Savings", "spending": "Spending"}
 
 
@@ -70,7 +73,7 @@ def suggested_personal(doc: dict[str, Any], sources: list[dict[str, Any]]) -> di
 
 
 def fingerprint(doc: dict[str, Any]) -> str:
-    keep = {"income": [(i["id"], i["amount"], i["every"]) for i in doc.get("income") or []],
+    keep = {"income": [(i["id"], i["amount"], i["every"], *([True] if i.get("four_weeks") else [])) for i in doc.get("income") or []],
             "lines": [(s, line["id"], line["name"], line["amount"], line["every"]) for s in service.SECTIONS
                       for line in (doc.get("sections") or {}).get(s, [])]}
     return hashlib.sha256(json.dumps(keep, sort_keys=True).encode()).hexdigest()[:16]
@@ -115,10 +118,12 @@ def default_rules(doc: dict[str, Any]) -> dict[str, str]:
     return {b["key"]: "shared" for b in blocks_of(doc) if SHARED_BY_DEFAULT.search(b["name"]) and b["key"] not in ("expenses", "spending")}
 
 
-def _assign(sizes: list[float], room: dict[str, float]) -> list[str]:
+def _assign(sizes: list[float], room: dict[str, float], soft: list[bool] | None = None) -> list[str]:
     """Each block to one income, so that what each pays is as close as can be to its target (`room`: target less
-    what it already pays). Every assignment is tried when there are few enough; otherwise biggest block first."""
+    what it already pays). With `soft` (which blocks have lines that are fine to split), the assignment that leaves the
+    least to split, bills last. Every assignment is tried when there are few enough; otherwise biggest block first."""
     ids = list(room)
+    bill_cost = EXPENSE_COST * sum(sizes)
     if not sizes:
         return []
     if len(ids) ** len(sizes) <= SEARCH_LIMIT:
@@ -129,7 +134,14 @@ def _assign(sizes: list[float], room: dict[str, float]) -> list[str]:
             load = dict.fromkeys(ids, 0.0)
             for size, who in zip(sizes, combo):
                 load[ids[who]] += size
-            cost = sum((room[i] - load[i]) ** 2 for i in ids)
+            if soft is None:
+                cost = sum((room[i] - load[i]) ** 2 for i in ids)
+            else:
+                easy = dict.fromkeys(ids, 0.0)
+                for size, who, ok in zip(sizes, combo, soft):
+                    easy[ids[who]] += size if ok else 0.0
+                over = {i: load[i] - room[i] for i in ids}
+                cost = sum(v + (bill_cost if v > easy[i] + 0.01 else 0.0) for i, v in over.items() if v > 0.005)
             if cost < best_cost - 1e-6:
                 best, best_cost = combo, cost
         return [ids[w] for w in best]  # type: ignore[union-attr]
@@ -140,6 +152,77 @@ def _assign(sizes: list[float], room: dict[str, float]) -> list[str]:
         out[n] = who
         left[who] -= sizes[n]
     return out
+
+
+def _targets(weight: dict[str, float], fixed: dict[str, float], total: float) -> dict[str, float]:
+    """What each income should pay in all: the same share of each, unless what's been given to one is already more
+    than that. Then it pays just that, and the others share the rest the same way."""
+    active = dict(weight)
+    out = dict(fixed)
+    while active:
+        pool = total - sum(v for i, v in fixed.items() if i not in active)
+        fair = {i: pool * w / sum(active.values()) for i, w in active.items()}
+        too_much = [i for i in active if fixed[i] > fair[i] + 0.005]
+        if not too_much:
+            return {**out, **fair}
+        for i in too_much:
+            active.pop(i)
+    return out
+
+
+def _cents(amounts: dict[str, float]) -> dict[str, int]:
+    """Amounts in whole cents that still add up to the same total."""
+    out = {i: int(v * 100 + 1e-6) for i, v in amounts.items()}
+    short = round(sum(amounts.values()) * 100) - sum(out.values())
+    for i in sorted(out, key=lambda k: out[k] - amounts[k] * 100)[:max(0, short)]:
+        out[i] += 1
+    return out
+
+
+def _even_out(alloc: dict[str, dict[str, int]], movable: dict[str, dict[str, Any]], target: dict[str, int], owners: dict[str, str]) -> None:
+    """Move lines from the incomes paying too much to those paying too little until each pays exactly its target (all in
+    cents). Each move is a part of one line where it can be, so at most one line fewer than there are incomes is split:
+    spending first, then savings, then a bill, preferring the receiving person's own line and the smallest that does."""
+    def over(i: str) -> int:
+        return sum(alloc[i].values()) - target[i]
+
+    def give(a: str, b: str, lid: str, cents: int) -> None:
+        alloc[a][lid] -= cents
+        alloc[b][lid] = alloc[b].get(lid, 0) + cents
+        if not alloc[a][lid]:
+            del alloc[a][lid]
+
+    for _ in range(len(alloc) * 2):
+        a, b = max(alloc, key=over), min(alloc, key=over)
+        amount = min(over(a), -over(b))
+        if amount <= 0:
+            return
+        mine = {lid: c for lid, c in alloc[a].items() if lid in movable}
+        easy = {lid: c for lid, c in mine.items() if movable[lid]["section"] != "expenses"}
+        rank = {"spending": 0, "savings": 1, "expenses": 2}
+
+        def one(lines: dict[str, int]) -> str | None:
+            fits = [lid for lid, c in lines.items() if c >= amount]
+            return min(fits, key=lambda lid: (lines[lid] != amount, lines[lid] == round(movable[lid]["monthly"] * 100),  # whole, or split already
+                                              rank[movable[lid]["section"]], owners.get(lid) != b, lines[lid], lid)) if fits else None
+
+        pick = one(easy)
+        if pick is None and sum(easy.values()) < amount:
+            pick = one(mine)
+        if pick is not None:
+            give(a, b, pick, amount)
+            continue
+        pool = easy if sum(easy.values()) >= amount else mine
+        left = amount
+        for lid, c in sorted(pool.items(), key=lambda kv: (rank[movable[kv[0]]["section"]], owners.get(kv[0]) != b, -kv[1])):
+            if c <= left:  # whole lines first, then part of one more
+                give(a, b, lid, c)
+                left -= c
+        if left:
+            rest = [lid for lid in pool if alloc[a].get(lid, 0) >= left]
+            if not rest:
+                return
+            give(a, b, min(rest, key=lambda lid: (rank[movable[lid]["section"]], alloc[a][lid])), left)
 
 
 def compute(doc: dict[str, Any], sources: list[str] | None = None, method: str = "blocks",
@@ -183,49 +266,56 @@ def compute(doc: dict[str, Any], sources: list[str] | None = None, method: str =
             left[who] -= line["monthly"]
     else:
         for line in shared:
-            for i in ids:
-                alloc[i][line["id"]] = round(line["monthly"] * share[i], 2)
+            for i, cents in _cents({i: line["monthly"] * share[i] for i in ids}).items():
+                alloc[i][line["id"]] = cents / 100
     return _result(method, every, ids, income, lines, alloc, set(pins), {
         "personal": {k: v for k, v in pins.items()}, "suggested": suggested_personal(doc, chosen)})
 
 
 def _blocks(doc: dict[str, Any], every: dict[str, Any], ids: list[str], income: dict[str, float], lines: list[dict[str, Any]],
             weight: dict[str, float], blocks: dict[str, str] | None) -> dict[str, Any]:
-    """Blocks (11.13): each block whole to one income, closest to everyone paying the same share of their income; a
-    shared block split by income; a block given to an income stays with it."""
+    """Blocks (11.13): each block to one income, then (12.54) a line or so split between them, so everyone pays exactly
+    the same share of their income; a shared block is split by income; a block given to an income stays with it whole."""
     all_blocks = blocks_of(doc)
     rules = {**default_rules(doc), **{k: v for k, v in (blocks or {}).items() if v in RULES or v in every}}
     rule = {b["key"]: (rules.get(b["key"], "auto") if rules.get(b["key"], "auto") in RULES or rules.get(b["key"]) in ids else "auto")
             for b in all_blocks}
-    total = sum(b["monthly"] for b in all_blocks)
-    target = {i: weight[i] * total for i in ids}
-    load = dict.fromkeys(ids, 0.0)
-    payer: dict[str, dict[str, float]] = {}  # block key -> income -> share (0-1)
-    for b in all_blocks:
-        if rule[b["key"]] == "shared":
-            payer[b["key"]] = dict(weight)
-        elif rule[b["key"]] in ids:
-            payer[b["key"]] = {rule[b["key"]]: 1.0}
-        else:
-            continue
-        for i, part in payer[b["key"]].items():
-            load[i] += b["monthly"] * part
-    auto = [b for b in all_blocks if b["key"] not in payer]
-    for b, who in zip(auto, _assign([b["monthly"] for b in auto], {i: target[i] - load[i] for i in ids})):
-        payer[b["key"]] = {who: 1.0}
     by_id = {line["id"]: line for line in lines}
-    alloc: dict[str, dict[str, float]] = {i: {} for i in ids}
+    alloc: dict[str, dict[str, int]] = {i: {} for i in ids}  # income -> line id -> cents a month
+    auto = [b for b in all_blocks if rule[b["key"]] == "auto"]
     for b in all_blocks:
-        for i, part in payer[b["key"]].items():
-            for lid in b["lines"]:
-                alloc[i][lid] = round(by_id[lid]["monthly"] * part, 2)
-    block_out = [{"key": b["key"], "name": b["name"], "monthly": b["monthly"], "rule": rule[b["key"]],
-                  "paid_by": [{"id": i, "name": every[i]["name"], "monthly": round(b["monthly"] * part, 2), "share": round(part * 100, 1)}
-                              for i, part in payer[b["key"]].items()]} for b in all_blocks]
-    out = _result("blocks", every, ids, income, lines, alloc, set(), {"personal": {}, "suggested": {}, "blocks": block_out, "rules": rule})
-    for s in out["sources"]:  # what each income pays, block by block
-        s["blocks"] = [{"key": b["key"], "name": b["name"], "monthly": p["monthly"], "shared": len(b["paid_by"]) > 1, "share": p["share"]}
-                       for b in block_out for p in b["paid_by"] if p["id"] == s["id"] and p["monthly"] > 0]
+        if rule[b["key"]] == "auto":
+            continue
+        part = dict(weight) if rule[b["key"]] == "shared" else {rule[b["key"]]: 1.0}
+        for lid in b["lines"]:
+            for i, cents in _cents({i: by_id[lid]["monthly"] * p for i, p in part.items()}).items():
+                if cents:
+                    alloc[i][lid] = cents
+    fixed = {i: sum(alloc[i].values()) / 100 for i in ids}
+    target = _targets(weight, fixed, sum(line["monthly"] for line in lines))
+    for b, who in zip(auto, _assign([b["monthly"] for b in auto], {i: target[i] - fixed[i] for i in ids}, [b["key"] != "expenses" for b in auto])):
+        for lid in b["lines"]:
+            alloc[who][lid] = round(by_id[lid]["monthly"] * 100)
+    movable = {lid: by_id[lid] for b in auto for lid in b["lines"]}
+    _even_out(alloc, movable, _cents(target), suggested_personal(doc, [every[i] for i in ids]))
+    block_out = []
+    for b in all_blocks:
+        pays = {i: sum(alloc[i].get(lid, 0) for lid in b["lines"]) for i in ids}
+        block_out.append({"key": b["key"], "name": b["name"], "monthly": b["monthly"], "rule": rule[b["key"]],
+                          "paid_by": [{"id": i, "name": every[i]["name"], "monthly": c / 100, "share": round(c / b["monthly"], 1)}
+                                      for i, c in sorted(pays.items(), key=lambda kv: -kv[1] if rule[b["key"]] != "shared" else 0) if c]})
+    split_lines = [{"id": lid, "name": line["name"], "section": line["section"], "monthly": line["monthly"],
+                    "paid_by": [{"id": i, "name": every[i]["name"], "monthly": alloc[i][lid] / 100,
+                                 "per_pay": round(alloc[i][lid] / 100 / service.times_a_month(every[i]), 2)} for i in ids if alloc[i].get(lid)]}
+                   for lid, line in movable.items() if sum(1 for i in ids if alloc[i].get(lid)) > 1]
+    out = _result("blocks", every, ids, income, lines, {i: {lid: c / 100 for lid, c in mine.items()} for i, mine in alloc.items()}, set(),
+                  {"personal": {}, "suggested": {}, "blocks": block_out, "rules": rule, "split_lines": split_lines})
+    for s in out["sources"]:  # what each income pays, block by block; the lines too when it pays only some of a block
+        s["blocks"] = [{"key": b["key"], "name": b["name"], "monthly": p["monthly"], "shared": len(b["paid_by"]) > 1, "share": p["share"],
+                        "lines": [{"id": lid, "name": by_id[lid]["name"], "monthly": alloc[s["id"]][lid] / 100, "of": by_id[lid]["monthly"],
+                                   "whole": alloc[s["id"]][lid] == round(by_id[lid]["monthly"] * 100)}
+                                  for lid in raw["lines"] if alloc[s["id"]].get(lid)] if len(b["paid_by"]) > 1 and b["rule"] == "auto" and len(raw["lines"]) > 1 else []}
+                       for b, raw in zip(block_out, all_blocks) for p in b["paid_by"] if p["id"] == s["id"]]
     return out
 
 
@@ -238,7 +328,7 @@ def _result(method: str, every: dict[str, Any], ids: list[str], income: dict[str
         src = every[i]
         mine = alloc[i]
         tot = round(sum(mine.values()), 2)
-        per_pay = service.PER_MONTH.get(src.get("every") or "monthly", 1.0)
+        per_pay = service.times_a_month(src)  # 12.54: exactly 2 a month when a month is 4 weeks
         out_sources.append({
             "id": i, "name": src["name"], "every": src.get("every") or "monthly", "income": round(income[i], 2),
             "total": tot, "per_pay": round(tot / per_pay, 2), "left": round(income[i] - tot, 2),
@@ -256,7 +346,7 @@ def _result(method: str, every: dict[str, Any], ids: list[str], income: dict[str
         "method": method, "sources": out_sources, "left_out": left_out, "total": round(total, 2),
         "income": round(in_split, 2), "short": round(max(0.0, total - in_split), 2),
         "lines": [{"id": line["id"], "name": line["name"], "section": line["section"], "monthly": line["monthly"]} for line in lines],
-        "blocks": [], **extra,
+        "blocks": [], "split_lines": [], **extra,
     }
 
 
@@ -276,7 +366,8 @@ def get() -> dict[str, Any]:
         except ValueError as exc:
             return {"saved": None, "now": None, "stale": False, "changes": [], "settings": _settings(None), "error": str(exc)}
     settings = _settings(saved.get("settings"))
-    stale = saved.get("fingerprint") != fingerprint(doc)
+    older = settings["method"] == "blocks" and saved.get("engine", 1) < ENGINE
+    stale = older or saved.get("fingerprint") != fingerprint(doc)
     known = {i["id"] for i in doc.get("income") or []}
     settings["sources"] = [s for s in settings["sources"] if s in known]
     try:
@@ -285,13 +376,13 @@ def get() -> dict[str, Any]:
     except ValueError as exc:
         now, error = None, str(exc)
     return {"saved": {"made_at": saved.get("made_at"), "result": saved.get("result")}, "now": now, "stale": stale,
-            "changes": changes(saved.get("snapshot") or {}, doc) if stale else [], "settings": settings, "error": error}
+            "changes": [*changes(saved.get("snapshot") or {}, doc), *(["Splits now come out exact, with a line or so shared"] if older else [])] if stale else [], "settings": settings, "error": error}
 
 
 def save(sources: list[str] | None, method: str, personal: dict[str, str] | None, blocks: dict[str, str] | None = None) -> dict[str, Any]:
     doc = service.get()
     result = compute(doc, sources, method, personal, blocks)
     settings = {"sources": list(sources or []), "method": method, "personal": dict(personal or {}), "blocks": dict(blocks or {})}
-    json_store.write(_path(), {"settings": settings, "made_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    json_store.write(_path(), {"settings": settings, "engine": ENGINE, "made_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                                "fingerprint": fingerprint(doc), "snapshot": _snapshot(doc), "result": result})
     return get()

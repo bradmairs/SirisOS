@@ -11,7 +11,8 @@ export function receiptText(r: AddedReceipt): string {
   if (r.problem) return `${kept} ${r.problem}`;
   const added = names.length ? ` Added to Things: ${names.join(", ")}.` : r.already ? "" : " Nothing on it to keep track of in Things (food and consumables are left out).";
   const already = r.already ? ` ${r.already === 1 ? "One thing on it was" : `${r.already} things on it were`} in Things already.` : "";
-  return kept + added + already;
+  const linked = r.linked?.length ? ` Added this receipt to ${r.linked.map((t) => t.name).join(", ")}, which had none.` : "";
+  return kept + added + already + linked;
 }
 
 /** 12.53: add a receipt by hand: a photo of a paper one, or a PDF. SirisAI keeps it, and what was bought that's worth

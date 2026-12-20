@@ -39,6 +39,8 @@ def client(monkeypatch, seen):
             return httpx.Response(404, json={"detail": "No such document"})
         if path == "/siris/documents/7/files/email.html":
             return httpx.Response(200, content=b"<b>Thanks</b>", headers={"content-type": "text/html"})
+        if path == "/siris/things/3/receipt":  # 12.54
+            return httpx.Response(200, json={"id": 3, "name": "Couch", "document_id": 9})
         if path == "/siris/things/from-email":
             return httpx.Response(200, json={"read": 2, "added": 1, "things": [{"id": 1, "name": "Drill"}]})
         if path == "/siris/email/status":
@@ -133,3 +135,9 @@ def test_a_receipt_added_by_hand_goes_to_sirisai(client, seen):
     r = client.post("/api/v1/life/receipts", headers=AUTH, files={"file": ("IMG_2201.jpg", b"\xff\xd8jpg", "image/jpeg")})
     assert r.status_code == 200 and r.json()["things"] == [{"id": 1, "name": "Fridge"}]
     assert seen[-1][0:2] == ("POST", "/siris/documents/receipts") and b"IMG_2201.jpg" in seen[-1][3]
+
+
+def test_a_thing_can_be_given_its_receipt(client, seen):
+    r = client.post("/api/v1/life/things/3/receipt", headers=AUTH, files={"file": ("couch.pdf", b"%PDF-", "application/pdf")})
+    assert r.status_code == 200 and r.json()["document_id"] == 9
+    assert seen[-1][0:2] == ("POST", "/siris/things/3/receipt") and b"couch.pdf" in seen[-1][3]

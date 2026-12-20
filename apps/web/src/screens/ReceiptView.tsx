@@ -56,10 +56,11 @@ export function ReceiptView({ id, onRemoved }: { id: number; onRemoved?: () => v
       )}
       {email && main && main !== email && (
         <details>
-          <summary className="muted" style={{ cursor: "pointer" }}>The email it came with</summary>
+          <summary className="muted" style={{ cursor: "pointer" }}>{email.name === "email.txt" ? "Its text" : "The email it came with"}</summary>
           <Shown file={email} title={`Email: ${doc.title}`} />
         </details>
       )}
+      {!(doc.files ?? []).length && !doc.text && <p className="muted" style={{ margin: 0 }}>The file for this receipt wasn't kept.</p>}
       {!(doc.files ?? []).length && doc.text && <pre className="receipt-text">{doc.text}</pre>}
       {onRemoved && (
         <button type="button" className="button button--small" style={{ alignSelf: "flex-start" }}

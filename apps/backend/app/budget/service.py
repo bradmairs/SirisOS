@@ -9,6 +9,10 @@ be) paid. The next one follows from how often it comes. SirisAI is given a
 reminder for 8am on each next pay day (kept in step when the date or the line
 changes), and Home shows the pay on the day.
 
+A 4-week month (12.54): an income line paid weekly or fortnightly can count a month as 4 weeks (`four_weeks`), so a
+fortnightly pay is exactly 2 pays a month, not 26 / 12. The extra pays in a year (2 fortnightly, 4 weekly) aren't
+counted in the plan. Pay days and the cash flow still go by the real dates.
+
 Kept in budget.json in the data directory (backed up nightly with the rest).
 Each save also records that month's totals, so the Budget screen can chart
 how the plan has changed over time.
@@ -26,6 +30,7 @@ from app.services import json_store
 
 SECTIONS = ("expenses", "savings", "spending")
 PER_MONTH = {"weekly": 52 / 12, "fortnightly": 26 / 12, "monthly": 1.0, "quarterly": 1 / 3, "yearly": 1 / 12}
+FOUR_WEEKS = {"weekly": 4.0, "fortnightly": 2.0}  # pays in a 4-week month (12.54)
 STARTER = {
     "currency": "AUD",
     "income": [],
@@ -39,7 +44,13 @@ def _path():
 
 
 def monthly(line: dict[str, Any]) -> float:
-    return float(line.get("amount") or 0) * PER_MONTH.get(line.get("every") or "monthly", 1.0)
+    return float(line.get("amount") or 0) * times_a_month(line)
+
+
+def times_a_month(line: dict[str, Any]) -> float:
+    """How many times a month a line comes or goes: 26 / 12 for fortnightly, or exactly 2 on a 4-week month."""
+    every = line.get("every") or "monthly"
+    return FOUR_WEEKS[every] if line.get("four_weeks") and every in FOUR_WEEKS else PER_MONTH.get(every, 1.0)
 
 
 def _clean_line(line: dict[str, Any], section: str | None) -> dict[str, Any]:
@@ -61,6 +72,8 @@ def _clean_line(line: dict[str, Any], section: str | None) -> dict[str, Any]:
                 out[key] = round(value, 2)
     if line.get("note"):
         out["note"] = str(line["note"])[:200]
+    if section is None and line.get("four_weeks") is True and every in FOUR_WEEKS:  # 12.54: income only
+        out["four_weeks"] = True
     if section is None and line.get("pay_day"):  # 9.5: income only
         try:
             out["pay_day"] = date.fromisoformat(str(line["pay_day"])[:10]).isoformat()

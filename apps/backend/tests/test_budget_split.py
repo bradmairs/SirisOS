@@ -113,12 +113,13 @@ def test_blocks_are_whole_expenses_whole_spending_and_each_savings_type_with_rel
     assert list(blocks) == ["Expenses", "Spending", "House", "Relocation", "Travel"]
     assert blocks["Expenses"]["monthly"] == 3300 and blocks["Spending"]["monthly"] == 2700
     assert blocks["Relocation"]["rule"] == "shared" and [p["share"] for p in blocks["Relocation"]["paid_by"]] == [60.0, 40.0]
-    for name in ("Expenses", "Spending", "House", "Travel"):
+    for name in ("Expenses", "House", "Travel"):
         assert len(blocks[name]["paid_by"]) == 1  # whole, to one income
     sam, alex = by(r, "sam"), by(r, "alex")
-    assert sam["total"] + alex["total"] == pytest.approx(8800, abs=1)
-    # the closest whole-block assignment to 60/40 of 8800 (5280 / 3520)
-    assert abs(sam["total"] - 5280) <= 300 and abs(alex["total"] - 3520) <= 300
+    # 12.54: exactly 60/40 of 8800, with part of one line of Alex's own making up the difference
+    assert sam["total"] == pytest.approx(5280, abs=0.02) and alex["total"] == pytest.approx(3520, abs=0.02)
+    assert sam["percent_of_income"] == alex["percent_of_income"]
+    assert [x["name"] for x in r["split_lines"]] == ["Alex"]
     assert {b["name"] for b in sam["blocks"]} | {b["name"] for b in alex["blocks"]} >= {"Expenses", "Spending", "House", "Travel", "Relocation"}
     assert next(b for b in sam["blocks"] if b["name"] == "Relocation")["shared"]
 
@@ -142,3 +143,84 @@ def test_the_assignment_is_the_closest_one_not_just_biggest_first():
     for size, who in zip([6, 5, 4, 3, 2], got):
         load[who] += size
     assert sorted(load.values()) == [10, 10]
+
+
+# -- 12.54: exact, and the 4-week month --------------------------------------------------------------------------------
+
+def _doc(income, expenses=(), savings=(), spending=()):
+    def line(n, amount, every="monthly", **more):
+        return {"id": n.lower(), "name": n, "amount": amount, "every": every, **more}
+    return {"income": [line(*i[:3], **(i[3] if len(i) > 3 else {})) for i in income],
+            "sections": {"expenses": [line(*x) for x in expenses], "savings": [line(*x) for x in savings], "spending": [line(*x) for x in spending]}}
+
+
+def test_expenses_and_savings_from_one_pay_spending_from_the_other_and_one_personal_line_split():
+    doc = _doc([("Sam's Pay", 2500, "fortnightly", {"four_weeks": True}), ("Alex's Pay", 2000, "fortnightly", {"four_weeks": True})],
+               [("Rent", 2600), ("Power", 400)], [("House", 1500)], [("Joint", 3500), ("Sam", 500), ("Alex", 500)])
+    r = split.compute(doc)
+    sam, alex = r["sources"]
+    assert (sam["income"], alex["income"], r["income"], r["total"]) == (5000, 4000, 9000, 9000)   # exactly 2 pays a month
+    assert sam["left"] == alex["left"] == 0 and sam["percent_of_income"] == alex["percent_of_income"] == 100.0
+    assert (sam["per_pay"], alex["per_pay"]) == (2500, 2000)  # each pay is used up to the cent
+    assert {b["name"] for b in sam["blocks"] if not b["shared"]} == {"Expenses", "House"}
+    assert [x["name"] for x in r["split_lines"]] == ["Sam"] or not r["split_lines"]
+    part = next(b for b in sam["blocks"] if b["name"] == "Spending")
+    assert part["shared"] and part["monthly"] == 500 and part["lines"][0]["name"] == "Sam"
+
+
+def test_every_split_is_exact_whatever_the_budget():
+    import random
+
+    rnd = random.Random(12)
+    for n in range(300):
+        people = rnd.randint(2, 4)
+        doc = _doc([(f"P{i}", rnd.randint(900, 6000) + rnd.random(), rnd.choice(["weekly", "fortnightly", "monthly"]), {"four_weeks": rnd.random() < .5}) for i in range(people)],
+                   *[[(f"{s}{i}", round(rnd.uniform(5, 2500), 2), rnd.choice(["weekly", "monthly", "quarterly", "yearly"])) for i in range(rnd.randint(1, 6))] for s in ("E", "S", "D")])
+        r = split.compute(doc)
+        exact = {i["id"]: split.service.monthly(i) for i in doc["income"]}
+        assert sum(s["total"] for s in r["sources"]) == pytest.approx(r["total"], abs=0.001), n
+        for s in r["sources"]:
+            assert s["total"] == pytest.approx(r["total"] * exact[s["id"]] / sum(exact.values()), abs=0.011), n
+        assert len(r["split_lines"]) <= people - 1, n
+        for line in r["lines"]:  # each line is paid in full, once
+            assert sum(x["monthly"] for s in r["sources"] for x in s["lines"] if x["id"] == line["id"]) == pytest.approx(line["monthly"], abs=0.001)
+
+
+def test_a_block_you_gave_to_someone_stays_whole_and_the_rest_evens_out():
+    doc = _doc([("A", 5000, "monthly"), ("B", 5000, "monthly")], [("Rent", 3000)], [("House", 1000)], [("Fun", 1000), ("Food", 1000)])
+    r = split.compute(doc, blocks={"expenses": "a", "house": "b"})
+    assert [b["paid_by"][0]["id"] for b in r["blocks"] if b["key"] in ("expenses", "house")] == ["a", "b"]
+    assert [s["total"] for s in r["sources"]] == [3000, 3000]
+    r = split.compute(doc, blocks={"expenses": "a", "house": "a"})  # 4000 is already more than half: B pays all the rest
+    assert [s["total"] for s in r["sources"]] == [4000, 2000] and r["split_lines"] == []
+
+
+def test_a_kept_split_from_before_is_offered_again_once(client):
+    from app.services import json_store
+
+    client.put("/api/v1/budget/split", json={"sources": ["sam", "alex"], "method": "blocks"})
+    saved = json_store.read(split._path(), None)
+    saved.pop("engine")
+    json_store.write(split._path(), saved)
+    got = client.get("/api/v1/budget/split").json()
+    assert got["stale"] and got["changes"] == ["Splits now come out exact, with a line or so shared"]
+    assert client.put("/api/v1/budget/split", json=got["settings"]).json()["stale"] is False
+
+
+def test_a_four_week_month_counts_two_fortnightly_pays(client):
+    pay = {"id": "sam", "name": "Sam's Pay", "amount": 2500, "every": "fortnightly", "pay_day": "2026-12-17"}
+    plain = client.put("/api/v1/budget", json={**BUDGET, "income": [pay]}).json()
+    assert plain["totals"]["income"] == 5416.67 and "four_weeks" not in plain["income"][0]
+    client.put("/api/v1/budget/split", json={"sources": [], "method": "blocks"})
+    four = client.put("/api/v1/budget", json={**BUDGET, "income": [{**pay, "four_weeks": True}]}).json()
+    assert four["totals"]["income"] == 5000 and four["income"][0]["four_weeks"] is True and four["pay_days"] == plain["pay_days"]
+    got = client.get("/api/v1/budget/split").json()
+    assert got["stale"] and got["changes"] == ["Sam's Pay down from $5,417 to $5,000 a month"]
+    assert got["now"]["sources"][0]["per_pay"] == got["now"]["total"] / 2
+    weekly = client.put("/api/v1/budget", json={**BUDGET, "income": [{**pay, "every": "weekly", "amount": 1000, "four_weeks": True}]}).json()
+    assert weekly["totals"]["income"] == 4000
+    # Only weekly and fortnightly income can: not monthly pay, and not a bill
+    body = {**BUDGET, "income": [{**pay, "every": "monthly", "four_weeks": True}],
+            "sections": {"expenses": [{"id": "r", "name": "Rent", "amount": 500, "every": "fortnightly", "four_weeks": True}]}}
+    other = client.put("/api/v1/budget", json=body).json()
+    assert "four_weeks" not in other["income"][0] and other["totals"]["expenses"] == 1083.33

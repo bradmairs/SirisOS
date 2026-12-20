@@ -4,7 +4,7 @@ import { ApplePayCard } from "./ApplePayCard";
 import { SplitCard } from "./BudgetSplit";
 import { ChevronDown, ChevronUp, Mail, PiggyBank, Plus, Table2, Trash2, Wallet } from "lucide-react";
 import {
-  EMPTY, EVERY, PRESETS, SECTIONS, SECTION_HINT, SECTION_LABEL, budget, goals, money, monthly, newLine, nextPay, per, rule503020,
+  EMPTY, EVERY, FOUR_WEEKS, PRESETS, SECTIONS, SECTION_HINT, SECTION_LABEL, budget, goals, isFourWeeks, money, monthly, newLine, nextPay, per, rule503020,
   savingsProjection, totals, type Budget, type Every, type Line, type Period, type Section,
 } from "../api/budget";
 import { Glass } from "../components/Glass";
@@ -66,6 +66,13 @@ function LineRows({ lines, section, onChange, currency }: {
                     onChange={(e) => update(l.id, { pay_day: e.target.value || undefined })} />
                 </label>
                 {(() => { const n = nextPay(l); return n ? <span className="muted budget-line__next">Next {new Date(`${n}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}</span> : null; })()}
+                {FOUR_WEEKS[l.every] != null && (
+                  <label className="budget-line__four" title={`Count a month as 4 weeks: ${FOUR_WEEKS[l.every]} pays a month`}>
+                    <input type="checkbox" checked={isFourWeeks(l)} aria-label={`${l.name || "Line"}: a month is 4 weeks, ${FOUR_WEEKS[l.every]} pays`}
+                      onChange={(e) => update(l.id, { four_weeks: e.target.checked || undefined })} />
+                    <span>4-week month ({FOUR_WEEKS[l.every]} pays)</span>
+                  </label>
+                )}
               </span>
             )}
             <span className="budget-line__monthly muted">{money(monthly(l), currency)}/mo</span>
@@ -161,16 +168,18 @@ export function BudgetScreen() {
 
   const c = plan.currency;
   const fmt = (v: number) => money(v, c);
-  const show = (monthlyValue: number) => fmt(per(monthlyValue, period));
+  const four = plan.income.some(isFourWeeks);  // 12.54: a month is 4 weeks, so a fortnight is half of it
+  const at = (monthlyValue: number) => per(monthlyValue, period, four);
+  const show = (monthlyValue: number) => fmt(at(monthlyValue));
   const noun = PERIODS.find((p) => p.id === period)!.noun;
   const over = t.left < -0.005;
   const savingsRate = t.income > 0 ? Math.round((100 * t.savings) / t.income) : 0;
 
   const parts: Datum[] = [
-    ...SECTIONS.map((s) => ({ key: s, label: SECTION_LABEL[s], value: per(t[s], period), color: COLOR[s] })),
-    { key: "left", label: "Left over", value: Math.max(0, per(t.left, period)), color: COLOR.left },
+    ...SECTIONS.map((s) => ({ key: s, label: SECTION_LABEL[s], value: at(t[s]), color: COLOR[s] })),
+    { key: "left", label: "Left over", value: Math.max(0, at(t.left)), color: COLOR.left },
   ];
-  const biggest: Datum[] = SECTIONS.flatMap((s) => plan.sections[s].map((l) => ({ key: l.id, label: l.name || "Unnamed", value: per(monthly(l), period), color: COLOR[s] })))
+  const biggest: Datum[] = SECTIONS.flatMap((s) => plan.sections[s].map((l) => ({ key: l.id, label: l.name || "Unnamed", value: at(monthly(l)), color: COLOR[s] })))
     .filter((d) => d.value > 0).sort((a, b) => b.value - a.value).slice(0, 8);
   const goalRows = goals(plan.sections.savings);
   const projection = savingsProjection(plan.sections.savings, 12);
@@ -228,17 +237,17 @@ export function BudgetScreen() {
             <header className="widget__head"><Wallet aria-hidden="true" /><span>Where it goes</span><AsOf feed="bank" prefix="bank import" /></header>
             <div className="budget-donut">
               <Donut data={parts} format={fmt} center={show(over ? -t.left : Math.max(0, t.left))} centerLabel={over ? "over budget" : "left over"} />
-              <Legend items={parts.map((p) => ({ label: p.label, color: p.color, value: `${fmt(p.value)}${t.income ? ` · ${Math.round((100 * p.value) / per(t.income, period))}%` : ""}` }))} />
+              <Legend items={parts.map((p) => ({ label: p.label, color: p.color, value: `${fmt(p.value)}${t.income ? ` · ${Math.round((100 * p.value) / at(t.income))}%` : ""}` }))} />
             </div>
             <h3 className="budget-chart-title">All of your income</h3>
-            <ShareBar data={parts} whole={per(t.income, period)} format={fmt} />
+            <ShareBar data={parts} whole={at(t.income)} format={fmt} />
             {over && <p className="tone-critical" style={{ margin: 0, fontSize: 14 }}>⚠ The line marks your income: everything past it is money you don't have.</p>}
           </Glass>
 
           <Glass as="section" className="widget" aria-label="Against the 50/30/20 guide">
             <header className="widget__head"><span>Against the 50/30/20 guide</span></header>
             <p className="muted" style={{ margin: 0, fontSize: 13 }}>A common rule of thumb: about half on needs, under a third on wants, a fifth or more saved. The tick is the guide.</p>
-            <TargetBars format={fmt} rows={rule503020(t).map((r) => ({ ...r, color: COLOR[r.key], amount: per(t[r.key], period) }))} />
+            <TargetBars format={fmt} rows={rule503020(t).map((r) => ({ ...r, color: COLOR[r.key], amount: at(t[r.key]) }))} />
             <h3 className="budget-chart-title">Biggest lines</h3>
             {biggest.length ? (
               <>
@@ -279,8 +288,8 @@ export function BudgetScreen() {
               <>
                 <Legend items={[{ label: "Income", color: "var(--b-income)" }, ...SECTIONS.map((s) => ({ label: SECTION_LABEL[s], color: COLOR[s] }))]} />
                 <LineChart labels={shownHistory.map((h) => MONTH(h.month))} format={(v) => money(v, c, true)}
-                  series={[{ key: "income", label: "Income", color: "var(--b-income)", values: shownHistory.map((h) => per(h.income, period)) },
-                    ...SECTIONS.map((s) => ({ key: s, label: SECTION_LABEL[s], color: COLOR[s], values: shownHistory.map((h) => per(h[s], period)) }))]} />
+                  series={[{ key: "income", label: "Income", color: "var(--b-income)", values: shownHistory.map((h) => at(h.income)) },
+                    ...SECTIONS.map((s) => ({ key: s, label: SECTION_LABEL[s], color: COLOR[s], values: shownHistory.map((h) => at(h[s])) }))]} />
               </>
             ) : <p className="muted">Each month's plan is kept as you change it; from next month this shows how it's moving.</p>}
           </Glass>
@@ -306,7 +315,8 @@ export function BudgetScreen() {
       <div className="stack" style={{ marginTop: 12 }}>
         <Glass as="section" className="widget" aria-label="Income">
           <header className="widget__head"><span>Income</span><span className="widget__source">{show(t.income)} {noun}</span></header>
-          <p className="muted" style={{ margin: 0, fontSize: 13 }}>What comes in after tax, and how often.</p>
+          <p className="muted" style={{ margin: 0, fontSize: 13 }}>What comes in after tax, and how often.
+            {plan.income.some((l) => FOUR_WEEKS[l.every] != null) && " Tick 4-week month to budget on 4 weekly or 2 fortnightly pays a month; the extra pays in a year (4 weekly, 2 fortnightly) aren't counted, so they're a bonus."}</p>
           <LineRows lines={plan.income} section="income" currency={c} onChange={(income) => change({ ...plan, income })} />
         </Glass>
         {SECTIONS.map((s) => (

@@ -18,6 +18,8 @@ export interface Line {
   note?: string;
   /** 9.5, income only: a day it's paid (any one); the next follows from how often. */
   pay_day?: string;
+  /** 12.54, weekly or fortnightly income only: a month is 4 weeks, so a fortnightly pay is exactly 2 a month. */
+  four_weeks?: boolean;
 }
 
 export interface PayDay { id: string; name: string; amount: number; every: Every; next: string; days: number }
@@ -75,7 +77,12 @@ export const EVERY: Every[] = ["weekly", "fortnightly", "monthly", "quarterly", 
 export const PER_MONTH: Record<Every, number> = { weekly: 52 / 12, fortnightly: 26 / 12, monthly: 1, quarterly: 1 / 3, yearly: 1 / 12 };
 export const MONTHS_PER: Record<Period, number> = { week: 12 / 52, fortnight: 12 / 26, month: 1, year: 12 };
 
-export const monthly = (l: Pick<Line, "amount" | "every">) => (Number(l.amount) || 0) * PER_MONTH[l.every];
+/** 12.54: the pays in a 4-week month, for income that counts a month that way. */
+export const FOUR_WEEKS: Partial<Record<Every, number>> = { weekly: 4, fortnightly: 2 };
+export const isFourWeeks = (l: Pick<Line, "every" | "four_weeks">) => !!l.four_weeks && FOUR_WEEKS[l.every] != null;
+
+export const monthly = (l: Pick<Line, "amount" | "every" | "four_weeks">) =>
+  (Number(l.amount) || 0) * (isFourWeeks(l) ? FOUR_WEEKS[l.every]! : PER_MONTH[l.every]);
 
 export function totals(b: Pick<Budget, "income" | "sections">): Totals {
   const sum = (lines: Line[]) => lines.reduce((t, l) => t + monthly(l), 0);
@@ -83,8 +90,10 @@ export function totals(b: Pick<Budget, "income" | "sections">): Totals {
   return { ...t, left: t.income - t.expenses - t.savings - t.spending };
 }
 
-/** A monthly figure shown per `period`. */
-export const per = (monthlyValue: number, period: Period) => monthlyValue * MONTHS_PER[period];
+/** A monthly figure shown per `period`. With a 4-week month, a fortnight is half a month and a week a quarter, so a
+ * pay shows as what's paid. */
+export const per = (monthlyValue: number, period: Period, fourWeeks = false) =>
+  monthlyValue * (fourWeeks && period === "fortnight" ? 1 / 2 : fourWeeks && period === "week" ? 1 / 4 : MONTHS_PER[period]);
 
 export function money(value: number, currency = "AUD", compact = false): string {
   const v = Math.round(value * 100) / 100;
@@ -142,7 +151,9 @@ export interface SplitSource {
   sections: Record<"expenses" | "savings" | "spending", number>;
   lines: { id: string; name: string; section: string; monthly: number; whole: boolean; personal: boolean }[];
   /** 11.13, blocks only: the blocks this income pays, whole or its share. */
-  blocks?: { key: string; name: string; monthly: number; shared: boolean; share: number }[];
+  blocks?: { key: string; name: string; monthly: number; shared: boolean; share: number;
+    /** 12.54: which lines, when this income pays only some of the block. */
+    lines?: { id: string; name: string; monthly: number; of: number; whole: boolean }[] }[];
 }
 /** 11.13: Expenses, Spending, or one savings type, and who pays it. `rule`: "auto", "shared" or an income id. */
 export interface SplitBlock { key: string; name: string; monthly: number; rule: string; paid_by: { id: string; name: string; monthly: number; share: number }[] }
@@ -150,6 +161,8 @@ export interface Split {
   method: SplitMethod; sources: SplitSource[]; left_out: { id: string; name: string; income: number }[]; total: number; income: number; short: number;
   personal: Record<string, string>; suggested: Record<string, string>; lines: { id: string; name: string; section: string; monthly: number }[];
   blocks: SplitBlock[];
+  /** 12.54: the lines shared between incomes so each pays exactly its part. */
+  split_lines?: { id: string; name: string; section: string; monthly: number; paid_by: { id: string; name: string; monthly: number; per_pay: number }[] }[];
 }
 export interface SplitChoices { sources: string[]; method: SplitMethod; personal: Record<string, string>; blocks?: Record<string, string> }
 export interface SplitState { saved: { made_at: string; result: Split } | null; now: Split | null; stale: boolean; changes: string[]; settings: SplitChoices; error?: string | null }

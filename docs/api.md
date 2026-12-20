@@ -707,6 +707,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/life/things/from-email` | Receipts in email are kept, and what was bought goes in Things (SirisAI 5.31). The local model reads up to 25 emails, so it can take a few minutes. |
 | `DELETE /api/v1/life/things/{thing_id}` |  |
 | `PUT /api/v1/life/things/{thing_id}` |  |
+| `POST /api/v1/life/things/{thing_id}/receipt` | 12.54: a photo or PDF kept as this thing's receipt (SirisAI 4.55). One already kept is linked by PUT with document_id. |
 | `GET /api/v1/life/travel` |  |
 | `POST /api/v1/life/travel/away` |  |
 | `GET /api/v1/life/trial` |  |

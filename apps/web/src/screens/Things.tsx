@@ -1,7 +1,7 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { Cake, Gift, Package, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Cake, Gift, Package, Receipt, Trash2 } from "lucide-react";
 import { useResource } from "../api/resource";
-import { people, things, type Person, type Thing } from "../api/life";
+import { life, people, things, type Person, type Thing } from "../api/life";
 import { Glass } from "../components/Glass";
 import { categoryOf, LatestThenGrouped } from "../components/Grouped";
 import { Sheet } from "../components/Sheet";
@@ -28,13 +28,56 @@ function returnBy(t: Thing): { text: string; tone?: "warning" } | null {
 /** Newest first: by when it was bought, then by when it was added. */
 const newestThing = (a: Thing, b: Thing) => (b.bought ?? "").localeCompare(a.bought ?? "") || b.id - a.id;
 
+/** 12.54: give a thing its receipt: a photo or PDF, or one that's kept already (the likely ones first). */
+function GiveReceipt({ thing, onDone }: { thing: Thing; onDone: () => void }) {
+  const [q, setQ] = useState("");
+  const { data } = useResource(`life:receipts:${q}`, () => life.receipts(q), { staleMs: 30_000 });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  async function run(work: () => Promise<unknown>) {
+    setBusy(true);
+    setError(null);
+    try { await work(); onDone(); } catch (e) {
+      setError(e instanceof Error ? e.message.replace(/^SirisAI: /, "") : String(e));
+      setBusy(false);
+    }
+  }
+  const bought = new Date(thing.bought ?? new Date().toISOString().slice(0, 10)).getTime();
+  const near = [...(data ?? [])].sort((a, b) => Math.abs(new Date(a.added_at).getTime() - bought) - Math.abs(new Date(b.added_at).getTime() - bought)).slice(0, 20);
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      <p style={{ margin: 0 }}>The receipt for <strong>{thing.name}</strong></p>
+      <button type="button" className="button button--primary" style={{ alignSelf: "flex-start" }} disabled={busy} onClick={() => picker.current?.click()}>
+        <Receipt size={14} aria-hidden="true" /> {busy ? "Saving…" : "Take a photo or choose a PDF"}</button>
+      <input ref={picker} type="file" hidden accept="application/pdf,image/*" aria-label={`Choose the receipt for ${thing.name}`}
+        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void run(() => things.attachReceipt(thing.id, f)); }} />
+      {error && <p className="tone-critical" role="alert" style={{ margin: 0 }}>{error}</p>}
+      <p className="muted" style={{ margin: 0, fontSize: 13 }}>Or one that's kept already, closest to when it was bought first:</p>
+      <input className="field" type="search" placeholder="Find a receipt" aria-label="Find a receipt" value={q} onChange={(e) => setQ(e.target.value)} />
+      {data && !near.length && <p className="muted" style={{ margin: 0, fontSize: 14 }}>{q ? "Nothing matches." : "No receipts kept yet."}</p>}
+      <ul className="items" aria-label="Kept receipts">
+        {near.map((d) => (
+          <li key={d.id}>
+            <button type="button" className="item item--button" disabled={busy} onClick={() => void run(() => things.update(thing.id, { document_id: d.id }))}>
+              <span className="item__text"><div className="item__title">{d.title}</div><div className="item__subtitle">{d.summary || d.sender}</div></span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** What you own, its warranty and its manual (7.7, SirisAI 5.0). Receipts added under Life Admin fill this in too,
- *  and 12.53 adds one here: a photo or PDF of a receipt adds what was bought. */
+ *  and 12.53 adds one here: a photo or PDF of a receipt adds what was bought. 12.54: each one shows its receipt, and one
+ *  with none can be given it. */
 export function ThingsCard() {
   const [q, setQ] = useState("");
   const { data, reload } = useResource(`things:${q}`, () => things.list(q), { staleMs: 30_000 });
   const [adding, setAdding] = useState(false);
   const [receipt, setReceipt] = useState<number | null>(null);
+  const [giving, setGiving] = useState<Thing | null>(null);  // 12.54: the thing being given its receipt
   const [form, setForm] = useState({ name: "", brand: "", bought: "", warranty_months: "", manual: "", room: "" });
   const [returning, setReturning] = useState<number | null>(null);
   const recent = new Date(Date.now() - 60 * 86_400_000).toISOString().slice(0, 10);  // only bought lately: older ones can't go back  // the thing whose return date is being set (8.9)
@@ -83,12 +126,13 @@ export function ThingsCard() {
           render={(t) => {
             const w = warranty(t);
             return (
-              <li key={t.id} className="item">
+              <li key={t.id} className="item thing-row">
                 <span className="item__text">
                   <div className="item__title">{t.name}{t.brand ? ` · ${t.brand}` : ""}{t.model ? ` ${t.model}` : ""}</div>
                   <div className="item__subtitle">
                     {[t.room, t.bought ? `bought ${day(t.bought)}` : "", t.price != null ? `$${t.price.toFixed(2)}` : ""].filter(Boolean).join(" · ")}
                   </div>
+                  {t.receipt && <div className="item__subtitle">Receipt: {t.receipt.summary || t.receipt.title}</div>}
                   <div className={`item__subtitle${w.tone ? ` tone-${w.tone}` : ""}`}>{w.text}</div>
                   {(() => { const r = returnBy(t); return r ? <div className={`item__subtitle${r.tone ? ` tone-${r.tone}` : ""}`}>{r.text}</div> : null; })()}
                   {returning === t.id && (
@@ -100,8 +144,11 @@ export function ThingsCard() {
                     ? <a className="item__subtitle" href={t.manual} target="_blank" rel="noreferrer">Manual</a>
                     : <div className="item__subtitle">Manual: {t.manual}</div>)}
                 </span>
-                {t.document_id != null && (
-                  <button type="button" className="chip chip--button" aria-expanded={receipt === t.document_id} onClick={() => setReceipt(receipt === t.document_id ? null : t.document_id)}>Receipt</button>
+                {t.document_id != null ? (
+                  <button type="button" className="chip chip--button" aria-expanded={receipt === t.document_id} onClick={() => setReceipt(receipt === t.document_id ? null : t.document_id)}>
+                    <Receipt size={13} aria-hidden="true" /> Receipt</button>
+                ) : (
+                  <button type="button" className="chip chip--button" aria-label={`Add the receipt for ${t.name}`} onClick={() => setGiving(t)}>Add receipt</button>
                 )}
                 {returning !== t.id && t.bought && t.bought >= recent && (t.return_until == null || (t.return_days_left ?? -1) >= 0) && (
                   <button type="button" className="chip chip--button" aria-label={`Set when ${t.name} can be returned by`} onClick={() => setReturning(t.id)}>Return by</button>
@@ -114,6 +161,7 @@ export function ThingsCard() {
           }} />
       )}
       {receipt != null && <Sheet label="Receipt" onClose={() => setReceipt(null)}><ReceiptView id={receipt} /></Sheet>}
+      {giving && <Sheet label={`Receipt for ${giving.name}`} onClose={() => setGiving(null)}><GiveReceipt thing={giving} onDone={() => { setGiving(null); void reload(true); }} /></Sheet>}
     </Glass>
   );
 }
