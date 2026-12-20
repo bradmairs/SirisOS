@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { BadgeCheck, BookOpen, CalendarClock, CircleHelp, Gamepad2, HandCoins, History, Link2, MessageCircleQuestion, Moon, Plane,
@@ -78,7 +79,7 @@ export function SpendingChecksCard({ items }: { items: SmartHome["spending"] }) 
     <Glass as="section" className="widget smart-card" style={card} aria-label="Did you mean to?" id="checks">
       <header className="widget__head"><HandCoins aria-hidden="true" className="tone-warning" /><span>Did you mean to?</span></header>
       {note && <p className="tone-good" role="status" style={{ margin: 0 }}>{note}</p>}
-      <ul className="items">
+      <List className="items">
         {shown.map((f) => (
           <li key={f.id} style={{ display: "grid", gap: 6, padding: "8px 0" }}>
             <span className="item__text"><span className="item__title">{f.title}</span><span className="item__subtitle">{day(f.date)} · {f.why}</span></span>
@@ -88,7 +89,7 @@ export function SpendingChecksCard({ items }: { items: SmartHome["spending"] }) 
             </div>
           </li>
         ))}
-      </ul>
+      </List>
       {error && <div className="error-banner" role="alert">{error}</div>}
     </Glass>
   );
@@ -122,7 +123,7 @@ export function TogetherCard({ items }: { items: SmartHome["together"] }) {
     <Glass as="section" className="widget smart-card" style={card} aria-label="Usually comes next" id="together">
       <header className="widget__head"><Link2 aria-hidden="true" /><span>Usually comes next</span></header>
       {note && <p className="tone-good" role="status" style={{ margin: 0 }}>{note}</p>}
-      <ul className="items">
+      <List className="items">
         {shown.map((t) => (
           <li key={t.id} style={{ display: "grid", gap: 6, padding: "8px 0" }}>
             <span className="item__text"><span className="item__title">{t.task}?</span><span className="item__subtitle">{t.text}</span></span>
@@ -132,7 +133,7 @@ export function TogetherCard({ items }: { items: SmartHome["together"] }) {
             </div>
           </li>
         ))}
-      </ul>
+      </List>
       {error && <div className="error-banner" role="alert">{error}</div>}
     </Glass>
   );
@@ -216,7 +217,7 @@ export function YearAgoCard({ y }: { y: NonNullable<SmartHome["year_ago"]> }) {
   return (
     <Glass as="section" className="widget smart-card" style={card} aria-label="One year ago this week">
       <header className="widget__head"><History aria-hidden="true" /><span>One year ago this week</span></header>
-      <ul className="items">
+      <List className="items">
         {y.lines.map((l, i) => (
           <li key={`l${i}`}><Link to={l.url} className="item item--button" style={{ textDecoration: "none", color: "inherit" }}>
             <span className="item__text"><span className="item__title">{l.text}</span><span className="item__subtitle">{day(l.day)}</span></span></Link></li>
@@ -228,7 +229,7 @@ export function YearAgoCard({ y }: { y: NonNullable<SmartHome["year_ago"]> }) {
           <li key={n.title}><Link to={`/brain?q=${encodeURIComponent(n.title)}`} className="item item--button" style={{ textDecoration: "none", color: "inherit" }}>
             <span className="item__text"><span className="item__title">{n.title}</span><span className="item__subtitle">{n.ago ?? ""}{n.text ? ` · ${n.text.slice(0, 140)}` : ""}</span></span></Link></li>
         ))}
-      </ul>
+      </List>
     </Glass>
   );
 }
@@ -252,21 +253,21 @@ export function PicksCard({ p }: { p: NonNullable<SmartHome["picks"]> }) {
       <header className="widget__head"><Popcorn aria-hidden="true" /><span>Watch, play, read</span></header>
       {p.watch.length > 0 && <>
         <h3 className="smart-sub"><Popcorn size={14} aria-hidden="true" /> Watch</h3>
-        <ul className="items">{p.watch.slice(0, n(3, 5)).map((w) => (
+        <List className="items">{p.watch.slice(0, n(3, 5)).map((w) => (
           <li key={w.title} className="item"><span className="item__text"><span className="item__title">{w.title}{w.match ? " ★" : ""}</span>
-            <span className="item__subtitle">{w.why}{w.when ? ` · ${day(w.when)}` : ""}</span></span></li>))}</ul>
+            <span className="item__subtitle">{w.why}{w.when ? ` · ${day(w.when)}` : ""}</span></span></li>))}</List>
       </>}
       {p.play.length > 0 && <>
         <h3 className="smart-sub"><Gamepad2 size={14} aria-hidden="true" /> Play</h3>
-        <ul className="items">{p.play.slice(0, n(2, 3)).map((s) => (
+        <List className="items">{p.play.slice(0, n(2, 3)).map((s) => (
           <li key={s.url}><a className="item item--button" href={s.url} target="_blank" rel="noreferrer" style={{ textDecoration: "none", color: "inherit" }}>
-            <span className="item__text"><span className="item__title">{s.title}</span><span className="item__subtitle">{s.source}</span></span></a></li>))}</ul>
+            <span className="item__text"><span className="item__title">{s.title}</span><span className="item__subtitle">{s.source}</span></span></a></li>))}</List>
       </>}
       {p.read.length > 0 && <>
         <h3 className="smart-sub"><BookOpen size={14} aria-hidden="true" /> Read</h3>
-        <ul className="items">{p.read.slice(0, n(2, 3)).map((s) => (
+        <List className="items">{p.read.slice(0, n(2, 3)).map((s) => (
           <li key={s.url}><a className="item item--button" href={s.url} target="_blank" rel="noreferrer" style={{ textDecoration: "none", color: "inherit" }}>
-            <span className="item__text"><span className="item__title">{s.title}</span><span className="item__subtitle">{s.source}</span></span></a></li>))}</ul>
+            <span className="item__text"><span className="item__title">{s.title}</span><span className="item__subtitle">{s.source}</span></span></a></li>))}</List>
       </>}
       {hidden > 0 && <button type="button" className="show-more" style={{ alignSelf: "flex-start" }} onClick={() => setMore(!more)}>{more ? "Fewer" : "More"}</button>}
     </Glass>
@@ -285,8 +286,8 @@ export function TripRecapCard({ recap }: { recap: NonNullable<SmartHome["trip_re
         {recap.workouts ? ` ${recap.workouts} workout${recap.workouts === 1 ? "" : "s"}.` : ""}
         {recap.spent ? ` Spent ${money(recap.spent)}${recap.top_shops[0] ? `, most at ${recap.top_shops[0].shop}` : ""}.` : ""}
       </p>
-      {recap.walks.length > 0 && <ul className="items">{recap.walks.map((w) => (
-        <li key={`${w.day}${w.title}`} className="item"><span className="item__text"><span className="item__title">{w.title}</span><span className="item__subtitle">{day(w.day)}{w.detail ? ` · ${w.detail}` : ""}</span></span></li>))}</ul>}
+      {recap.walks.length > 0 && <List className="items">{recap.walks.map((w) => (
+        <li key={`${w.day}${w.title}`} className="item"><span className="item__text"><span className="item__title">{w.title}</span><span className="item__subtitle">{day(w.day)}{w.detail ? ` · ${w.detail}` : ""}</span></span></li>))}</List>}
       <p style={{ margin: "6px 0 0" }}><Link to="/trails">See the walks</Link> · <Link to="/budget">See the spending</Link></p>
     </Glass>
   );
@@ -331,19 +332,19 @@ export function LiveCheckCard() {
         {d?.ran && <span className="muted" style={{ fontSize: 13 }}>Last run {ago(d.ran)}: {d.counts.ok ?? 0} fine, {d.counts.warn ?? 0} worth a look, {d.counts.fail ?? 0} broken</span>}
       </div>
       {d && d.results.length > 0 && (
-        <ul className="items" aria-label="Server checks">
+        <List className="items" aria-label="Server checks">
           {d.results.map((r, i) => (
             <li key={`${r.name}${i}`} className="item" style={{ alignItems: "flex-start" }}>
               <span className={MARK[r.state].cls} aria-label={r.state} style={{ width: 16, fontWeight: 700 }}>{MARK[r.state].text}</span>
               <span className="item__text"><span className="item__title">{r.name}</span>{r.detail && <span className="item__subtitle">{r.detail}</span>}</span>
             </li>
           ))}
-        </ul>
+        </List>
       )}
       {d && (
         <>
           <h3 className="smart-sub">On your phone ({d.phone_done} of {d.phone.length} checked)</h3>
-          <ul className="items" aria-label="Phone checks">
+          <List className="items" aria-label="Phone checks">
             {d.phone.map((p) => (
               <li key={p.id} style={{ display: "grid", gap: 4, padding: "8px 0" }}>
                 <span className="item__title">{p.ok === true ? "✓ " : p.ok === false ? "✗ " : ""}{p.title}</span>
@@ -357,7 +358,7 @@ export function LiveCheckCard() {
                 </div>
               </li>
             ))}
-          </ul>
+          </List>
         </>
       )}
       {error && <div className="error-banner" role="alert">{error}</div>}
@@ -396,16 +397,16 @@ export function DoneForYouScreen() {
       {d && d.learned.length > 0 && (
         <Glass as="section" className="widget smart-card" style={card} aria-label="Fixes SirisAI has learned">
           <header className="widget__head"><Sparkles aria-hidden="true" /><span>Fixes SirisAI has learned</span></header>
-          <ul className="items">{d.learned.map((l) => (
+          <List className="items">{d.learned.map((l) => (
             <li key={l.target} className="item"><span className="item__text"><span className="item__title">{l.target}</span>
-              <span className="item__subtitle">{l.how}{l.fixes_this_week ? ` · ${l.fixes_this_week} this week` : ""}</span></span></li>))}</ul>
+              <span className="item__subtitle">{l.how}{l.fixes_this_week ? ` · ${l.fixes_this_week} this week` : ""}</span></span></li>))}</List>
           <p className="muted" style={{ margin: 0, fontSize: 13 }}>Next time, these are tried by themselves, and a card says so.</p>
         </Glass>
       )}
       <Glass as="section" className="widget smart-card" style={card} aria-label="This week">
         <header className="widget__head"><CalendarClock aria-hidden="true" /><span>This week</span></header>
         {d && d.items.length === 0 && <p className="muted" style={{ margin: 0 }}>Nothing done on its own this week.</p>}
-        <ul className="items">
+        <List className="items">
           {(d?.items ?? []).map((i) => (
             <li key={i.id} className="item" style={{ alignItems: "flex-start" }}>
               <span className="item__text">
@@ -415,7 +416,7 @@ export function DoneForYouScreen() {
               {i.undo && <button type="button" className="button button--small" onClick={() => void undo(i.undo!)}><Undo2 size={14} aria-hidden="true" /> Undo</button>}
             </li>
           ))}
-        </ul>
+        </List>
       </Glass>
     </>
   );

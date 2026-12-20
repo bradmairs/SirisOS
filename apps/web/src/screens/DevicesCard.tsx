@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useState } from "react";
 import { Trash2, Watch } from "lucide-react";
 import { devices, type PairedDevice } from "../api/devices";
@@ -44,7 +45,7 @@ export function DevicesCard() {
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Paired devices">
       <header className="widget__head"><Watch aria-hidden="true" /><span>iPhone and Watch apps</span></header>
       <p className="muted" style={{ margin: 0, fontSize: 13 }}>The SirisOS app signs in with its own key. Make a code here and type it into the app once; the code lasts ten minutes and works once. Unpairing a device signs it out at once.</p>
-      <ul className="items">
+      <List className="items">
         {items?.map((d) => (
           <li key={d.id} className="item">
             <span className="item__text">
@@ -55,7 +56,7 @@ export function DevicesCard() {
             <button type="button" className="icon-link" onClick={() => remove(d)} aria-label={`Unpair ${d.name}`}><Trash2 size={15} aria-hidden="true" /></button>
           </li>
         ))}
-      </ul>
+      </List>
       {code && left > 0 ? (
         <div className="stack" style={{ gap: 6 }}>
           <p style={{ margin: 0, fontSize: 28, fontWeight: 700, letterSpacing: "0.12em", fontVariantNumeric: "tabular-nums" }} aria-label="Pairing code">{code.code}</p>

@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ChevronLeft, ChevronRight, History, Search } from "lucide-react";
@@ -54,7 +55,7 @@ export function TimelineScreen() {
             <header className="widget__head"><Search aria-hidden="true" /><span>"{found.q}"</span>
               <span className="widget__source">{found.count === 0 ? "not in the last year" : `${found.count} time${found.count === 1 ? "" : "s"} in the last year`}</span>
               <button type="button" className="icon-link" onClick={() => setFound(null)}>Clear</button></header>
-            {found.events.length > 0 && <ul className="items">{found.events.map((e, i) => <Row key={`${e.day}${e.kind}${i}`} e={e} showDay />)}</ul>}
+            {found.events.length > 0 && <List className="items">{found.events.map((e, i) => <Row key={`${e.day}${e.kind}${i}`} e={e} showDay />)}</List>}
           </Glass>
         )}
         <Glass as="section" className="widget" aria-label={long(day)}>
@@ -66,7 +67,7 @@ export function TimelineScreen() {
           </header>
           {res.error && !res.data && <p role="alert" style={{ margin: 0 }}>{res.error}</p>}
           {res.data && events.length === 0 && <p className="muted" style={{ margin: 0, fontSize: 14 }}>Nothing recorded {day === today ? "yet today" : "that day"}.</p>}
-          {events.length > 0 && <ul className="items">{events.map((e, i) => <Row key={`${e.kind}${i}`} e={e} />)}</ul>}
+          {events.length > 0 && <List className="items">{events.map((e, i) => <Row key={`${e.kind}${i}`} e={e} />)}</List>}
         </Glass>
       </div>
     </>

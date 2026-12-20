@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { Check, FileText, Plus, Refrigerator, Trash2, Wrench } from "lucide-react";
@@ -89,7 +90,7 @@ export function MaintenanceCard() {
   const jobs = data?.jobs ?? [];
   const started = jobs.filter((j) => j.state !== "unset");
   const unset = jobs.filter((j) => j.state === "unset");
-  const listed = useShowMore(started, 8);
+  const listed = useShowMore(started, 5);
   const later = useShowMore(unset, 3);
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Maintenance" id="maintenance">
@@ -212,7 +213,7 @@ function AskManuals() {
           {a.answer && <p style={{ margin: 0, fontSize: 14, whiteSpace: "pre-wrap" }}>{a.answer}</p>}
           {a.note && <p className="muted" style={{ margin: 0, fontSize: 13 }}>{a.note}</p>}
           {a.sources.length > 0 && (
-            <ul className="items" aria-label="From the manuals">
+            <List className="items" aria-label="From the manuals">
               {a.sources.map((s) => (
                 <li key={`${s.appliance_id}-${s.page}`} className="item">
                   <FileText size={16} aria-hidden="true" />
@@ -222,7 +223,7 @@ function AskManuals() {
                   </span>
                 </li>
               ))}
-            </ul>
+            </List>
           )}
         </div>
       )}
@@ -241,7 +242,7 @@ export function AppliancesCard() {
         <button type="button" className="widget__source icon-link" onClick={() => setEditing("new")}><Plus size={14} aria-hidden="true" /> Add one</button></header>
       {!items.length && <p className="muted" style={{ margin: 0, fontSize: 14 }}>Add the AC units, the dishwasher, the BBQ… with their manual and warranty, so they're here when something breaks.</p>}
       {items.some((a) => a.manual) && <AskManuals />}
-      <ul className="items">
+      <List className="items">
         {items.map((a) => (
           <li key={a.id} className="item">
             <span className={`item__dot ${a.warranty_days != null && a.warranty_days >= 0 && a.warranty_days <= 30 ? "dot-warning" : ""}`} aria-hidden="true" />
@@ -257,7 +258,7 @@ export function AppliancesCard() {
             )}
           </li>
         ))}
-      </ul>
+      </List>
       {editing && (
         <ApplianceSheet appliance={editing === "new" ? null : editing} onClose={() => setEditing(null)} run={run}
           onSave={(fields) => { run(editing === "new" ? api.addAppliance(fields) : api.changeAppliance(editing.id, fields)); setEditing(null); }}
@@ -323,7 +324,7 @@ export function RoomUpkeep({ roomId }: { roomId: string }) {
   if (!jobs.length && !appliances.length) return null;
   return (
     <div className="maint__room">
-      {jobs.length > 0 && <ul className="items">{jobs.map((j) => <JobRow key={j.id} job={j} run={run} onEdit={() => undefined} showRoom={false} />)}</ul>}
+      {jobs.length > 0 && <List className="items">{jobs.map((j) => <JobRow key={j.id} job={j} run={run} onEdit={() => undefined} showRoom={false} />)}</List>}
       {appliances.length > 0 && <p className="muted" style={{ margin: 0, fontSize: 13 }}>{appliances.map((a) => a.name).join(" · ")}</p>}
     </div>
   );

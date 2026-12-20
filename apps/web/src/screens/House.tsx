@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Layers, Network as NetworkIcon, X } from "lucide-react";
 import { useResource } from "../api/resource";
@@ -120,7 +121,7 @@ export function HouseScreen() {
   const selectedGroup = picked?.type === "group" ? picked.ids.map((id) => nodes.find((n) => n.id === id)).filter((n): n is NetNode => !!n) : [];
   const inRoom = selectedRoom ? where.filter((s) => s.room.id === selectedRoom.id).map((s) => nodes.find((n) => n.id === s.id)!).filter(Boolean) : [];
   const wan = net.data?.wan;
-  const listed = useShowMore([...nodes].sort((a, b) => (b.rx_bps + b.tx_bps) - (a.rx_bps + a.tx_bps)), 6);
+  const listed = useShowMore([...nodes].sort((a, b) => (b.rx_bps + b.tx_bps) - (a.rx_bps + a.tx_bps)), 5);
 
   return (
     <>
@@ -161,13 +162,13 @@ export function HouseScreen() {
               <>
                 <div className="item__title">{selectedGroup.length} devices together</div>
                 <div className="item__subtitle">Drag them in the house to move them all, or pick one to move it on its own.</div>
-                <ul className="items" style={{ marginTop: 6 }}>
+                <List className="items" style={{ marginTop: 6 }}>
                   {selectedGroup.map((n) => (
                     <li key={n.id}><button type="button" className="item house__pick" onClick={() => setPicked({ type: "device", id: n.id })}>
                       <span className="item__text"><div className="item__title">{n.name}</div><div className="item__subtitle">{KIND_LABEL[n.kind]} · {rate(n.rx_bps + n.tx_bps)}</div></span>
                     </button></li>
                   ))}
-                </ul>
+                </List>
               </>
             )}
             {selectedRoom && (
@@ -175,13 +176,13 @@ export function HouseScreen() {
                 <div className="item__title">{selectedRoom.name}</div>
                 <div className="item__subtitle">{FLOORS.find((f) => f.rooms.some((r) => r.id === selectedRoom.id))?.name} floor · {inRoom.length ? `${inRoom.length} device${inRoom.length === 1 ? "" : "s"}` : "no devices yet"}</div>
                 {inRoom.length > 0 && (
-                  <ul className="items" style={{ marginTop: 6 }}>
+                  <List className="items" style={{ marginTop: 6 }}>
                     {inRoom.map((n) => (
                       <li key={n.id}><button type="button" className="item house__pick" onClick={() => setPicked({ type: "device", id: n.id })}>
                         <span className="item__text"><div className="item__title">{n.name}</div><div className="item__subtitle">{KIND_LABEL[n.kind]} · {rate(n.rx_bps + n.tx_bps)}</div></span>
                       </button></li>
                     ))}
-                  </ul>
+                  </List>
                 )}
                 <RoomUpkeep roomId={selectedRoom.id} />
                 <button type="button" className="button button--small" style={{ marginTop: 6 }} onClick={() => sceneRef.current?.focusRoom(selectedRoom.id)}>Look inside</button>

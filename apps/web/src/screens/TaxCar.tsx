@@ -1,3 +1,4 @@
+import { List, Rows } from "../components/List";
 import { useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { CalendarClock, Car, Check, Fuel, Gauge, History, Paperclip, Pencil, Plus, Route, Sparkles, Trash2, Upload } from "lucide-react";
@@ -99,15 +100,15 @@ function Summary({ y, onChange }: { y: CarYear; onChange: () => void }) {
         style={{ height: 8, borderRadius: 4, background: "color-mix(in srgb, var(--text, #888) 14%, transparent)", overflow: "hidden" }}>
         <div style={{ width: `${Math.min(y.work_pct, 100)}%`, height: "100%", background: "var(--accent)" }} />
       </div>
-      <ul className="budget-split__lines" aria-label="Kilometres">
+      <List className="budget-split__lines" aria-label="Kilometres">
         <li><span>Work ({y.trips} trip{y.trips === 1 ? "" : "s"}, {y.work_days} day{y.work_days === 1 ? "" : "s"})</span><span>{km(y.work_km)}</span></li>
         <li><span>Private</span><span>{km(y.private_km)}</span></li>
         <li><span>Driven this year{y.opening_km != null && y.latest_km != null ? ` (${y.opening_km.toLocaleString()} to ${y.latest_km.toLocaleString()})` : ""}</span><span>{km(y.total_km)}</span></li>
-      </ul>
+      </List>
       {y.by_kind.length > 0 && (
-        <ul className="budget-split__lines" aria-label="By kind">
+        <List className="budget-split__lines" aria-label="By kind">
           {y.by_kind.map((k) => <li key={k.kind}><span>{k.label} ({k.count}): {money(k.spent)} × {y.work_pct}%</span><span>{money(k.deduction)}</span></li>)}
-        </ul>
+        </List>
       )}
       {y.email_problem && <p className="muted" style={{ margin: 0, fontSize: 14 }}>Couldn't reach your email receipts just now ({y.email_problem}).</p>}
       {y.checks.map((c, i) => (
@@ -187,7 +188,7 @@ function Odometer({ y, onChange }: { y: CarYear; onChange: () => void }) {
           onClick={() => void carTax.addReading({ date: today(), km: num(now)! }).then(() => { setNow(""); onChange(); })}>Add reading</button>
       </div>
       {y.readings.length > 0 && (
-        <ul className="items" aria-label="Readings">
+        <List className="items" aria-label="Readings">
           {y.readings.map((r) => editing === r.id ? (
             <li key={r.id}><ReadingForm reading={r} onSaved={() => { setEditing(null); onChange(); }} onCancel={() => setEditing(null)} /></li>
           ) : (
@@ -198,7 +199,7 @@ function Odometer({ y, onChange }: { y: CarYear; onChange: () => void }) {
                 onClick={() => undoable({ text: "Removed the reading", run: async () => { await carTax.removeReading(r.id); onChange(); } })}><Trash2 size={14} aria-hidden="true" /></button>
             </div></li>
           ))}
-        </ul>
+        </List>
       )}
     </Glass>
   );
@@ -296,7 +297,7 @@ function Expenses({ y, onChange }: { y: CarYear; onChange: () => void }) {
       </p>
       {adding && <ExpenseForm y={y} onSaved={() => { setAdding(false); onChange(); }} onCancel={() => setAdding(false)} />}
       {!list.length && !adding && <p className="muted" style={{ margin: 0, fontSize: 14 }}>No car receipts for {y.label} yet.</p>}
-      <ul className="items">
+      <List className="items">
         {list.map((e) => (
           <li key={e.id}>
             <button type="button" className="item item--button" aria-expanded={open === e.id} onClick={() => setOpen(open === e.id ? null : e.id)}>
@@ -330,7 +331,7 @@ function Expenses({ y, onChange }: { y: CarYear; onChange: () => void }) {
             )}
           </li>
         ))}
-      </ul>
+      </List>
     </Glass>
   );
 }
@@ -368,7 +369,7 @@ function UploadReceipts({ onChange }: { onChange: () => void }) {
         <Sparkles size={14} aria-hidden="true" /> Upload receipts
       </button>
       {progress && <p role="status" style={{ margin: 0, fontSize: 14, flexBasis: "100%" }}>{progress}</p>}
-      {lines.length > 0 && <ul className="muted" style={{ margin: 0, fontSize: 13, flexBasis: "100%" }} aria-label="What was read">{lines.map((l, i) => <li key={i}>{l}</li>)}</ul>}
+      {lines.length > 0 && <List className="muted" style={{ margin: 0, fontSize: 13, flexBasis: "100%" }} aria-label="What was read">{lines.map((l, i) => <li key={i}>{l}</li>)}</List>}
     </>
   );
 }
@@ -387,7 +388,7 @@ function Regular({ y, onChange }: { y: CarYear; onChange: () => void }) {
         Insurance by the month, rego, roadside assistance, a loan: put each in once and it counts on its own dates. Keep the policy or renewal notice as the receipt.
       </p>
       {open === "new" && <RegularForm y={y} onSaved={() => { setOpen(null); onChange(); }} onCancel={() => setOpen(null)} />}
-      <ul className="items">
+      <List className="items">
         {y.all_regular.map((r) => {
           const t = thisYear.get(r.id);
           return (
@@ -414,7 +415,7 @@ function Regular({ y, onChange }: { y: CarYear; onChange: () => void }) {
             </li>
           );
         })}
-      </ul>
+      </List>
     </Glass>
   );
 }
@@ -545,7 +546,7 @@ function ImportTrips({ onChange }: { onChange: () => void }) {
         <Upload size={14} aria-hidden="true" /> {busy ? "Importing…" : "Import trips"}
       </button>
       {result && <p role="status" style={{ margin: 0, fontSize: 14, flexBasis: "100%" }}>{result}</p>}
-      {problems.length > 0 && <ul className="muted" style={{ margin: 0, fontSize: 13, flexBasis: "100%" }}>{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
+      {problems.length > 0 && <List className="muted" style={{ margin: 0, fontSize: 13, flexBasis: "100%" }}>{problems.map((p) => <li key={p}>{p}</li>)}</List>}
     </>
   );
 }
@@ -562,7 +563,7 @@ function Trips({ y, onChange }: { y: CarYear; onChange: () => void }) {
           Kept a logbook somewhere else (the ATO's myDeductions, a spreadsheet)? Import it as a CSV: a Date column, then the start and end odometer or the km, and why.
         </p>
       )}
-      <ul className="items">
+      <List className="items">
         {list.map((t) => editing === t.id ? (
           <li key={t.id}><TripForm trip={t} onSaved={() => { setEditing(null); onChange(); }} onCancel={() => setEditing(null)} /></li>
         ) : (
@@ -584,7 +585,7 @@ function Trips({ y, onChange }: { y: CarYear; onChange: () => void }) {
             </button>
           </div></li>
         ))}
-      </ul>
+      </List>
     </Glass>
   );
 }
@@ -629,7 +630,7 @@ function PastYears({ y, onPick }: { y: CarYear; onPick: (fy: number) => void }) 
       <header className="widget__head"><History aria-hidden="true" /><span>Each year</span></header>
       <table style={{ width: "100%", fontSize: 14 }}>
         <thead><tr><th style={{ textAlign: "left" }}>Year</th><th>Work use</th><th>Work km</th><th>Car costs</th><th>Deduction</th><th>Tax back</th></tr></thead>
-        <tbody>
+        <Rows columns={6}>
           {y.history.map((h) => (
             <tr key={h.fy} aria-current={h.fy === y.fy ? "true" : undefined}>
               <td><button type="button" className="link-button" onClick={() => onPick(h.fy)}>{h.label}</button></td>
@@ -640,7 +641,7 @@ function PastYears({ y, onPick }: { y: CarYear; onPick: (fy: number) => void }) 
               <td style={{ textAlign: "right" }}>{h.tax_back != null ? money(h.tax_back) : "–"}</td>
             </tr>
           ))}
-        </tbody>
+        </Rows>
       </table>
     </Glass>
   );

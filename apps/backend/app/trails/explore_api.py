@@ -1,4 +1,4 @@
-"""SirisTrails 12.6. See explore.py. Registered before trails/api.py's /{walk_id} routes.
+"""SirisTrail 12.6. See explore.py. Registered before trails/api.py's /{walk_id} routes.
 
     GET    /api/v1/trails/home                 the last walk and this year so far, for Home
     GET    /api/v1/trails/streets              the suburbs you walk in most, and how much of each you've walked

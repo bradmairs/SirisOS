@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useRef, useState } from "react";
 import { RefreshCw, Scale } from "lucide-react";
 import { budget, type Split, type SplitChoices, type SplitMethod, type SplitState } from "../api/budget";
@@ -130,25 +131,25 @@ export function SplitCard({ savedAt }: { savedAt: number }) {
                 <p style={{ margin: 0, fontSize: 13 }}>{(Object.keys(SECTION) as (keyof typeof SECTION)[]).filter((k) => s.sections[k] > 0)
                   .map((k) => `${SECTION[k]} ${money(s.sections[k])}`).join(" · ")}</p>
                 {shown.method === "blocks" && s.blocks && (
-                  <ul className="budget-split__lines" aria-label={`${s.name}: the blocks`}>
+                  <List className="budget-split__lines" aria-label={`${s.name}: the blocks`}>
                     {s.blocks.map((b) => (
                       <li key={b.key} className={b.lines?.length ? "budget-split__part" : undefined}>
                         <span>{b.name}{b.shared ? <span className="muted"> · {b.lines?.length ? "part" : `${b.share}% share`}</span> : null}</span><span>{money(b.monthly)}</span>
                         {!!b.lines?.length && (
-                          <ul className="budget-split__lines muted" aria-label={`${s.name}: its part of ${b.name}`}>
+                          <List className="budget-split__lines muted" aria-label={`${s.name}: its part of ${b.name}`}>
                             {b.lines.map((l) => <li key={l.id}><span>{l.name}{l.whole ? "" : ` · shared, of ${exact(l.of)}`}</span><span>{l.whole ? money(l.monthly) : exact(l.monthly)}</span></li>)}
-                          </ul>
+                          </List>
                         )}
                       </li>
                     ))}
-                  </ul>
+                  </List>
                 )}
                 {open === s.id && shown.method !== "blocks" && (
-                  <ul className="budget-split__lines" aria-label={`${s.name}: the lines`}>
+                  <List className="budget-split__lines" aria-label={`${s.name}: the lines`}>
                     {s.lines.map((l) => (
                       <li key={l.id}><span>{l.name}{l.personal ? <span className="muted"> · personal</span> : !l.whole ? <span className="muted"> · share</span> : null}</span><span>{money(l.monthly)}</span></li>
                     ))}
-                  </ul>
+                  </List>
                 )}
               </li>
             ))}
@@ -168,7 +169,7 @@ export function SplitCard({ savedAt }: { savedAt: number }) {
           {shown.method === "blocks" && (
             <details className="budget-split__personal" open>
               <summary style={{ fontSize: 14 }}>Who pays each block</summary>
-              <ul className="items">
+              <List className="items">
                 {shown.blocks.map((b) => (
                   <li key={b.key} className="item budget-split__pick">
                     <span className="item__text"><span className="item__title">{b.name}</span>
@@ -181,14 +182,14 @@ export function SplitCard({ savedAt }: { savedAt: number }) {
                     </select>
                   </li>
                 ))}
-              </ul>
+              </List>
             </details>
           )}
 
           {shown.method !== "blocks" && <details className="budget-split__personal">
             <summary style={{ fontSize: 14 }}>Personal lines ({personalNames})</summary>
             <p className="muted" style={{ margin: "4px 0", fontSize: 12 }}>A personal line is paid by its owner's income, whatever the method; the rest is shared. Lines naming someone are suggested.</p>
-            <ul className="items">
+            <List className="items">
               {shown.lines.map((l) => {
                 const value = choices.personal[l.id] ?? shown.personal[l.id] ?? "shared";
                 return (
@@ -202,7 +203,7 @@ export function SplitCard({ savedAt }: { savedAt: number }) {
                   </li>
                 );
               })}
-            </ul>
+            </List>
           </details>}
 
           <div className="row" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>

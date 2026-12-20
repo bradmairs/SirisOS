@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, BatteryLow, Bell, Dumbbell, Briefcase, History, House, Repeat, Snail, Utensils } from "lucide-react";
@@ -59,7 +60,7 @@ export function NotificationLog() {
       <header className="widget__head"><Bell aria-hidden="true" /><span>Notifications this week</span></header>
       {res.error && !res.data && <p className="muted" style={{ margin: 0 }}>{res.error}</p>}
       {res.data && items.length === 0 && <p className="muted" style={{ margin: 0 }}>None this week.</p>}
-      <ul className="items">
+      <List className="items">
         {items.slice(0, 40).map((n) => (
           <li key={n.key}>
             <button type="button" className="item item--button" aria-expanded={open === n.key} onClick={() => setOpen(open === n.key ? null : n.key)}>
@@ -75,7 +76,7 @@ export function NotificationLog() {
             )}
           </li>
         ))}
-      </ul>
+      </List>
     </Glass>
   );
 }
@@ -103,7 +104,7 @@ export function HomeWatchCard() {
   return (
     <Glass as="section" className="widget smart-card" style={card} aria-label="Something's not right at home" id="home-watch">
       <header className="widget__head"><House aria-hidden="true" className={alerts.some((a) => a.urgent) ? "tone-critical" : "tone-warning"} /><span>Something's not right at home</span></header>
-      <ul className="items">
+      <List className="items">
         {alerts.map((a) => (
           <li key={a.key} className="item" style={{ alignItems: "flex-start" }}>
             <span className="item__text">
@@ -115,7 +116,7 @@ export function HomeWatchCard() {
             )}
           </li>
         ))}
-      </ul>
+      </List>
       {error && <div className="error-banner" role="alert">{error}</div>}
     </Glass>
   );
@@ -296,7 +297,7 @@ function ChangeList({ refKey, onUndone }: { refKey: string; onUndone?: () => voi
       <h2 className="section-title" style={{ marginTop: 0 }}>What changed?</h2>
       {note && <p className="tone-good" role="status" style={{ margin: 0 }}>{note}</p>}
       {res.data && !items.length && <p className="muted">No changes recorded yet. SirisOS 12.12 started keeping them.</p>}
-      <ul className="items">
+      <List className="items">
         {items.map((c) => (
           <li key={c.id} className="item" style={{ alignItems: "flex-start" }}>
             <span className="item__text">
@@ -306,7 +307,7 @@ function ChangeList({ refKey, onUndone }: { refKey: string; onUndone?: () => voi
             {(c.undoable ?? !["added", "removed"].includes(c.field)) && <button type="button" className="button button--small" onClick={() => void undo(c)}>Undo</button>}
           </li>
         ))}
-      </ul>
+      </List>
       {error && <div className="error-banner" role="alert">{error}</div>}
     </div>
   );
@@ -345,7 +346,7 @@ function NoteVersions({ title, onRestored }: { title: string; onRestored?: () =>
       <h2 className="section-title" style={{ marginTop: 0 }}>What changed?</h2>
       {res.error && !res.data && <p className="muted">{res.error}</p>}
       {note && <p className="tone-good" role="status" style={{ margin: 0 }}>{note}</p>}
-      <ul className="items">
+      <List className="items">
         {changes.map((v, i) => (
           <li key={v.commit} style={{ display: "grid", gap: 4, padding: "8px 0" }}>
             <span className="item__title">{v.message || "Edited"}</span>
@@ -356,7 +357,7 @@ function NoteVersions({ title, onRestored }: { title: string; onRestored?: () =>
             {i > 0 && <button type="button" className="button button--small" style={{ justifySelf: "start" }} onClick={() => void restore(v)}>Put this version back</button>}
           </li>
         ))}
-      </ul>
+      </List>
       {error && <div className="error-banner" role="alert">{error}</div>}
     </div>
   );
@@ -402,7 +403,7 @@ export function SuggestWeek({ start, onAccepted }: { start?: string; onAccepted?
       {!plan && <p className="muted" style={{ margin: 0, fontSize: 14 }}>A dinner for each empty night: nothing you've had lately, quick ones on busy evenings, and dishes that share ingredients.</p>}
       {why && <p className="muted" style={{ margin: 0 }}>{why}</p>}
       {plan && plan.length > 0 && (
-        <ul className="items">
+        <List className="items">
           {plan.map((p) => (
             <li key={p.date} className="item" style={{ alignItems: "flex-start" }}>
               <span className="item__text">
@@ -412,7 +413,7 @@ export function SuggestWeek({ start, onAccepted }: { start?: string; onAccepted?
               <button type="button" className="button button--small" disabled={busy} onClick={() => void accept([p])}>Add</button>
             </li>
           ))}
-        </ul>
+        </List>
       )}
       <div className="row" style={{ gap: 6, marginTop: 6 }}>
         {plan && plan.length > 0

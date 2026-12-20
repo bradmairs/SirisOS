@@ -1,5 +1,5 @@
 /**
- * 12.5: a photo from the phone, ready for SirisTrails: when and where it was taken (from its EXIF), and two JPEGs
+ * 12.5: a photo from the phone, ready for SirisTrail: when and where it was taken (from its EXIF), and two JPEGs
  * made here in the browser (2048 px and a 480 px thumbnail), so the server needs no image library and nothing
  * bigger than it needs is uploaded. Safari reads HEIC itself; iPhones hand over JPEG anyway.
  */

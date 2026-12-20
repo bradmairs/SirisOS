@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useRef, useState } from "react";
 import { undoable } from "../components/Undo";
 import { IdCard, Paperclip, Trash2 } from "lucide-react";
@@ -42,7 +43,7 @@ export function RenewalsCard() {
       <header className="widget__head"><IdCard aria-hidden="true" /><span>Documents and renewals</span></header>
       {res.data && !items.length && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Passport, licence, car rego, insurance, Medicare: add their expiry dates and SirisOS reminds you 60, 30 and 7 days before.</p>}
       {items.length > 0 && (
-        <ul className="items">
+        <List className="items">
           {items.map((r) => (
             <li key={r.id} className="item">
               <span className="item__text">
@@ -59,7 +60,7 @@ export function RenewalsCard() {
                 hide: () => setGone((g) => new Set(g).add(r.id)), restore: () => setGone((g) => { const n = new Set(g); n.delete(r.id); return n; }) })}><Trash2 size={14} aria-hidden="true" /></button>
             </li>
           ))}
-        </ul>
+        </List>
       )}
       {adding ? (
         <form className="stack" style={{ gap: 8 }} onSubmit={(e) => {

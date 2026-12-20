@@ -43,12 +43,21 @@ def chosen() -> dict[str, list[str]]:
     return {k: [str(z) for z in raw.get(k) or [] if str(z).strip()] for k in ("gym", "work")}
 
 
-def choose(gym: list[str], work: list[str]) -> dict[str, list[str]]:
+def person() -> str:
+    """12.55: the Home Assistant person that's you, picked in Times of day ("" for the first one)."""
+    from app.services import json_store
+
+    raw = json_store.read(_path(), {})
+    value = raw.get("person") if isinstance(raw, dict) else None
+    return value if isinstance(value, str) else ""
+
+
+def choose(gym: list[str], work: list[str], who: str | None = None) -> dict[str, list[str]]:
     from app.services import json_store
 
     clean = lambda zs: sorted({z.strip() for z in zs if z and z.strip()})  # noqa: E731
     value = {"gym": clean(gym), "work": [z for z in clean(work) if z not in clean(gym)]}
-    json_store.write(_path(), value)
+    json_store.write(_path(), {**value, "person": person() if who is None else who})
     return value
 
 

@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useRef, useState } from "react";
 import { fileData, keep, unreachable } from "../api/outbox";
 import { FileText, Mail, Plane, Receipt, Trash2, Upload } from "lucide-react";
@@ -75,7 +76,7 @@ export function DocumentsCard() {
       {data && data.length === 0 ? (
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>{q ? "Nothing matches." : "None yet."}</p>
       ) : (
-        <ul className="items">
+        <List className="items">
           {(data ?? []).map((d) => (
             <li key={d.id}>
               <button type="button" className="item item--button" onClick={async () => setOpen(open?.id === d.id ? null : await life.document(d.id))}>
@@ -95,7 +96,7 @@ export function DocumentsCard() {
               )}
             </li>
           ))}
-        </ul>
+        </List>
       )}
     </Glass>
   );
@@ -239,7 +240,7 @@ export function BillsCard() {
       {data && data.length === 0 ? (
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>Nothing renewing or due in your email.</p>
       ) : (
-        <ul className="items">
+        <List className="items">
           {(data ?? []).map((b) => (
             <li key={b.id} className="item">
               <span className="item__text">
@@ -252,7 +253,7 @@ export function BillsCard() {
               </span>
             </li>
           ))}
-        </ul>
+        </List>
       )}
     </Glass>
   );
@@ -288,7 +289,7 @@ export function TravelCard() {
       {data && data.length === 0 ? (
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>No trips in the calendar for the next three weeks.</p>
       ) : (
-        <ul className="items">{(data ?? []).map((t) => <TripRow key={t.key} trip={t} onAway={away} />)}</ul>
+        <List className="items">{(data ?? []).map((t) => <TripRow key={t.key} trip={t} onAway={away} />)}</List>
       )}
     </Glass>
   );

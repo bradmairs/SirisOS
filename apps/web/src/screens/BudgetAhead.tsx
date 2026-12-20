@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useState } from "react";
 import { AsOf } from "../components/AsOf";
 import { Link } from "react-router-dom";
@@ -47,14 +48,14 @@ export function CashFlowCard() {
           {Array.isArray(cf.bills) && cf.bills.length > 0 && (
             <details className="budget-unsorted">
               <summary>{cf.bills.length} charge{cf.bills.length === 1 ? "" : "s"} due</summary>
-              <ul className="stack" style={{ gap: 4, padding: 0, listStyle: "none", fontSize: 14 }}>
+              <List className="stack" style={{ gap: 4, padding: 0, listStyle: "none", fontSize: 14 }}>
                 {cf.bills.map((b, i) => (
                   <li key={`${b.date}-${i}`} className="row" style={{ justifyContent: "space-between", gap: 8 }}>
                     <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{SHORT(b.date)} · {b.name}</span>
                     <span className="budget-tx__amount">{fmt(-b.amount)}</span>
                   </li>
                 ))}
-              </ul>
+              </List>
             </details>
           )}
         </>
@@ -72,7 +73,7 @@ export function RecurringCard() {
   const [note, setNote] = useState<string | null>(null);
   if (!r || !r.items.length) return null;
   const fmt = (v: number) => money(v, r.currency);
-  const shown = showAll ? r.items : r.items.filter((i) => i.flags.length).slice(0, 8);
+  const shown = showAll ? r.items : r.items.filter((i) => i.flags.length).slice(0, 5);
   const mark = async (i: Recurring, status: Recurring["status"]) => {
     setNote(null);
     try { res.mutate(await ahead.mark(i.id, status)); } catch (e) { setNote(e instanceof Error ? e.message : String(e)); }
@@ -117,7 +118,7 @@ export function RecurringCard() {
           </li>
         ))}
       </ul>
-      <ShowMoreToggle open={showAll} hidden={r.items.length - r.items.filter((i) => i.flags.length).slice(0, 8).length} onToggle={() => setShowAll(!showAll)}
+      <ShowMoreToggle open={showAll} hidden={r.items.length - r.items.filter((i) => i.flags.length).slice(0, 5).length} onToggle={() => setShowAll(!showAll)}
         fewer="Only the ones worth a look" />
       {note && <p className="muted" role="status" style={{ margin: 0, fontSize: 13 }}>{note}</p>}
     </Glass>
@@ -136,7 +137,7 @@ export function SuggestionsCard({ plan, onApply }: { plan: Plan; onApply: (lineI
     <Glass as="section" className="widget" aria-label="Plan suggestions">
       <header className="widget__head"><Lightbulb aria-hidden="true" /><span>Suggestions for your plan</span></header>
       <p className="muted" style={{ margin: 0, fontSize: 13 }}>From the last {s.months.length} full months of spending.</p>
-      <ul className="budget-goals">
+      <List className="budget-goals">
         {items.map((i) => (
           <li key={i.line_id}>
             <div className="row" style={{ gap: 6 }}>
@@ -158,7 +159,7 @@ export function SuggestionsCard({ plan, onApply }: { plan: Plan; onApply: (lineI
             </div>
           </li>
         ))}
-      </ul>
+      </List>
     </Glass>
   );
 }

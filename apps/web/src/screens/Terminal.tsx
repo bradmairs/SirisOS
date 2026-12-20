@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Copy, KeyRound, Lock, Play, Plus, ScrollText, Server, ShieldCheck, SquareTerminal, Trash2, Zap } from "lucide-react";
 import { Terminal as XTerm } from "@xterm/xterm";
@@ -395,7 +396,7 @@ function Details({ status, onChanged }: { status: TerminalStatus; onChanged: () 
     <>
       <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Hosts">
         <header className="widget__head"><KeyRound aria-hidden="true" /><span>Hosts and keys</span></header>
-        <ul className="items">
+        <List className="items">
           {status.hosts.map((h) => (
             <li key={h.name} className="item">
               <span className="item__text">
@@ -404,7 +405,7 @@ function Details({ status, onChanged }: { status: TerminalStatus; onChanged: () 
               </span>
             </li>
           ))}
-        </ul>
+        </List>
         {status.public_key && (
           <>
             <p className="muted" style={{ margin: 0, fontSize: 13 }}>SirisOS signs in with this key. Add it to <code>~/.ssh/authorized_keys</code> on each host:</p>
@@ -437,7 +438,7 @@ function Details({ status, onChanged }: { status: TerminalStatus; onChanged: () 
       {status.activity.length > 0 && (
         <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Recent activity">
           <header className="widget__head"><ScrollText aria-hidden="true" /><span>Recent activity</span></header>
-          <ul className="items">
+          <List className="items">
             {status.activity.map((a, i) => (
               <li key={`${a.at}-${i}`} className="item">
                 <span className={`item__dot${a.event.endsWith("refused") ? " dot-critical" : ""}`} aria-hidden="true" />
@@ -447,7 +448,7 @@ function Details({ status, onChanged }: { status: TerminalStatus; onChanged: () 
                 </span>
               </li>
             ))}
-          </ul>
+          </List>
         </Glass>
       )}
     </>

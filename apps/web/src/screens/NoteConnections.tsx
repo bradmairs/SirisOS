@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useState } from "react";
 import { Link2, Unlink } from "lucide-react";
 import { brain } from "../api/hub";
@@ -54,7 +55,7 @@ export function NoteConnections({ title }: { title: string }) {
           {!note && !error && <div className="skeleton" style={{ height: 28 }} />}
           {note && connected.length === 0 && <p className="muted" style={{ margin: 0 }}>Not linked to anything yet.</p>}
           {connected.length > 0 && (
-            <ul className="items">
+            <List className="items">
               {connected.map((other) => (
                 <li key={other} className="item">
                   <span className="item__dot" style={{ background: "#a78bfa" }} aria-hidden="true" />
@@ -65,7 +66,7 @@ export function NoteConnections({ title }: { title: string }) {
                   </button>
                 </li>
               ))}
-            </ul>
+            </List>
           )}
         </div>
       )}

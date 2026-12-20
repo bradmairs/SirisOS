@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useState } from "react";
 import { Box, Cloud, Container, HardDrive, Network, Plus, Router, Server, Wifi, Zap, type LucideIcon } from "lucide-react";
 import { homelab, KIND_LABEL, layout, type HomeLab, type LabKind, type LabNode } from "../api/homelab";
@@ -45,7 +46,7 @@ export function HomeLabScreen() {
           <InternetCard />
           <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Hardware list">
             <header className="widget__head"><Server aria-hidden="true" /><span>Hardware</span></header>
-            <ul className="items">
+            <List className="items">
               {d.nodes.filter((n) => n.kind !== "internet").map((n) => {
                 const Icon = ICON[n.kind];
                 const parent = d.nodes.find((p) => p.id === n.parent);
@@ -60,7 +61,7 @@ export function HomeLabScreen() {
                   </li>
                 );
               })}
-            </ul>
+            </List>
           </Glass>
         </div>
       )}

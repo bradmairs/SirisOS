@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useState } from "react";
 import { Activity, Camera, CalendarDays, Plus, Ruler, Sparkles, Trash2, TrendingUp, Trophy } from "lucide-react";
 import { useResource } from "../api/resource";
@@ -18,14 +19,14 @@ export function GoodSessionsCard() {
       <header className="widget__head"><Sparkles aria-hidden="true" /><span>What makes a good session</span></header>
       {!d ? <div className="skeleton" style={{ height: 60 }} /> : d.findings.length === 0 ? <p className="muted" style={{ margin: 0 }}>{d.note}</p> : (
         <>
-          <ul className="items">
+          <List className="items">
             {d.findings.map((f) => (
               <li key={f.key} className="item">
                 <span className="item__text"><span className="item__title career-wrap">{f.text}</span>
                   <span className="item__subtitle">{f.counts}</span></span>
               </li>
             ))}
-          </ul>
+          </List>
           <p className="muted" style={{ margin: 0, fontSize: 12 }}>From {d.scored} workouts, each scored against your best for the same lifts in the 90 days before. Patterns, not proof.</p>
         </>
       )}
@@ -48,7 +49,7 @@ export function MuscleTrendsCard() {
       {!d ? <div className="skeleton" style={{ height: 80 }} /> : !d.muscles?.length || !d.months ? <p className="muted" style={{ margin: 0 }}>Nothing logged in that time.</p> : (
         <>
           <p className="muted" style={{ margin: 0, fontSize: 12 }}>Working sets a month; a helper muscle counts half. The % is the last 3 full months against the 3 before.</p>
-          <ul className="gym-trends" aria-label="Sets a month by muscle">
+          <List className="gym-trends" aria-label="Sets a month by muscle">
             {d.muscles.map((m) => {
               // Whole months only: this one's just begun, and would always look like a drop.
               const full = m.series.slice(0, -1);
@@ -69,7 +70,7 @@ export function MuscleTrendsCard() {
                 </li>
               );
             })}
-          </ul>
+          </List>
         </>
       )}
     </Glass>
@@ -117,14 +118,14 @@ export function BodyCard() {
         </div>
       )}
       {last ? (
-        <ul className="items" aria-label="Measurements">
+        <List className="items" aria-label="Measurements">
           {keys.filter(([k]) => last[k] != null).map(([k, label]) => {
             const from = ms.find((x) => x[k] != null)?.[k] as number | undefined;
             const d = from != null && first !== last ? Math.round(((last[k] as number) - from) * 10) / 10 : null;
             return <li key={k} className="item"><span className="item__text"><span className="item__title">{label}: {last[k] as number} cm</span>
               {d ? <span className="item__subtitle">{d > 0 ? "+" : ""}{d} cm since {fmtDay(ms.find((x) => x[k] != null)!.date)}</span> : null}</span></li>;
           })}
-        </ul>
+        </List>
       ) : !adding && <p className="muted" style={{ margin: 0 }}>No measurements yet. Waist, chest and arms once a month is plenty.</p>}
     </Glass>
   );
@@ -197,7 +198,7 @@ export function ProgressView() {
       <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Strength">
         <header className="widget__head"><TrendingUp aria-hidden="true" /><span>Strength</span>{st.data?.bodyweight && <span className="widget__source">at {st.data.bodyweight} kg</span>}</header>
         {!st.data?.lifts.length && <p className="muted" style={{ margin: 0 }}>Log a squat, bench, deadlift, overhead press, row or pull-up to see where you stand.</p>}
-        <ul className="items">
+        <List className="items">
           {(st.data?.lifts ?? []).map((l) => (
             <li key={l.exercise} className="item">
               <span className="item__text"><span className="item__title">{l.name}: {l.best} kg</span>
@@ -205,7 +206,7 @@ export function ProgressView() {
               {l.ratio != null && <span className={`gym-level ${LEVEL_TONE[l.level ?? ""] ?? ""}`}>{l.exercise === "pull-up" ? `+${l.ratio}` : l.ratio}× bw<br /><span className="muted">{l.level}</span></span>}
             </li>
           ))}
-        </ul>
+        </List>
         {st.data && !st.data.bodyweight && <p className="muted" style={{ margin: 0, fontSize: 13 }}>No bodyweight yet: it comes from Apple Health (weight), so the ratios appear once one arrives.</p>}
       </Glass>
       <GoodSessionsCard />

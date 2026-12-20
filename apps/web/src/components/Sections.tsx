@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigationType } from "react-router-dom";
 import { usage as homeUsage } from "../api/assist";
 import { inPrepFrame } from "../api/prepare";
 import {
-  Brain, BriefcaseBusiness, Dumbbell, HeartPulse, House, HousePlug, LayoutGrid, ListTodo, MoonStar, Server, Sparkles, Wallet, FileText,
+  Brain, BriefcaseBusiness, Dumbbell, Footprints, HeartPulse, House, HousePlug, LayoutGrid, ListTodo, MoonStar, Server, Sparkles, Wallet, FileText,
 } from "lucide-react";
 
 /** 10.5: the side menu's groups. Screens that belong together share one entry and a row of tabs; every screen keeps its own
@@ -24,7 +24,9 @@ export const SECTIONS: SectionGroup[] = [
     { id: "reviews", label: "Reviews", Icon: MoonStar, tabs: [{ to: "/wrapup", label: "Tonight" }, { to: "/timeline", label: "Timeline" }, { to: "/ask", label: "Ask" }, { to: "/review", label: "This week" }, { to: "/year", label: "This year" }] },
   ] },
   { heading: "You", sections: [
-    { id: "health", label: "Health", Icon: HeartPulse, tabs: [{ to: "/health", label: "Health" }, { to: "/fitness", label: "Fitness" }, { to: "/trails", label: "SirisTrails" }] },
+    { id: "health", label: "Health", Icon: HeartPulse, tabs: [{ to: "/health", label: "Health" }] },
+    // 12.55: Fitness and SirisTrail on their own, so Health always opens on Health
+    { id: "fitness", label: "Fitness", Icon: Footprints, tabs: [{ to: "/fitness", label: "Fitness" }, { to: "/trails", label: "SirisTrail" }] },
     { id: "budget", label: "Budget", Icon: Wallet, tabs: [{ to: "/budget", label: "Budget" }, { to: "/tax", label: "Tax" }] },
   ] },
   { heading: "Home & life", sections: [

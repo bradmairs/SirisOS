@@ -1,4 +1,4 @@
-"""12.5: SirisTrails photos, GPX, trimming and joining."""
+"""12.5: SirisTrail photos, GPX, trimming and joining."""
 
 from datetime import timedelta
 

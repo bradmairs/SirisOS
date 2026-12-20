@@ -8,6 +8,10 @@ subscriptions stay valid across restarts. SIRISOS_VAPID_SUBJECT (a mailto:
 or https: URL) is who push services contact about misuse. Apple refuses a
 subject on localhost (403 BadJwtToken), so one like that is replaced with
 the project's page (5.81).
+
+Archived in 12.55: the iPhone app's own notifications (push/appfeed.py, push/apns.py) took over. Nothing in the web app
+turns this on any more, and a browser that had it on gets nothing once an iPhone has the app's notifications on. Until
+then it still does, so nobody is left with no notifications at all.
 """
 
 from __future__ import annotations

@@ -1,3 +1,4 @@
+import { List, Rows } from "../components/List";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AsOf } from "../components/AsOf";
 import { ApplePayCard } from "./ApplePayCard";
@@ -33,7 +34,7 @@ function LineRows({ lines, section, onChange, currency }: {
   const unused = PRESETS[section].filter((p) => !lines.some((l) => l.name.toLowerCase() === p.toLowerCase()));
   return (
     <>
-      <ul className="budget-lines">
+      <List className="budget-lines" openOnAdd>
         {lines.map((l) => (
           <li key={l.id} className="budget-line">
             <input className="field budget-line__name" value={l.name} placeholder="What" aria-label="What"
@@ -81,7 +82,7 @@ function LineRows({ lines, section, onChange, currency }: {
             </button>
           </li>
         ))}
-      </ul>
+      </List>
       <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
         <button type="button" className="button button--small" onClick={() => onChange([...lines, newLine()])}><Plus size={14} aria-hidden="true" /> Add</button>
         {unused.slice(0, 4).map((p) => (
@@ -264,7 +265,7 @@ export function BudgetScreen() {
                 <LineChart labels={monthLabels} format={(v) => money(v, c, true)} markers={goalMarks}
                   series={[{ key: "saved", label: "Put by", color: COLOR.savings, values: projection.map((p) => p.total), area: true }]} />
                 {goalRows.length > 0 && (
-                  <ul className="budget-goals">
+                  <List className="budget-goals">
                     {goalRows.map((g) => (
                       <li key={g.line.id}>
                         <div className="row" style={{ justifyContent: "space-between" }}>
@@ -276,7 +277,7 @@ export function BudgetScreen() {
                         </div>
                       </li>
                     ))}
-                  </ul>
+                  </List>
                 )}
               </>
             ) : <p className="muted">Add a savings line (with a goal, if there is one) to see it grow.</p>}
@@ -303,11 +304,11 @@ export function BudgetScreen() {
         <Glass as="section" className="widget" aria-label="Budget table">
           <table className="budget-table">
             <thead><tr><th scope="col">Line</th><th scope="col">Section</th><th scope="col">Per {period}</th><th scope="col">Share of income</th></tr></thead>
-            <tbody>
+            <Rows columns={4}>
               {[...plan.income.map((l) => ({ l, s: "Income" })), ...SECTIONS.flatMap((s) => plan.sections[s].map((l) => ({ l, s: SECTION_LABEL[s] })))].map(({ l, s }) => (
                 <tr key={l.id}><td>{l.name || "Unnamed"}</td><td>{s}</td><td>{show(monthly(l))}</td><td>{t.income ? `${((100 * monthly(l)) / t.income).toFixed(1)}%` : "–"}</td></tr>
               ))}
-            </tbody>
+            </Rows>
           </table>
         </Glass>
       )}

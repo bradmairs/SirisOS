@@ -1,86 +1,51 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ChannelSettings, NotificationSettings } from "./NotificationSettings";
+import { NotificationSettings } from "./NotificationSettings";
 import { jsonResponse, mockFetch, signIn } from "../test/helpers";
 
-function stubPush() {
-  const subscription = {
-    endpoint: "https://push.example.com/abc",
-    toJSON: () => ({ endpoint: "https://push.example.com/abc", keys: { p256dh: "p".repeat(20), auth: "a".repeat(12) } }),
-    unsubscribe: vi.fn(async () => true),
-  };
-  let current: typeof subscription | null = null;
-  const pushManager = { getSubscription: vi.fn(async () => current), subscribe: vi.fn(async () => (current = subscription)) };
-  const registration = { pushManager };
-  vi.stubGlobal("PushManager", function PushManager() {});
-  vi.stubGlobal("Notification", { requestPermission: vi.fn(async () => "granted") });
-  Object.defineProperty(navigator, "serviceWorker", {
-    configurable: true,
-    value: { getRegistration: vi.fn(async () => registration), register: vi.fn(async () => registration), ready: Promise.resolve(registration) },
-  });
-  return { pushManager, subscription };
-}
+afterEach(() => vi.restoreAllMocks());
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-  // jsdom has no service worker; take ours away again.
-  delete (navigator as unknown as Record<string, unknown>).serviceWorker;
-});
+const phone = { device: "d1", label: "Brad's iPhone", topics: ["inbox"], instant: true, token: true, last_ok: new Date().toISOString(), last_error: null };
+const on = { key: { on: true, missing: [] }, phones: [phone], browsers: 2 };
+const off = { key: { on: false, missing: ["the Key ID"] }, phones: [{ ...phone, instant: false, last_ok: null }], browsers: 0 };
 
-describe("<NotificationSettings />", () => {
-  it("explains Add to Home Screen on an iPhone browser tab", async () => {
-    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)");
-    render(<NotificationSettings />);
-    expect(await screen.findByText(/add SirisOS to your Home Screen first/)).toBeInTheDocument();
-  });
-
-  it("turns notifications on with the chosen topics, sends a test and turns off", async () => {
+describe("<NotificationSettings /> (12.55: the iPhone app's)", () => {
+  it("lists the iPhones, tests one for real and says how it went", async () => {
     signIn();
-    const { pushManager, subscription } = stubPush();
-    const calls = mockFetch({
-      "/api/v1/push/key": () => jsonResponse({ public_key: "BKz0", topics: ["apps", "inbox", "brief", "career", "home"] }),
-      "/api/v1/push/subscriptions": () => jsonResponse({ subscriptions: [] }),
-      "/api/v1/push/subscribe": (_u, init) => {
-        const body = JSON.parse(String(init?.body));
-        return jsonResponse({ endpoint: body.endpoint, label: body.label, topics: body.topics, created_at: "" });
-      },
-      "/api/v1/push/test": () => jsonResponse({ sent: true }),
-      "/api/v1/push/unsubscribe": () => jsonResponse({ removed: true }),
-    });
-    const user = userEvent.setup();
+    const failed = { ...on, phones: [{ ...phone, last_error: "Apple turned down the key" }], sent: false, instant: false, detail: "Apple turned down the key: check the Key ID." };
+    const calls = mockFetch({ "/api/v1/push/phones/d1/test": () => jsonResponse(failed), "/api/v1/push/phones": () => jsonResponse(on) });
     render(<NotificationSettings />);
-    await user.click(await screen.findByLabelText("Your daily brief is ready"));
-    await user.click(screen.getByRole("button", { name: /Turn on notifications/ }));
-    expect(await screen.findByRole("button", { name: /Send a test/ })).toBeInTheDocument();
-    expect(pushManager.subscribe).toHaveBeenCalledWith(expect.objectContaining({ userVisibleOnly: true }));
-    const sent = JSON.parse(String(calls.find((c) => c.url.endsWith("/subscribe"))!.init.body));
-    expect(sent.topics).toEqual(["apps", "inbox", "career", "home", "nudges", "gym"]);
-    expect(sent.keys.auth).toBe("a".repeat(12));
-
-    await user.click(screen.getByRole("button", { name: /Send a test/ }));
-    expect(await screen.findByText(/Sent\./)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Turn off/ }));
-    expect(await screen.findByRole("button", { name: /Turn on notifications/ })).toBeInTheDocument();
-    expect(subscription.unsubscribe).toHaveBeenCalled();
+    const list = await screen.findByRole("list", { name: "iPhones getting notifications" });
+    expect(within(list).getByText(/Instant, through Apple/)).toBeInTheDocument();
+    expect(screen.queryByText(/Web push|this browser/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("The .p8 file")).not.toBeInTheDocument();  // the key's there already
+    await userEvent.click(screen.getByRole("button", { name: "Send a test to Brad's iPhone" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("check the Key ID");
+    expect(calls.some((c) => c.url.endsWith("/d1/test") && c.init.method === "POST")).toBe(true);
   });
 
-  it("switches web push and the iPhone app separately (12.45)", async () => {
+  it("takes Apple's key, with the Key ID from the file's name", async () => {
     signIn();
-    let channels = { web: true, app: true };
-    const calls = mockFetch({
-      "/api/v1/push/smart/channels": (_u, init) => {
-        channels = { ...channels, ...JSON.parse(String(init.body)) };
-        return jsonResponse({ on: true, cap: 8, channels, kinds: [], week: {}, using_now: false, devices: 1, waiting: 0 });
-      },
-      "/api/v1/push/smart": () => jsonResponse({ on: true, cap: 8, channels, kinds: [], week: {}, using_now: false, devices: 1, waiting: 0 }),
-    });
-    const user = userEvent.setup();
-    render(<ChannelSettings />);
-    expect(await screen.findByText(/the iPhone gets them through the app only/)).toBeInTheDocument();
-    await user.click(screen.getByLabelText(/Web push/));
-    expect(await screen.findByText(/Only the iPhone app\./)).toBeInTheDocument();
-    expect(JSON.parse(String(calls.find((c) => c.url.endsWith("/channels"))!.init.body))).toEqual({ web: false });
-    expect(screen.getByLabelText(/The SirisOS iPhone app/)).toBeChecked();
+    let state: unknown = off;
+    const calls = mockFetch({ "/api/v1/push/phones/key": () => { state = on; return jsonResponse(on); }, "/api/v1/push/phones": () => jsonResponse(state) });
+    render(<NotificationSettings />);
+    const file = new File(["-----BEGIN PRIVATE KEY-----"], "AuthKey_ABC1234567.p8");
+    if (!file.text) Object.defineProperty(file, "text", { value: async () => "-----BEGIN PRIVATE KEY-----" });
+    await userEvent.upload(await screen.findByLabelText("The .p8 file"), file, { applyAccept: false });
+    expect(await screen.findByDisplayValue("ABC1234567")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save the key" })).toBeDisabled();
+    await userEvent.type(screen.getByLabelText("Team ID"), "TEAM123456");
+    await userEvent.click(screen.getByRole("button", { name: "Save the key" }));
+    expect(await screen.findByText(/Send a test to check it/)).toBeInTheDocument();
+    expect(JSON.parse(String(calls.find((c) => c.url.endsWith("/key"))!.init.body))).toEqual({ p8: "-----BEGIN PRIVATE KEY-----", key_id: "ABC1234567", team_id: "TEAM123456" });
+    expect(screen.queryByLabelText("The .p8 file")).not.toBeInTheDocument();
+  });
+
+  it("says where to turn them on when no iPhone has", async () => {
+    signIn();
+    mockFetch({ "/api/v1/push/phones": () => jsonResponse({ ...on, phones: [] }) });
+    render(<NotificationSettings />);
+    expect(await screen.findByText(/In the SirisOS app: Settings → Notifications/)).toHaveTextContent("the browsers you set up before still get them");
   });
 });

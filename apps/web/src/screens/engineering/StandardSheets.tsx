@@ -1,3 +1,4 @@
+import { List } from "../../components/List";
 import { useEffect, useState } from "react";
 import { useFileLink } from "./standardsLink";
 import { ExternalLink, Search } from "lucide-react";
@@ -67,7 +68,7 @@ export function StandardPicker({ onPick, onClose }: { onPick: (d: StandardDocume
         <Search aria-hidden="true" />
         <input className="ask-bar__input" placeholder="Search the library" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search standards" autoFocus />
       </Glass>
-      <ul className="items" style={{ marginTop: 12 }}>
+      <List className="items" style={{ marginTop: 12 }}>
         {docs?.length === 0 && <p className="muted">No standards found.</p>}
         {docs?.map((d) => (
           <li key={d.id}>
@@ -79,7 +80,7 @@ export function StandardPicker({ onPick, onClose }: { onPick: (d: StandardDocume
             </button>
           </li>
         ))}
-      </ul>
+      </List>
     </Sheet>
   );
 }

@@ -1,3 +1,4 @@
+import { List } from "./List";
 import { useEffect, useRef, useState } from "react";
 import { Bookmark, BookmarkCheck, Check, Square, Volume2, X } from "lucide-react";
 import { readLater, type LaterItem } from "../api/everyday";
@@ -60,7 +61,7 @@ export function ReadLaterCard() {
         {canSpeak && <button type="button" className="chip chip--button" style={{ marginLeft: "auto" }} onClick={speak} aria-pressed={speaking}>
           {speaking ? <><Square size={12} aria-hidden="true" /> Stop</> : <><Volume2 size={13} aria-hidden="true" /> Read aloud</>}</button>}
       </header>
-      <ul className="items">
+      <List className="items">
         {items.map((i) => (
           <li key={i.id} className="read-later__item">
             <div className="item__text">
@@ -75,7 +76,7 @@ export function ReadLaterCard() {
             </div>
           </li>
         ))}
-      </ul>
+      </List>
       <p className="muted" style={{ margin: 0, fontSize: 12 }}>A digest on Saturday morning. Unread ones clear after a fortnight.</p>
     </Glass>
   );

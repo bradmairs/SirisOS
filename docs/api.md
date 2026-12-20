@@ -593,7 +593,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/health/goals` |  |
 | `DELETE /api/v1/health/goals/{goal_id}` |  |
 | `POST /api/v1/health/import` | Health Auto Export's JSON goes to SirisAI as it is (5.8): SirisAI 3.51 reads it and keeps everything (every metric, sleep, workouts) for the Health section, chat and voice. Anything else (a Shortcut's simple {date, metrics}) is passed on too. Every attempt is logged, with the reason when it fails, for the Training page. |
-| `POST /api/v1/health/import/app` | 12.24: the SirisOS iPhone app reads HealthKit itself and sends it here with its device session, in Health Auto Export's JSON (hours of whole days, sleep segments, workouts with heart rate), so it goes the same way as an export: walks to SirisTrails, the rest to SirisAI. Kept as source "sirisos", after Health Auto Export in SirisAI's SIRISAI_HEALTH_SOURCE_PRIORITY, so turning that app off is what makes the iPhone app the source. |
+| `POST /api/v1/health/import/app` | 12.24: the SirisOS iPhone app reads HealthKit itself and sends it here with its device session, in Health Auto Export's JSON (hours of whole days, sleep segments, workouts with heart rate), so it goes the same way as an export: walks to SirisTrail, the rest to SirisAI. Kept as source "sirisos", after Health Auto Export in SirisAI's SIRISAI_HEALTH_SOURCE_PRIORITY, so turning that app off is what makes the iPhone app the source. |
 | `POST /api/v1/health/import/key` |  |
 | `GET /api/v1/health/import/status` |  |
 | `POST /api/v1/health/import/test` | Test the sync (6.93): a small Health Auto Export-shaped sample for this hour goes the same way a phone's export would, to SirisAI as a dry run (nothing is kept), and comes back with what it read. |
@@ -870,14 +870,17 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/push/app` |  |
 | `PUT /api/v1/push/app` |  |
 | `GET /api/v1/push/app/collect` |  |
+| `POST /api/v1/push/app/test` | 12.55: the app's own "Send a test": a real notification to this iPhone. |
 | `GET /api/v1/push/digest` |  |
 | `PUT /api/v1/push/digest` |  |
 | `GET /api/v1/push/key` |  |
 | `GET /api/v1/push/log` | 12.12: the notification log: each notification of the last week and what happened to it, with why. |
+| `GET /api/v1/push/phones` |  |
+| `PUT /api/v1/push/phones/key` | Apple's push key, added in SirisOS. Write-only: no route gives it back. |
+| `POST /api/v1/push/phones/{device}/test` |  |
 | `POST /api/v1/push/seen` | Cards on screen: their notifications won't be sent (and any waiting are dropped). |
 | `GET /api/v1/push/smart` |  |
 | `PUT /api/v1/push/smart` |  |
-| `PUT /api/v1/push/smart/channels` | 12.45: web push and the iPhone app's notifications, on or off each by itself. |
 | `PUT /api/v1/push/smart/kinds/{kind}` |  |
 | `POST /api/v1/push/subscribe` |  |
 | `GET /api/v1/push/subscriptions` |  |

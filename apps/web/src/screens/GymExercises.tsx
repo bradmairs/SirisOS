@@ -1,3 +1,4 @@
+import { List, Rows } from "../components/List";
 import { useEffect, useState } from "react";
 import { Dumbbell, HeartPulse, ListPlus, Pencil, Plus, Search } from "lucide-react";
 import { useResource } from "../api/resource";
@@ -22,12 +23,12 @@ export function ExercisePicker({ exercises, onPick, onClose }: { exercises: Exer
         <div className="row career-views" style={{ flexWrap: "wrap" }}>
           {["", ...MUSCLES].map((m) => <button key={m || "all"} type="button" className={`chip chip--button ${muscle === m ? "chip--active" : ""}`} onClick={() => setMuscle(m)}>{m || "All"}</button>)}
         </div>
-        <ul className="items gym-picker">
+        <List className="items gym-picker">
           {shown.map((e) => (
             <li key={e.id} className="item"><button type="button" className="item__text house__pick" onClick={() => onPick(e)}>
               <span className="item__title">{e.name}</span><span className="item__subtitle">{e.primary} · {e.equipment}{e.custom ? " · yours" : ""}</span></button></li>
           ))}
-        </ul>
+        </List>
       </div>
     </Sheet>
   );
@@ -50,12 +51,12 @@ export function ExercisesView({ g, onChange }: { g: Gym; onChange: () => void })
       <div className="row career-views" style={{ flexWrap: "wrap" }}>
         {["", ...MUSCLES].map((m) => <button key={m || "all"} type="button" className={`chip chip--button ${muscle === m ? "chip--active" : ""}`} onClick={() => setMuscle(m)}>{m || "All"}</button>)}
       </div>
-      <ul className="items">
+      <List className="items">
         {shown.map((e) => (
           <li key={e.id} className="item"><button type="button" className="item__text house__pick" onClick={() => setOpen(e.id)}>
             <span className="item__title">{e.name}</span><span className="item__subtitle">{e.primary}{e.secondary.length ? ` (+ ${e.secondary.join(", ")})` : ""} · {e.equipment}</span></button></li>
         ))}
-      </ul>
+      </List>
       {open && <ExerciseSheet id={open} unit={g.settings.unit} onClose={() => setOpen(null)} onChanged={onChange} />}
       {adding && <NewExercise onClose={() => setAdding(false)} onSaved={() => { setAdding(false); onChange(); }} />}
     </Glass>
@@ -102,7 +103,7 @@ export function DuplicatesCard({ onChange }: { onChange: () => void }) {
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Duplicate exercises">
       <header className="widget__head"><ListPlus aria-hidden="true" /><span>{found.length ? `${found.length} that look the same` : "Duplicate exercises"}</span></header>
-      <ul className="items">
+      <List className="items">
         {found.map((d) => (
           <li key={d.from} className="item">
             <span className="item__text">
@@ -115,11 +116,11 @@ export function DuplicatesCard({ onChange }: { onChange: () => void }) {
             </div>
           </li>
         ))}
-      </ul>
+      </List>
       {merges.length > 0 && (
         <details>
           <summary className="muted" style={{ fontSize: 13 }}>Merged ({merges.length})</summary>
-          <ul className="items" aria-label="Merged exercises">
+          <List className="items" aria-label="Merged exercises">
             {merges.map((m) => (
               <li key={m.id} className="item">
                 <span className="item__text">
@@ -129,7 +130,7 @@ export function DuplicatesCard({ onChange }: { onChange: () => void }) {
                 <button type="button" className="chip chip--button" disabled={busy} aria-label={`Unmerge ${m.from_name}`} onClick={() => unmerge(m)}>Unmerge</button>
               </li>
             ))}
-          </ul>
+          </List>
         </details>
       )}
       {msg && <p role="status" className="muted" style={{ margin: 0, fontSize: 13 }}>{msg}</p>}
@@ -213,12 +214,12 @@ function ImageChooser({ name, onPick, onClose }: { name: string; onPick: (libId:
       <div className="stack" style={{ gap: 8 }}>
         <input className="field" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search pictures" placeholder="Search pictures" />
         {results === null ? <div className="skeleton" style={{ height: 80 }} /> : !results.length ? <p className="muted" style={{ margin: 0 }}>Nothing like that in the library.</p> : (
-          <ul className="items gym-picker">
+          <List className="items gym-picker">
             {results.map((r) => (
               <li key={r.id} className="item"><button type="button" className="item__text house__pick" onClick={() => onPick(r.id)}>
                 <span className="item__title">{r.name}</span><span className="item__subtitle">{r.equipment}</span></button></li>
             ))}
-          </ul>
+          </List>
         )}
       </div>
     </Sheet>
@@ -300,7 +301,7 @@ export function ExerciseSheet({ id, unit, onClose, onChanged }: { id: string; un
               <E1rmChart series={d.series} />
               {d.percents && <PercentChart chart={d.percents} unit={unit} />}
               {d.fitness && <FitnessLine f={d.fitness} />}
-              <ul className="items" aria-label="History">
+              <List className="items" aria-label="History">
                 {d.history.map((h) => {
                   const odd = !!typical && !!h.e1rm && h.e1rm > typical * 1.6;
                   return (
@@ -314,7 +315,7 @@ export function ExerciseSheet({ id, unit, onClose, onChanged }: { id: string; un
                     </li>
                   );
                 })}
-              </ul>
+              </List>
             </>
           )}
           <h3 style={{ margin: "8px 0 0", fontSize: 15 }}>Form videos</h3>
@@ -386,15 +387,15 @@ export function EffortCard({ id }: { id: string }) {
       )}
       {e.text && <p style={{ margin: 0, fontSize: 14 }}>{e.text}</p>}
       {(e.advice ?? []).length > 0 && (
-        <ul className="gym-advice" aria-label="For next time">
+        <List className="gym-advice" aria-label="For next time">
           {e.advice!.map((a) => <li key={a}>{a}</li>)}
-        </ul>
+        </List>
       )}
       {(e.exercises ?? []).length > 0 && (
         <div style={{ overflowX: "auto" }}>
           <table className="health-sources">
             <thead><tr><th>Exercise</th><th>Effort</th><th>Peak</th><th>Recovery</th><th>Est. 1RM</th></tr></thead>
-            <tbody>
+            <Rows columns={5}>
               {e.exercises!.map((x2) => (
                 <tr key={x2.exercise}>
                   <td><span className={`gym-effort__dot gym-effort__set--${names.indexOf(x2.exercise) % 4}`} />{x2.exercise}</td>
@@ -404,7 +405,7 @@ export function EffortCard({ id }: { id: string }) {
                   <td>{x2.e1rm ? `${x2.e1rm} kg` : "–"}</td>
                 </tr>
               ))}
-            </tbody>
+            </Rows>
           </table>
         </div>
       )}

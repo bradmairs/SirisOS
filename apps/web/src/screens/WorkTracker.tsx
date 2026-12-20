@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CalendarClock, Coffee, Gauge, Play, Plus, Settings2, Square, Tag, Timer, X } from "lucide-react";
@@ -204,14 +205,14 @@ function TrackerSettings({ settings, codewords, onSaved }: { settings?: WorkSett
       <div className="stack" style={{ gap: 6 }}>
         <strong style={{ fontSize: 13 }}><Tag size={12} aria-hidden="true" /> Codewords</strong>
         {list.length > 0 ? (
-          <ul className="items" aria-label="Codewords">
+          <List className="items" aria-label="Codewords">
             {list.map((c) => (
               <li key={c.word} className="item">
                 <span className="item__text"><span className="item__title">{c.word}</span><span className="item__subtitle">{[c.code, c.project].filter(Boolean).join(" · ")}</span></span>
                 <button type="button" className="icon-link" aria-label={`Remove the codeword ${c.word}`} onClick={() => drop(c.word)}><X size={14} aria-hidden="true" /></button>
               </li>
             ))}
-          </ul>
+          </List>
         ) : <p className="muted" style={{ margin: 0, fontSize: 13 }}>A codeword is a short word for a job: "pump" for its code and project.</p>}
         <form className="row" style={{ gap: 6, flexWrap: "wrap" }} onSubmit={addWord} aria-label="Add a codeword">
           <input className="field" style={{ width: 100 }} placeholder="Word" aria-label="Codeword" value={word.word} maxLength={40} onChange={(e) => setWord({ ...word, word: e.target.value })} />
@@ -278,7 +279,7 @@ export function TodayTimelineCard() {
             </div>
           )}
           {items.length === 0 && d.meetings.length === 0 && d.untimed.length === 0 && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Nothing tracked yet today.</p>}
-          <ul className="items work-today__list" aria-label="The day">
+          <List className="items work-today__list" aria-label="The day">
             {items.map((it, i) => it.kind === "block" ? (
               <li key={`b${i}`} className="item work-today__block" style={{ ["--hue" as string]: hue(it.b.project || it.b.code || it.b.what) }}>
                 <button type="button" className="work-today__row" disabled={!it.b.id}
@@ -299,7 +300,7 @@ export function TodayTimelineCard() {
                 </button>
               </li>
             ))}
-          </ul>
+          </List>
           {open && (
             <form className="stack work-today__edit" style={{ gap: 6 }} onSubmit={saveOpen} aria-label={open.kind === "gap" ? "Fill the gap" : "Change the block"}>
               <span className="row" style={{ gap: 6, flexWrap: "wrap" }}>

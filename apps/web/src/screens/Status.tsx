@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useState } from "react";
 import { UpdateCard } from "./UpdateCard";
 import { ServerCard } from "./ServerCard";
@@ -90,7 +91,7 @@ function AppCard({ app }: { app: AppHealth }) {
       </div>
       <div className="status-strip__legend muted"><span>24 h ago</span><span>now</span></div>
       {app.incidents.length > 0 ? (
-        <ul className="items" aria-label="Recent outages">
+        <List className="items" aria-label="Recent outages">
           {app.incidents.map((inc) => (
             <li key={inc.at} className="item">
               <span className="item__dot dot-critical" aria-hidden="true" />
@@ -100,7 +101,7 @@ function AppCard({ app }: { app: AppHealth }) {
               </span>
             </li>
           ))}
-        </ul>
+        </List>
       ) : (
         app.samples > 0 && <p className="muted" style={{ margin: 0, fontSize: 13 }}><Activity size={13} aria-hidden="true" style={{ verticalAlign: "-2px" }} /> No outages in the last 7 days.</p>
       )}
@@ -135,7 +136,7 @@ function UpkeepCard() {
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Upkeep">
       <header className="widget__head"><HardDrive aria-hidden="true" /><span>Upkeep</span></header>
-      <ul className="items">
+      <List className="items">
         <li className="item">
           <span className={`item__dot ${!b ? "" : b.stale || !b.newest ? "dot-critical" : "dot-good"}`} aria-hidden="true" />
           <span className="item__text">
@@ -187,7 +188,7 @@ function UpkeepCard() {
             </span>
           </li>
         ))}
-      </ul>
+      </List>
     </Glass>
   );
 }

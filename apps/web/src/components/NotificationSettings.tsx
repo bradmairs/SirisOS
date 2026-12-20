@@ -1,170 +1,120 @@
 import { useEffect, useState } from "react";
-import { BellOff, BellRing, Send } from "lucide-react";
-import { TOPIC_LABELS, currentSubscription, disablePush, enablePush, isIOS, isStandalone, push, pushSupported, type DeviceSubscription, type Digest, type Topic, smart, type KindMode, type Smart } from "../api/push";
+import { BellOff, BellRing, KeyRound, Send } from "lucide-react";
+import { push, smart, type Digest, type KindMode, type Phones, type Smart } from "../api/push";
 import { Glass } from "./Glass";
-
-const ALL: Topic[] = ["apps", "inbox", "brief", "career", "home", "nudges", "gym"];
-
-type Delivery = { last_ok?: string | null; last_error?: string | null; failing?: boolean };
-type State = { kind: "checking" } | { kind: "unsupported" } | { kind: "off" } | { kind: "on"; endpoint: string; topics: Topic[]; delivery?: Delivery };
+import { List } from "./List";
 
 const ago = (iso: string) => {
   const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
   return mins < 60 ? `${Math.max(mins, 1)} min ago` : mins < 48 * 60 ? `${Math.round(mins / 60)} h ago` : `${Math.round(mins / 1440)} days ago`;
 };
+const says = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-/** "Notifications on this device": turn phone notifications on or off and
- * pick what they're for. Each device (phone, Mac...) is set up on its own. */
+/** 12.55: notifications come from the SirisOS iPhone app. Which phones have them on, whether they're instant, a real test,
+ * and Apple's push key. (Web push is archived; what's sent and when, below, is the same as before.) */
 export function NotificationSettings() {
-  const [state, setState] = useState<State>({ kind: "checking" });
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [topics, setTopics] = useState<Topic[]>(ALL);
+  const [d, setD] = useState<Phones | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [keying, setKeying] = useState(false);
+  useEffect(() => { push.phones().then(setD).catch((e) => setNote({ ok: false, text: says(e) })); }, []);
+  const ready = !!d && Array.isArray(d.phones);
 
-  useEffect(() => {
-    let live = true;
-    (async () => {
-      if (!pushSupported()) return live && setState({ kind: "unsupported" });
-      const sub = await currentSubscription().catch(() => null);
-      if (!sub) return live && setState({ kind: "off" });
-      const known = await push.list().catch(() => null);
-      const mine = known?.subscriptions.find((s) => s.endpoint === sub.endpoint);
-      if (live) setState(mine ? { kind: "on", endpoint: sub.endpoint, topics: mine.topics, delivery: mine } : { kind: "off" });
-    })();
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  async function run(job: () => Promise<void>) {
-    setBusy(true);
-    setMessage(null);
+  async function test(device: string) {
+    setBusy(device);
+    setNote(null);
     try {
-      await job();
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
+      const r = await push.test(device);
+      setD(r);
+      setNote({ ok: r.sent, text: r.detail });
+    } catch (e) { setNote({ ok: false, text: says(e) }); } finally { setBusy(null); }
   }
 
-  const turnOn = () => run(async () => {
-    const sub = await enablePush(topics);
-    setState({ kind: "on", endpoint: sub.endpoint, topics: sub.topics });
-  });
-  const turnOff = () => run(async () => {
-    await disablePush();
-    setState({ kind: "off" });
-  });
-  const toggle = (topic: Topic) => {
-    if (state.kind !== "on") {
-      setTopics((t) => (t.includes(topic) ? t.filter((x) => x !== topic) : [...t, topic]));
-      return;
-    }
-    const next = state.topics.includes(topic) ? state.topics.filter((x) => x !== topic) : [...state.topics, topic];
-    run(async () => {
-      const sub = await enablePush(next);
-      setState({ kind: "on", endpoint: sub.endpoint, topics: sub.topics });
-    });
-  };
-  const test = () => run(async () => {
-    if (state.kind === "on") await push.test(state.endpoint);
-    setMessage("Sent. It should arrive in a few seconds.");
-  });
-
-  const chosen = state.kind === "on" ? state.topics : topics;
-
   return (
-    <Glass as="section" className="widget notify" aria-label="Notifications on this device">
+    <Glass as="section" className="widget notify" aria-label="Notifications">
       <header className="widget__head">
-        {state.kind === "on" ? <BellRing aria-hidden="true" /> : <BellOff aria-hidden="true" />}
-        <span>Notifications on this device</span>
+        {ready && d.phones.length ? <BellRing aria-hidden="true" /> : <BellOff aria-hidden="true" />}
+        <span>Notifications on your iPhone</span>
       </header>
-      {state.kind === "checking" && <p className="muted" style={{ margin: 0 }}>Checking…</p>}
-      {state.kind === "unsupported" && (
-        <p className="muted" style={{ margin: 0 }}>
-          {isIOS() && !isStandalone()
-            ? "On iPhone, add SirisOS to your Home Screen first (Share → Add to Home Screen), then open it from there and turn notifications on."
-            : "This browser can't receive notifications."}
+      {!ready && !note && <p className="muted" style={{ margin: 0 }}>Checking…</p>}
+      {ready && d.phones.length === 0 && (
+        <p style={{ margin: 0 }}>
+          No iPhone has them on. In the SirisOS app: Settings → Notifications → Turn on notifications.
+          {d.browsers > 0 && " Until then, the browsers you set up before still get them."}
         </p>
       )}
-      {(state.kind === "off" || state.kind === "on") && (
-        <>
-          <ul className="notify__topics">
-            {ALL.map((topic) => (
-              <li key={topic}>
-                <label className="notify__topic">
-                  <input type="checkbox" checked={chosen.includes(topic)} disabled={busy} onChange={() => toggle(topic)} />
-                  <span>{TOPIC_LABELS[topic]}</span>
-                </label>
-              </li>
-            ))}
-          </ul>
-          <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-            {state.kind === "off" ? (
-              <button type="button" className="button button--small button--primary" disabled={busy || topics.length === 0} onClick={turnOn}>
-                <BellRing size={15} aria-hidden="true" /> Turn on notifications
-              </button>
-            ) : (
-              <>
-                <button type="button" className="button button--small" disabled={busy} onClick={test}>
-                  <Send size={15} aria-hidden="true" /> Send a test
-                </button>
-                <button type="button" className="button button--small" disabled={busy} onClick={turnOff}>
-                  <BellOff size={15} aria-hidden="true" /> Turn off
-                </button>
-              </>
-            )}
-          </div>
-        </>
+      {ready && d.phones.length > 0 && (
+        <List className="items" aria-label="iPhones getting notifications">
+          {d.phones.map((p) => (
+            <li key={p.device} className="item">
+              <span className={`item__dot ${p.last_error ? "dot-critical" : p.instant ? "dot-good" : "dot-warning"}`} aria-hidden="true" />
+              <span className="item__text">
+                <span className="item__title">{p.label}</span>
+                <span className="item__subtitle career-wrap">
+                  {p.last_error ?? (p.instant ? `Instant, through Apple${p.last_ok ? ` · last one ${ago(p.last_ok)}` : ""}`
+                    : d.key.on ? "Open the SirisOS app on it once, so they can come through Apple"
+                    : `When the app checks${p.last_collected ? ` · last checked ${ago(p.last_collected)}` : ""}`)}
+                </span>
+              </span>
+              <button type="button" className="button button--small" disabled={busy !== null} onClick={() => void test(p.device)} aria-label={`Send a test to ${p.label}`}>
+                <Send size={15} aria-hidden="true" /> {busy === p.device ? "Sending…" : "Test"}</button>
+            </li>
+          ))}
+        </List>
       )}
-      {state.kind === "on" && state.delivery?.failing && (
-        <p role="alert" className="tone-critical" style={{ margin: 0, fontSize: 14 }}>
-          Notifications aren't reaching this device: {state.delivery.last_error}. Turn them off and on again.
-        </p>
-      )}
-      {state.kind === "on" && !state.delivery?.failing && state.delivery?.last_ok && (
-        <p className="muted" style={{ margin: 0, fontSize: 13 }}>Last one went out {ago(state.delivery.last_ok)}.</p>
-      )}
-      {message && <p className="muted" role="status" style={{ margin: 0 }}>{message}</p>}
-      <ChannelSettings />
-      {state.kind === "on" && <DigestSettings />}
-      {state.kind === "on" && <SmartSettings />}
-      <Devices current={state.kind === "on" ? state.endpoint : null} />
+      {note && <p className={note.ok ? "tone-good" : "tone-critical"} role="status" style={{ margin: 0, fontSize: 14 }}>{note.text}</p>}
+      {ready && (d.key.on && !keying
+        ? <button type="button" className="show-more" onClick={() => setKeying(true)}>Change Apple's push key</button>
+        : <AppleKey on={d.key.on} onSaved={(next) => { setD(next); setKeying(false); setNote({ ok: true, text: "Key saved. Send a test to check it." }); }} />)}
+      <DigestSettings />
+      <SmartSettings />
     </Glass>
   );
 }
 
+/** Apple's push key, so notifications arrive the moment SirisOS sends them. */
+function AppleKey({ on, onSaved }: { on: boolean; onSaved: (d: Phones) => void }) {
+  const [p8, setP8] = useState("");
+  const [file, setFile] = useState("");
+  const [keyId, setKeyId] = useState("");
+  const [team, setTeam] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-/** 7.9: every device SirisOS sends to. Two of the same phone means each notification arrives twice: remove the old one. */
-function Devices({ current }: { current: string | null }) {
-  const [list, setList] = useState<DeviceSubscription[] | null>(null);
-  const load = () => push.list().then((r) => setList(r.subscriptions)).catch(() => setList(null));
-  useEffect(() => { load(); }, [current]);
-  if (!list || list.length < 2) return null;
-  const same = list.filter((d) => d.label === list.find((x) => x.endpoint === current)?.label).length > 1;
+  async function pick(f: File | undefined) {
+    if (!f) return;
+    setP8(await f.text());
+    setFile(f.name);
+    const id = /AuthKey_([A-Z0-9]{10})/i.exec(f.name)?.[1];  // Apple names the file after the key
+    if (id) setKeyId(id.toUpperCase());
+  }
+  async function save() {
+    setBusy(true);
+    setError(null);
+    try { onSaved(await push.saveKey(p8, keyId, team)); } catch (e) { setError(says(e)); } finally { setBusy(false); }
+  }
   return (
-    <section aria-label="Devices getting notifications" className="stack" style={{ gap: 6 }}>
-      <h3 className="maint__h" style={{ margin: "6px 0 0" }}>Devices getting notifications</h3>
-      {same && <p className="tone-warning" role="status" style={{ margin: 0, fontSize: 13 }}>This {list.find((x) => x.endpoint === current)?.label ?? "device"} is listed more than once, so notifications can arrive twice. Remove the one that isn't this device (unless it's someone else's).</p>}
-      <ul className="items">
-        {list.map((d) => (
-          <li key={d.endpoint} className="item">
-            <span className="item__text">
-              <span className="item__title">{d.label || "A device"}{d.endpoint === current ? " (this device)" : ""}</span>
-              <span className="item__subtitle">Added {d.created_at.slice(0, 10)}{d.last_ok ? ` · last delivered ${d.last_ok.slice(0, 10)}` : ""}</span>
-            </span>
-            {d.endpoint !== current && (
-              <button type="button" className="button button--small" aria-label={`Remove ${d.label} added ${d.created_at.slice(0, 10)}`}
-                onClick={async () => { await push.unsubscribe(d.endpoint).catch(() => undefined); load(); }}>Remove</button>
-            )}
-          </li>
-        ))}
-      </ul>
+    <section aria-label="Apple's push key" className="stack" style={{ gap: 8 }}>
+      <h3 className="maint__h" style={{ margin: "6px 0 0" }}><KeyRound size={15} aria-hidden="true" /> {on ? "Change Apple's push key" : "Make them instant"}</h3>
+      <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+        {on ? "" : "Without a key, the app collects notifications when iOS lets it, often an hour late. "}
+        At <a href="https://developer.apple.com/account/resources/authkeys/list" target="_blank" rel="noreferrer">developer.apple.com → Keys</a>, add a key with
+        Apple Push Notifications service ticked (Sandbox &amp; Production) and download its .p8 file. The Team ID is under Membership details.
+        The key stays on your server.
+      </p>
+      <label className="button button--small" style={{ alignSelf: "flex-start" }}>
+        {file || "Choose the .p8 file"}
+        <input type="file" accept=".p8,application/pkcs8,text/plain" className="sr-only" aria-label="The .p8 file" onChange={(e) => void pick(e.target.files?.[0])} />
+      </label>
+      <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+        <input className="field" style={{ width: 150 }} value={keyId} onChange={(e) => setKeyId(e.target.value)} placeholder="Key ID" aria-label="Key ID" autoCapitalize="characters" autoCorrect="off" maxLength={12} />
+        <input className="field" style={{ width: 150 }} value={team} onChange={(e) => setTeam(e.target.value)} placeholder="Team ID" aria-label="Team ID" autoCapitalize="characters" autoCorrect="off" maxLength={12} />
+        <button type="button" className="button button--small button--primary" disabled={busy || !p8 || !keyId.trim() || !team.trim()} onClick={() => void save()}>{busy ? "Saving…" : "Save the key"}</button>
+      </div>
+      {error && <p className="tone-critical" role="alert" style={{ margin: 0, fontSize: 14 }}>{error}</p>}
     </section>
   );
 }
-
 
 /** 10.2: what can wait comes together in a morning and evening roundup. */
 function DigestSettings() {
@@ -204,40 +154,6 @@ function DigestSettings() {
 const MODE_LABEL: Record<KindMode, string> = { auto: "Automatic", normal: "Always", roundup: "Roundup only", off: "Off" };
 
 /** 10.6: what was sent this week, by kind, and a choice for each. */
-/** 12.45: web push and the iPhone app, switched separately, so a notification doesn't arrive twice. Off keeps each
- * device registered, so switching back on needs nothing set up again. */
-export function ChannelSettings() {
-  const [d, setD] = useState<Smart | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => { smart.get().then(setD).catch(() => setD(null)); }, []);
-  const c = d?.channels;
-  if (!c) return null;
-  const flip = async (which: "web" | "app") => {
-    setError(null);
-    try { setD(await smart.setChannels({ [which]: !c[which] })); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
-  };
-  return (
-    <section aria-label="Where notifications go" className="stack" style={{ gap: 6 }}>
-      <h3 className="maint__h" style={{ margin: "6px 0 0" }}>Where notifications go</h3>
-      <label className="notify__topic">
-        <input type="checkbox" checked={c.web} onChange={() => void flip("web")} />
-        <span>Web push (browsers and the home-screen web app)</span>
-      </label>
-      <label className="notify__topic">
-        <input type="checkbox" checked={c.app} onChange={() => void flip("app")} />
-        <span>The SirisOS iPhone app</span>
-      </label>
-      <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-        {c.web && c.app ? "Both on: the iPhone gets them through the app only, and your other browsers through web push."
-          : c.app ? "Only the iPhone app. Browsers stay set up, ready if you switch web push back on."
-          : c.web ? "Only web push, the iPhone's home-screen web app included. The iPhone app stays paired, ready to switch back on."
-          : "Both off: no notifications go out. They're still in the Inbox."}
-      </p>
-      {error && <p className="error-banner" role="alert" style={{ margin: 0 }}>{error}</p>}
-    </section>
-  );
-}
-
 export function SmartSettings() {
   const [d, setD] = useState<Smart | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -270,7 +186,7 @@ export function SmartSettings() {
             {d.waiting ? `, ${d.waiting} waiting for you to be home or free` : ""}.
           </p>
           {d.kinds.length > 0 && (
-            <ul className="items" aria-label="By kind">
+            <List className="items" aria-label="By kind">
               {d.kinds.map((k) => (
                 <li key={k.kind} className="item">
                   <span className="item__text">
@@ -286,7 +202,7 @@ export function SmartSettings() {
                   </select>
                 </li>
               ))}
-            </ul>
+            </List>
           )}
         </>
       )}

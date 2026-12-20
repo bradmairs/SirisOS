@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useState } from "react";
 import { undoable } from "../components/Undo";
 import { NoteActionsCard } from "./GymNotes";
@@ -60,7 +61,7 @@ export function NextBlockCard({ g, onChange }: { g: Gym; onChange: () => void })
       {done ? <p role="status" style={{ margin: 0 }}>{done}</p> : !b ? <div className="skeleton" style={{ height: 60 }} /> : (
         <>
           <p style={{ margin: 0 }}>{toChange.length ? "Here's how each lift moved this block. Untick anything you'd rather keep as it is." : "Everything's still moving: keep the routine as it is for another block."}</p>
-          <ul className="items" aria-label="Changes for the next block">
+          <List className="items" aria-label="Changes for the next block">
             {changes.map((c, i) => (
               <li key={`${c.day}-${c.index}`} className="item">
                 {c.verdict !== "keep" && <input type="checkbox" aria-label={`Change ${c.name}`} checked={!off.has(i)} onChange={() => { const n = new Set(off); if (n.has(i)) n.delete(i); else n.add(i); setOff(n); }} />}
@@ -68,7 +69,7 @@ export function NextBlockCard({ g, onChange }: { g: Gym; onChange: () => void })
                   <span className="item__subtitle">{c.day_name} · {c.why}</span></span>
               </li>
             ))}
-          </ul>
+          </List>
           <button type="button" className="button button--primary" style={{ alignSelf: "flex-start" }} disabled={busy} onClick={start}>Start the next block</button>
         </>
       )}
@@ -183,7 +184,7 @@ export function TodayView({ g, onChange }: { g: Gym; onChange: () => void }) {
         </div>
         {g.muscles?.length ? (
           <>
-            <ul className="gym-muscles" aria-label="Sets by muscle this week">
+            <List className="gym-muscles" aria-label="Sets by muscle this week">
               {g.muscles.filter((m) => m.sets > 0 || g.week.sessions > 0).map((m) => {
                 const top = Math.max(m.target[1] * 1.25, m.sets);
                 return (
@@ -197,7 +198,7 @@ export function TodayView({ g, onChange }: { g: Gym; onChange: () => void }) {
                   </li>
                 );
               })}
-            </ul>
+            </List>
             {(() => {
               const under = g.muscles.filter((m) => m.status === "under" && g.week.sessions > 0).map((m) => m.muscle);
               const over = g.muscles.filter((m) => m.status === "over").map((m) => m.muscle);
@@ -210,11 +211,11 @@ export function TodayView({ g, onChange }: { g: Gym; onChange: () => void }) {
             })()}
           </>
         ) : muscles.length > 0 && (
-          <ul className="gym-muscles" aria-label="Sets by muscle this week">
+          <List className="gym-muscles" aria-label="Sets by muscle this week">
             {muscles.map(([m, n]) => (
               <li key={m}><span className="gym-muscles__name">{m}</span><span className="gym-muscles__bar"><span className="gym-muscles__fill" style={{ width: `${(n / most) * 100}%` }} /></span><span className="muted">{n}</span></li>
             ))}
-          </ul>
+          </List>
         )}
       </Glass>
       {(g.recovery ?? []).length > 0 && <RecoveryCard recovery={g.recovery!} sets={g.week.sets_by_muscle} />}
@@ -255,7 +256,7 @@ export function HeldCard({ g, onChange }: { g: Gym; onChange: () => void }) {
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Imported days to check">
       <header className="widget__head"><Activity aria-hidden="true" /><span>{held.length} imported day{held.length === 1 ? "" : "s"} to check</span></header>
       <p className="muted" style={{ margin: 0, fontSize: 13 }}>Each is too big to be one workout, so an export probably put a lot of logs on one date. They're left out of your records, streak and coach until you decide. Nothing's deleted.</p>
-      <ul className="items">
+      <List className="items">
         {held.map((s) => (
           <li key={s.id} className="item">
             <button type="button" className="item__text house__pick" onClick={() => setOpen(s.id)}>
@@ -266,7 +267,7 @@ export function HeldCard({ g, onChange }: { g: Gym; onChange: () => void }) {
             <button type="button" className="chip chip--button" disabled={busy === s.id} onClick={() => decide(s.id, "wrong")}>Leave out</button>
           </li>
         ))}
-      </ul>
+      </List>
       {open && <SessionSheet id={open} unit={g.settings.unit} onClose={() => setOpen(null)} />}
     </Glass>
   );
@@ -280,7 +281,7 @@ export function RecentList({ g, items }: { g: Gym; items?: Gym["recent"] }) {
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Recent workouts">
       <header className="widget__head"><CalendarDays aria-hidden="true" /><span>{items ? "Workouts" : "Recent"}</span></header>
       {!list.length && <p className="muted" style={{ margin: 0 }}>Nothing logged yet.</p>}
-      <ul className="items">
+      <List className="items">
         {list.map((s) => (
           <li key={s.id} className="item">
             <button type="button" className="item__text house__pick" onClick={() => setOpen(s.id)}>
@@ -290,7 +291,7 @@ export function RecentList({ g, items }: { g: Gym; items?: Gym["recent"] }) {
             <ChevronRight size={16} className="muted" aria-hidden="true" />
           </li>
         ))}
-      </ul>
+      </List>
       {!items && <ShowMoreToggle open={more} hidden={hidden} onToggle={() => setMore(!more)} />}
       {open && <SessionSheet id={open} unit={g.settings.unit} onClose={() => setOpen(null)} />}
     </Glass>
@@ -333,7 +334,7 @@ export function SessionSheet({ id, unit, onClose }: { id: string; unit: string; 
             </div>
           )}
           <ShareWorkout id={id} unit={unit} />
-          {s.records.length > 0 && <ul className="items">{s.records.map((r) => <li key={r.text} className="item"><Trophy size={16} className="tone-warning" aria-hidden="true" /><span className="item__text"><span className="item__title">{r.text}</span></span></li>)}</ul>}
+          {s.records.length > 0 && <List className="items">{s.records.map((r) => <li key={r.text} className="item"><Trophy size={16} className="tone-warning" aria-hidden="true" /><span className="item__text"><span className="item__title">{r.text}</span></span></li>)}</List>}
           {s.entries.map((e) => (
             <div key={e.exercise}>
               <strong>{e.name}</strong>

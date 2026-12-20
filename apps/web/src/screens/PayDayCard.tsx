@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { Link } from "react-router-dom";
 import { Banknote } from "lucide-react";
 import { budget, money } from "../api/budget";
@@ -15,12 +16,12 @@ export function PayDayCard() {
     <Glass as="section" className="widget" aria-label="Pay day">
       <header className="widget__head"><Banknote aria-hidden="true" /><span>Pay day</span><Link to="/budget" className="widget__source">Budget</Link></header>
       <p style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>{money(total, currency)} due in today</p>
-      <ul className="items">
+      <List className="items">
         {today.map((p) => (
           <li key={p.id} className="item"><span className="item__text"><span className="item__title">{p.name}</span>
             <span className="item__subtitle">{money(p.amount, currency)} · {p.every}</span></span></li>
         ))}
-      </ul>
+      </List>
     </Glass>
   );
 }

@@ -1,5 +1,5 @@
 import { api, request } from "./client";
-import { currentSubscription, isIOS, isStandalone, push, pushSupported } from "./push";
+import { isIOS, isStandalone } from "./push";
 
 export type CheckState = "good" | "warn" | "bad" | "skip";
 export interface Check {
@@ -79,36 +79,6 @@ async function offline(): Promise<Check> {
     : { id: "offline", name: "Works with no signal", state: "warn", detail: "Not set up on this device yet", fix: "Reload SirisOS once; it sets itself up." };
 }
 
-/** Sends a test push and waits for the service worker to say it arrived. */
-async function notifications(): Promise<Check> {
-  if (!pushSupported()) return { id: "push", name: "Notifications", state: "skip", detail: "This browser can't get them" };
-  if (Notification.permission === "denied") return { id: "push", name: "Notifications", state: "bad", detail: "Blocked for SirisOS",
-    fix: isIOS() ? "Settings → Notifications → SirisOS → Allow Notifications." : "Allow notifications for this site in the browser's settings." };
-  const sub = await currentSubscription().catch(() => null);
-  if (!sub || Notification.permission !== "granted") return { id: "push", name: "Notifications", state: "warn", detail: "Not turned on for this device",
-    fix: "Turn them on under Settings → Notifications in SirisOS." };
-  const known = (await push.list().catch(() => ({ subscriptions: [] }))).subscriptions.some((s) => s.endpoint === sub.endpoint);
-  if (!known) return { id: "push", name: "Notifications", state: "bad", detail: "SirisOS has forgotten this device", fix: "Turn notifications off and on again in SirisOS." };
-  const started = performance.now();
-  const arrived = new Promise<number>((resolve) => {
-    const on = (e: MessageEvent) => {
-      if (e.data?.type === "push" && e.data.tag === "test") {
-        navigator.serviceWorker.removeEventListener("message", on);
-        resolve(performance.now() - started);
-      }
-    };
-    navigator.serviceWorker.addEventListener("message", on);
-  });
-  try {
-    await push.test(sub.endpoint);
-    const ms = await withTimeout(arrived, 20_000, "The test notification");
-    return { id: "push", name: "Notifications", state: "good", detail: `A test arrived in ${(ms / 1000).toFixed(1)} s` };
-  } catch (e) {
-    return { id: "push", name: "Notifications", state: "warn", detail: e instanceof Error ? e.message : String(e),
-      fix: "Apple or Google's push service didn't deliver it in time. Check Focus or Do Not Disturb, then try again." };
-  }
-}
-
 /** Two events 1.5 s apart: arriving together means something buffers live updates. */
 async function live(): Promise<Check> {
   const name = "Live updates";
@@ -174,6 +144,6 @@ export async function runAccessCheck(onCheck: (c: Check) => void): Promise<void>
   onCheck(conn);
   if (!view) return;
   onCheck(certificate(view));
-  await Promise.all([offline().then(onCheck), live().then(onCheck), websocket().then(onCheck), notifications().then(onCheck)]);
+  await Promise.all([offline().then(onCheck), live().then(onCheck), websocket().then(onCheck)]);
   hosts(view).forEach(onCheck);
 }

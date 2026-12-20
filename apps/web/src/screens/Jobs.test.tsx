@@ -19,7 +19,7 @@ describe("Background jobs (12.7)", () => {
       "/api/v1/jobs": () => jsonResponse({ problems: 2, feeds: [
         { id: "health", label: "Apple Health", at: hoursAgo(40), age_hours: 40, stale_after_hours: 36, stale: true, url: "/fitness", what: "Health Auto Export's last delivery" }],
         jobs: [
-          { id: "trails", label: "SirisTrails", what: "Names new walks.", every_s: 600, parent: null, state: "ok", last_run: hoursAgo(0.1), runs: 4, failures: 0 },
+          { id: "trails", label: "SirisTrail", what: "Names new walks.", every_s: 600, parent: null, state: "ok", last_run: hoursAgo(0.1), runs: 4, failures: 0 },
           { id: "trails-streets", label: "Streets explored", what: "Streets.", every_s: 600, parent: "trails", state: "failing", streak: 3, last_run: hoursAgo(0.1),
             last_error: { at: hoursAgo(0.1), error: "HTTPStatusError: 502" } },
         ] }),

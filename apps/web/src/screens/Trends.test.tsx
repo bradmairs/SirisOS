@@ -35,7 +35,7 @@ describe("<TrendsScreen />", () => {
 
     await user.click(screen.getByRole("button", { name: /Table/ }));
     const table = screen.getByRole("table");
-    expect(within(table).getAllByRole("row")).toHaveLength(13);
+    expect(within(table).getAllByRole("row")).toHaveLength(14);  // the heading, twelve months and the row that folds them (12.55)
     expect(within(table).getAllByRole("row")[1]).toHaveTextContent("October 2026");
   });
 });

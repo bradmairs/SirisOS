@@ -1,7 +1,7 @@
 """Walk photos from Immich (12.10), when it's running again.
 
 Set SIRISOS_IMMICH_URL (e.g. http://immich.local:2283) and SIRISOS_IMMICH_API_KEY (Immich → Account settings → API keys,
-with asset.read and asset.view). Then every ten minutes, a few walks at a time, SirisTrails asks Immich for the photos
+with asset.read and asset.view). Then every ten minutes, a few walks at a time, SirisTrail asks Immich for the photos
 taken during each walk (from NEAR_MINUTES before to after), keeps the ones taken on or near the route (or with no
 location), and adds them to the walk like ones you add yourself: Immich's preview JPEG, placed on the route by GPS or time.
 

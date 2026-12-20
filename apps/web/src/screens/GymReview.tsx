@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useState } from "react";
 import { Battery, Link2, Wrench } from "lucide-react";
 import { gym, loadActive, newId, saveActive, type Exercise, type ExerciseFix, type HistoryLink, type Recovery, type Session, type SetLog } from "../api/gym";
@@ -160,7 +161,7 @@ export function RecoveryCard({ recovery, sets }: { recovery: Recovery[]; sets?: 
           </p>
         </div>
       ) : (
-        <ul className="gym-recovery" aria-label="How recovered each muscle is">
+        <List className="gym-recovery" aria-label="How recovered each muscle is">
           {sorted.map((r) => (
             <li key={r.muscle} className={`gym-recovery__item gym-recovery--${tone(r)}`}
               title={`${r.muscle}: trained ${ago(r.hours)}${r.via === "helper" ? ", helping another lift" : ""}${r.outside ? `, after ${r.outside}` : ""}`}>
@@ -169,7 +170,7 @@ export function RecoveryCard({ recovery, sets }: { recovery: Recovery[]; sets?: 
               <span className="gym-recovery__when muted">{ago(r.hours)}{r.outside ? ` · ${r.outside.split(",")[0]}` : r.via === "helper" ? " · helping" : ""}</span>
             </li>
           ))}
-        </ul>
+        </List>
       )}
       {setstra ? <p className="muted" style={{ margin: 0, fontSize: 12 }}>As My SETSTRA works it out, with your soreness ratings and the runs and rides it counts. A guide, not a measurement.</p>
         : <p className="muted" style={{ margin: 0, fontSize: 12 }}>By the usual rule of thumb: about a day or so for arms, calves and abs, two for the upper body, three for legs; half that for a muscle that only helped (the triceps in a bench press). A guide, not a measurement.</p>}
@@ -196,7 +197,7 @@ export function ExerciseFixesCard({ onChange }: { onChange: () => void }) {
       onChange();
     } finally { setBusy(false); }
   }
-  const shown = all ? fixes : fixes.slice(0, 6);
+  const shown = all ? fixes : fixes.slice(0, 5);
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Tidy imported exercises">
       <header className="widget__head"><Wrench aria-hidden="true" /><span>{fixes.length ? `Tidy imported exercises (${fixes.length})` : "Tidy imported exercises"}</span>
@@ -217,7 +218,7 @@ export function ExerciseFixesCard({ onChange }: { onChange: () => void }) {
           </li>
         ))}
       </ul>
-      <ShowMoreToggle open={all} hidden={fixes.length - 6} onToggle={() => setAll(!all)} />
+      <ShowMoreToggle open={all} hidden={fixes.length - 5} onToggle={() => setAll(!all)} />
       {note && <p className="tone-good" role="status" style={{ margin: 0, fontSize: 13 }}>{note}</p>}
     </Glass>
   );

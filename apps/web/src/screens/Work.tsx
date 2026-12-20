@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useState } from "react";
 import { SeenMark, today as seenToday } from "../components/Smart";
 import { usePageContext } from "../api/pageContext";
@@ -213,7 +214,7 @@ function WorkTasksCard({ w, onChange }: { w: WorkDay; onChange: () => void }) {
         ))}
       </div>
       {items.length ? (
-        <ul className="items">
+        <List className="items">
           {items.map((t) => (
             <li key={t.id} className="item">
               <button type="button" className="icon-link" aria-label={`Done: ${t.title}`} disabled={busy === t.id} onClick={() => done(t)}><Check size={16} aria-hidden="true" /></button>
@@ -221,7 +222,7 @@ function WorkTasksCard({ w, onChange }: { w: WorkDay; onChange: () => void }) {
                 {(t.time || t.detail) && <span className="item__subtitle">{[t.time, t.detail].filter(Boolean).join(" · ")}</span>}</span>
             </li>
           ))}
-        </ul>
+        </List>
       ) : <p className="muted" style={{ margin: 0 }}>{pick === "overdue" ? "Nothing overdue." : pick === "today" ? "Nothing due today." : "Nothing else this week."}</p>}
       <form className="row" style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); void add(); }}>
         <input className="field" style={{ flex: 1, minWidth: 0 }} placeholder="Add a work task (e.g. send RFI tomorrow)" aria-label="New work task" value={text} onChange={(e) => setText(e.target.value)} />
@@ -360,7 +361,7 @@ function TodosCard({ w, onChange }: { w: WorkDay; onChange: () => void }) {
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="To-dos in work notes">
       <header className="widget__head"><NotebookPen aria-hidden="true" /><span>To-dos in work notes</span></header>
-      <ul className="items">
+      <List className="items">
         {items.map((t) => (
           <li key={`${t.note}|${t.task}`} className="item">
             <button type="button" className="icon-link" aria-label={`Done: ${t.task}`} onClick={() => done(t)}><Check size={16} aria-hidden="true" /></button>
@@ -368,7 +369,7 @@ function TodosCard({ w, onChange }: { w: WorkDay; onChange: () => void }) {
               <span className="item__subtitle"><Link to={`/brain?q=${encodeURIComponent(t.note)}`}>{t.note}</Link>{t.due ? ` · due ${t.due}` : ""}</span></span>
           </li>
         ))}
-      </ul>
+      </List>
     </Glass>
   );
 }
@@ -540,9 +541,9 @@ function ChartershipCard({ c }: { c: Chartership }) {
         </div>
       )}
       {c.weakest.length > 0 && (
-        <ul className="work-chartership__weak">
+        <List className="work-chartership__weak">
           {c.weakest.map((e) => <li key={e.id}><span className={`chip ${e.strength === "none" ? "tone-critical" : "tone-warning"}`}>{e.strength}</span> E{e.id} {e.title}</li>)}
-        </ul>
+        </List>
       )}
       {c.next && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Next: {c.next}</p>}
     </Glass>
@@ -582,12 +583,12 @@ function WorkNotesCard({ w }: { w: WorkDay }) {
         <input placeholder="Search work notes (GVW, processes, contacts…)" aria-label="Search work notes" value={q} onChange={(e) => setQ(e.target.value)} />
       </label>
       {hits ? (hits.length ? (
-        <ul className="items">
+        <List className="items">
           {hits.map((h) => (
             <li key={h.title} className="item"><span className="item__text"><Link className="item__title" to={`/brain?q=${encodeURIComponent(h.title)}`}>{h.title}</Link>
               {h.excerpts?.[0] && <span className="item__subtitle">{h.excerpts[0]}</span>}</span></li>
           ))}
-        </ul>
+        </List>
       ) : <p className="muted" style={{ margin: 0 }}>No work notes match.</p>) : (w.notes?.length ? (
         <div className="work-note-cards" aria-label="Changed lately">
           {w.notes.map((n) => (

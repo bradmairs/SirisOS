@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChefHat, ExternalLink, ShoppingCart, Trash2, UtensilsCrossed } from "lucide-react";
@@ -48,7 +49,7 @@ function Picker({ week, date, start, onDone, onCancel }: { week: MealWeek; date:
       {mealie && (
         <>
           <input className="field" placeholder="Search your Mealie recipes" aria-label="Search your Mealie recipes" value={q} onChange={(e) => setQ(e.target.value)} />
-          <ul className="items" aria-label="Recipes">
+          <List className="items" aria-label="Recipes">
             {found.slice(0, 8).map((r) => (
               <li key={r.slug} className="item">
                 <button type="button" className="item__text link-button" style={{ textAlign: "left" }} onClick={() => void pick({ title: r.name, slug: r.slug, recipe_id: r.id })}>
@@ -56,7 +57,7 @@ function Picker({ week, date, start, onDone, onCancel }: { week: MealWeek; date:
                 </button>
               </li>
             ))}
-          </ul>
+          </List>
         </>
       )}
       <form className="stack" style={{ gap: 6 }} onSubmit={(e) => {
@@ -115,7 +116,7 @@ function ShoppingCard({ start }: { start: string }) {
       ) : (
         <>
           {s.items.length === 0 && <p className="muted" style={{ margin: 0 }}>No ingredients yet: plan some dinners from Mealie, or add ingredients to your own.</p>}
-          <ul className="stack" style={{ gap: 4, padding: 0, listStyle: "none" }}>
+          <List className="stack" style={{ gap: 4, padding: 0, listStyle: "none" }}>
             {s.items.map((i) => (
               <li key={i.key}>
                 <label className="row" style={{ gap: 8, alignItems: "flex-start" }}>
@@ -133,7 +134,7 @@ function ShoppingCard({ start }: { start: string }) {
                 </label>
               </li>
             ))}
-          </ul>
+          </List>
           {s.no_ingredients.length > 0 && <p className="muted" style={{ margin: 0, fontSize: 13 }}>No ingredients for {s.no_ingredients.join(", ")}.</p>}
           {s.lists.length ? (
             <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
@@ -181,7 +182,7 @@ export function MealsScreen() {
           {w?.mealie.configured && !w.mealie.error && <span className="widget__source"><ChefHat size={14} aria-hidden="true" /> Mealie</span>}
         </header>
         {!w ? <div aria-busy="true" style={{ minHeight: 120 }} /> : (
-          <ul className="stack" style={{ gap: 10, padding: 0, listStyle: "none" }}>
+          <List className="stack" style={{ gap: 10, padding: 0, listStyle: "none" }}>
             {w.days.map((d) => (
               <li key={d.date} className="meal-day">
                 <div className="row" style={{ justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
@@ -208,7 +209,7 @@ export function MealsScreen() {
                 )}
               </li>
             ))}
-          </ul>
+          </List>
         )}
         {error && <p className="tone-warning" role="status" style={{ margin: 0, fontSize: 13 }}>{error}</p>}
       </Glass>

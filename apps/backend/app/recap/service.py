@@ -7,7 +7,7 @@
 - **Work**: hours on the timesheet and CPD hours.
 - **Habits**: how often each was kept on its days.
 - **The gym** (11.15): workouts, volume and new records, against the month before.
-- **Walks** (12.6): SirisTrails' walks and hikes, distance and climb, and new places, against the month before.
+- **Walks** (12.6): SirisTrail's walks and hikes, distance and climb, and new places, against the month before.
 - **Goals** (11.15): the year's goals behind the pace.
 - **Where you went** (11.15): the sections opened most, and ones not opened at all (from 11.10's visit counts).
 - **Coming up** (11.15): renewals due in the next 30 days.

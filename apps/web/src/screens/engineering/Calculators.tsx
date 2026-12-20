@@ -1,3 +1,4 @@
+import { List } from "../../components/List";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { BadgeCheck, BookMarked, ChevronRight, FileDown, Save, Trash2, X } from "lucide-react";
@@ -33,7 +34,7 @@ export function Calculators() {
         {groups.map(([category, items]) => (
           <Glass key={category} className="widget" style={{ minHeight: 0 }}>
             <div className="widget__head">{category}</div>
-            <ul className="items">
+            <List className="items">
               {items.map((c) => (
                 <li key={c.id}>
                   <Link className="item" to={`/engineering/calculators/${c.id}`}>
@@ -44,7 +45,7 @@ export function Calculators() {
                   </Link>
                 </li>
               ))}
-            </ul>
+            </List>
           </Glass>
         ))}
       </div>

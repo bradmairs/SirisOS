@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useState } from "react";
 import { House, Smartphone, X } from "lucide-react";
 import { api } from "../api/client";
@@ -31,7 +32,7 @@ export function PresencePhonesCard() {
       <p className="muted" style={{ margin: 0, fontSize: 13 }}>Everyone's out once every one of these phones has been off the Wi-Fi for {away.data ? `${away.data.away_after_minutes} minutes` : "a while"} in a row (a phone asleep off the Wi-Fi for a minute doesn't count).</p>
       <AwayMode res={away} />
       {res.error && <p className="tone-warning" style={{ margin: 0, fontSize: 13 }}>Couldn't reach SirisAI: {res.error}</p>}
-      <ul className="items">
+      <List className="items">
         {phones.map((p) => (
           <li key={p.name} className="item">
             <Smartphone size={15} className={p.home ? "tone-good" : "muted"} aria-hidden="true" />
@@ -40,7 +41,7 @@ export function PresencePhonesCard() {
             {p.source === "added" && <button type="button" className="icon-link" aria-label={`Stop counting ${p.name}`} onClick={() => save(added.filter((n) => n !== p.name))}><X size={14} aria-hidden="true" /></button>}
           </li>
         ))}
-      </ul>
+      </List>
       {suggestions.length > 0 && (
         <div className="row" style={{ gap: 6, flexWrap: "wrap" }} aria-label="Phones on the network">
           {suggestions.map((d) => <button key={d.id} type="button" className="chip chip--button" onClick={() => save([...added, d.name])}>+ {d.name}</button>)}

@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Luggage, Plane, Plus, Trash2 } from "lucide-react";
@@ -68,7 +69,7 @@ export function TripCard({ trip, onChange, full = true }: { trip: TripView; onCh
       </div>
       {full && (
         <>
-          <ul className="stack" style={{ gap: 2, padding: 0, listStyle: "none" }} aria-label="Packing list">
+          <List className="stack" style={{ gap: 2, padding: 0, listStyle: "none" }} aria-label="Packing list">
             {[...todo, ...trip.packing.filter((p) => p.done)].map((p) => (
               <li key={p.item} className="row" style={{ gap: 8 }}>
                 <label className="row" style={{ gap: 8, flex: 1, minWidth: 0 }}>
@@ -81,7 +82,7 @@ export function TripCard({ trip, onChange, full = true }: { trip: TripView; onCh
                 </button>
               </li>
             ))}
-          </ul>
+          </List>
           <form className="row" style={{ gap: 6 }} onSubmit={(e) => {
             e.preventDefault();
             if (item.trim()) void save({ packing: [...trip.packing, { item: item.trim(), done: false }] }).then(() => setItem(""));
@@ -95,23 +96,23 @@ export function TripCard({ trip, onChange, full = true }: { trip: TripView; onCh
       {(trip.documents ?? []).length > 0 && (
         <div role="alert">
           <strong style={{ fontSize: 14 }} className="tone-warning">Documents to check</strong>
-          <ul className="stack" style={{ gap: 2, padding: 0, listStyle: "none", fontSize: 14 }}>
+          <List className="stack" style={{ gap: 2, padding: 0, listStyle: "none", fontSize: 14 }}>
             {(trip.documents ?? []).map((d) => <li key={d.name}>{d.name}: expires {DAY(d.expires)}. {d.why}</li>)}
-          </ul>
+          </List>
         </div>
       )}
 
       {trip.bills.length > 0 && (
         <div>
           <strong style={{ fontSize: 14 }}>Due while you're away</strong>
-          <ul className="stack" style={{ gap: 2, padding: 0, listStyle: "none", fontSize: 14 }}>
+          <List className="stack" style={{ gap: 2, padding: 0, listStyle: "none", fontSize: 14 }}>
             {trip.bills.map((b, i) => (
               <li key={`${b.date}-${i}`} className="row" style={{ justifyContent: "space-between", gap: 8 }}>
                 <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{DAY(b.date)} · {b.name}</span>
                 {b.amount != null && <span className="budget-tx__amount">${b.amount.toFixed(2)}</span>}
               </li>
             ))}
-          </ul>
+          </List>
         </div>
       )}
 
@@ -170,7 +171,7 @@ export function TravelScreen() {
       {data && data.upcoming.length > 1 && (
         <Glass as="section" className="widget" aria-label="Coming up">
           <header className="widget__head"><span>Coming up</span></header>
-          <ul className="items">
+          <List className="items">
             {data.upcoming.slice(1).map((t) => (
               <li key={t.id} className="item">
                 <span className="item__text"><span className="item__title">{t.destination}</span><span className="item__subtitle">{DAY(t.start)} to {DAY(t.end)}</span></span>
@@ -179,7 +180,7 @@ export function TravelScreen() {
                 </button>
               </li>
             ))}
-          </ul>
+          </List>
         </Glass>
       )}
       {data?.next && (

@@ -231,6 +231,6 @@ def weather_records(walks: list[dict[str, Any]]) -> dict[str, Any]:
 
 def repeats_cached(walks: list[dict[str, Any]], stamp: Any) -> list[dict[str, Any]]:
     """The pairwise route comparison is the slow part: kept until index.json changes."""
-    if _cache.get("stamp") != stamp:
+    if "repeats" not in _cache or _cache.get("stamp") != stamp:  # 12.55: no walks at all has no stamp either
         _cache.update(stamp=stamp, repeats=repeats(walks))
     return _cache["repeats"]

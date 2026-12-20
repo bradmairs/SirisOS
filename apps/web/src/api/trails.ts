@@ -1,6 +1,6 @@
 import { api, request } from "./client";
 
-/** SirisTrails (11.22): walks of an hour or more and every hike, with their GPS routes, from Apple Health. */
+/** SirisTrail (11.22): walks of an hour or more and every hike, with their GPS routes, from Apple Health. */
 export interface Walk {
   id: string; kind: "walk" | "hike"; start: string; end: string | null; name: string; note: string;
   minutes: number | null; km: number | null; kcal: number | null; avg_hr: number | null; max_hr: number | null;

@@ -203,18 +203,6 @@ def test_the_app_unlocks_clarity_after_its_own_face_id(client):
     assert client.get("/api/v1/mind/clarity", headers={**bearer, "X-Mind-Unlock": got["token"]}).status_code == 200
 
 
-def test_the_iphone_web_app_stops_getting_notifications_once_the_app_collects_them():
-    """12.29: they arrived twice, from the home-screen web app and from the app."""
-    from types import SimpleNamespace as N
-
-    from app.push.notifier import without_replaced
-
-    web = [N(label="iPhone", endpoint="https://web.push.apple.com/a"), N(label="Mac", endpoint="https://web.push.apple.com/b"),
-           N(label="Windows PC", endpoint="https://fcm.googleapis.com/c")]
-    assert without_replaced(web, []) == web  # no app: the web app keeps them
-    assert [s.label for s in without_replaced(web, [N(device="d1")])] == ["Mac", "Windows PC"]
-
-
 def test_notifications_go_straight_to_the_phone_through_apple(client, tmp_path, monkeypatch):
     """12.32: with an APNs key, each one is sent at once, and the app skips it when it collects."""
     import asyncio

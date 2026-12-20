@@ -121,7 +121,7 @@ async def health_in(request: Request, hub: Hub = Depends(get_hub)) -> dict[str, 
 async def health_from_app(request: Request, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     """12.24: the SirisOS iPhone app reads HealthKit itself and sends it here with its device session, in Health Auto
     Export's JSON (hours of whole days, sleep segments, workouts with heart rate), so it goes the same way as an export:
-    walks to SirisTrails, the rest to SirisAI. Kept as source "sirisos", after Health Auto Export in SirisAI's
+    walks to SirisTrail, the rest to SirisAI. Kept as source "sirisos", after Health Auto Export in SirisAI's
     SIRISAI_HEALTH_SOURCE_PRIORITY, so turning that app off is what makes the iPhone app the source."""
     return await _import(await request.body(), hub, exported_source="sirisos")
 
@@ -138,13 +138,13 @@ async def _import(raw: bytes, hub: Hub, exported_source: str) -> dict[str, Any]:
     except ValueError:
         raise fail(422, "That wasn't JSON: set Export Format to JSON.") from None
     exported = isinstance(body, dict) and isinstance(body.get("data"), dict)
-    if exported:  # 11.22: SirisTrails keeps the walks and hikes with their routes; SirisAI gets the rest without the points
+    if exported:  # 11.22: SirisTrail keeps the walks and hikes with their routes; SirisAI gets the rest without the points
         from app.trails import service as trails
 
         try:
             kept = trails.from_auto_export(body)
             if kept:
-                health_import.attempt(200, f"SirisTrails kept {len(kept)} walk{'s' if len(kept) != 1 else ''}", 0)
+                health_import.attempt(200, f"SirisTrail kept {len(kept)} walk{'s' if len(kept) != 1 else ''}", 0)
                 from app.trails import places as trail_places
 
                 trail_places.kick()  # 12.2.1: named now, not at the next 10-minute run

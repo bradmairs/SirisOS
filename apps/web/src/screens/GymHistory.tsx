@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useMemo, useState } from "react";
 import { CalendarDays, Flame, Upload } from "lucide-react";
 import { useResource } from "../api/resource";
@@ -117,7 +118,7 @@ export function ImportCard({ g, onDone }: { g: Gym; onDone: () => void }) {
             {pre.replacing > 0 ? ` ${pre.replacing} of those days were imported before and will be replaced.` : ""}
             {pre.removing ? ` ${pre.removing} imported day${pre.removing === 1 ? "" : "s"} that JEFIT doesn't have (from an older import) will be taken out, after a backup.` : ""}
             {pre.already_logged?.length ? ` ${pre.already_logged.length} day${pre.already_logged.length === 1 ? " is" : "s are"} already logged in SETSTRA and won't be imported again (${pre.already_logged.slice(0, 3).join(", ")}${pre.already_logged.length > 3 ? "…" : ""}).` : ""}</p>
-          <ul className="items" aria-label="Exercises to match">
+          <List className="items" aria-label="Exercises to match">
             {pre.exercises.map((e) => (
               <li key={e.name} className="item">
                 <span className="item__text"><span className="item__title">{e.name}</span>
@@ -129,7 +130,7 @@ export function ImportCard({ g, onDone }: { g: Gym; onDone: () => void }) {
                 </select>
               </li>
             ))}
-          </ul>
+          </List>
           <div className="row"><button type="button" className="button button--primary" disabled={busy} onClick={go}>Import {pre.workouts.toLocaleString()} workouts</button></div>
         </>
       )}

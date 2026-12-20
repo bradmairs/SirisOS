@@ -1,4 +1,4 @@
-"""SirisTrails (11.22): walks and hikes from Apple Health, with their GPS routes, on a map.
+"""SirisTrail (11.22): walks and hikes from Apple Health, with their GPS routes, on a map.
 
 What's kept: every **hike** (any length) and every **outdoor walk of an hour or more**, with a GPS route. Shorter
 walks, indoor walks and everything else stay with SirisAI as before.
@@ -66,7 +66,7 @@ def _save(doc: dict[str, Any]) -> None:
 
 
 def _route_path(walk_id: str) -> Path:
-    """A walk's route file: the id is one SirisTrails made, and the path stays inside the routes folder."""
+    """A walk's route file: the id is one SirisTrail made, and the path stays inside the routes folder."""
     if not re.fullmatch(r"w_[0-9a-f]{12}", walk_id or ""):
         raise KeyError(walk_id)
     folder = os.path.normpath(str(root() / "routes"))

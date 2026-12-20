@@ -1,3 +1,4 @@
+import { List } from "./List";
 import { useEffect, useRef, useState } from "react";
 import { Undo2 } from "lucide-react";
 import { returnsApi, type ReturnWindow } from "../api/everyday";
@@ -40,7 +41,7 @@ export function ReturnsCard() {
   return (
     <Glass as="section" ref={ref} className="widget" style={{ minHeight: 0 }} aria-label="Return windows">
       <header className="widget__head"><Undo2 aria-hidden="true" /><span>Return windows</span></header>
-      <ul className="everyday-list">
+      <List className="everyday-list">
         {windows.map((w) => (
           <li key={w.id} className="everyday-row">
             <div className="everyday-row__main">
@@ -68,7 +69,7 @@ export function ReturnsCard() {
             </div>
           </li>
         ))}
-      </ul>
+      </List>
       <p className="muted" style={{ margin: 0, fontSize: 12 }}>A notification three days before a window closes. Usual periods are a guide; the shop's own terms win.</p>
     </Glass>
   );

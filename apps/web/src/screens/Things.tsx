@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Cake, Gift, Package, Receipt, Trash2 } from "lucide-react";
 import { useResource } from "../api/resource";
@@ -56,7 +57,7 @@ function GiveReceipt({ thing, onDone }: { thing: Thing; onDone: () => void }) {
       <p className="muted" style={{ margin: 0, fontSize: 13 }}>Or one that's kept already, closest to when it was bought first:</p>
       <input className="field" type="search" placeholder="Find a receipt" aria-label="Find a receipt" value={q} onChange={(e) => setQ(e.target.value)} />
       {data && !near.length && <p className="muted" style={{ margin: 0, fontSize: 14 }}>{q ? "Nothing matches." : "No receipts kept yet."}</p>}
-      <ul className="items" aria-label="Kept receipts">
+      <List className="items" aria-label="Kept receipts">
         {near.map((d) => (
           <li key={d.id}>
             <button type="button" className="item item--button" disabled={busy} onClick={() => void run(() => things.update(thing.id, { document_id: d.id }))}>
@@ -64,7 +65,7 @@ function GiveReceipt({ thing, onDone }: { thing: Thing; onDone: () => void }) {
             </button>
           </li>
         ))}
-      </ul>
+      </List>
     </div>
   );
 }
@@ -189,7 +190,7 @@ export function PeopleCard() {
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="People">
       <header className="widget__head"><Cake aria-hidden="true" /><span>People</span></header>
-      <ul className="items">
+      <List className="items">
         {(data ?? []).map((p) => (
           <li key={p.id}>
             <div className="item">
@@ -215,7 +216,7 @@ export function PeopleCard() {
             )}
           </li>
         ))}
-      </ul>
+      </List>
       <form className="row" style={{ gap: 6, flexWrap: "wrap" }} onSubmit={add} aria-label="Add a person">
         <input className="field" required placeholder="Name" aria-label="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         <input className="field" type="date" aria-label="Birthday" value={form.birthday} onChange={(e) => setForm({ ...form, birthday: e.target.value })} />

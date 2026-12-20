@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { CircleAlert, CircleCheck, CircleDashed, ListChecks, RefreshCw } from "lucide-react";
@@ -29,7 +30,7 @@ export function SetupCard() {
           {data.counts.on} on · {data.counts.off} not set up · {data.counts.problem} need{data.counts.problem === 1 ? "s" : ""} a look
         </p>
       )}
-      <ul className="items setup__items">
+      <List className="items setup__items">
         {shown.map((i) => {
           const Icon = ICON[i.state];
           return (
@@ -44,7 +45,7 @@ export function SetupCard() {
             </li>
           );
         })}
-      </ul>
+      </List>
       {data && data.counts.on > 0 && (
         <button type="button" className="show-more" aria-expanded={showOn} onClick={() => setShowOn((x) => !x)}>
           {showOn ? "Hide what's on" : `Show the ${data.counts.on} that are on`}

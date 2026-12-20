@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useState } from "react";
 import { Cake, Gift, Trash2, X } from "lucide-react";
 import { gifts, type GiftPerson } from "../api/everyday";
@@ -39,7 +40,7 @@ function Person({ p }: { p: GiftPerson }) {
         </div>
       )}
       {open.length > 0 ? (
-        <ul className="everyday-list">
+        <List className="everyday-list">
           {open.map((i) => (
             <li key={i.id} className="everyday-row">
               <span className="everyday-row__main">{i.text}<span className="item__subtitle" style={{ display: "block" }}>from {i.source}</span></span>
@@ -49,7 +50,7 @@ function Person({ p }: { p: GiftPerson }) {
               </span>
             </li>
           ))}
-        </ul>
+        </List>
       ) : <p className="muted" style={{ margin: 0, fontSize: 14 }}>No ideas yet.</p>}
       {given.length > 0 && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Given: {given.map((i) => i.text).join("; ")}</p>}
       <form className="row" style={{ gap: 6 }} onSubmit={(e) => { e.preventDefault(); if (idea.trim()) { void act(() => gifts.idea(p.name, idea.trim())); setIdea(""); } }}>

@@ -63,7 +63,7 @@ PAIRS: list[dict[str, Any]] = [
     {"id": "hrv-lift", "x": "heart_rate_variability", "y": "lifted_kg", "lag": 0, "split": "median",
      "hi": "on high-HRV days", "lo": "on low-HRV days", "y_label": "you lifted", "unit": " kg", "bad": "down",
      "try": "Save heavy sessions for mornings when HRV is up; keep low-HRV days light."},
-    # 12.10: walks from SirisTrails
+    # 12.10: walks from SirisTrail
     {"id": "walk-sleep", "x": "walked", "y": "sleep_hours", "lag": 1, "split": "any",
      "hi": "after a walk of an hour or more", "lo": "after other days", "y_label": "you slept", "unit": " h", "bad": "down",
      "try": "Keep longer walks earlier in the day if they leave you wired."},
@@ -208,7 +208,7 @@ async def _series(hub: Hub, today: date) -> tuple[dict[str, dict[str, float]], l
             series["late_workout"], series["lifted_kg"] = late, lifted
     except Exception:  # noqa: BLE001
         pass
-    try:  # 12.10: days with a walk of an hour or more (or a hike) from SirisTrails
+    try:  # 12.10: days with a walk of an hour or more (or a hike) from SirisTrail
         from app.timeline import events
 
         walked = {d: 0.0 for d in days}

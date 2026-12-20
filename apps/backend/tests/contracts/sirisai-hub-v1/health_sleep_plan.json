@@ -1,0 +1,40 @@
+{
+  "guest_mode": false,
+  "plan": {
+    "on": true,
+    "target_h": 8.0,
+    "wake": "06:15",
+    "wake_set": true,
+    "goal_bed": "22:00",
+    "bed": "22:00",
+    "at_goal": true,
+    "step_min": 15,
+    "made_needed": 5,
+    "week": {
+      "start": "2026-12-14",
+      "made": 0,
+      "nights": 1,
+      "average_h": 7.2
+    },
+    "history": [],
+    "month": {
+      "average_h": 7.2,
+      "nights": 21,
+      "at_target": 0
+    },
+    "caffeine_by": "14:00",
+    "caffeine_text": "Last coffee by 14:00, 8 hours before lights out.",
+    "rested": {
+      "average_pct": null,
+      "ratings": 0,
+      "today": null
+    },
+    "factors": {
+      "factors": [],
+      "clearest": [],
+      "text": "Not enough logged yet: each factor needs at least 4 evenings with it and 4 without (log drinks and caffeine, or let workouts sync)."
+    },
+    "gp": null,
+    "text": "Lights out 22:00: 8 hours asleep before 06:15 (your wake-up time), with 15 minutes to fall asleep."
+  }
+}

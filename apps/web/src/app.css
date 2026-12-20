@@ -654,6 +654,12 @@ html, body { overflow-x: clip; }
 /* Show all / Show fewer under a long list */
 .show-more { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; margin-top: 4px; padding: 4px 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .show-more:hover { text-decoration: underline; }
+/* 12.55: a list past five rows folds (components/List.tsx). Printed, it's whole. */
+@media screen { .is-folded > :nth-child(n + 6) { display: none !important; } }
+/* 12.55: a choice in a list row takes only its own width; at full width it squeezed the row's name out of sight (the gym and work zones) */
+.item > select.field { width: auto; max-width: 60%; flex: none; }
+.rows-more td { padding: 0 !important; border: 0 !important; text-align: left !important; }
+@media print { .show-more { display: none; } }
 
 /* Terminal (2.8) */
 /* Not ".terminal": xterm gives its own element that class, and these styles (flex, gap) then moved its text down past the box. */
@@ -1627,13 +1633,13 @@ code.handbook-cmd { padding: 6px 8px; border-radius: 8px; background: color-mix(
   background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
 @media (min-width: 960px) { .undo-banner { bottom: 24px; } }
 
-/* SirisTrails (11.22) */
+/* SirisTrail (11.22) */
 .trail-map { height: clamp(260px, 45vh, 520px); width: 100%; background: #aad3df; }
 .trail-map--small { height: 300px; border-radius: 12px; overflow: hidden; }
 .trail-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; flex: none; }
 .leaflet-container { font: inherit; }
 
-/* SirisTrails 12.1: the walk screen */
+/* SirisTrail 12.1: the walk screen */
 .trail-head { display: grid; gap: 8px; }
 .trail-head__name { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 24px; line-height: 1.2; }
 .trail-head__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 13px; color: var(--ink-2, inherit); opacity: 0.85; }
@@ -1660,7 +1666,7 @@ code.handbook-cmd { padding: 6px 8px; border-radius: 8px; background: color-mix(
 .trail-km { box-sizing: border-box; display: flex !important; align-items: center; justify-content: center; border-radius: 50%; background: #0f172a; color: #fff; font-size: 11px; font-weight: 700; line-height: 1; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
 .trail-km span { display: block; transform: translateY(0.5px); }
 
-/* SirisTrails 12.2 */
+/* SirisTrail 12.2 */
 .trail-years { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
 .trail-years::-webkit-scrollbar { display: none; }
 .trail-years .chip { flex: none; }
@@ -1680,12 +1686,12 @@ code.handbook-cmd { padding: 6px 8px; border-radius: 8px; background: color-mix(
 .trail-years-chart__bar span { display: block; height: 100%; background: #38bdf8; border-radius: 99px; }
 .trail-years-chart__nums { font-size: 13px; opacity: 0.75; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* SirisTrails 12.3: walk markers when zoomed out */
+/* SirisTrail 12.3: walk markers when zoomed out */
 .trail-pin { box-sizing: border-box; display: flex !important; align-items: center; justify-content: center; border-radius: 50%; background: #38bdf8;
   border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.45); color: #0f172a; font-size: 12px; font-weight: 700; cursor: pointer; }
 .trail-pin--hike { background: #f97316; }
 section[aria-label="Map of walks"] { scroll-margin-top: 84px; }  /* below the sticky header when scrolled to */
-/* 12.4: SirisTrails repeats, trips, weather */
+/* 12.4: SirisTrail repeats, trips, weather */
 .trail-repeat__count { min-width: 2.4em; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; color: #38bdf8; }
 .trail-times button { display: grid !important; grid-template-columns: 7.5em 1fr auto; gap: 10px; align-items: center; }
 .trail-times button[aria-current="true"] { font-weight: 600; }
@@ -1696,7 +1702,7 @@ section[aria-label="Map of walks"] { scroll-margin-top: 84px; }  /* below the st
 .trail-weather { flex-basis: 100%; }
 .trail-times button { width: 100%; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; padding: 6px 4px; border-radius: 8px; }
 .trail-sheet .trail-times { margin-left: 0; }
-/* 12.5: SirisTrails photos, viewer, trim */
+/* 12.5: SirisTrail photos, viewer, trim */
 .trail-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin-bottom: 8px; }
 .trail-photos__item { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: color-mix(in srgb, currentColor 8%, transparent); cursor: pointer; }
 .trail-photos__item img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -1709,7 +1715,7 @@ section[aria-label="Map of walks"] { scroll-margin-top: 84px; }  /* below the st
 .trail-trim { display: grid; gap: 10px; margin-top: 10px; }
 .trail-trim label { display: grid; gap: 4px; font-size: 14px; }
 .trail-trim input[type="range"] { width: 100%; }
-/* 12.6: SirisTrails map modes, wishlist */
+/* 12.6: SirisTrail map modes, wishlist */
 .trail-map__modes { display: inline-flex; gap: 6px; }
 .trail-map__modes .chip { font-size: 12px; padding: 2px 8px; display: inline-flex; gap: 4px; align-items: center; }
 .trail-wish-pin span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #a855f7; color: #fff; font-size: 13px; box-shadow: 0 1px 4px rgba(0,0,0,.5); }

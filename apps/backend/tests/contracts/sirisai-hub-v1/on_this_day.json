@@ -1,0 +1,12 @@
+{
+  "guest_mode": false,
+  "available": true,
+  "notes": [
+    {
+      "title": "Authentik",
+      "when": "2025-12-04",
+      "text": "Set up Authentik for single sign-on.",
+      "ago": "1 year ago"
+    }
+  ]
+}

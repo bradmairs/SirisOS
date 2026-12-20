@@ -1998,6 +1998,27 @@
       "title": "ForecastDay",
       "type": "object"
     },
+    "HAPerson": {
+      "additionalProperties": false,
+      "description": "4.56: someone in Home Assistant.",
+      "properties": {
+        "id": {
+          "description": "The entity, e.g. person.alex.",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "HAPerson",
+      "type": "object"
+    },
     "HealthDay": {
       "additionalProperties": false,
       "properties": {
@@ -5320,6 +5341,14 @@
             "type": "string"
           },
           "title": "Zones",
+          "type": "array"
+        },
+        "people": {
+          "description": "4.56: Home Assistant's people, so SirisOS can ask which is you and send it back as ?person=.",
+          "items": {
+            "$ref": "#/$defs/HAPerson"
+          },
+          "title": "People",
           "type": "array"
         }
       },

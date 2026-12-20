@@ -1,6 +1,6 @@
 {
   "guest_mode": false,
-  "today": "2026-12-18",
+  "today": "2026-12-19",
   "available": true,
   "sources": {
     "days": 21,
@@ -14,7 +14,7 @@
     }
   },
   "readiness": {
-    "date": "2026-12-18",
+    "date": "2026-12-19",
     "score": 76,
     "band": "Primed",
     "advice": "A good day to push: a hard session or a long run will land well.",
@@ -68,18 +68,19 @@
     ],
     "summary": "Yesterday 30 min of exercise",
     "locked": true,
-    "locked_at": "2026-12-18T12:00"
+    "locked_at": "2026-12-19T12:00",
+    "rules": 2
   },
   "readiness_recent": [
     {
-      "date": "2026-12-18",
+      "date": "2026-12-19",
       "score": 76,
       "band": "Primed"
     }
   ],
   "readiness_history": [
     {
-      "date": "2026-12-18",
+      "date": "2026-12-19",
       "score": 76,
       "band": "Primed"
     }
@@ -94,16 +95,12 @@
     "workouts": [
       {
         "name": "Outdoor Run",
-        "start": "2026-12-18 06:40:00 +1100",
+        "start": "2026-12-19 06:40:00 +1100",
         "minutes": 32.0,
         "strain": 11.3
       }
     ],
     "week": [
-      {
-        "date": "2026-12-12",
-        "strain": 0.0
-      },
       {
         "date": "2026-12-13",
         "strain": 0.0
@@ -126,6 +123,10 @@
       },
       {
         "date": "2026-12-18",
+        "strain": 0.0
+      },
+      {
+        "date": "2026-12-19",
         "strain": 11.3
       }
     ],
@@ -140,11 +141,11 @@
     "bedtime_spread_min": null,
     "short_nights": 0,
     "best": {
-      "date": "2026-12-12",
+      "date": "2026-12-13",
       "hours": 7.2
     },
     "worst": {
-      "date": "2026-12-12",
+      "date": "2026-12-13",
       "hours": 7.2
     },
     "factors": [
@@ -211,32 +212,43 @@
   "sleep": {
     "need": 7.2,
     "last_night": {
-      "date": "2026-12-18",
+      "date": "2026-12-19",
       "hours": 7.2,
       "deep": 1.2,
       "rem": 1.6,
       "core": null,
       "awake": null,
       "in_bed": null,
-      "start": "2026-12-17 22:45:00 +1100",
-      "end": "2026-12-18 06:30:00 +1100"
+      "start": "2026-12-18 22:45:00 +1100",
+      "end": "2026-12-19 06:30:00 +1100"
     },
     "score": 99,
+    "band": "Good",
+    "parts": [
+      {
+        "key": "stages",
+        "label": "Deep and REM",
+        "score": 94,
+        "text": "Deep 1.2 h, REM 1.6 h"
+      },
+      {
+        "key": "duration",
+        "label": "Duration",
+        "score": 100,
+        "text": "7.2 h, enough for you"
+      },
+      {
+        "key": "efficiency",
+        "label": "Restful",
+        "score": 100,
+        "text": "Asleep 100% of the night"
+      }
+    ],
+    "advice": "A good night: you're set up to train well.",
     "debt_7d": 0.0,
     "bedtime_spread_min": null,
     "average_7d": 7.2,
     "nights": [
-      {
-        "date": "2026-12-05",
-        "hours": 7.2,
-        "deep": 1.2,
-        "rem": 1.6,
-        "core": null,
-        "awake": null,
-        "in_bed": null,
-        "start": null,
-        "end": null
-      },
       {
         "date": "2026-12-06",
         "hours": 7.2,
@@ -377,8 +389,19 @@
         "core": null,
         "awake": null,
         "in_bed": null,
-        "start": "2026-12-17 22:45:00 +1100",
-        "end": "2026-12-18 06:30:00 +1100"
+        "start": null,
+        "end": null
+      },
+      {
+        "date": "2026-12-19",
+        "hours": 7.2,
+        "deep": 1.2,
+        "rem": 1.6,
+        "core": null,
+        "awake": null,
+        "in_bed": null,
+        "start": "2026-12-18 22:45:00 +1100",
+        "end": "2026-12-19 06:30:00 +1100"
       }
     ]
   },
@@ -394,10 +417,6 @@
       "zone": "building"
     },
     "exercise_series": [
-      {
-        "date": "2026-11-21",
-        "value": null
-      },
       {
         "date": "2026-11-22",
         "value": null
@@ -424,7 +443,7 @@
       },
       {
         "date": "2026-11-28",
-        "value": 30.0
+        "value": null
       },
       {
         "date": "2026-11-29",
@@ -505,13 +524,13 @@
       {
         "date": "2026-12-18",
         "value": 30.0
+      },
+      {
+        "date": "2026-12-19",
+        "value": 30.0
       }
     ],
     "steps_series": [
-      {
-        "date": "2026-12-05",
-        "value": 9000.0
-      },
       {
         "date": "2026-12-06",
         "value": 9000.0
@@ -563,13 +582,17 @@
       {
         "date": "2026-12-18",
         "value": 9000.0
+      },
+      {
+        "date": "2026-12-19",
+        "value": 9000.0
       }
     ],
     "workouts": [
       {
-        "date": "2026-12-18",
+        "date": "2026-12-19",
         "name": "Outdoor Run",
-        "start": "2026-12-18 06:40:00 +1100",
+        "start": "2026-12-19 06:40:00 +1100",
         "minutes": 32.0,
         "km": 6.1,
         "kcal": 410.0,
@@ -585,15 +608,11 @@
       "label": "HRV",
       "unit": "ms",
       "value": 58.0,
-      "date": "2026-12-18",
+      "date": "2026-12-19",
       "baseline": 59.0,
       "spread": 0.8,
       "state": "normal",
       "series": [
-        {
-          "date": "2026-11-19",
-          "value": null
-        },
         {
           "date": "2026-11-20",
           "value": null
@@ -628,86 +647,90 @@
         },
         {
           "date": "2026-11-28",
-          "value": 60.0
+          "value": null
         },
         {
           "date": "2026-11-29",
-          "value": 59.0
+          "value": 60.0
         },
         {
           "date": "2026-11-30",
-          "value": 58.0
+          "value": 59.0
         },
         {
           "date": "2026-12-01",
-          "value": 60.0
+          "value": 58.0
         },
         {
           "date": "2026-12-02",
-          "value": 59.0
+          "value": 60.0
         },
         {
           "date": "2026-12-03",
-          "value": 58.0
+          "value": 59.0
         },
         {
           "date": "2026-12-04",
-          "value": 60.0
+          "value": 58.0
         },
         {
           "date": "2026-12-05",
-          "value": 59.0
+          "value": 60.0
         },
         {
           "date": "2026-12-06",
-          "value": 58.0
+          "value": 59.0
         },
         {
           "date": "2026-12-07",
-          "value": 60.0
+          "value": 58.0
         },
         {
           "date": "2026-12-08",
-          "value": 59.0
+          "value": 60.0
         },
         {
           "date": "2026-12-09",
-          "value": 58.0
+          "value": 59.0
         },
         {
           "date": "2026-12-10",
-          "value": 60.0
+          "value": 58.0
         },
         {
           "date": "2026-12-11",
-          "value": 59.0
+          "value": 60.0
         },
         {
           "date": "2026-12-12",
-          "value": 58.0
+          "value": 59.0
         },
         {
           "date": "2026-12-13",
-          "value": 60.0
-        },
-        {
-          "date": "2026-12-14",
-          "value": 59.0
-        },
-        {
-          "date": "2026-12-15",
           "value": 58.0
         },
         {
-          "date": "2026-12-16",
+          "date": "2026-12-14",
           "value": 60.0
         },
         {
-          "date": "2026-12-17",
+          "date": "2026-12-15",
           "value": 59.0
         },
         {
+          "date": "2026-12-16",
+          "value": 58.0
+        },
+        {
+          "date": "2026-12-17",
+          "value": 60.0
+        },
+        {
           "date": "2026-12-18",
+          "value": 59.0
+        },
+        {
+          "date": "2026-12-19",
           "value": 58.0
         }
       ]
@@ -717,15 +740,11 @@
       "label": "Resting heart rate",
       "unit": "bpm",
       "value": 54.0,
-      "date": "2026-12-18",
+      "date": "2026-12-19",
       "baseline": 54.0,
       "spread": 0.0,
       "state": "normal",
       "series": [
-        {
-          "date": "2026-11-19",
-          "value": null
-        },
         {
           "date": "2026-11-20",
           "value": null
@@ -760,7 +779,7 @@
         },
         {
           "date": "2026-11-28",
-          "value": 54.0
+          "value": null
         },
         {
           "date": "2026-11-29",
@@ -840,6 +859,10 @@
         },
         {
           "date": "2026-12-18",
+          "value": 54.0
+        },
+        {
+          "date": "2026-12-19",
           "value": 54.0
         }
       ]
@@ -849,15 +872,11 @@
       "label": "Respiratory rate",
       "unit": "/min",
       "value": 14.0,
-      "date": "2026-12-18",
+      "date": "2026-12-19",
       "baseline": 14.0,
       "spread": 0.0,
       "state": "normal",
       "series": [
-        {
-          "date": "2026-11-19",
-          "value": null
-        },
         {
           "date": "2026-11-20",
           "value": null
@@ -892,7 +911,7 @@
         },
         {
           "date": "2026-11-28",
-          "value": 14.0
+          "value": null
         },
         {
           "date": "2026-11-29",
@@ -972,6 +991,10 @@
         },
         {
           "date": "2026-12-18",
+          "value": 14.0
+        },
+        {
+          "date": "2026-12-19",
           "value": 14.0
         }
       ]
@@ -981,15 +1004,11 @@
       "label": "Blood oxygen",
       "unit": "%",
       "value": 97.0,
-      "date": "2026-12-18",
+      "date": "2026-12-19",
       "baseline": 97.0,
       "spread": 0.0,
       "state": "normal",
       "series": [
-        {
-          "date": "2026-11-19",
-          "value": null
-        },
         {
           "date": "2026-11-20",
           "value": null
@@ -1024,7 +1043,7 @@
         },
         {
           "date": "2026-11-28",
-          "value": 97.0
+          "value": null
         },
         {
           "date": "2026-11-29",
@@ -1104,6 +1123,10 @@
         },
         {
           "date": "2026-12-18",
+          "value": 97.0
+        },
+        {
+          "date": "2026-12-19",
           "value": 97.0
         }
       ]
@@ -1113,15 +1136,11 @@
       "label": "Wrist temperature",
       "unit": "\u00b0C",
       "value": 0.1,
-      "date": "2026-12-18",
+      "date": "2026-12-19",
       "baseline": 0.1,
       "spread": 0.0,
       "state": "normal",
       "series": [
-        {
-          "date": "2026-11-19",
-          "value": null
-        },
         {
           "date": "2026-11-20",
           "value": null
@@ -1156,7 +1175,7 @@
         },
         {
           "date": "2026-11-28",
-          "value": 0.1
+          "value": null
         },
         {
           "date": "2026-11-29",
@@ -1236,6 +1255,10 @@
         },
         {
           "date": "2026-12-18",
+          "value": 0.1
+        },
+        {
+          "date": "2026-12-19",
           "value": 0.1
         }
       ]
@@ -1245,15 +1268,11 @@
       "label": "Weight",
       "unit": "kg",
       "value": 80.0,
-      "date": "2026-12-18",
+      "date": "2026-12-19",
       "baseline": 79.5,
       "spread": 0.3,
       "state": "normal",
       "series": [
-        {
-          "date": "2026-11-19",
-          "value": null
-        },
         {
           "date": "2026-11-20",
           "value": null
@@ -1288,86 +1307,90 @@
         },
         {
           "date": "2026-11-28",
-          "value": 79.0
+          "value": null
         },
         {
           "date": "2026-11-29",
-          "value": 79.05
+          "value": 79.0
         },
         {
           "date": "2026-11-30",
-          "value": 79.1
+          "value": 79.05
         },
         {
           "date": "2026-12-01",
-          "value": 79.15
+          "value": 79.1
         },
         {
           "date": "2026-12-02",
-          "value": 79.2
+          "value": 79.15
         },
         {
           "date": "2026-12-03",
-          "value": 79.25
+          "value": 79.2
         },
         {
           "date": "2026-12-04",
-          "value": 79.3
+          "value": 79.25
         },
         {
           "date": "2026-12-05",
-          "value": 79.35
+          "value": 79.3
         },
         {
           "date": "2026-12-06",
-          "value": 79.4
+          "value": 79.35
         },
         {
           "date": "2026-12-07",
-          "value": 79.45
+          "value": 79.4
         },
         {
           "date": "2026-12-08",
-          "value": 79.5
+          "value": 79.45
         },
         {
           "date": "2026-12-09",
-          "value": 79.55
+          "value": 79.5
         },
         {
           "date": "2026-12-10",
-          "value": 79.6
+          "value": 79.55
         },
         {
           "date": "2026-12-11",
-          "value": 79.65
+          "value": 79.6
         },
         {
           "date": "2026-12-12",
-          "value": 79.7
+          "value": 79.65
         },
         {
           "date": "2026-12-13",
-          "value": 79.75
+          "value": 79.7
         },
         {
           "date": "2026-12-14",
-          "value": 79.8
+          "value": 79.75
         },
         {
           "date": "2026-12-15",
-          "value": 79.85
+          "value": 79.8
         },
         {
           "date": "2026-12-16",
-          "value": 79.9
+          "value": 79.85
         },
         {
           "date": "2026-12-17",
-          "value": 79.95
+          "value": 79.9
         },
         {
           "date": "2026-12-18",
+          "value": 79.95
+        },
+        {
+          "date": "2026-12-19",
           "value": 80.0
         }
       ]
@@ -1375,112 +1398,112 @@
   ],
   "weight": {
     "latest": 80.0,
-    "latest_date": "2026-12-18",
+    "latest_date": "2026-12-19",
     "trend": 79.6,
     "per_week": 0.21,
     "series": [
       {
-        "date": "2026-11-28",
+        "date": "2026-11-29",
         "weight": 79.0,
         "trend": 79.0
       },
       {
-        "date": "2026-11-29",
+        "date": "2026-11-30",
         "weight": 79.05,
         "trend": 79.0
       },
       {
-        "date": "2026-11-30",
+        "date": "2026-12-01",
         "weight": 79.1,
         "trend": 79.01
       },
       {
-        "date": "2026-12-01",
+        "date": "2026-12-02",
         "weight": 79.15,
         "trend": 79.03
       },
       {
-        "date": "2026-12-02",
+        "date": "2026-12-03",
         "weight": 79.2,
         "trend": 79.05
       },
       {
-        "date": "2026-12-03",
+        "date": "2026-12-04",
         "weight": 79.25,
         "trend": 79.07
       },
       {
-        "date": "2026-12-04",
+        "date": "2026-12-05",
         "weight": 79.3,
         "trend": 79.09
       },
       {
-        "date": "2026-12-05",
+        "date": "2026-12-06",
         "weight": 79.35,
         "trend": 79.12
       },
       {
-        "date": "2026-12-06",
+        "date": "2026-12-07",
         "weight": 79.4,
         "trend": 79.14
       },
       {
-        "date": "2026-12-07",
+        "date": "2026-12-08",
         "weight": 79.45,
         "trend": 79.17
       },
       {
-        "date": "2026-12-08",
+        "date": "2026-12-09",
         "weight": 79.5,
         "trend": 79.21
       },
       {
-        "date": "2026-12-09",
+        "date": "2026-12-10",
         "weight": 79.55,
         "trend": 79.24
       },
       {
-        "date": "2026-12-10",
+        "date": "2026-12-11",
         "weight": 79.6,
         "trend": 79.28
       },
       {
-        "date": "2026-12-11",
+        "date": "2026-12-12",
         "weight": 79.65,
         "trend": 79.31
       },
       {
-        "date": "2026-12-12",
+        "date": "2026-12-13",
         "weight": 79.7,
         "trend": 79.35
       },
       {
-        "date": "2026-12-13",
+        "date": "2026-12-14",
         "weight": 79.75,
         "trend": 79.39
       },
       {
-        "date": "2026-12-14",
+        "date": "2026-12-15",
         "weight": 79.8,
         "trend": 79.43
       },
       {
-        "date": "2026-12-15",
+        "date": "2026-12-16",
         "weight": 79.85,
         "trend": 79.48
       },
       {
-        "date": "2026-12-16",
+        "date": "2026-12-17",
         "weight": 79.9,
         "trend": 79.52
       },
       {
-        "date": "2026-12-17",
+        "date": "2026-12-18",
         "weight": 79.95,
         "trend": 79.56
       },
       {
-        "date": "2026-12-18",
+        "date": "2026-12-19",
         "weight": 80.0,
         "trend": 79.6
       }
@@ -1557,10 +1580,10 @@
     "notes": [
       {
         "id": 1,
-        "day": "2026-12-18",
+        "day": "2026-12-19",
         "kind": "supplement",
         "text": "Vitamin D",
-        "at": "2026-12-18T06:38:24.272873"
+        "at": "2026-12-19T21:56:22.675927"
       }
     ]
   },
@@ -1575,7 +1598,7 @@
   ],
   "bedtime": {
     "bedtime": "11:15",
-    "bedtime_at": "2026-12-19T11:15:00+00:00",
+    "bedtime_at": "2026-12-20T11:15:00+00:00",
     "wake": "19:30",
     "sleep_target_h": 8.0,
     "debt_7d": 0.0,

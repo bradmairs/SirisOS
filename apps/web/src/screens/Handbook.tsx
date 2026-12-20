@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useMemo, useState } from "react";
 import { undoable } from "../components/Undo";
 import { BookOpen, Check, Copy, Pencil, Plus, Search, Trash2, TriangleAlert } from "lucide-react";
@@ -49,9 +50,9 @@ export function HandbookScreen() {
               {isOpen && (
                 <>
                   <p className="muted" style={{ margin: 0, fontSize: 13 }}>{s.about}</p>
-                  <ul className="items handbook-list">
+                  <List className="items handbook-list">
                     {s.commands.map((c) => <CommandRow key={c.id ?? c.cmd} c={c} mine={s.mine} onChanged={(next) => res.mutate?.({ entries: next })} />)}
-                  </ul>
+                  </List>
                 </>
               )}
             </Glass>

@@ -1,3 +1,4 @@
+import { List, Rows } from "../components/List";
 import { useEffect, useState } from "react";
 import { AsOf } from "../components/AsOf";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
@@ -226,7 +227,7 @@ function TodayView({ h }: { h: Health }) {
                 <p className="muted" style={{ margin: 0, fontSize: 13 }}>From last night's sleep, your sleep debt over two weeks, overnight HRV and vitals. {lockedNote(r)}.</p>
               </div>
             </div>
-            <ul className="items">
+            <List className="items">
               {r.contributors.map((c) => (
                 <li key={c.key} className="item contributor">
                   <span className="item__text">
@@ -236,7 +237,7 @@ function TodayView({ h }: { h: Health }) {
                   <span className="muted contributor__score">{c.score}</span>
                 </li>
               ))}
-            </ul>
+            </List>
           </>
         ) : (
           <p className="muted" style={{ margin: 0 }}>No score yet: it needs last night's sleep or HRV, and a few days of history.</p>
@@ -262,7 +263,7 @@ function TodayView({ h }: { h: Health }) {
       {!!h.insights?.length && (
         <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Health insights">
           <header className="widget__head"><Lightbulb aria-hidden="true" /><span>Health insights</span></header>
-          <ul className="items">{h.insights.map((i) => <li key={i.factor} className="item"><span className={`item__dot ${(i.good ?? (i.minutes ?? 0) >= 0) ? "dot-good" : "dot-warning"}`} aria-hidden="true" /><span className="item__text"><span className="item__title career-wrap">{i.text}</span></span></li>)}</ul>
+          <List className="items">{h.insights.map((i) => <li key={i.factor} className="item"><span className={`item__dot ${(i.good ?? (i.minutes ?? 0) >= 0) ? "dot-good" : "dot-warning"}`} aria-hidden="true" /><span className="item__text"><span className="item__title career-wrap">{i.text}</span></span></li>)}</List>
         </Glass>
       )}
     </>
@@ -333,10 +334,10 @@ export function StrainCard({ s, compact = false }: { s: Strain; compact?: boolea
       </div>
       <p style={{ margin: 0, fontSize: 14 }}>{s.advice}</p>
       {!compact && s.workouts.length > 0 && (
-        <ul className="items">{s.workouts.map((w) => (
+        <List className="items">{s.workouts.map((w) => (
           <li key={`${w.start}-${w.name}`} className="item"><span className="item__text"><span className="item__title">{w.name ?? "Workout"}</span>
             <span className="item__subtitle">{w.minutes ? `${Math.round(w.minutes)} min · ` : ""}strain {w.strain.toFixed(1)}</span></span></li>
-        ))}</ul>
+        ))}</List>
       )}
       {!compact && (
         <div className="strain__week" aria-label="Strain this week">
@@ -374,7 +375,7 @@ function TrendsCard({ trends }: { trends: Trend[] }) {
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="This week">
       <header className="widget__head"><TrendingUp aria-hidden="true" /><span>This week against your month</span></header>
-      <ul className="items">
+      <List className="items">
         {trends.map((t) => (
           <li key={t.key} className="item">
             <span className="item__text">
@@ -386,7 +387,7 @@ function TrendsCard({ trends }: { trends: Trend[] }) {
             </span>
           </li>
         ))}
-      </ul>
+      </List>
     </Glass>
   );
 }
@@ -484,7 +485,7 @@ export function FitnessView({ h }: { h: Health }) {
       <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Workouts">
         <header className="widget__head"><Dumbbell aria-hidden="true" /><span>Workouts</span><Link to="/fitness" className="widget__source">Running</Link></header>
         {a.workouts.length ? (
-          <ul className="items">
+          <List className="items">
             {a.workouts.map((w) => (
               <li key={w.date + w.start + w.name} className="item">
                 <span className="item__dot dot-good" aria-hidden="true" />
@@ -492,7 +493,7 @@ export function FitnessView({ h }: { h: Health }) {
                   <span className="item__subtitle">{[day(w.date), w.minutes && `${w.minutes} min`, w.km && `${w.km} km`, w.kcal && `${kcalOf(w.kcal).toLocaleString()} kcal`, w.avg_hr && `${Math.round(w.avg_hr)} bpm avg`].filter(Boolean).join(" · ")}</span></span>
               </li>
             ))}
-          </ul>
+          </List>
         ) : <p className="muted" style={{ margin: 0, fontSize: 14 }}>No workouts yet: {SHOW_HEALTH_AUTO_EXPORT ? "include Workouts in Health Auto Export." : `they come from Apple Health, through ${HEALTH_SENDER}.`}</p>}
       </Glass>
     </>
@@ -564,7 +565,7 @@ export function GoalsCard() {
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Goals">
       <header className="widget__head"><Target aria-hidden="true" /><span>Goals</span></header>
       {goals.length ? (
-        <ul className="items">
+        <List className="items">
           {goals.map((g) => (
             <li key={g.goal_id} className="item contributor">
               <span className="item__text">
@@ -575,7 +576,7 @@ export function GoalsCard() {
               <button type="button" className="chip chip--button" aria-label={`Remove goal: ${g.title}`} onClick={() => void remove(g)}>Remove</button>
             </li>
           ))}
-        </ul>
+        </List>
       ) : <p className="muted" style={{ margin: 0, fontSize: 14 }}>No goals yet. "Run 1,000 km this year" works.</p>}
       <form className="row" style={{ gap: 8, flexWrap: "wrap" }} onSubmit={add}>
         <input className="input" type="number" min={1} required placeholder="Target" value={target} onChange={(e) => setTarget(e.target.value)} aria-label="Target" style={{ width: 110 }} />
@@ -632,7 +633,7 @@ function LogView({ h, onChange }: { h: Health; onChange: () => void }) {
       {!!l?.notes?.length && (
         <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="This week's notes">
           <header className="widget__head"><NotebookPen aria-hidden="true" /><span>This week</span></header>
-          <ul className="items">{l.notes.map((n) => <li key={n.id} className="item"><span className="item__text"><span className="item__title career-wrap">{n.text}</span><span className="item__subtitle">{day(n.day)} · {n.kind}</span></span></li>)}</ul>
+          <List className="items">{l.notes.map((n) => <li key={n.id} className="item"><span className="item__text"><span className="item__title career-wrap">{n.text}</span><span className="item__subtitle">{day(n.day)} · {n.kind}</span></span></li>)}</List>
         </Glass>
       )}
     </>
@@ -658,12 +659,12 @@ function SourcesCard({ today }: { today: string }) {
         <div style={{ overflowX: "auto" }}>
           <table className="health-sources">
             <thead><tr><th>Metric</th><th>Counts</th><th>From</th><th>Also</th></tr></thead>
-            <tbody>
+            <Rows columns={4}>
               {d.metrics.map((m) => (
                 <tr key={m.metric}><td>{m.metric.replace(/_/g, " ")}</td><td>{Math.round(m.value * 10) / 10}</td><td>{SOURCE_NAME[m.trusted] ?? m.trusted}</td>
                   <td className="muted">{m.sources.slice(1).map((x) => `${SOURCE_NAME[x.source] ?? x.source} ${Math.round(x.value * 10) / 10}`).join(", ")}</td></tr>
               ))}
-            </tbody>
+            </Rows>
           </table>
         </div>
       )}

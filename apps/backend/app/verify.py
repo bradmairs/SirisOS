@@ -123,19 +123,18 @@ async def service_key(api) -> Result:
 
 
 async def push(send_test: bool) -> list[Result]:
-    from app.hub.service import shared_client
-    from app.push import store, webpush
+    from app.push import apns, appfeed
 
-    subs = store.subscriptions()
-    out = [Result("Phone notifications", "ok" if subs else "skip",
-                  f"{len(subs)} device{'s' if len(subs) != 1 else ''}: {', '.join(s.label or '?' for s in subs)}" if subs else "no device has turned them on (Inbox → Notifications on this device)")]
+    phones = appfeed.phones()
+    key = apns.status()
+    out = [Result("Phone notifications", "ok" if phones else "skip",
+                  ", ".join(f"{p['label']} ({'instant' if p['instant'] else 'when the app checks'})" for p in phones) if phones
+                  else "no iPhone has them on (the SirisOS app → Settings → Notifications)"),
+           Result("Apple's push key", "ok" if key["on"] else "warn", "set up" if key["on"] else "missing " + ", ".join(key["missing"]))]
     if send_test:
-        for sub in subs:
-            try:
-                await webpush.send(shared_client(), sub.model_dump(), {"title": "SirisOS check", "body": "Notifications reach this device.", "url": "/", "tag": "verify"})
-                out.append(Result(f"Test notification to {sub.label or 'a device'}", "ok", "sent"))
-            except Exception as exc:  # noqa: BLE001
-                out.append(Result(f"Test notification to {sub.label or 'a device'}", "fail", str(exc)[:200]))
+        for p in phones:
+            r = appfeed.test(p["device"])
+            out.append(Result(f"Test notification to {p['label']}", "ok" if r["sent"] else "fail", r["detail"]))
     return out
 
 

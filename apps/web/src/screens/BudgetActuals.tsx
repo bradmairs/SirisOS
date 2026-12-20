@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useRef, useState } from "react";
 import { ChevronDown, ChevronUp, FileText, Landmark, Receipt, Trash2, Upload } from "lucide-react";
 import { Glass } from "../components/Glass";
@@ -106,7 +107,7 @@ export function SpendingCard({ plan }: { plan: Plan }) {
             </label>
           )}
           {!folded && <>
-          <ul className="budget-goals" aria-label="Each line against its plan">
+          <List className="budget-goals" aria-label="Each line against its plan">
             {a.lines.map((l) => {
               const share = l.plan ? l.spent / l.plan : 1;
               const tone = l.status === "over" ? "critical" : l.status === "ahead" ? "warning" : "good";
@@ -127,11 +128,11 @@ export function SpendingCard({ plan }: { plan: Plan }) {
                 </li>
               );
             })}
-          </ul>
+          </List>
           {a.unsorted_count > 0 && (
             <details className="budget-unsorted" open={a.unsorted_count <= 8}>
               <summary>{a.unsorted_count} to sort</summary>
-              <ul className="stack" style={{ gap: 6, padding: 0, listStyle: "none" }}>
+              <List className="stack" style={{ gap: 6, padding: 0, listStyle: "none" }}>
                 {a.unsorted.slice(0, 30).map((t) => (
                   <li key={t.id} className="budget-tx">
                     <span className="budget-tx__what"><span>{t.description}</span><span className="muted">{DAY(t.date)} · {t.account}</span></span>
@@ -139,13 +140,13 @@ export function SpendingCard({ plan }: { plan: Plan }) {
                     <LinePicker plan={plan} label={`Line for ${t.description}`} onPick={(id) => id && void assign(t.id, id)} />
                   </li>
                 ))}
-              </ul>
+              </List>
             </details>
           )}
           {a.guessed.length > 0 && (
             <details className="budget-unsorted">
               <summary>{a.guessed.length} sorted by a guess: check them</summary>
-              <ul className="stack" style={{ gap: 6, padding: 0, listStyle: "none" }}>
+              <List className="stack" style={{ gap: 6, padding: 0, listStyle: "none" }}>
                 {a.guessed.map((t) => (
                   <li key={t.id} className="budget-tx">
                     <span className="budget-tx__what"><span>{t.description}</span><span className="muted">{DAY(t.date)}</span></span>
@@ -153,7 +154,7 @@ export function SpendingCard({ plan }: { plan: Plan }) {
                     <LinePicker plan={plan} value={t.line_id} label={`Line for ${t.description}`} onPick={(id) => id && void assign(t.id, id)} />
                   </li>
                 ))}
-              </ul>
+              </List>
             </details>
           )}
           </>}
@@ -167,7 +168,7 @@ export function SpendingCard({ plan }: { plan: Plan }) {
       {files.length > 0 && (
         <details className="budget-unsorted">
           <summary>{files.length} file{files.length === 1 ? "" : "s"} added</summary>
-          <ul className="stack" style={{ gap: 6, padding: 0, listStyle: "none" }} aria-label="Files added">
+          <List className="stack" style={{ gap: 6, padding: 0, listStyle: "none" }} aria-label="Files added">
             {files.map((f) => (
               <li key={f.id} className="budget-tx">
                 <span className="budget-tx__what">
@@ -177,7 +178,7 @@ export function SpendingCard({ plan }: { plan: Plan }) {
                 <button type="button" className="icon-link" aria-label={`Take out ${f.name}`} onClick={() => void removeFile(f)}><Trash2 size={15} aria-hidden="true" /></button>
               </li>
             ))}
-          </ul>
+          </List>
           <p className="muted" style={{ margin: "4px 0 0", fontSize: 12 }}>The same purchase in two files is only counted once.</p>
         </details>
       )}
@@ -228,7 +229,7 @@ export function BalancesCard({ plan }: { plan: Plan }) {
             <LineChart labels={b.series.map((s) => SHORT(s.month))} format={(v) => money(v, c, true)}
               series={[{ key: "net", label: "Net worth", color: "var(--b-savings)", values: b.series.map((s) => s.net_worth), area: true }]} />
           )}
-          <ul className="budget-goals" aria-label="Accounts">
+          <List className="budget-goals" aria-label="Accounts">
             {b.accounts.map((a) => (
               <li key={a.id}>
                 <div className="row" style={{ justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
@@ -266,7 +267,7 @@ export function BalancesCard({ plan }: { plan: Plan }) {
                 </div>}
               </li>
             ))}
-          </ul>
+          </List>
           <button type="button" className="button button--small" style={{ alignSelf: "flex-start" }} aria-pressed={editing} onClick={() => setEditing(!editing)}>
             {editing ? "Done" : "Update balances or add an account"}
           </button>

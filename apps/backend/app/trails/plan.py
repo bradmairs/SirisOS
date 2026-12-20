@@ -1,5 +1,5 @@
 """Plan a walk (12.8): for each good window the weekend planner finds (dry, mild, daylight, free in the calendar), a
-walk that fits it from SirisTrails: a track or peak on your wishlist when there's time to drive there and back,
+walk that fits it from SirisTrail: a track or peak on your wishlist when there's time to drive there and back,
 else one of the routes you walk again and again.
 
 - **How long a walk takes**: Naismith's rule, about 4 km an hour plus an hour for every 600 m of climb (a route you've

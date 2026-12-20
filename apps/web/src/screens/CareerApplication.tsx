@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Check, Circle, ClipboardCheck, Download, FileUp, Sparkles, Trash2 } from "lucide-react";
@@ -43,24 +44,24 @@ export function ApplicationTab({ areaHint }: { areaHint: string }) {
 
         <h3 className="career-app__h">Part 1 · honest reflection</h3>
         <p className="muted career-app__note">"Not sure" isn't held against you: it shows what to prepare, and what to talk through with your assessor.</p>
-        <ul className="items">
+        <List className="items">
           {view.part1.map((q) => (
             <li key={q.id} className="career-app__q">
               <span className="career-wrap">{q.q} <span className="muted">· E{q.elements.join(", E")}</span></span>
               <Choice label={q.q} value={a.part1[q.id]} options={[["yes", "Yes"], ["not_sure", "Not sure"]]} onChange={(v) => set({ part1: { ...a.part1, [q.id]: v as "yes" | "not_sure" } })} />
             </li>
           ))}
-        </ul>
+        </List>
 
         <h3 className="career-app__h">Part 2</h3>
-        <ul className="items">
+        <List className="items">
           {view.part2.map((q) => (
             <li key={q.id} className="career-app__q">
               <span className="career-wrap">{q.q}</span>
               <Choice label={q.q} value={a.part2[q.id]} options={[["yes", "Yes"], ["no", "No"]]} onChange={(v) => set({ part2: { ...a.part2, [q.id]: v as "yes" | "no" } })} />
             </li>
           ))}
-        </ul>
+        </List>
 
         <h3 className="career-app__h">Part 3 · the 16 elements</h3>
         <p className="muted career-app__note">Two or three sentences each, about one specific, recent work episode and what you did. They help you get ready: your evidence is what you share at the interview.</p>
@@ -121,7 +122,7 @@ function Readiness({ view }: { view: ApplicationView }) {
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Ready for the interview">
       <header className="widget__head"><ClipboardCheck aria-hidden="true" /><span>Ready for the interview</span><span className="widget__source">{r.percent}%</span></header>
       <div className="career-bar" aria-hidden="true"><div className={`career-bar__fill ${r.percent === 100 ? "career-bar__fill--good" : ""}`} style={{ width: `${r.percent}%` }} /></div>
-      <ul className="items">
+      <List className="items">
         {r.items.map((i) => (
           <li key={i.id} className="item">
             {i.done ? <Check size={16} className="tone-good" aria-label="Done" /> : <Circle size={16} className="muted" aria-label="To do" />}
@@ -131,11 +132,11 @@ function Readiness({ view }: { view: ApplicationView }) {
             </span>
           </li>
         ))}
-      </ul>
+      </List>
       {r.prepare.length > 0 && (
         <>
           <p className="muted career-app__note" style={{ marginTop: 8 }}>To prepare (you said Not sure):</p>
-          <ul className="career-app__prepare">{r.prepare.map((p) => <li key={p.id} className="career-wrap">{p.q} <span className="muted">(E{p.elements.join(", E")})</span></li>)}</ul>
+          <List className="career-app__prepare">{r.prepare.map((p) => <li key={p.id} className="career-wrap">{p.q} <span className="muted">(E{p.elements.join(", E")})</span></li>)}</List>
         </>
       )}
       <p className="muted career-app__note">Track it on <Link to="/year" className="brief-link">Your Year</Link> with a "Chartered application ready" goal.</p>
@@ -151,7 +152,7 @@ function EvidenceStrength({ elements, counts }: { elements: ElementStrength[]; c
   return (
     <section aria-label="Evidence by element" style={{ marginTop: 12 }}>
       <h3 className="maint__h">Evidence by element{counts ? `: ${counts.solid} solid, ${counts.thin} thin, ${counts.none} none` : ""}</h3>
-      <ul className="items">
+      <List className="items">
         {elements.map((e) => (
           <li key={e.id} className="item">
             <span className={`chip ${STRENGTH_TONE[e.strength]}`} style={{ minWidth: 52, justifyContent: "center" }}>{e.strength}</span>
@@ -161,7 +162,7 @@ function EvidenceStrength({ elements, counts }: { elements: ElementStrength[]; c
             </span>
           </li>
         ))}
-      </ul>
+      </List>
     </section>
   );
 }

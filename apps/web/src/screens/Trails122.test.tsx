@@ -32,7 +32,7 @@ const walk = (id: string, kind: "walk" | "hike", name: string) => ({
 
 afterEach(() => { clearResources(); drawn.lines = 0; });
 
-describe("SirisTrails 11.22", () => {
+describe("SirisTrail 11.22", () => {
   it("maps every walk and hike, shows the totals, and opens one with its profile", async () => {
     signIn();
     const calls = mockFetch({
@@ -79,7 +79,7 @@ describe("SirisTrails 11.22", () => {
 });
 
 
-describe("SirisTrails 12.3", () => {
+describe("SirisTrail 12.3", () => {
   it("groups walks that are close on screen into one marker", () => {
     const groups = cluster([{ id: "a", x: 0, y: 0 }, { id: "b", x: 10, y: 10 }, { id: "c", x: 200, y: 200 }]);
     expect(groups.map((g) => g.ids)).toEqual([["a", "b"], ["c"]]);

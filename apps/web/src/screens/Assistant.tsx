@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { memo, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { keep, unreachable } from "../api/outbox";
 const OFFLINE_ASK = "You're offline, so I've kept your question. I'll ask SirisAI as soon as SirisOS can reach it, and the answer will come as a notification.";
@@ -570,7 +571,7 @@ export function Assistant() {
           {history.length === 0 ? (
             <p className="muted">{historyQuery || historySince ? "Nothing found." : "No conversations yet."}</p>
           ) : (
-            <ul className="items">
+            <List className="items">
               {history.map((c) => (
                 <li key={c.conversation_id}>
                   <button className="item item--button" onClick={() => resume(c.conversation_id)}>
@@ -582,7 +583,7 @@ export function Assistant() {
                   </button>
                 </li>
               ))}
-            </ul>
+            </List>
           )}
         </Sheet>
       )}
@@ -600,7 +601,7 @@ export function Assistant() {
         ) : learned.length === 0 ? (
           <p className="muted">Nothing new yet today. Tonight SirisAI turns today's conversations into notes.</p>
         ) : (
-          <ul className="items">
+          <List className="items">
             {learned.slice(0, 6).map((item) => (
               <li key={item.title} className="item">
                 <span className="item__dot" style={{ background: "#a78bfa" }} aria-hidden="true" />
@@ -610,7 +611,7 @@ export function Assistant() {
                 </span>
               </li>
             ))}
-          </ul>
+          </List>
         )}
       </Glass>
       {hud?.system && (
@@ -632,7 +633,7 @@ export function Assistant() {
             <Activity aria-hidden="true" />
             <span>Recent activity</span>
           </header>
-          <ul className="items hud-log">
+          <List className="items hud-log">
             {hud.autonomy.slice(-4).reverse().map((e, i) => (
               <li key={`${e.time}-${i}`} className="item">
                 <span className="hud-log__time">{e.local_time}</span>
@@ -642,7 +643,7 @@ export function Assistant() {
                 </span>
               </li>
             ))}
-          </ul>
+          </List>
         </Glass>
       )}
     </aside>

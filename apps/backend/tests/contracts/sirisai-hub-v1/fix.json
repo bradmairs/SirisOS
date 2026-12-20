@@ -1,0 +1,10 @@
+{
+  "fixed": true,
+  "message": "Ollama wasn't answering. Restarted ollama, and it answers again.",
+  "steps": [
+    "Ollama doesn't answer at http://ollama:11434",
+    "restarted ollama",
+    "Ollama answers again"
+  ],
+  "ask": null
+}

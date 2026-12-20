@@ -1,3 +1,4 @@
+import { List, Rows } from "../components/List";
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -17,7 +18,7 @@ import { routines } from "../api/routines";
 import { drawCard, gpxPoints, shareOrSave } from "../lib/shareCard";
 import { ShowMoreToggle } from "../components/ShowMore";
 
-/** SirisTrails (11.22): every walk of an hour or more and every hike, from Apple Health, on a map. */
+/** SirisTrail (11.22): every walk of an hour or more and every hike, from Apple Health, on a map. */
 
 const HIKE = "#f97316", WALK = "#38bdf8", WISH = "#a855f7";
 const hm = (min: number | null) => (min == null ? "–" : `${Math.floor(min / 60)}h ${String(Math.round(min % 60)).padStart(2, "0")}m`);
@@ -64,7 +65,7 @@ function useMap(draw: (map: L.Map, layer: L.LayerGroup) => L.LatLngBounds | null
 }
 
 export function TrailsScreen() {
-  useEffect(() => { document.title = "SirisTrails · SirisOS"; }, []);
+  useEffect(() => { document.title = "SirisTrail · SirisOS"; }, []);
   const [year, setYear] = useState<number | undefined>(undefined);
   const res = useResource(`trails:${year ?? "all"}`, () => trails.list(year), { staleMs: 60_000 });
   const [open, setOpen] = useState<string | null>(null);
@@ -89,7 +90,7 @@ export function TrailsScreen() {
 
   return (
     <>
-      <PageHead eyebrow={d ? `${d.count} walk${d.count === 1 ? "" : "s"} and hikes` : "Walks and hikes"} title="SirisTrails" />
+      <PageHead eyebrow={d ? `${d.count} walk${d.count === 1 ? "" : "s"} and hikes` : "Walks and hikes"} title="SirisTrail" />
       {res.error && !d && <div className="error-banner" role="alert">{res.error}</div>}
       <div className="stack" style={{ marginTop: 16 }}>
         {d && d.years.length > 1 && (
@@ -284,7 +285,7 @@ function WhereCard({ d, walks, onFocus }: { d: Trails; walks: Walk[]; onFocus: (
     <Glass as="section" className="widget" aria-label="Where you've walked">
       <header className="widget__head"><MapPin aria-hidden="true" /><span>Where you've walked</span>
         <button type="button" className="widget__source icon-link" onClick={() => { setOpen(null); onFocus(null); }}>Whole map</button></header>
-      <ul className="trail-where">
+      <List className="trail-where">
         {d.where.map((c) => (
           <li key={c.country}>
             <button type="button" className="trail-where__country" aria-expanded={open === c.country}
@@ -294,7 +295,7 @@ function WhereCard({ d, walks, onFocus }: { d: Trails; walks: Walk[]; onFocus: (
               <span className="trail-where__nums">{c.walks} · {n(c.km, "km")} · {n(c.hours, "h")}</span>
             </button>
             {open === c.country && (
-              <ul className="trail-where__regions">
+              <List className="trail-where__regions">
                 {c.regions.map((r) => (
                   <li key={r.region}>
                     <button type="button" onClick={() => onFocus({ label: `${r.region}, ${c.country}`, walks: walks.filter((w) => w.country === c.country && (w.region || "Elsewhere") === r.region) })}>
@@ -303,11 +304,11 @@ function WhereCard({ d, walks, onFocus }: { d: Trails; walks: Walk[]; onFocus: (
                     </button>
                   </li>
                 ))}
-              </ul>
+              </List>
             )}
           </li>
         ))}
-      </ul>
+      </List>
     </Glass>
   );
 }
@@ -328,7 +329,7 @@ function RecordsCard({ d, onPick }: { d: Trails; onPick: (id: string) => void })
   return (
     <Glass as="section" className="widget" aria-label="Records">
       <header className="widget__head"><Trophy aria-hidden="true" /><span>Records</span></header>
-      <ul className="items">
+      <List className="items">
         {rows.filter(([, r]) => r).map(([label, r, fmt]) => (
           <li key={label}>
             <button type="button" className="item item--button" onClick={() => onPick(r!.id)}>
@@ -336,7 +337,7 @@ function RecordsCard({ d, onPick }: { d: Trails; onPick: (id: string) => void })
             </button>
           </li>
         ))}
-      </ul>
+      </List>
     </Glass>
   );
 }
@@ -371,7 +372,7 @@ function RepeatsCard({ d, walks, onPick, onFocus }: { d: Trails; walks: Walk[]; 
   return (
     <Glass as="section" className="widget" aria-label="Routes you repeat">
       <header className="widget__head"><Repeat aria-hidden="true" /><span>Routes you repeat</span></header>
-      <ul className="trail-where">
+      <List className="trail-where">
         {d.repeats.slice(0, 8).map((g) => {
           const latest = g.times[g.times.length - 1];
           const diff = g.fastest && latest.minutes != null ? latest.minutes - g.fastest.minutes : null;
@@ -388,7 +389,7 @@ function RepeatsCard({ d, walks, onPick, onFocus }: { d: Trails; walks: Walk[]; 
             </li>
           );
         })}
-      </ul>
+      </List>
     </Glass>
   );
 }
@@ -398,8 +399,8 @@ function RepeatTimes({ g, onPick, current }: { g: RepeatRoute; onPick: (id: stri
   const [all, setAll] = useState(false);
   const max = Math.max(...g.times.map((t) => t.minutes ?? 0), 1);
   const newest = [...g.times].reverse();
-  // the latest 8, and the best and this one when they're further back
-  const few = newest.filter((t, i) => i < 8 || t.id === g.fastest?.id || t.id === current);
+  // the latest 5, and the best and this one when they're further back
+  const few = newest.filter((t, i) => i < 5 || t.id === g.fastest?.id || t.id === current);
   const shown = all ? newest : few;
   return (
     <>
@@ -462,8 +463,8 @@ function LandmarksCard({ d, walks, onFocus }: { d: Trails; walks: Walk[]; onFocu
             onClick={() => { setTab(k); setAll(false); }}>{label} · {d.landmarks[k].length}</button>
         ))}
       </div>
-      <ul className="trail-where">
-        {(all ? items : items.slice(0, 6)).map((m) => (
+      <List className="trail-where">
+        {(all ? items : items.slice(0, 5)).map((m) => (
           <li key={m.name}>
             <button type="button" className="trail-where__country" onClick={() => onFocus({ label: m.name, walks: pick(walks, m.walks) })}>
               <span className="trail-where__flag" aria-hidden="true">{tab === "peaks" ? "⛰️" : tab === "parks" ? "🌳" : "🥾"}</span>
@@ -473,8 +474,8 @@ function LandmarksCard({ d, walks, onFocus }: { d: Trails; walks: Walk[]; onFocu
             </button>
           </li>
         ))}
-      </ul>
-      <ShowMoreToggle open={all} hidden={items.length - 6} onToggle={() => setAll(!all)} />
+      </List>
+      <ShowMoreToggle open={all} hidden={items.length - 5} onToggle={() => setAll(!all)} />
     </Glass>
   );
 }
@@ -490,7 +491,7 @@ function PlanWalkCard() {
     <Glass as="section" className="widget" aria-label="Plan a walk">
       <header className="widget__head"><CloudSun aria-hidden="true" /><span>Plan a walk</span><span className="widget__source">this weekend</span></header>
       {w.windows.length === 0 ? <p className="muted" style={{ margin: 0, fontSize: 14 }}>{w.note ?? "No dry, free daylight this weekend."}</p> : (
-        <ul className="items">
+        <List className="items">
           {w.windows.map((x) => (
             <li key={`${x.date}${x.start}`} className="item">
               <span className="item__text">
@@ -499,7 +500,7 @@ function PlanWalkCard() {
               </span>
             </li>
           ))}
-        </ul>
+        </List>
       )}
       {w.recover && <p className="muted" style={{ margin: 0, fontSize: 12 }}>Readiness says recover, so these are the easy ones.</p>}
     </Glass>
@@ -515,7 +516,7 @@ function StreetsCard({ onShow, showing }: { onShow: (s: StreetsDetail | null) =>
   return (
     <Glass as="section" className="widget" aria-label="Streets explored">
       <header className="widget__head"><MapIcon aria-hidden="true" /><span>Streets explored</span></header>
-      <ul className="trail-where">
+      <List className="trail-where">
         {list.map((s) => (
           <li key={s.slug}>
             <button type="button" className="trail-where__country" disabled={!s.ready || busy === s.slug} aria-pressed={showing === s.locality}
@@ -530,7 +531,7 @@ function StreetsCard({ onShow, showing }: { onShow: (s: StreetsDetail | null) =>
             </button>
           </li>
         ))}
-      </ul>
+      </List>
     </Glass>
   );
 }
@@ -603,7 +604,7 @@ function WishlistCard({ wishes, onChanged, onPick }: { wishes: Wish[]; onChanged
       </form>
       {error && <p role="alert" style={{ margin: 0, fontSize: 13 }}>{error}</p>}
       {hits && (
-        <ul className="items" aria-label="Search results">
+        <List className="items" aria-label="Search results">
           {hits.length === 0 && <li className="muted" style={{ fontSize: 13 }}>Nothing by that name on OpenStreetMap.</li>}
           {hits.map((h) => (
             <li key={h.osm}>
@@ -618,10 +619,10 @@ function WishlistCard({ wishes, onChanged, onPick }: { wishes: Wish[]; onChanged
               </button>
             </li>
           ))}
-        </ul>
+        </List>
       )}
       {open.length > 0 && (
-        <ul className="items">
+        <List className="items">
           {open.map((x) => (
             <li key={x.id} className="item">
               <span aria-hidden="true">{KIND_ICON[x.kind]}</span>
@@ -630,10 +631,10 @@ function WishlistCard({ wishes, onChanged, onPick }: { wishes: Wish[]; onChanged
               <button type="button" className="icon-link" aria-label={`Remove ${x.name}`} onClick={async () => { await trails.removeWish(x.id); onChanged(); }}><X size={14} aria-hidden="true" /></button>
             </li>
           ))}
-        </ul>
+        </List>
       )}
       {done.length > 0 && (
-        <ul className="items" aria-label="Done">
+        <List className="items" aria-label="Done">
           {done.map((x) => (
             <li key={x.id}>
               <button type="button" className="item item--button" onClick={() => onPick(x.done!.walk)}>
@@ -642,7 +643,7 @@ function WishlistCard({ wishes, onChanged, onPick }: { wishes: Wish[]; onChanged
               </button>
             </li>
           ))}
-        </ul>
+        </List>
       )}
       {!wishes.length && !hits && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Add walks you'd like to do. They show dashed on the map, and tick themselves off when you walk them.</p>}
     </Glass>
@@ -811,7 +812,7 @@ function WalkSheet({ id, walks, onClose, onChanged, onDelete, onOpen }: { id: st
                 <div className="trail-section-title">Splits</div>
                 <table className="trail-splits">
                   <thead><tr><th>km</th><th>Pace</th><th>Climb</th></tr></thead>
-                  <tbody>
+                  <Rows columns={3}>
                     {w.splits.map((s) => {
                       // whole kilometres only: a short last bit isn't a fair "fastest"
                       const fastest = Math.min(...w.splits.filter((x) => x.pace_min_per_km && x.length_km >= 1).map((x) => x.pace_min_per_km!));
@@ -823,7 +824,7 @@ function WalkSheet({ id, walks, onClose, onChanged, onDelete, onOpen }: { id: st
                         </tr>
                       );
                     })}
-                  </tbody>
+                  </Rows>
                 </table>
               </section>
             )}
@@ -967,7 +968,7 @@ function WalkTools({ w, walks, onChanged }: { w: WalkDetail; walks: Walk[]; onCh
         </div>
       )}
       {mode === "join" && (
-        <ul className="items">
+        <List className="items">
           {sameDay.map((o) => (
             <li key={o.id}>
               <button type="button" className="item item--button" onClick={() => void run(() => trails.join(w.id, o.id), `Joined with ${o.name}.`)}>
@@ -976,7 +977,7 @@ function WalkTools({ w, walks, onChanged }: { w: WalkDetail; walks: Walk[]; onCh
               </button>
             </li>
           ))}
-        </ul>
+        </List>
       )}
       {msg && <p className="muted" role="status" style={{ margin: "6px 0 0", fontSize: 13 }}>{msg}</p>}
     </section>

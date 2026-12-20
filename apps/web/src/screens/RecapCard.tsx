@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { CalendarCheck } from "lucide-react";
 import { Glass } from "../components/Glass";
 import { useResource } from "../api/resource";
@@ -15,9 +16,9 @@ export function RecapCard() {
       <header className="widget__head"><CalendarCheck aria-hidden="true" /><span>{month} in short</span><SeenMark k={`recap:${r.month}`} />
         {r.filed_as && <span className="widget__source">In Siris</span>}
       </header>
-      <ul className="stack" style={{ gap: 4, margin: 0, paddingLeft: 18, fontSize: 14 }}>
+      <List className="stack" style={{ gap: 4, margin: 0, paddingLeft: 18, fontSize: 14 }}>
         {r.text.split("\n").map((line) => <li key={line}>{line.replace(/^- /, "")}</li>)}
-      </ul>
+      </List>
       <button type="button" className="button button--small" style={{ alignSelf: "flex-start" }} onClick={async () => {
         await recap.seen(r.month).catch(() => undefined);
         res.mutate({ ...r, show: false, seen: true });
