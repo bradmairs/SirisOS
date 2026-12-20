@@ -1,6 +1,6 @@
 // Visual checks (6.0): open the main screens of the built app at phone and
 // desktop widths, with the API answered from fixtures, and fail when a page
-// scrolls sideways, a widget pokes out of the screen, the dock isn't at the
+// scrolls sideways, a widget pokes out of the screen or anything out of its card (12.52), the dock isn't at the
 // bottom, or a screen throws. Screenshots land in visual-check/ (CI keeps
 // them as an artifact). Run after `npm run build`: `npm run visual`.
 import { spawn } from "node:child_process";
@@ -135,6 +135,14 @@ const FIXTURES = [
   ["/api/v1/patterns", { at: "2026-11-24T07:00", days: 120, sources: ["sleep_hours"], patterns: [
     { id: "drinks-hrv", text: "After drinking, your HRV next morning 57 ms on average, against 72 ms after a day without.", try: "Try a dry week and watch whether HRV comes back up.", strength: 1.2, worse: true, days: 99 },
     { id: "busy-sleep", text: "After a busy calendar, you slept 6.6 h on average, against 7.4 h after a lighter one.", try: "On busy days, keep the evening quiet and wind down on time.", strength: 0.6, worse: true, days: 88 }] }],
+  // 12.52: Your year's goals, with the long ones that once ran off the screen.
+  ["/api/v1/goals", { year: 2026, today: "2026-12-20", through_year: 97, set_them: false, goals: [
+    { id: "s", title: "Sleep 8 hours a night on average", kind: "measure", target: 8, unit: "h", progress: 0, done: false, notes: "", value: null, percent: null, state: "unknown", source: null, category: "health", per: "year", entry: "amount" },
+    { id: "m", title: "Meditate 5 times per week on average throughout the year", kind: "measure", target: 5, unit: "days a week", progress: 0, done: false, notes: "", value: null, percent: null, state: "unknown", source: null, category: "health", per: "week", entry: "day", total: 0, today_logged: 0 },
+    { id: "q", title: "Barbell Squat 100 kg", kind: "lift", target: 100, unit: "kg", progress: 0, done: false, notes: "", value: 0, percent: 0, state: "on_track", source: null, category: "fitness", from_app: "gym", by: "2026-12-19" },
+    { id: "b", title: "Dumbbell Bench Press 45 kg × 8", kind: "lift", target: 45, unit: "kg", progress: 0, done: false, notes: "", value: 0, percent: 0, state: "on_track", source: null, category: "fitness", from_app: "setstra", by: "2026-12-19", reps: 8 },
+    { id: "c", title: "Get Chartered", kind: "done", target: null, unit: "", progress: 0, done: false, notes: "", value: 0, percent: 0, state: "open", source: null, category: "career" }],
+    categories: [{ id: "health", label: "Health", goals: 2, done: 0, behind: 0 }, { id: "fitness", label: "Fitness", goals: 2, done: 0, behind: 0 }, { id: "career", label: "Career", goals: 1, done: 0, behind: 0 }], measures: [] }],
   ["/api/v1/goals/steer", { year: 2026, through_year: 90, goals: [], behind: [{ id: "g1", title: "Run 1,200 km", state: "behind", value: 900, target: 1200, unit: "km", projected: 1007.7, projected_percent: 84, weekly: 50, weeks_left: 6, step: { text: "Run 50 km this week: 4 runs of about 12 km." } }] }],
   ["/api/v1/home/usage", { on: true, phases: {} }],
   ["/api/v1/push/active", { inapp: [{ key: "task:t1", title: "Call the plumber about the hot water", body: "Before 5pm, they close early on Fridays.", url: "/tasks", at: "2026-11-21T01:00:00Z" }] }],
@@ -328,12 +336,32 @@ try {
           .map((el) => ({ el, r: el.getBoundingClientRect() }))
           .filter(({ el, r }) => r.width > 0 && r.height > 0 && (r.right > width + 1 || r.left < -1) && !scrolls(el))
           .map(({ el, r }) => `${(typeof el.className === "string" && el.className) || el.tagName.toLowerCase()} (${Math.round(r.left)}–${Math.round(r.right)})`);
+        // 12.52: anything sticking out past the side of its own card (a goal's line once ran past the card and off the
+        // screen, with its buttons out of reach), unless something between clips it or scrolls it sideways.
+        const clips = (el, card) => {
+          for (let p = el.parentElement; p && p !== card; p = p.parentElement) {
+            const o = getComputedStyle(p).overflowX;
+            if (o !== "visible") return true;
+          }
+          return false;
+        };
+        const spill = [...document.querySelectorAll(".shell .glass *")]
+          .map((el) => ({ el, card: el.parentElement.closest(".glass"), r: el.getBoundingClientRect() }))
+          .filter(({ el, card, r }) => {
+            if (!card || r.width === 0 || r.height === 0 || getComputedStyle(el).position === "fixed") return false;
+            const c = card.getBoundingClientRect();
+            return (r.right > c.right + 1 || r.left < c.left - 1) && !clips(el, card);
+          })
+          .filter(({ el }, _, all) => !all.some((o) => o.el !== el && o.el.contains(el)))  // the outermost one says enough
+          .map(({ el, card, r }) => { const c = card.getBoundingClientRect();
+            return `${(typeof el.className === "string" && el.className) || el.tagName.toLowerCase()} "${(el.textContent || "").trim().slice(0, 40)}" (${Math.round(r.left)}–${Math.round(r.right)} in a card ${Math.round(c.left)}–${Math.round(c.right)})`; });
         const dock = document.querySelector(".dock");
         const d = dock && getComputedStyle(dock).display !== "none" ? dock.getBoundingClientRect() : null;
-        return { scroll: document.documentElement.scrollWidth, width, wide: wide.slice(0, 5), dockBottom: d ? Math.round(innerHeight - d.bottom) : null };
+        return { scroll: document.documentElement.scrollWidth, width, wide: wide.slice(0, 5), spill: spill.slice(0, 5), dockBottom: d ? Math.round(innerHeight - d.bottom) : null };
       });
       if (layout.scroll > layout.width + 1) failures.push(`${where}: the page scrolls sideways (${layout.scroll}px wide on a ${layout.width}px screen)`);
       for (const w of layout.wide) failures.push(`${where}: pokes out of the screen: ${w}`);
+      for (const w of layout.spill) failures.push(`${where}: pokes out of its card: ${w}`);
       if (layout.dockBottom != null && (layout.dockBottom < 0 || layout.dockBottom > 60)) failures.push(`${where}: the dock is ${layout.dockBottom}px off the bottom`);
       for (const e of errors) failures.push(`${where}: threw ${e}`);
       await page.screenshot({ path: `${OUT}/${size.name}${screen === "/" ? "-home" : screen.replace(/[/?=]/g, "-")}.png`, fullPage: true });

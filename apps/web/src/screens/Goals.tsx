@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { undoable } from "../components/Undo";
-import { Check, ChevronLeft, ChevronRight, Minus, Plus, Sparkles, Target, Trash2 } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Minus, Pencil, Plus, Sparkles, Target, Trash2 } from "lucide-react";
 import { refreshResource, useResource } from "../api/resource";
 import { gym } from "../api/gym";
 import { CATEGORY_LABEL, FIXED_KINDS, goals, KIND_LABEL, type CategorySummary, type GoalCategory, type GoalKind, type GoalSuggestion, type Measure,
@@ -171,6 +171,7 @@ function GoalRow({ goal: g, busy, through, today, onChange, onRemove, onLog }: {
   onLog?: (day: string, amount: number) => void;
 }) {
   const [gone, setGone] = useState(false);  // 11.15: removed, waiting on Undo
+  const [editing, setEditing] = useState(false);  // 12.52
   const state = STATE[g.state];
   const amount = g.kind === "done" ? null : `${g.value == null ? "–" : num(g.value)} of ${num(g.target ?? 0)}${g.unit ? ` ${g.unit}` : ""}`;
   // 12.48: an average a week or month says what it's an average of: "23 days so far".
@@ -226,10 +227,61 @@ function GoalRow({ goal: g, busy, through, today, onChange, onRemove, onLog }: {
           <button type="button" className="icon-link" disabled={busy} aria-label={`One more for "${g.title}"`} onClick={() => onChange({ progress: g.progress + 1 })}><Plus size={15} aria-hidden="true" /></button>
         </span>
       )}
-      <button type="button" className="icon-link" disabled={busy} aria-label={`Remove "${g.title}"`} onClick={() => undoable({ text: `Removed "${g.title}"`, run: onRemove, hide: () => setGone(true), restore: () => setGone(false) })}>
-        <Trash2 size={14} aria-hidden="true" />
-      </button>
+      <span className="goal__actions">
+        <button type="button" className={`icon-link${editing ? " icon-link--on" : ""}`} disabled={busy} aria-pressed={editing} aria-label={`Edit "${g.title}"`} onClick={() => setEditing((e) => !e)}>
+          <Pencil size={14} aria-hidden="true" />
+        </button>
+        <button type="button" className="icon-link" disabled={busy} aria-label={`Remove "${g.title}"`} onClick={() => undoable({ text: `Removed "${g.title}"`, run: onRemove, hide: () => setGone(true), restore: () => setGone(false) })}>
+          <Trash2 size={14} aria-hidden="true" />
+        </button>
+      </span>
+      {editing && <EditGoal goal={g} busy={busy} onSave={(c) => { onChange(c); setEditing(false); }} onCancel={() => setEditing(false)} />}
     </li>
+  );
+}
+
+/** 12.52: a goal's words, target, unit and notes. One SETSTRA keeps in step is changed there (only its notes and category
+ *  here); one from the gym page's lift goals keeps its title from them, but its target can change here. */
+function EditGoal({ goal: g, busy, onSave, onCancel }: { goal: YearGoal; busy: boolean; onSave: (c: Partial<YearGoal>) => void; onCancel: () => void }) {
+  const [title, setTitle] = useState(g.title);
+  const [target, setTarget] = useState(g.target == null ? "" : String(g.target));
+  const [unit, setUnit] = useState(g.unit ?? "");
+  const [notes, setNotes] = useState(g.notes ?? "");
+  const [category, setCategory] = useState<GoalCategory>(g.category ?? "personal");
+  const own = !g.from_app;
+  const canTarget = g.kind !== "done" && g.from_app !== "setstra";
+  const targetOk = !canTarget || Number(target) > 0;
+  function save(e: FormEvent) {
+    e.preventDefault();
+    if (!title.trim() || !targetOk) return;
+    const c: Partial<YearGoal> = {};
+    if (own && title.trim() !== g.title) c.title = title.trim();
+    if (canTarget && Number(target) !== g.target) c.target = Number(target);
+    if (own && g.kind === "count" && unit.trim() !== (g.unit ?? "")) c.unit = unit.trim();
+    if (notes.trim() !== (g.notes ?? "")) c.notes = notes.trim();
+    if (category !== (g.category ?? "personal")) c.category = category;
+    if (Object.keys(c).length) onSave(c); else onCancel();
+  }
+  return (
+    <form className="goals__form goal__edit" onSubmit={save} aria-label={`Edit "${g.title}"`}>
+      {own ? <input className="field" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} aria-label="Goal" />
+        : <p className="muted" style={{ margin: 0, fontSize: 13 }}>{g.from_app === "setstra" ? "Set in My SETSTRA: change its weight or day there." : "From the gym page's lift goals: a new target changes it there too."}</p>}
+      {(canTarget || (own && g.kind === "count")) && (
+        <div className="row" style={{ gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+          {canTarget && <input className="field" style={{ flex: "1 1 100px", minWidth: 0 }} type="number" inputMode="decimal" min="0" step="any" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="Target" aria-label="Target" />}
+          {own && g.kind === "count" ? <input className="field" style={{ flex: "1 1 100px", minWidth: 0 }} value={unit} maxLength={20} onChange={(e) => setUnit(e.target.value)} placeholder="Unit, e.g. books" aria-label="Unit" />
+            : g.unit ? <span className="muted" style={{ fontSize: 14 }}>{g.unit}</span> : null}
+        </div>
+      )}
+      <select className="field" value={category} onChange={(e) => setCategory(e.target.value as GoalCategory)} aria-label="Category">
+        {(Object.keys(CATEGORY_LABEL) as GoalCategory[]).map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}
+      </select>
+      <textarea className="field" rows={2} value={notes} maxLength={1000} onChange={(e) => setNotes(e.target.value)} placeholder="Notes" aria-label="Notes" />
+      <div className="row" style={{ gap: 6 }}>
+        <button type="submit" className="button button--small button--primary" disabled={busy || !title.trim() || !targetOk}>Save</button>
+        <button type="button" className="button button--small" onClick={onCancel}>Cancel</button>
+      </div>
+    </form>
   );
 }
 

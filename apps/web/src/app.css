@@ -1832,7 +1832,14 @@ section[aria-label="Map of walks"] { scroll-margin-top: 84px; }  /* below the st
 .site-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; }
 .site-actions textarea, .site-actions input { width: 100%; }
 /* 12.36: yearly goals by category */
-.goals__group { display: grid; gap: 4px; }
+.goals__group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+/* 12.52: a goal's whole title and line show, wrapped, and its buttons stay inside the card (they once ran off the screen). */
+.goals__list .goal { flex-wrap: wrap; }
+.goal > .item__text { flex: 1 1 0; }
+.goal .item__title, .goal .item__subtitle { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.goal__actions { display: inline-flex; flex: none; gap: 0; }
+.goal__edit { flex: 1 1 100%; padding: 8px 0 4px 26px; }
+.icon-link--on { color: var(--accent); }
 .goals__group-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 6px 0 0; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .goals__group-head .muted { font-size: 12px; font-weight: 400; text-transform: none; letter-spacing: 0; }
 .goal__category { background: transparent; border: 0; color: inherit; font: inherit; padding: 0; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
