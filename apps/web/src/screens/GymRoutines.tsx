@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useState } from "react";
 import { undoable } from "../components/Undo";
 import { ArrowDown, ArrowUp, ListPlus, Medal, Plus, Sparkles, Trash2 } from "lucide-react";
@@ -20,7 +21,7 @@ export function RoutinesView({ g, onChange }: { g: Gym; onChange: () => void }) 
         <header className="widget__head"><ListPlus aria-hidden="true" /><span>Your routines</span>
           <button type="button" className="widget__source icon-link" onClick={() => setEditing({ id: "", name: "", days: [{ name: "Day 1", exercises: [] }], active: g.routines.length === 0 })}><Plus size={14} aria-hidden="true" /> New</button></header>
         {!g.routines.length && <p className="muted" style={{ margin: 0 }}>None yet: copy a starter below, or make your own.</p>}
-        <ul className="items">
+        <List className="items">
           {g.routines.map((r) => (
             <li key={r.id} className="item">
               <button type="button" className="item__text house__pick" onClick={() => setEditing(r)}>
@@ -30,12 +31,12 @@ export function RoutinesView({ g, onChange }: { g: Gym; onChange: () => void }) 
               {!r.active && <button type="button" className="chip chip--button" onClick={async () => { await gym.saveRoutine({ ...r, active: true }); onChange(); }}>Use</button>}
             </li>
           ))}
-        </ul>
+        </List>
       </Glass>
       <BuilderCard onDraft={(r) => setEditing(r)} />
       <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Starter routines">
         <header className="widget__head"><Medal aria-hidden="true" /><span>Starter routines</span></header>
-        <ul className="items">
+        <List className="items">
           {(tpl.data?.templates ?? []).map((t) => (
             <li key={t.id} className="item">
               <span className="item__text"><span className="item__title">{t.name}</span>
@@ -43,7 +44,7 @@ export function RoutinesView({ g, onChange }: { g: Gym; onChange: () => void }) 
               <button type="button" className="chip chip--button" onClick={() => copy(t.id)}>Copy</button>
             </li>
           ))}
-        </ul>
+        </List>
       </Glass>
       {editing && <RoutineEditor g={g} start={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); onChange(); }} />}
     </>

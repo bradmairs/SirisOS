@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Bell, BellOff, Pencil, Plus, RotateCcw, ShieldCheck, Trash2 } from "lucide-react";
 import { assistant } from "../api/hub";
@@ -70,7 +71,7 @@ export function ProtocolsManager() {
       {!cat && res.error && <p className="tone-critical" style={{ margin: 0 }}>Protocols need SirisAI 2.91 or later with Home Assistant set up.</p>}
       {!cat && !res.error && <div className="skeleton" style={{ height: 60 }} />}
       {cat && (
-        <ul className="items">
+        <List className="items">
           {cat.protocols.map((p) => (
             <li key={p.name} className="item">
               <span className={`item__text ${p.active === false ? "protocol--off" : ""}`}>
@@ -83,7 +84,7 @@ export function ProtocolsManager() {
               </button>
             </li>
           ))}
-        </ul>
+        </List>
       )}
       {cat && (
         <div className="row">

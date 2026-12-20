@@ -4,7 +4,7 @@ import { useResource } from "../api/resource";
 import { trails } from "../api/trails";
 import { Glass } from "../components/Glass";
 
-/** Home (12.6): your last walk and the year so far, from SirisTrails. Shown once there's a walk in the last 60 days. */
+/** Home (12.6): your last walk and the year so far, from SirisTrail. Shown once there's a walk in the last 60 days. */
 export function TrailsHomeCard() {
   const res = useResource("trails:home", () => trails.home(), { staleMs: 30 * 60_000, persist: true });
   const h = res.data;
@@ -16,7 +16,7 @@ export function TrailsHomeCard() {
   return (
     <Glass as="section" className="widget" aria-label="Walks">
       <header className="widget__head"><Footprints aria-hidden="true" /><span>Walks</span>
-        <Link className="widget__source icon-link" to="/trails">SirisTrails</Link></header>
+        <Link className="widget__source icon-link" to="/trails">SirisTrail</Link></header>
       <Link to="/trails" className="item item--button" style={{ textDecoration: "none", color: "inherit" }}>
         <span className="item__text">
           <span className="item__title">{last.name}</span>

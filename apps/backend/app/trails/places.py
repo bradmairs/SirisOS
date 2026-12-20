@@ -1,6 +1,6 @@
 """Names for walks from where they went (12.1).
 
-Apple Health keeps no name for a walk, so SirisTrails names each one from OpenStreetMap:
+Apple Health keeps no name for a walk, so SirisTrail names each one from OpenStreetMap:
 
 - **Hikes**: the named peak within PEAK_M of the walk's highest point ("Mt Arthur"), else the named track the route
   follows for at least TRAIL_SHARE of its length ("Abel Tasman Coast Track"), else the park or reserve most of it is in.
@@ -34,7 +34,7 @@ OVERPASS = [u for u in os.getenv("SIRISOS_TRAILS_OVERPASS", "https://overpass-ap
 MAX_TRIES = 4
 PLACE_VERSION = 3  # 12.2.2: Japan's prefectures (address "province"); 12.2.4: regions asked for at state level  # runs that couldn't reach Overpass before a walk is left with its place-name fallback
 NOMINATIM = os.getenv("SIRISOS_TRAILS_NOMINATIM", "https://nominatim.openstreetmap.org/reverse")
-UA = "SirisOS-SirisTrails/12 (self-hosted personal walk log)"
+UA = "SirisOS-SirisTrail/12 (self-hosted personal walk log)"
 PEAK_M = 250
 TRAIL_M = 35
 TRAIL_SHARE = 0.4

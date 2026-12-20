@@ -158,22 +158,21 @@ async def mind(hub: Hub) -> list[dict[str, Any]]:
 
 
 def push() -> list[dict[str, Any]]:
-    from app.push import store
+    """12.55: the iPhone app's notifications."""
+    from app.push import apns, appfeed
 
-    subs = store.subscriptions()
-    if not subs:
-        return [_item("push", "Phone notifications", "You", "off", "No device gets notifications: no network alerts, home jobs or approvals on the phone.",
-                      "On your iPhone: add SirisOS to the Home Screen, open it from there, then Inbox → Notifications → turn on.", link="/inbox")]
-    without_home = [s.label or "a device" for s in subs if "home" not in s.topics]
-    health = store.health()
-    broken = [(s.label or "a device", (health.get(s.endpoint) or {}).get("last_error") or "") for s in subs if store.failing(s, health.get(s.endpoint) or {})]
+    phones = appfeed.phones()
+    if not phones:
+        return [_item("push", "Phone notifications", "You", "off", "No iPhone has the SirisOS app's notifications on: no network alerts, home jobs or approvals on the phone.",
+                      "On your iPhone: in the SirisOS app, open Inbox → Notifications and tap This iPhone's settings.", link="/inbox")]
+    broken = [p for p in phones if p["last_error"]]
     if broken:
-        return [_item("push", "Phone notifications", "You", "problem",
-                      "Not reaching " + "; ".join(f"{label} ({why})" for label, why in broken) + ".",
-                      "On that device: Inbox → Notifications → Turn off, then turn on again.", link="/inbox")]
-    return [_item("push", "Phone notifications", "You", "on",
-                  f"{len(subs)} device{'s' if len(subs) != 1 else ''}." + (f" {', '.join(without_home)} skips home alerts (network, jobs, power)." if without_home else ""),
-                  link="/inbox")]
+        return [_item("push", "Phone notifications", "You", "problem", "; ".join(f"{p['label']}: {p['last_error']}" for p in broken),
+                      "Inbox → Notifications has a test button.", link="/inbox")]
+    if not apns.configured():
+        return [_item("push", "Phone notifications", "You", "problem", "They wait until the app checks, up to an hour or more: SirisOS has no Apple push key.",
+                      "Add the key in Inbox → Notifications.", ["SIRISOS_APNS_KEY_ID", "SIRISOS_APNS_TEAM_ID"], "/inbox")]
+    return [_item("push", "Phone notifications", "You", "on", f"Instant, on {', '.join(p['label'] for p in phones)}.", link="/inbox")]
 
 
 def backups() -> list[dict[str, Any]]:

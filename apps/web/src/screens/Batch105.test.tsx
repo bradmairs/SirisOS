@@ -18,11 +18,11 @@ const shell = (at: string) => render(
 );
 
 describe("SirisOS 10.5", () => {
-  it("lists 13 sections under headings instead of 26 screens", () => {
+  it("lists 14 sections under headings instead of 26 screens", () => {
     shell("/");
     const menu = screen.getByRole("navigation", { name: "Screens" });
     const sections = SECTIONS.flatMap((g) => g.sections);
-    expect(sections).toHaveLength(13);
+    expect(sections).toHaveLength(14);
     for (const s of sections) expect(within(menu).getByRole("link", { name: s.label })).toBeInTheDocument();
     for (const gone of ["Wrap Up", "Weekly Review", "Your Year", "Engineering", "Home Lab", "Terminal", "Trips", "Meals"]) {
       expect(within(menu).queryByRole("link", { name: gone })).not.toBeInTheDocument();
@@ -52,6 +52,17 @@ describe("SirisOS 10.5", () => {
     expect(sectionHref(server)).toBe("/homelab");
     shell("/");
     expect(within(screen.getByRole("navigation", { name: "Screens" })).getByRole("link", { name: "Server" })).toHaveAttribute("href", "/homelab");
+  });
+
+  it("opens Health on Health, with Fitness and SirisTrail in their own section (12.55)", () => {
+    localStorage.setItem("sirisos.section.health", "/trails");  // where Health last went, before they moved
+    shell("/trails");
+    const menu = within(screen.getByRole("navigation", { name: "Screens" }));
+    expect(menu.getByRole("link", { name: "Health" })).toHaveAttribute("href", "/health");
+    expect(menu.getByRole("link", { name: "Fitness" })).toHaveAttribute("aria-current", "page");
+    expect(within(screen.getByRole("navigation", { name: "Fitness" })).getAllByRole("link").map((l) => l.textContent)).toEqual(["Fitness", "SirisTrail"]);
+    const you = SECTIONS.find((g) => g.heading === "You")!;
+    expect(you.sections.map((s) => s.label)).toEqual(["Health", "Fitness", "Budget"]);
   });
 
   it("leaves single screens without tabs", () => {

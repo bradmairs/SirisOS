@@ -13,7 +13,7 @@ Read only, and one of the routes SirisAI's service key opens (service_key.py). T
   workouts, spending, dinners, tasks done, trips, habits. Any section that adds to the timeline is here too.
 - **search** (12.9): every time `q` comes up in the timeline in the last year ("when did I last go to Bunnings",
   "when did I last do legs"), newest first. The journal is never included in either.
-- **walks** (12.6): SirisTrails' walks and hikes in a period (default this year), or every one matching `q` (a name,
+- **walks** (12.6): SirisTrail's walks and hikes in a period (default this year), or every one matching `q` (a name,
   place, peak, park or track), with distance, time, climb and the weather.
 """
 

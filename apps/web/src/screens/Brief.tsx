@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { today as seenToday, useSeenPage } from "../components/Smart";
 import { EnergyMeter, ReadinessRing } from "./Health";
@@ -193,11 +194,11 @@ export function BriefView({ onClose, day }: { onClose?: () => void; day?: string
               <Sparkles aria-hidden="true" />
               <span>At a glance</span>
             </header>
-            <ul className="brief-hero__lines">
+            <List className="brief-hero__lines">
               {brief.headline.map((line) => (
                 <li key={line}>{line}</li>
               ))}
-            </ul>
+            </List>
           </Glass>
 
           {brief.changes && brief.changes.lines.length > 0 && (
@@ -206,9 +207,9 @@ export function BriefView({ onClose, day }: { onClose?: () => void; day?: string
                 <TrendingUp aria-hidden="true" />
                 <span>Since {brief.changes.label}</span>
               </header>
-              <ul className="brief-hero__lines">
+              <List className="brief-hero__lines">
                 {brief.changes.lines.map((line) => <li key={line}>{line}</li>)}
-              </ul>
+              </List>
             </Glass>
           )}
 
@@ -218,9 +219,9 @@ export function BriefView({ onClose, day }: { onClose?: () => void; day?: string
               <Card title="Readiness" Icon={Gauge}>
                 <div className="row readiness-row"><ReadinessRing r={brief.readiness} size={96} /><p style={{ margin: 0, fontSize: 14 }}>{brief.readiness.advice}</p></div>
                 {brief.energy && <EnergyMeter e={brief.energy} compact />}
-                <ul className="items">
+                <List className="items">
                   {brief.readiness.contributors.slice(0, 3).map((c) => <Row key={c.key} title={c.text} tone={c.score >= 60 ? "good" : c.score >= 40 ? "warning" : "critical"} />)}
-                </ul>
+                </List>
                 <Link to="/health" className="brief-link">Health</Link>
               </Card>
             )}
@@ -259,11 +260,11 @@ export function BriefView({ onClose, day }: { onClose?: () => void; day?: string
 
             <Card title="Schedule" Icon={CalendarDays} delay={40}>
               {brief.schedule.length ? (
-                <ul className="items">
+                <List className="items">
                   {brief.schedule.map((e, i) => (
                     <Row key={`${e.title}-${i}`} title={e.title} subtitle={[e.time, e.calendar, e.location].filter(Boolean).join(" · ")} />
                   ))}
-                </ul>
+                </List>
               ) : (
                 <p className="muted" style={{ margin: 0 }}>Nothing on the calendar today.</p>
               )}
@@ -279,14 +280,14 @@ export function BriefView({ onClose, day }: { onClose?: () => void; day?: string
 
             {(brief.tasks.length > 0 || brief.todo.length > 0) && (
               <Card title="Tasks" Icon={ListChecks} delay={80}>
-                <ul className="items">
+                <List className="items">
                   {brief.tasks.map((t, i) => (
                     <Row key={`${t.title}-${i}`} title={t.title} subtitle={[t.detail, t.source].filter(Boolean).join(" · ")} tone={t.tone} />
                   ))}
                   {brief.todo.map((t) => (
                     <Row key={`todo-${t}`} title={t} subtitle="To-do list" />
                   ))}
-                </ul>
+                </List>
               </Card>
             )}
 
@@ -296,35 +297,35 @@ export function BriefView({ onClose, day }: { onClose?: () => void; day?: string
                   {brief.email.unread ? `${brief.email.unread} unread since yesterday` : "No unread email."}
                 </p>
                 {brief.email.important.length > 0 && (
-                  <ul className="items">
+                  <List className="items">
                     {brief.email.important.map((m, i) => (
                       <Row key={`${m.subject}-${i}`} title={m.subject} subtitle={m.from} tone="warning" />
                     ))}
-                  </ul>
+                  </List>
                 )}
               </Card>
             )}
 
             {(brief.home.length > 0 || brief.health.length > 0) && (
               <Card title="Home & health" Icon={brief.home.length ? House : HeartPulse} delay={160}>
-                <ul className="items">
+                <List className="items">
                   {brief.home.map((h) => (
                     <Row key={h} title={h} />
                   ))}
                   {brief.health.map((h) => (
                     <Row key={h} title={h} tone="good" />
                   ))}
-                </ul>
+                </List>
               </Card>
             )}
 
             {brief.apps_attention.length > 0 && (
               <Card title="Needs a look" Icon={TriangleAlert} delay={200}>
-                <ul className="items">
+                <List className="items">
                   {brief.apps_attention.map((a) => (
                     <Row key={a.name} title={a.name} subtitle={a.detail || a.state} tone={a.state === "down" ? "critical" : "warning"} />
                   ))}
-                </ul>
+                </List>
               </Card>
             )}
 
@@ -336,11 +337,11 @@ export function BriefView({ onClose, day }: { onClose?: () => void; day?: string
                     {brief.career.cpd.expiring_90_days > 0 ? `; ${Math.round(brief.career.cpd.expiring_90_days)} h drop out within 90 days` : ""}.
                   </p>
                 )}
-                <ul className="items">
+                <List className="items">
                   {brief.career.next_steps.map((s, i) => (
                     <Row key={`${s.title}-${i}`} title={s.title} subtitle={s.detail} tone={s.kind === "cpd" ? "warning" : "neutral"} />
                   ))}
-                </ul>
+                </List>
                 <Link to="/career" className="brief-link" onClick={onClose}>Open Career</Link>
               </Card>
             )}
@@ -352,11 +353,11 @@ export function BriefView({ onClose, day }: { onClose?: () => void; day?: string
                 <Metric label="To check" value={String(brief.brain.unsure_links)} />
               </div>
               {brief.brain.highlights.length > 0 && (
-                <ul className="items">
+                <List className="items">
                   {brief.brain.highlights.map((h) => (
                     <Row key={h} title={h} />
                   ))}
-                </ul>
+                </List>
               )}
               <Link to="/brain" className="brief-link" onClick={onClose}>Open Brain</Link>
             </Card>
@@ -370,11 +371,11 @@ export function BriefView({ onClose, day }: { onClose?: () => void; day?: string
             <div className="widget-grid">
               {news.map((group, i) => (
                 <Card key={group.topic} title={group.topic} Icon={Newspaper} delay={i * 40}>
-                  <ul className="items">
+                  <List className="items">
                     {group.stories.map((s) => (
                       <Story key={s.url} story={s} />
                     ))}
-                  </ul>
+                  </List>
                 </Card>
               ))}
             </div>
@@ -438,7 +439,7 @@ function PastBriefs({ onClose }: { onClose: () => void }) {
       <h2 className="sheet__title">Past briefs</h2>
       {days === null && <div className="skeleton" style={{ height: 120 }} />}
       {days?.length === 0 && <p className="muted">No briefs kept yet. Each day's brief is kept for 60 days from now on.</p>}
-      <ul className="items">
+      <List className="items">
         {days?.map((d) => (
           <li key={d.date}>
             <button type="button" className="item brief-past" onClick={() => open(d.date)}>
@@ -451,7 +452,7 @@ function PastBriefs({ onClose }: { onClose: () => void }) {
             </button>
           </li>
         ))}
-      </ul>
+      </List>
     </Sheet>
   );
 }

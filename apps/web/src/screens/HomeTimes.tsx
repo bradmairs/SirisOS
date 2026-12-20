@@ -1,6 +1,8 @@
+import { List } from "../components/List";
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, RotateCcw } from "lucide-react";
 import { AUTO_DOCK, DAY_HIDDEN, DAY_WIDGETS, DOCK_CHOICES, SECTION_ORDER, move, schedule, whereZones, type DayPhase, type DayTimes, type HomeSchedule, type WhereZones } from "../api/home";
+import { refreshResource } from "../api/resource";
 import { Link } from "react-router-dom";
 import { Sheet } from "../components/Sheet";
 
@@ -150,7 +152,7 @@ export function HomeTimes({ onClose, onSaved }: { onClose: () => void; onSaved: 
             Whatever you pick, Home server, Siris apps and Power only show when they need you (the server always on weekends), and the
             car in the evening only when it needs charging. While you're out, Home goes last and protocols are hidden. On the tab
             bar, Automatic is the brief in the morning and Wrap Up from wind down (else Links), then Career at work, Smart Home at
-            home and Tasks when you're out.
+            home and Tasks when you're out; at the gym it's SETSTRA and at work it's Work, whatever the time.
           </p>
           {error && <div className="error-banner" role="alert" style={{ marginTop: 10 }}>{error}</div>}
           <div className="row" style={{ justifyContent: "space-between", marginTop: 18 }}>
@@ -177,13 +179,15 @@ function TimeRow({ label, weekday, weekend, onWeekday, onWeekend }: {
   );
 }
 
+const PLACE: Record<string, string> = { gym: "At the gym", work: "At work", driving: "Driving", home: "At home", out: "Out" };
+
 /** 12.31: which Home Assistant zones are the gym and which are work, so Home leads with SETSTRA or Work when you're
- * there. Saved as you tap. */
+ * there. Saved as you tap. 12.55: always here, with where you are now or what stops it, and which person is you. */
 export function GymAndWork() {
   const [w, setW] = useState<WhereZones | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { whereZones.get().then(setW).catch(() => setW(null)); }, []);
-  if (!w || !w.zones.length) return null;
+  if (!w || !Array.isArray(w.zones)) return null;
 
   async function pick(zone: string, as: "gym" | "work" | "") {
     if (!w) return;
@@ -192,22 +196,45 @@ export function GymAndWork() {
     if (as === "work") work.push(zone);
     setW({ ...w, gym, work });
     try {
-      const saved = await whereZones.save(gym, work);
-      setW((cur) => (cur ? { ...cur, ...saved } : cur));
+      await whereZones.save(gym, work);
+      setW(await whereZones.get());
+      refreshResource("home:context");  // and where that makes you now
       setError(null);
     } catch {
       setError("Couldn't save that: try again.");
     }
   }
 
+  async function follow(person: string) {
+    if (!w) return;
+    try {
+      await whereZones.save(w.gym, w.work, person);
+      setW(await whereZones.get());
+      refreshResource("home:context");
+      setError(null);
+    } catch {
+      setError("Couldn't save that: try again.");
+    }
+  }
+
+  const people = w.people ?? [];
   return (
-    <section className="times__phase" aria-label="Gym and work">
-      <h3 className="times__label" style={{ margin: "12px 0 4px" }}>Gym and work</h3>
+    <section className="times__phase" aria-label="Where you are">
+      <h3 className="times__label" style={{ margin: "12px 0 4px" }}>Where you are</h3>
+      {w.problem ? <p className="tone-warning" role="status" style={{ margin: "0 0 6px", fontSize: 14 }}>{w.problem}</p>
+        : w.place && <p style={{ margin: "0 0 6px", fontSize: 14 }}><strong>{PLACE[w.place] ?? w.place}</strong>{w.zone && w.zone.toLowerCase() !== "home" && w.zone !== "not_home" ? ` (${w.zone})` : ""} now.</p>}
+      {people.length > 1 && (
+        <label className="row" style={{ gap: 8, margin: "0 0 8px", fontSize: 14, whiteSpace: "nowrap" }}>You are
+          <select className="field" style={{ width: "auto" }} value={w.person ?? ""} aria-label="Which Home Assistant person is you" onChange={(e) => void follow(e.target.value)}>
+            {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        </label>
+      )}
       <p className="muted" style={{ margin: "0 0 6px", fontSize: 13 }}>
-        Your Home Assistant zones. When you're in one marked Gym, Home leads with SETSTRA; Work, with work.
-        {w.zone ? ` You're in ${w.zone} now.` : ""}
+        {w.zones.length ? "Your Home Assistant zones. In one marked Gym, Home and the tab bar lead with SETSTRA; Work, with work."
+          : !w.problem && "Home Assistant has no zones but home. Add your gym and work there (Settings → Areas, labels & zones → Zones), then say which is which here."}
       </p>
-      <ul className="items">
+      <List className="items">
         {w.zones.map((z) => {
           const as = w.gym.includes(z) ? "gym" : w.work.includes(z) ? "work" : "";
           return (
@@ -221,7 +248,7 @@ export function GymAndWork() {
             </li>
           );
         })}
-      </ul>
+      </List>
       {error && <div className="error-banner" role="alert">{error}</div>}
     </section>
   );

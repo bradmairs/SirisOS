@@ -1,3 +1,4 @@
+import { Rows } from "../components/List";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Award, BookOpen, Dumbbell, Footprints, Inbox, ListChecks, Table2, Zap } from "lucide-react";
@@ -117,14 +118,14 @@ function TrendsTable({ data }: { data: Trends }) {
     <Glass as="section" className="widget" style={{ minHeight: 0, marginTop: 16, overflowX: "auto" }} aria-label="The year as a table">
       <table className="trend-table">
         <thead><tr><th scope="col">Month</th>{cols.map((c) => <th key={c.key} scope="col">{c.title}</th>)}</tr></thead>
-        <tbody>
+        <Rows columns={cols.length + 1}>
           {[...data.months].reverse().map((r) => (
             <tr key={r.month}>
               <th scope="row">{monthName(r.month, "long")}</th>
               {cols.map((c) => { const v = r[c.key] as number | null; return <td key={c.key}>{v === null ? "–" : fmt(v, c.unit)}</td>; })}
             </tr>
           ))}
-        </tbody>
+        </Rows>
       </table>
     </Glass>
   );

@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useState } from "react";
 import { BarChart3, Eye, EyeOff } from "lucide-react";
 import { useResource } from "../api/resource";
@@ -27,20 +28,20 @@ function Unused() {
         <header className="widget__head"><Archive aria-hidden="true" /><span>Not used in three months</span></header>
         {msg && <p className="muted" role="status" style={{ margin: 0, fontSize: 13 }}>{msg}</p>}
         {d.due.length ? (
-          <ul className="everyday-list">
+          <List className="everyday-list">
             {d.due.map((f) => (
               <li key={f.id} className="everyday-row">
                 <span className="everyday-row__main">{unusedLine(f)}</span>
                 <UnusedButtons f={f} onDone={setMsg} />
               </li>
             ))}
-          </ul>
+          </List>
         ) : <p className="muted" style={{ margin: 0, fontSize: 14 }}>Nothing. {d.counting_since ? `SirisOS has been counting since ${longDay(d.counting_since)}; ` : ""}a section or card shows here once it's gone three months unused.</p>}
       </Glass>
       {d.removed.length > 0 && (
         <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Removed">
           <header className="widget__head"><Undo2 aria-hidden="true" /><span>Removed</span></header>
-          <ul className="everyday-list">
+          <List className="everyday-list">
             {d.removed.map((f) => (
               <li key={f.id} className="everyday-row">
                 <span className="everyday-row__main">{f.label}{f.kind === "sub" && f.section ? <span className="muted"> on {f.section}</span> : null}
@@ -48,7 +49,7 @@ function Unused() {
                 <button type="button" className="chip chip--button" onClick={() => void restore(f.id)}>Bring back</button>
               </li>
             ))}
-          </ul>
+          </List>
         </Glass>
       )}
     </>
@@ -86,7 +87,7 @@ export function SectionsUseScreen() {
           {since ? `Only ${Math.max(1, Math.round((Date.now() - new Date(`${since}T12:00:00`).getTime()) / 86_400_000))} days counted so far` : "Nothing counted yet"}: about a month gives a fair picture before hiding much.</p>}
         <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Sections">
           <header className="widget__head"><BarChart3 aria-hidden="true" /><span>Days opened, last four weeks</span></header>
-          <ul className="items">
+          <List className="items">
             {rows.map((s) => (
               <li key={s.id} className={`item sections-use${hidden.has(s.id) ? " sections-use--hidden" : ""}`}>
                 <s.Icon size={18} aria-hidden="true" className={s.days ? "" : "muted"} />
@@ -100,7 +101,7 @@ export function SectionsUseScreen() {
                   {hidden.has(s.id) ? <><EyeOff size={12} aria-hidden="true" /> Hidden</> : <><Eye size={12} aria-hidden="true" /> In menu</>}</button>
               </li>
             ))}
-          </ul>
+          </List>
           <p className="muted" style={{ margin: 0, fontSize: 12 }}>A hidden section is still in search, its address still works, and it shows in the menu while you're in it.</p>
           {msg && <p className="tone-warning" role="status" style={{ margin: 0, fontSize: 13 }}>{msg}</p>}
         </Glass>

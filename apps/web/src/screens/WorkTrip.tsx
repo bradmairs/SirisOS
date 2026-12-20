@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarClock, Gauge } from "lucide-react";
@@ -114,7 +115,7 @@ export function TripDays() {
     <Glass as="section" className="widget" aria-label="Work trip days">
       <header className="widget__head"><CalendarClock aria-hidden="true" /><span>Work trip days</span></header>
       <p className="muted" style={{ margin: 0, fontSize: 13 }}>On these days SirisOS asks on Home, and by a notification, for the odometer as you leave and when you're back.</p>
-      <ul className="items">
+      <List className="items">
         {rows.map((r, i) => (
           <li key={r.day}><div className="item" style={{ gap: 8, flexWrap: "wrap" }}>
             <span className="item__title" style={{ minWidth: 96 }}>{DAYS[r.day]}</span>
@@ -126,7 +127,7 @@ export function TripDays() {
               onClick={() => void save(rows.filter((_, j) => j !== i))}>Remove</button>
           </div></li>
         ))}
-      </ul>
+      </List>
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
         <button type="button" className="button button--small button--primary" onClick={() => void save(rows)}>Save times</button>
         {free.length > 0 && (

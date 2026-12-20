@@ -1,7 +1,5 @@
-import { syncPush } from "./api/push";
 import { ScrollToTop, VisitTracker, SectionTabs } from "./components/Sections";
 import { FeatureTracker } from "./components/FeatureTracker";
-import { inPrepFrame } from "./api/prepare";
 import { SyncBar } from "./components/SyncBar";
 import { AppPresence } from "./components/Smart";
 import { WorkoutBar } from "./components/WorkoutBar";
@@ -207,8 +205,6 @@ function Shell({ user, onSignOut }: { user: string; onSignOut: () => void }) {
   const [sheetFor, setSheetFor] = useState<string | null>(null);
   const sheetApp = sheetFor ? apps?.find((a) => a.id === sheetFor) : undefined;
   useEffect(warmScreens, []);
-  // 7.9: keep this install registered once for notifications (see syncPush).
-  useEffect(() => { if (!inPrepFrame()) syncPush().catch(() => undefined); }, []);
 
   return (
     <div className="frame">

@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useState, type FormEvent } from "react";
 import { ProjectVisits } from "../components/ProjectVisits";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -73,7 +74,7 @@ export function ProjectsScreen() {
       {data?.available && data.projects.length === 0 && <p className="muted" style={{ margin: "16px 6px" }}>No project notes in Siris yet.</p>}
       {active.length > 0 && (
         <Glass as="section" className="widget" style={{ minHeight: 0, marginTop: 16 }} aria-label="Active projects">
-          <ul className="items">{active.map((p) => <ProjectRow key={p.title} project={p} />)}</ul>
+          <List className="items">{active.map((p) => <ProjectRow key={p.title} project={p} />)}</List>
         </Glass>
       )}
       {finished.length > 0 && (
@@ -203,14 +204,14 @@ function ProjectBody({ page: p, text, setText, busy, add, tick, finish, note }: 
       <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Open tasks">
         <header className="widget__head"><Circle aria-hidden="true" /><span>Open tasks</span></header>
         {p.tasks.length === 0 && <p className="muted" style={{ margin: 0, fontSize: 14 }}>Nothing open.</p>}
-        <ul className="items">
+        <List className="items">
           {p.tasks.map((t) => (
             <li key={t.id} className="item">
               <button type="button" className="icon-link" aria-label={`Mark "${t.title}" done`} onClick={() => tick(t)}><Circle size={16} aria-hidden="true" /></button>
               <span className="item__text"><div className="item__title">{t.title}</div><div className="item__subtitle">{[dueLabel(t), t.source === "siris" ? "In the note" : t.source === "reminder" ? "Reminder" : "SirisOS"].filter(Boolean).join(" · ")}</div></span>
             </li>
           ))}
-        </ul>
+        </List>
         <form className="row" style={{ gap: 6 }} onSubmit={add}>
           <input className="field" value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a task, e.g. send levels friday" aria-label="New task for this project" />
           <button type="submit" className="button button--small button--primary" disabled={busy || !text.trim()} aria-label="Add task"><Plus size={15} aria-hidden="true" /></button>
@@ -222,7 +223,7 @@ function ProjectBody({ page: p, text, setText, busy, add, tick, finish, note }: 
         {p.meetings.upcoming.length + p.meetings.recent.length === 0 ? (
           <p className="muted" style={{ margin: 0, fontSize: 14 }}>{p.unavailable.includes("calendar") ? "The calendar didn't answer." : `None in the calendar naming ${p.names.join(" or ")}.`}</p>
         ) : (
-          <ul className="items">
+          <List className="items">
             {p.meetings.upcoming.map((e, i) => (
               <li key={`u${i}`} className="item">
                 <span className="item__dot dot-good" aria-hidden="true" />
@@ -235,7 +236,7 @@ function ProjectBody({ page: p, text, setText, busy, add, tick, finish, note }: 
                 <span className="item__text"><div className="item__title">{e.title}</div><div className="item__subtitle">{when(e.start)}</div></span>
               </li>
             ))}
-          </ul>
+          </List>
         )}
       </Glass>
 

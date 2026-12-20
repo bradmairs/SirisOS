@@ -1,3 +1,4 @@
+import { List } from "../../components/List";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Brain, Download, FileText, Loader2, NotebookPen, Plus, RotateCcw, Save, Trash2, Upload } from "lucide-react";
@@ -24,7 +25,7 @@ export function MinutesList() {
         {list.length > 0 && (
           <Glass as="section" className="widget" aria-label="Past minutes">
             <header className="widget__head"><FileText aria-hidden="true" /><span>Past minutes</span></header>
-            <ul className="items">
+            <List className="items">
               {list.map((m) => (
                 <li key={m.id}>
                   <Link to={m.id} className="item item--button" style={{ textDecoration: "none", color: "inherit" }}>
@@ -37,7 +38,7 @@ export function MinutesList() {
                   </Link>
                 </li>
               ))}
-            </ul>
+            </List>
           </Glass>
         )}
       </div>
@@ -283,7 +284,7 @@ function LearnedCard({ doc, onAgain }: { doc: MeetingMinutes; onAgain: () => voi
       {l?.status === "failed" && <p role="alert" style={{ margin: 0 }}>{l.error}</p>}
       {l?.status === "done" && l.filed.length === 0 && <p className="muted" style={{ margin: 0 }}>Nothing technical worth keeping in this one.</p>}
       {l && l.filed.length > 0 && (
-        <ul className="items">
+        <List className="items">
           {l.filed.map((f, i) => (
             <li key={i}>
               <Link to={`/brain?q=${encodeURIComponent(f.note)}`} className="item item--button" style={{ textDecoration: "none", color: "inherit" }}>
@@ -294,7 +295,7 @@ function LearnedCard({ doc, onAgain }: { doc: MeetingMinutes; onAgain: () => voi
               </Link>
             </li>
           ))}
-        </ul>
+        </List>
       )}
       {l?.status !== "learning" && <button type="button" className="show-more" style={{ alignSelf: "flex-start" }} onClick={onAgain}>{l ? "Ask SirisAI again" : "Send to SirisAI"}</button>}
     </Glass>

@@ -55,6 +55,7 @@ async def current(hub: Hub, now: datetime | None = None) -> dict[str, Any]:
     from app.smart import where as where_
 
     place = where_.place(whereabouts)
+    home = (presence or {}).get("home")
     tomorrow_top3 = (wrapup.saved(day) or {}).get("top3") or []
     plan = schedule.load()
     current_phase = schedule.phase(at, plan)
@@ -68,7 +69,8 @@ async def current(hub: Hub, now: datetime | None = None) -> dict[str, Any]:
         # The phone tab bar's last two buttons for now: "auto", or the screen you picked.
         "dock": plan.dock[current_phase].model_dump(),
         "local_time": at.isoformat(timespec="minutes"),
-        "home": (presence or {}).get("home"),
+        # 12.55: where you are answers it when SirisAI has no presence check.
+        "home": home if home is not None else (place == "home" if place else None),
         # When you got home (or left): null until SirisAI has seen a change.
         "home_since": (presence or {}).get("since"),
         "wrapped_up": wrapup.saved(day) is not None,
@@ -84,7 +86,6 @@ async def current(hub: Hub, now: datetime | None = None) -> dict[str, Any]:
 
 
 async def _whereabouts(hub: Hub) -> dict[str, Any] | None:
-    try:  # an older SirisAI without it (404) just means Home goes by the time of day
-        return await sirisai_api.get(hub, "/siris/hub/v1/whereabouts", timeout=5.0)
-    except Exception:  # noqa: BLE001
-        return None
+    from app.smart import whereabouts  # 12.55: straight from Home Assistant, or through SirisAI
+
+    return await whereabouts.read(hub)

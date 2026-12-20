@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Camera, HardHat, Mic, NotebookPen, Square } from "lucide-react";
@@ -88,12 +89,12 @@ function Active({ v, onChange }: { v: SiteVisit; onChange: () => void }) {
         {busy && <p className="muted" role="status" style={{ margin: 0, fontSize: 13 }}>{busy === "memo" ? "Transcribing…" : busy === "photo" ? "Saving the photo…" : "Saving…"}</p>}
         {msg && <p className="tone-warning" role="status" style={{ margin: 0, fontSize: 13 }}>{msg}</p>}
         {(v.notes.length > 0 || v.memos.length > 0) && (
-          <ul className="everyday-list">
+          <List className="everyday-list">
             {[...v.notes.map((n) => ({ at: n.at, text: n.text, kind: "Note" })), ...v.memos.map((m) => ({ at: m.at, text: m.text || "(couldn't be transcribed)", kind: "Memo" }))]
               .sort((a, b) => a.at.localeCompare(b.at)).map((r) => (
                 <li key={r.at + r.kind} className="everyday-row"><span className="everyday-row__main"><span className="muted">{clock(r.at)} · {r.kind}</span><br />{r.text}</span></li>
               ))}
-          </ul>
+          </List>
         )}
         {v.photos.length > 0 && <div className="site-photos">{v.photos.map((p) => <Photo key={p.id} visit={v.id} id={p.id} caption={p.caption} />)}</div>}
         {!v.draft && (
@@ -171,7 +172,7 @@ export function SiteVisitScreen() {
         {s && s.recent.length > 0 && (
           <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Recent site visits">
             <header className="widget__head"><HardHat aria-hidden="true" /><span>Recent visits</span></header>
-            <ul className="everyday-list">
+            <List className="everyday-list">
               {s.recent.map((v) => (
                 <li key={v.id} className="everyday-row"><span className="everyday-row__main">
                   <Link to={`/projects/${encodeURIComponent(v.project)}`}>{v.project}</Link>
@@ -179,7 +180,7 @@ export function SiteVisitScreen() {
                     {` · ${v.photos.length} photo${v.photos.length === 1 ? "" : "s"} · ${(v.actions ?? []).length} action${(v.actions ?? []).length === 1 ? "" : "s"}`}{v.filed ? " · in Siris" : ""}</span>
                 </span></li>
               ))}
-            </ul>
+            </List>
           </Glass>
         )}
       </div>

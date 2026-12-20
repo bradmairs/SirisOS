@@ -1,3 +1,4 @@
+import { List } from "../../components/List";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { BookMarked, Calculator as CalcIcon, ChevronRight, Plus, Star, Trash2 } from "lucide-react";
@@ -54,7 +55,7 @@ export function Projects() {
       {error && <div className="error-banner">{error}</div>}
       {list?.length === 0 && <p className="muted" style={{ margin: "0 4px" }}>No projects yet.</p>}
       <Glass className="widget" style={{ minHeight: 0, display: list?.length ? undefined : "none" }}>
-        <ul className="items">
+        <List className="items">
           {list?.map((p) => (
             <li key={p.id}>
               <Link className="item" to={`/engineering/projects/${p.id}`}>
@@ -69,7 +70,7 @@ export function Projects() {
               </Link>
             </li>
           ))}
-        </ul>
+        </List>
       </Glass>
       {creating && (
         <CreateProject
@@ -207,7 +208,7 @@ export function ProjectScreen() {
         {linkedStandards.length === 0 ? (
           <p className="muted">No standards referenced.</p>
         ) : (
-          <ul className="items">
+          <List className="items">
             {linkedStandards.map((l) => (
               <li key={l.id} className="item">
                 <BookMarked size={16} style={{ color: "#2dd4bf" }} aria-hidden="true" />
@@ -217,7 +218,7 @@ export function ProjectScreen() {
                 </button>
               </li>
             ))}
-          </ul>
+          </List>
         )}
       </Glass>
 
@@ -234,7 +235,7 @@ export function ProjectScreen() {
         <Sheet label="Link a calculation" onClose={() => setPicker(null)}>
           <h2 className="app-sheet__name" style={{ marginBottom: 12 }}>Link a calculation</h2>
           {calcs.length === 0 && <p className="muted">No saved calculations yet.</p>}
-          <ul className="items">
+          <List className="items">
             {calcs
               .filter((c) => !linkedCalcs.some((l) => l.target_id === c.id))
               .map((c) => (
@@ -253,7 +254,7 @@ export function ProjectScreen() {
                   </button>
                 </li>
               ))}
-          </ul>
+          </List>
         </Sheet>
       )}
     </>

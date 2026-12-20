@@ -1,3 +1,4 @@
+import { List } from "./List";
 import { ExternalLink, LoaderCircle, type LucideIcon } from "lucide-react";
 import type { HubApp, Widget } from "../api/types";
 import { isWidget } from "../api/types";
@@ -37,7 +38,7 @@ function WidgetBody({ widget }: { widget: Widget }) {
         </div>
       )}
       {widget.items.length > 0 ? (
-        <ul className="items">
+        <List className="items">
           {widget.items.map((item, i) => {
             const body = (
               <>
@@ -60,7 +61,7 @@ function WidgetBody({ widget }: { widget: Widget }) {
               </li>
             );
           })}
-        </ul>
+        </List>
       ) : (
         widget.metrics.length === 0 && <p className="muted">{widget.empty || "Nothing to show"}</p>
       )}

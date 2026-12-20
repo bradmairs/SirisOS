@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useRef, useState, type FormEvent } from "react";
 import { undoable } from "../components/Undo";
 import { Check, ChevronLeft, ChevronRight, Minus, Pencil, Plus, Sparkles, Target, Trash2 } from "lucide-react";
@@ -72,12 +73,12 @@ export function GoalsCard({ thisYear }: { thisYear: number }) {
                 <span>{summary.label}</span>
                 <span className="muted">{summary.done} of {summary.goals} done{summary.behind ? <> · <span className="tone-warning">{summary.behind} behind</span></> : null}</span>
               </h3>
-              <ul className="items goals__list">
+              <List className="items goals__list">
                 {items.map((g) => <GoalRow key={g.id} goal={g} busy={busy} through={year === thisYear ? data!.through_year : 100}
                   today={data!.today.startsWith(String(year)) ? data!.today : null}
                   onLog={(day, amount) => run(() => goals.log(year, g.id, day, amount))}
                   onChange={(c) => run(() => goals.change(year, g.id, c))} onRemove={() => run(() => goals.remove(year, g.id))} />)}
-              </ul>
+              </List>
             </section>
           ))}
         </>
@@ -85,7 +86,7 @@ export function GoalsCard({ thisYear }: { thisYear: number }) {
       {(data?.later?.length ?? 0) > 0 && (
         <div className="goals__later" aria-label="Later goals from SETSTRA">
           <p className="muted" style={{ margin: 0, fontSize: 13 }}>Gym goals due after {year}:</p>
-          <ul className="items">
+          <List className="items">
             {data!.later!.map((l) => (
               <li key={`${l.year}:${l.id}`} className="item">
                 <span className="item__text"><span className="item__title">{l.title}</span>
@@ -93,7 +94,7 @@ export function GoalsCard({ thisYear }: { thisYear: number }) {
                 <button type="button" className="chip chip--button" onClick={() => setYear(l.year)} aria-label={`Open the ${l.year} goals`}>{l.year} goals</button>
               </li>
             ))}
-          </ul>
+          </List>
         </div>
       )}
       {showForm ? <NewGoal year={year} busy={busy} measures={data?.measures ?? []} onAdd={(g) => run(async () => { await goals.add(year, g); setAdding(false); })} onCancel={list.length ? () => setAdding(false) : undefined} />
@@ -142,7 +143,7 @@ function GoalsReview({ year, items, busy, onDone }: { year: number; items: YearG
       <p style={{ margin: 0 }}><Sparkles size={14} aria-hidden="true" /> {items.length ? `${done} of ${items.length} done in ${year}.` : `No goals were set for ${year}.`}
         {open.length ? ` Carry the rest into ${year + 1}?` : ""}</p>
       {open.length > 0 && (
-        <ul className="items" aria-label="Not finished">
+        <List className="items" aria-label="Not finished">
           {open.map((g) => (
             <li key={g.id} className="item">
               <label className="row" style={{ gap: 8, alignItems: "center" }}>
@@ -151,7 +152,7 @@ function GoalsReview({ year, items, busy, onDone }: { year: number; items: YearG
               </label>
             </li>
           ))}
-        </ul>
+        </List>
       )}
       <button type="button" className="button button--small button--primary" style={{ alignSelf: "flex-start" }} disabled={busy} onClick={() => onDone(carry)}>
         {carry.length ? `Finish the review and carry ${carry.length} into ${year + 1}` : "Finish the review"}

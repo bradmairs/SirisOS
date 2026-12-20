@@ -69,7 +69,7 @@ export async function drawCard(walk: CardWalk, route: [number, number][]): Promi
     g.fillStyle = `${colour}55`; g.fill();
   }
   g.fillStyle = "rgba(255,255,255,0.5)"; g.font = `600 26px ${font}`; g.textAlign = "right";
-  g.fillText("SirisTrails", W - 80, 1330);
+  g.fillText("SirisTrail", W - 80, 1330);
   const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/png"));
   if (!blob) throw new Error("Couldn't draw the card.");
   return blob;

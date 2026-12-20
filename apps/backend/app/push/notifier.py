@@ -325,12 +325,9 @@ def payload_for(msg: dict[str, Any]) -> dict[str, Any]:
     return payload
 
 
-def without_replaced(subs: list[Any], app_targets: list[Any]) -> list[Any]:
-    """12.29: once the iPhone app collects notifications, the iPhone's home-screen web app stops getting them, so each one
-    arrives once (they came twice, the web app's first). The Mac's and the PC's browsers still get theirs."""
-    if not app_targets:
-        return subs
-    return [s for s in subs if not (s.label or "").strip().lower().startswith("iphone")]
+def web_targets(app_targets: list[Any]) -> list[Any]:
+    """12.55: web push is archived. A browser that had it on is only used while no iPhone has the app's notifications on."""
+    return [] if app_targets else list(store.subscriptions())
 
 
 async def deliver(messages: list[dict[str, Any]]) -> int:
@@ -341,10 +338,8 @@ async def deliver(messages: list[dict[str, Any]]) -> int:
 
     from app.push import smart
 
-    on = smart.channels()  # 12.45: web push and the iPhone app, each on or off by itself
-    app_targets = appfeed.targets() if on["app"] else []
-    web = without_replaced(store.subscriptions(), app_targets) if on["web"] else []
-    subs: list[Any] = [*web, *app_targets]  # 12.25: the iPhone app's queues too
+    app_targets = appfeed.targets()  # 12.25: the iPhone app's queues
+    subs: list[Any] = app_targets or web_targets(app_targets)
     sent_keys: list[str] = []
     count = 0
     client = shared_client()
@@ -392,9 +387,9 @@ async def check_in(now: datetime) -> int:
     'still working' note, so a phone that stopped receiving (a changed key,
     iOS dropping the subscription) shows up as failing instead of silent.
     Web Push on iPhone can't be silent, so it's a real, low-urgency one."""
-    from app.push import smart
+    from app.push import appfeed
 
-    if not smart.channels()["web"]:  # 12.45: web push is switched off: nothing to check
+    if appfeed.targets():  # 12.55: the iPhone app has taken over: nothing to check
         return 0
     cutoff = (now.astimezone(timezone.utc) - timedelta(days=QUIET_DAYS)).isoformat(timespec="seconds")
     health = store.health()

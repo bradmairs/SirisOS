@@ -1,3 +1,4 @@
+import { List } from "./List";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SeenMark } from "./Smart";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -349,7 +350,7 @@ export function InboxPanel({ limit = 4 }: { limit?: number }) {
             <span>SirisAI upkeep: {upkeep.length} thing{upkeep.length === 1 ? "" : "s"} it noticed about itself</span>
             <span className="muted">{openUpkeep ? "Hide" : "Show"}</span>
           </button>
-          {openUpkeep && <ul className="inbox-list">{upkeep.map((item) => <InboxRow key={item.id} item={item} onAct={act} />)}</ul>}
+          {openUpkeep && <List className="inbox-list">{upkeep.map((item) => <InboxRow key={item.id} item={item} onAct={act} />)}</List>}
           <button type="button" className="chip chip--button" disabled={clearing} onClick={gotAll}>{clearing ? "Clearing…" : "Got it, all of them"}</button>
         </div>
       )}
@@ -387,9 +388,9 @@ export function InboxScreen() {
         </Glass>
       ) : (
         <Glass as="section" className="inbox-panel" aria-label="Inbox">
-          <ul className="inbox-list">
+          <List className="inbox-list" startOpen={!!focus}>
             {items.map((item) => <InboxRow key={item.id} item={item} onAct={act} focused={item.id === focus} />)}
-          </ul>
+          </List>
         </Glass>
       )}
       {loaded && focus && !items.some((i) => i.id === focus) && (

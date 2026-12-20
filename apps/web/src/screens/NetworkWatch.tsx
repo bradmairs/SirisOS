@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useState } from "react";
 import { Pencil, ShieldAlert, Star } from "lucide-react";
 import { netwatch, type NetWatch, type WatchedDevice } from "../api/netwatch";
@@ -77,7 +78,7 @@ export function NetworkWatchCard() {
       {fresh.length > 0 && (
         <>
           <h3 className="maint__h">New on the network: are these yours?</h3>
-          <ul className="items">
+          <List className="items">
             {fresh.map((d) => (
               <li key={d.id} className="item maint__job">
                 <span className="item__dot dot-warning" aria-hidden="true" />
@@ -88,14 +89,14 @@ export function NetworkWatchCard() {
                 </div>
               </li>
             ))}
-          </ul>
+          </List>
         </>
       )}
 
       {watched.length > 0 && (
         <>
           <h3 className="maint__h">Watched: you'll hear if one drops off for 10 minutes</h3>
-          <ul className="items">
+          <List className="items">
             {watched.map((d) => (
               <li key={d.id} className="item">
                 <span className={`item__dot ${d.online ? "dot-good" : "dot-critical"}`} aria-hidden="true" />
@@ -105,14 +106,14 @@ export function NetworkWatchCard() {
                 {star(d)}
               </li>
             ))}
-          </ul>
+          </List>
         </>
       )}
 
       {blocked.length > 0 && (
         <>
           <h3 className="maint__h">Blocked</h3>
-          <ul className="items">
+          <List className="items">
             {blocked.map((d) => (
               <li key={d.id} className="item">
                 <span className="item__dot" aria-hidden="true" />
@@ -120,7 +121,7 @@ export function NetworkWatchCard() {
                 <button type="button" className="button button--small" disabled={busy === d.id} onClick={() => run(d.id, netwatch.block(d.id, false))}>Unblock</button>
               </li>
             ))}
-          </ul>
+          </List>
         </>
       )}
 

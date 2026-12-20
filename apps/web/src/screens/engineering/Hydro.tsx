@@ -1,3 +1,4 @@
+import { List } from "../../components/List";
 import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { BookOpen, Droplets, RotateCcw, Trash2 } from "lucide-react";
@@ -100,7 +101,7 @@ export function Hydro() {
         <>
           <h2 className="section-title">History</h2>
           <Glass className="widget" style={{ minHeight: 0 }}>
-            <ul className="items">
+            <List className="items">
               {history.map((h) => (
                 <li key={h.id} className="item">
                   <span className={`item__dot ${h.sufficient_evidence ? "dot-good" : "dot-warning"}`} aria-hidden="true" />
@@ -118,7 +119,7 @@ export function Hydro() {
                   </button>
                 </li>
               ))}
-            </ul>
+            </List>
           </Glass>
         </>
       )}

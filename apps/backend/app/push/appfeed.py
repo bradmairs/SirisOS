@@ -1,7 +1,6 @@
 """Notifications for the SirisOS iPhone app (12.25).
 
-Web Push can't reach the web app inside the iPhone app (a web view gets no push), and Apple's own push service needs
-the paid Apple Developer Program. So each paired iPhone that turns notifications on gets a queue here. The push loop
+The only way SirisOS notifies since 12.55 (web push is archived, see push/webpush.py). Each paired iPhone that turns notifications on gets a queue here. The push loop
 adds to it whatever it would have pushed to that phone, and the app collects it when iOS lets it: on opening, with
 iOS's background refresh, and each time Apple Health wakes it. It then shows each one as a real iOS notification,
 with buttons.
@@ -57,7 +56,9 @@ def register(device: str, topics: list[str], label: str, apns: str | None = None
     entry = doc["devices"].setdefault(device, {"queue": [], "seq": 0})
     entry.update(topics=topics, label=label, registered_at=entry.get("registered_at") or _now().isoformat(timespec="seconds"))
     if apns:  # 12.32: the phone's push token, for instant notifications through Apple (push/apns.py)
-        entry.update(apns=apns, apns_env=apns_env if apns_env in ("production", "sandbox") else "production")
+        if entry.get("apns") != apns:
+            entry["last_error"] = None  # a new token: what went wrong with the old one is over
+        entry.update(apns=apns, apns_env=entry["apns_env"] if entry.get("apns") == apns and entry.get("last_ok") and entry.get("apns_env") else apns_env or "production")
     json_store.write(_path(), doc)
     return status(device)
 
@@ -100,6 +101,38 @@ def add(device: str, payload: dict[str, Any], urgency: str = "normal") -> None:
         _push(device, entry["apns"], entry.get("apns_env") or "production", item)
 
 
+def phones() -> list[dict[str, Any]]:
+    """12.55: every paired iPhone with the app's notifications on, for Inbox → Notifications: how they reach it, and the
+    last time Apple took one or why it didn't."""
+    from app.push import apns
+
+    on = apns.configured()
+    docs = _load()["devices"]
+    return [{"device": t.device, "label": t.label or "iPhone", "topics": t.topics, "instant": on and bool(docs[t.device].get("apns")),
+             "token": bool(docs[t.device].get("apns")), "last_collected": docs[t.device].get("last_collected"),
+             "last_ok": docs[t.device].get("last_ok"), "last_error": docs[t.device].get("last_error")} for t in targets()]
+
+
+def test(device: str) -> dict[str, Any]:
+    """12.55: a real notification to one phone, and how it went."""
+    if device not in {t.device for t in targets()}:
+        return {"sent": False, "instant": False, "detail": "That iPhone doesn't have the app's notifications on."}
+    add(device, {"title": "SirisOS notifications are on", "body": "This came from your SirisOS server.", "url": "/inbox", "tag": "test"})
+    phone = next(p for p in phones() if p["device"] == device)
+    if phone["instant"] and not phone["last_error"]:
+        return {"sent": True, "instant": True, "detail": "Sent through Apple. It should arrive in a few seconds."}
+    if phone["last_error"]:
+        return {"sent": False, "instant": False, "detail": phone["last_error"]}
+    return {"sent": True, "instant": False, "detail": "Waiting for the app to collect it (on opening, or when iOS lets it). "
+            + ("Open the app once so it can send its push token." if apns_on() else "Add Apple's push key for instant ones.")}
+
+
+def apns_on() -> bool:
+    from app.push import apns
+
+    return apns.configured()
+
+
 def _push(device: str, token: str, env: str, item: dict[str, Any]) -> None:
     """12.32: straight to the phone through Apple, when SirisOS has an APNs key. The item stays queued either way;
     one Apple took is marked `pushed`, so the app doesn't show it again when it collects."""
@@ -107,9 +140,14 @@ def _push(device: str, token: str, env: str, item: dict[str, Any]) -> None:
 
     if not apns.configured():
         return
-    result = apns.send(token, env, item)
-    if result == "failed":
-        return
+    result, why = apns.send(token, env, item)
+    if result == "wrong-env":  # 12.55: a build from Xcode and one from TestFlight use different services: try the other
+        other = "sandbox" if env == "production" else "production"
+        result, _ = apns.send(token, other, item)
+        if result == "sent":
+            env = other
+        elif result == "wrong-env":
+            result = "gone"
     doc = _load()
     entry = doc["devices"].get(device)
     if entry is None:
@@ -117,7 +155,11 @@ def _push(device: str, token: str, env: str, item: dict[str, Any]) -> None:
     if result == "gone" and entry.get("apns") == token:
         entry.pop("apns", None)
         entry.pop("apns_env", None)
+    entry["last_error"] = None if result == "sent" else why
     if result == "sent":
+        entry["last_ok"] = _now().isoformat(timespec="seconds")
+        if entry.get("apns") == token:
+            entry["apns_env"] = env
         for queued in entry.get("queue", []):
             if queued.get("seq") == item["seq"]:
                 queued["pushed"] = True

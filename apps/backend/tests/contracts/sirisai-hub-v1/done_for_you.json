@@ -1,0 +1,31 @@
+{
+  "guest_mode": false,
+  "summary": "In the last 7 days I took 2 actions on my own.",
+  "items": [
+    {
+      "time": "2026-12-04T02:10:00+00:00",
+      "local_time": "13:10",
+      "area": "docker",
+      "what": "restarted the ollama container",
+      "why": "fix it: learned, tried by itself on 'SirisAI's chat model isn't answering'",
+      "outcome": "done",
+      "undo": null
+    },
+    {
+      "time": "2026-12-04T01:00:00+00:00",
+      "local_time": "12:00",
+      "area": "home",
+      "what": "turned off light.study",
+      "why": "presence: nobody home",
+      "outcome": "done",
+      "undo": 1
+    }
+  ],
+  "learned": [
+    {
+      "target": "Ollama",
+      "how": "restarted ollama; Ollama answers again",
+      "fixes_this_week": 1
+    }
+  ]
+}

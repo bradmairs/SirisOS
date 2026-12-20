@@ -36,7 +36,7 @@ JOBS: dict[str, tuple[str, str, int, str | None]] = {
     "gym-resend": ("Workouts to SirisAI", "Sends SirisAI any workouts it missed while it was down.", 300, None),
     "selftest": ("Daily self-test", "Checks SirisOS's own screens and data once a day.", 900, None),
     "standards": ("Standards updates", "Looks for new versions of your engineering standards (weekly).", 1800, None),
-    "trails": ("SirisTrails", "Names new walks, then the jobs below, every ten minutes.", 600, None),
+    "trails": ("SirisTrail", "Names new walks, then the jobs below, every ten minutes.", 600, None),
     "trails-naming": ("Walk names", "Names walks from OpenStreetMap.", 600, "trails"),
     "trails-weather": ("Walk weather", "Looks up the weather on each walk (Open-Meteo).", 600, "trails"),
     "trails-wishlist": ("Wishlist", "Finishes looking up tracks and ticks off ones you've walked.", 600, "trails"),

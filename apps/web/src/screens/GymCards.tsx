@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useState } from "react";
 import { undoable } from "../components/Undo";
 import { Link, useNavigate } from "react-router-dom";
@@ -16,11 +17,11 @@ export function GymCoachCard() {
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="This week's coach">
       <header className="widget__head"><Compass aria-hidden="true" /><span>{c.changes.length === 1 ? "One change this week" : `${c.changes.length} changes this week`}</span></header>
-      <ul className="items">
+      <List className="items">
         {c.changes.map((x) => (
           <li key={x.title} className="item"><span className="item__text"><span className="item__title">{x.title}</span><span className="item__subtitle">{x.why}</span></span></li>
         ))}
-      </ul>
+      </List>
     </Glass>
   );
 }
@@ -78,7 +79,7 @@ export function NigglesCard({ niggles, onChange }: { niggles: Niggle[]; onChange
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Niggles">
       <header className="widget__head"><Bandage aria-hidden="true" /><span>{niggles.length ? "Sparing" : "Niggles"}</span></header>
       {niggles.length > 0 ? (
-        <ul className="items">
+        <List className="items">
           {niggles.map((n) => (
             <li key={n.id} className="item">
               <span className="item__text"><span className="item__title">Sore {n.area}</span>
@@ -86,7 +87,7 @@ export function NigglesCard({ niggles, onChange }: { niggles: Niggle[]; onChange
               <button type="button" className="chip chip--button" onClick={() => heal(n.id)}>Healed</button>
             </li>
           ))}
-        </ul>
+        </List>
       ) : !adding && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Something sore? Tell SETSTRA and it swaps out what loads it until it's healed.</p>}
       {adding ? (
         <>
@@ -155,7 +156,7 @@ export function VideosCard({ videos, onChange }: { videos: Video[]; onChange: ()
           ) : null;
         })}
       </div>
-      <ul className="items">
+      <List className="items">
         {videos.map((v) => (
           <li key={v.id} className="item">
             <label className="row" style={{ gap: 8, flex: 1 }}><input type="checkbox" checked={pair.includes(v.id)} onChange={() => pick(v.id)} aria-label={`Compare ${label(v)}`} />
@@ -164,7 +165,7 @@ export function VideosCard({ videos, onChange }: { videos: Video[]; onChange: ()
               onClick={() => undoable({ text: "Deleted the video", run: async () => { await gym.deleteVideo(v.id); setPair((p) => p.filter((x) => x !== v.id)); onChange(); } })}><Trash2 size={14} aria-hidden="true" /></button>
           </li>
         ))}
-      </ul>
+      </List>
     </div>
   );
 }
@@ -184,7 +185,7 @@ export function BackupsCard({ onChange }: { onChange: () => void }) {
     onChange();
   };
   const list = res.data?.backups ?? [];
-  const { shown, toggle } = useShowMore(list, 8);
+  const { shown, toggle } = useShowMore(list, 5);
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Backups and export">
       <header className="widget__head"><Archive aria-hidden="true" /><span>Backups and export</span></header>

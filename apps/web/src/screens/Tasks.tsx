@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useState, type FormEvent } from "react";
 import { keep, unreachable } from "../api/outbox";
 import { AlarmClock, BrainCircuit, Briefcase, Check, Circle, House, ListChecks, ListTodo, Plus, Repeat2, Sparkles, Trash2 } from "lucide-react";
@@ -107,7 +108,7 @@ export function TaskRow({ task, onChanged, compact }: { task: TaskItem; onChange
 }
 
 function Group({ group, items, onChanged }: { group: TaskGroup; items: TaskItem[]; onChanged: (m: string) => void }) {
-  const { shown, toggle } = useShowMore(items, group === "someday" || group === "later" ? 5 : 12);
+  const { shown, toggle } = useShowMore(items, 5);
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label={GROUP_LABEL[group]}>
       <header className="widget__head">
@@ -244,7 +245,7 @@ export function HomeListsCard() {
         return (
           <Glass key={l.entity_id} as="section" className="widget" style={{ minHeight: 0 }} aria-label={l.name}>
             <header className="widget__head"><ListChecks aria-hidden="true" /><span>{l.name}</span><span className="widget__source">{todo.length ? `${todo.length} to get` : "All done"}</span></header>
-            <ul className="items">
+            <List className="items">
               {todo.map((i) => (
                 <li key={i.summary} className="item">
                   <button type="button" className="gym-sets__done" aria-label={`${i.summary}: done`} onClick={() => act(() => homeLists.done(l.entity_id, i.summary, true))}><Check size={16} aria-hidden="true" /></button>
@@ -257,7 +258,7 @@ export function HomeListsCard() {
                   <span className="item__text"><span className="item__title" style={{ textDecoration: "line-through" }}>{i.summary}</span></span>
                 </li>
               ))}
-            </ul>
+            </List>
             <form className="row" style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); const v = (adding[l.entity_id] ?? "").trim(); if (v) act(() => homeLists.add(l.entity_id, v)).then(() => setAdding({ ...adding, [l.entity_id]: "" })); }}>
               <input className="field" style={{ flex: 1, minWidth: 0 }} placeholder={`Add to ${l.name}`} aria-label={`Add to ${l.name}`} value={adding[l.entity_id] ?? ""} maxLength={200}
                 onChange={(e) => setAdding({ ...adding, [l.entity_id]: e.target.value })} />

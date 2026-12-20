@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useState, type FormEvent } from "react";
 import { HEALTH_SENDER } from "../features";
 import { Link, useSearchParams } from "react-router-dom";
@@ -158,9 +159,9 @@ function PlanCard({ t, onEdit }: { t: Training; onEdit: () => void }) {
             </div>
           )}
           {t.zones && (
-            <ul className="items">
+            <List className="items">
               {t.zones.zones.map((z) => <li key={z.name} className="item"><span className="item__text"><span className="item__title">{z.name}</span></span><span className="muted">{z.low}–{z.high} bpm</span></li>)}
-            </ul>
+            </List>
           )}
           <p className="muted" style={{ margin: 0, fontSize: 13 }}>{t.zones ? `Zones from the highest heart rate your workouts recorded (${t.zones.max_hr} bpm). ` : ""}Paces from your best recent run.</p>
         </Glass>

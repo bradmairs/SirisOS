@@ -1,4 +1,4 @@
-"""12.6: SirisTrails streets explored, the wishlist, Home, the monthly recap and SirisAI's facts."""
+"""12.6: SirisTrail streets explored, the wishlist, Home, the monthly recap and SirisAI's facts."""
 
 import json
 from datetime import datetime, timedelta, timezone

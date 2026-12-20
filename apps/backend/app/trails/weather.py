@@ -89,7 +89,7 @@ def fill_pending(limit: int = 60, now: datetime | None = None) -> int:
     todo = [w for w in service.load()["walks"] if "weather" not in w and (w.get("weather_retry") or 0) < MAX_TRIES and w.get("start_point")
             and _hours(w)[1] < now - timedelta(hours=2)][:limit]
     done = 0
-    with httpx.Client(timeout=20, headers={"User-Agent": "SirisOS-SirisTrails/12 (self-hosted personal walk log)"}) as client:
+    with httpx.Client(timeout=20, headers={"User-Agent": "SirisOS-SirisTrail/12 (self-hosted personal walk log)"}) as client:
         for walk in todo:
             try:
                 got = fetch(client, walk, now)

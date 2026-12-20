@@ -1,7 +1,8 @@
+import { List } from "../components/List";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { undoable } from "../components/Undo";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowDown, ArrowLeftRight, ArrowUp, BellRing, Check, ChevronLeft, ChevronRight, GalleryHorizontal, Link2, List, Mic, MoreHorizontal, Plus, StickyNote, Timer, Trash2, Trophy, X } from "lucide-react";
+import { ArrowDown, ArrowLeftRight, ArrowUp, BellRing, Check, ChevronLeft, ChevronRight, GalleryHorizontal, Link2, List as ListIcon, Mic, MoreHorizontal, Plus, StickyNote, Timer, Trash2, Trophy, X } from "lucide-react";
 import { type Compare, type NoteAction, changeSet, chime, gym, loadActive, loadPlan, loadRest, moveEntry, parseSpoken, plates, saveActive, setE1rm, savePlan, saveRest, shortcuts, type Exercise, type GymRecord, type Plan, type Rest, type Session, type SetLog, type Summary } from "../api/gym";
 import { keep, unreachable } from "../api/outbox";
 import { brain } from "../api/hub";
@@ -438,7 +439,7 @@ export function GymWorkoutScreen() {
       </div>
       <div className="gym-view" role="group" aria-label="Show">
         <button type="button" className={`gym-view__btn${view === "list" ? " gym-view__btn--on" : ""}`} aria-pressed={view === "list"} onClick={() => setView("list")}>
-          <List size={14} aria-hidden="true" /> All exercises</button>
+          <ListIcon size={14} aria-hidden="true" /> All exercises</button>
         <button type="button" className={`gym-view__btn${view === "focus" ? " gym-view__btn--on" : ""}`} aria-pressed={view === "focus"}
           onClick={() => { setView("focus"); goTo(firstUndone(s.entries)); }}>
           <GalleryHorizontal size={14} aria-hidden="true" /> One at a time</button>
@@ -822,9 +823,9 @@ function Finished({ done, unit, extras = false }: { done: Done; unit: string; ex
           {extras && <FeelPicker session={s.id} />}
           <ShareWorkout id={s.id} unit={unit} />
           {(done.records ?? []).length > 0 && (
-            <ul className="items" aria-label="Records">
+            <List className="items" aria-label="Records">
               {done.records!.map((r) => <li key={r.text} className="item"><Trophy size={16} className="tone-warning" aria-hidden="true" /><span className="item__text"><span className="item__title">{r.text}</span></span></li>)}
-            </ul>
+            </List>
           )}
         </>
       )}
@@ -846,7 +847,7 @@ function SwapSheet({ exercise, gymId, gymName, onPick, onClose }: { exercise: st
         <h2 className="sheet__title">Swap for</h2>
         {gymId && <label className="row" style={{ gap: 8, fontSize: 14 }}><input type="checkbox" checked={always} onChange={(e) => setAlways(e.target.checked)} /> Every time at {gymName ?? "this gym"}</label>}
         {!res.data && <div className="skeleton" style={{ height: 120 }} />}
-        <ul className="items">
+        <List className="items">
           {(res.data?.options ?? []).map((o) => (
             <li key={o.id} className="item">
               <button type="button" className="item__text house__pick" onClick={() => pick(o.id, o.weight)}>
@@ -855,7 +856,7 @@ function SwapSheet({ exercise, gymId, gymName, onPick, onClose }: { exercise: st
               </button>
             </li>
           ))}
-        </ul>
+        </List>
       </div>
     </Sheet>
   );

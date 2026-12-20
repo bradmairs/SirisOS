@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, CircleDashed, CirclePause, Clock, Database, Timer } from "lucide-react";
@@ -33,7 +34,7 @@ export function JobsScreen() {
         {d && d.feeds.length > 0 && (
           <Glass as="section" className="widget" aria-label="Data coming in">
             <header className="widget__head"><Database aria-hidden="true" /><span>Data coming in</span></header>
-            <ul className="items">
+            <List className="items">
               {d.feeds.map((f) => (
                 <li key={f.id}>
                   <Link to={f.url} className="item item--button" style={{ textDecoration: "none", color: "inherit" }}>
@@ -45,13 +46,13 @@ export function JobsScreen() {
                   </Link>
                 </li>
               ))}
-            </ul>
+            </List>
           </Glass>
         )}
         {d && (
           <Glass as="section" className="widget" aria-label="Jobs">
             <header className="widget__head"><Timer aria-hidden="true" /><span>Jobs</span></header>
-            <ul className="items">
+            <List className="items">
               {top.map((j) => [j, ...d.jobs.filter((c) => c.parent === j.id)]).flat().map((j) => {
                 const s = STATE[j.state];
                 return (
@@ -76,7 +77,7 @@ export function JobsScreen() {
                   </li>
                 );
               })}
-            </ul>
+            </List>
           </Glass>
         )}
         <NotificationLog />

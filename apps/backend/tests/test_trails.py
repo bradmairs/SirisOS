@@ -1,4 +1,4 @@
-"""11.22: SirisTrails: walks of an hour or more and every hike, with their routes, from Apple Health."""
+"""11.22: SirisTrail: walks of an hour or more and every hike, with their routes, from Apple Health."""
 
 import io
 import json
@@ -390,3 +390,12 @@ def test_the_weather_on_each_walk(monkeypatch) -> None:
     assert weather.fill_pending(now=START + timedelta(days=400)) == 0          # looked up once
     rec = service.summary()["weather_records"]
     assert rec["hottest"]["value"] == 14 and rec["wettest"]["value"] == 1.2 and walk["id"] == rec["coldest"]["id"]
+
+
+def test_the_page_opens_with_no_walks_yet(monkeypatch, tmp_path):
+    """12.55: before the first walk there's no index to stamp, and the page gave a server error."""
+    from app.trails import insights, service
+
+    monkeypatch.setenv("SIRISOS_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(insights, "_cache", {})
+    assert service.summary(None)["count"] == 0

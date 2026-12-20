@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Compass, Lightbulb, ListChecks, Target } from "lucide-react";
@@ -26,14 +27,14 @@ export function PlanCard() {
     <Glass as="section" className="widget" aria-label="Your plan for today">
       <header className="widget__head"><ListChecks aria-hidden="true" /><span>Your plan for today</span>
         <Link to="/tasks" className="widget__source">Tasks</Link></header>
-      <ul className="items">
+      <List className="items">
         {next.map((b) => (
           <li key={`${b.start}${b.title}`} className="item">
             <span className="item__text"><span className="item__title">{b.title}</span>
               <span className="item__subtitle">{ampm(b.start)}–{ampm(b.end)}{KIND[b.kind] ? ` · ${KIND[b.kind]}` : ""}{b.goal ? ` · for ${b.goal}` : ""}</span></span>
           </li>
         ))}
-      </ul>
+      </List>
       {p.left.length > 0 && <p className="muted" style={{ margin: 0, fontSize: 12 }}>{p.left.length} won't fit today: {p.left.slice(0, 2).map((l) => l.title).join(", ")}{p.left.length > 2 ? "…" : ""}. {p.left[0].why}</p>}
       {p.readiness != null && p.readiness < 40 && <p className="muted" style={{ margin: 0, fontSize: 12 }}>Readiness is low, so it's a lighter plan.</p>}
     </Glass>
@@ -56,14 +57,14 @@ export function AwayCard() {
   return (
     <Glass as="section" className="widget widget--wide" aria-label="While you were away">
       <header className="widget__head"><Compass aria-hidden="true" /><span>While you were away</span><span className="widget__source">{a.away_for}</span></header>
-      <ul className="items">
+      <List className="items">
         {a.items.map((i) => (
           <li key={i.kind + i.title} className="item">
             <span className="item__text"><Link to={i.url} className="item__title" style={{ color: "inherit" }}>{i.title}</Link>
               {i.lines.length > 0 && <span className="item__subtitle">{i.lines.join(" · ")}</span>}</span>
           </li>
         ))}
-      </ul>
+      </List>
       <button type="button" className="button button--small button--primary" style={{ alignSelf: "flex-start" }}
         onClick={async () => { await away.done(a.keys ?? []).catch(() => undefined); setA(null); }}>Got it</button>
     </Glass>
@@ -78,9 +79,9 @@ export function PatternsCard() {
   return (
     <Glass as="section" className="widget" aria-label="Patterns in your days">
       <header className="widget__head"><Lightbulb aria-hidden="true" /><span>Patterns in your days</span><span className="widget__source">{res.data!.days} days</span></header>
-      <ul className="stack" style={{ gap: 10, margin: 0, padding: 0, listStyle: "none" }}>
+      <List className="stack" style={{ gap: 10, margin: 0, padding: 0, listStyle: "none" }}>
         {list.map((p) => <PatternRow key={p.id} p={p} />)}
-      </ul>
+      </List>
     </Glass>
   );
 }
@@ -132,7 +133,7 @@ export function GoalsPaceCard({ all = false }: { all?: boolean }) {
     <Glass as="section" className="widget" aria-label={all ? "Goals: pace" : "Goals off pace"}>
       <header className="widget__head"><Target aria-hidden="true" /><span>{all ? "Pace" : "Goals off pace"}</span>
         {!all && <Link to="/year" className="widget__source">Your year</Link>}</header>
-      <ul className="items">
+      <List className="items">
         {goals.map((g) => (
           <li key={g.id} className="item">
             <span className="item__text"><span className="item__title">{g.title}</span>
@@ -142,7 +143,7 @@ export function GoalsPaceCard({ all = false }: { all?: boolean }) {
               </span></span>
           </li>
         ))}
-      </ul>
+      </List>
     </Glass>
   );
 }

@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useRef, useState } from "react";
 import { Calculator, Car, House, Inbox, Paperclip, Plus, ReceiptText, Trash2 } from "lucide-react";
 import { useResource } from "../api/resource";
@@ -68,12 +69,12 @@ function Summary({ y }: { y: TaxYear }) {
         {deps.length > 0 && <div><div className="muted" style={{ fontSize: 13 }}>To depreciate</div><div style={{ fontSize: 18, fontWeight: 600 }}>{deps.length} item{deps.length === 1 ? "" : "s"}</div></div>}
       </div>
       {(y.by_category.length > 0 || !!y.car_logbook?.deduction) && (
-        <ul className="budget-split__lines" aria-label="By category">
+        <List className="budget-split__lines" aria-label="By category">
           {y.by_category.map((b) => <li key={b.category}><span>{b.label} ({b.count})</span><span>{money(b.claimable)}</span></li>)}
           {y.wfh.claimable > 0 && <li><span>Working from home ({y.wfh.hours} h)</span><span>{money(y.wfh.claimable)}</span></li>}
           {y.car.claimable > 0 && <li><span>Car ({Math.min(y.car.km, y.car.cap)} km)</span><span>{money(y.car.claimable)}</span></li>}
           {!!y.car_logbook?.deduction && <li><span>Car, logbook ({y.car_logbook.work_pct}% of {money(y.car_logbook.spent)})</span><span>{money(y.car_logbook.deduction)}</span></li>}
-        </ul>
+        </List>
       )}
       {y.checks.map((c, i) => (
         <p key={i} role={c.level === "warn" ? "alert" : undefined} style={{ margin: 0, fontSize: 14, padding: "8px 12px", borderRadius: 12,
@@ -91,7 +92,7 @@ function ToSort({ y, onChange }: { y: TaxYear; onChange: () => void }) {
       <header className="widget__head"><Inbox aria-hidden="true" /><span>Receipts from email to sort ({y.to_sort.length})</span></header>
       {y.email_problem && <p className="muted" style={{ margin: 0, fontSize: 14 }}>Couldn't reach your email receipts just now ({y.email_problem}).</p>}
       {y.to_sort.length > 0 && <p className="muted" style={{ margin: 0, fontSize: 14 }}>This year's receipts kept from email. Claim the ones for work; the rest are put aside.</p>}
-      <ul className="items">
+      <List className="items">
         {y.to_sort.map((r) => (
           <li key={r.doc_id}>
             <div className="item">
@@ -108,7 +109,7 @@ function ToSort({ y, onChange }: { y: TaxYear; onChange: () => void }) {
             {open === r.doc_id && <ClaimForm y={y} from={r} onSaved={() => { setOpen(null); onChange(); }} onCancel={() => setOpen(null)} />}
           </li>
         ))}
-      </ul>
+      </List>
     </Glass>
   );
 }
@@ -206,7 +207,7 @@ function Claims({ y, onChange }: { y: TaxYear; onChange: () => void }) {
         )}
       </header>
       {!list.length && <p className="muted" style={{ margin: 0, fontSize: 14 }}>Nothing claimed for {y.label} yet.</p>}
-      <ul className="items">
+      <List className="items">
         {list.map((c) => (
           <li key={c.id}>
             <button type="button" className="item item--button" aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? null : c.id)}>
@@ -231,7 +232,7 @@ function Claims({ y, onChange }: { y: TaxYear; onChange: () => void }) {
             )}
           </li>
         ))}
-      </ul>
+      </List>
     </Glass>
   );
 }

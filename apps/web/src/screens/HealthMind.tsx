@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useRef, useState } from "react";
 import { undoable } from "../components/Undo";
 import { ArrowDown, ArrowUp, BookHeart, Brain, Check, ChevronDown, Flower2, LifeBuoy, Lightbulb, Lock, Pencil, Repeat, Shield, Smile, Trash2, Trophy, Wind } from "lucide-react";
@@ -104,12 +105,12 @@ function PatternsCard({ m }: { m: Mind }) {
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="What helps your mood">
       <header className="widget__head"><Lightbulb aria-hidden="true" /><span>What helps</span></header>
-      <ul className="items">
+      <List className="items">
         {m.patterns.map((p) => (
           <li key={p.key} className="item"><span className="item__text"><span className="item__title career-wrap">{p.text}</span>
             <span className="item__subtitle">{signed(p.with)} against {signed(p.without)}, over {p.days} days</span></span></li>
         ))}
-      </ul>
+      </List>
     </Glass>
   );
 }
@@ -304,7 +305,7 @@ function JournalCard({ m, onChange }: { m: Mind; onChange: () => void }) {
       {!open && m.journal_count > 0 && <Locked what={`Your journal (${m.journal_count} entr${m.journal_count === 1 ? "y" : "ies"})`} />}
       {open && list.error && <p className="tone-warning" style={{ margin: 0, fontSize: 13 }}>{list.error}</p>}
       {open && entries.length > 0 && (
-        <ul className="items">
+        <List className="items">
           {entries.map((j) => (
             <li key={j.id} className="item">
               <span className="item__text">
@@ -314,7 +315,7 @@ function JournalCard({ m, onChange }: { m: Mind; onChange: () => void }) {
               <button type="button" className="icon-link" aria-label="Delete the entry" onClick={async () => { if (window.confirm("Delete this entry?")) { await mind.unjournal(j.id); changed(); } }}><Trash2 size={14} aria-hidden="true" /></button>
             </li>
           ))}
-        </ul>
+        </List>
       )}
       {open && m.locking && <button type="button" className="chip chip--button" style={{ alignSelf: "flex-start" }} onClick={lockNow}><Lock size={12} aria-hidden="true" /> Lock</button>}
       {!m.locking && m.journal_count > 0 && <p className="muted" style={{ margin: 0, fontSize: 12 }}>Add a passkey (Security) and your journal and Clarity open only with Face ID.</p>}
@@ -394,9 +395,9 @@ function ClarityBody() {
       {editing ? <PlanEditor c={c} onSaved={(next) => { set(next); setEditing(false); }} /> : (
         <div className="stack" style={{ gap: 4 }}>
           <span className="muted" style={{ fontSize: 13 }}>Why it matters to you</span>
-          {c.reasons.length ? <ul className="mind-list">{c.reasons.map((r) => <li key={r}>{r}</li>)}</ul> : <p className="muted" style={{ margin: 0, fontSize: 13 }}>Add your reasons: they're shown when an urge hits.</p>}
+          {c.reasons.length ? <List className="mind-list">{c.reasons.map((r) => <li key={r}>{r}</li>)}</List> : <p className="muted" style={{ margin: 0, fontSize: 13 }}>Add your reasons: they're shown when an urge hits.</p>}
           <span className="muted" style={{ fontSize: 13 }}>Your plan</span>
-          {c.plan.length ? <ul className="mind-list">{c.plan.map((r) => <li key={r}>{r}</li>)}</ul> : <p className="muted" style={{ margin: 0, fontSize: 13 }}>e.g. phone charges outside the bedroom; Screen Time's web content limit on (Settings, Screen Time, Content & Privacy Restrictions).</p>}
+          {c.plan.length ? <List className="mind-list">{c.plan.map((r) => <li key={r}>{r}</li>)}</List> : <p className="muted" style={{ margin: 0, fontSize: 13 }}>e.g. phone charges outside the bedroom; Screen Time's web content limit on (Settings, Screen Time, Content & Privacy Restrictions).</p>}
           <button type="button" className="chip chip--button" style={{ alignSelf: "flex-start" }} onClick={() => setEditing(true)}>Edit reasons and plan</button>
         </div>
       )}
@@ -419,9 +420,9 @@ function UrgeMode({ c, trigger: first, began, onEnd }: { c: Clarity; trigger: st
     <div className="stack" style={{ gap: 10 }}>
       <p style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>It'll pass. Most urges peak and fade within 15 minutes.</p>
       <p className="muted" role="timer" style={{ margin: 0 }}>{Math.floor(gone / 60)}:{String(gone % 60).padStart(2, "0")} so far · {c.streak} days clear</p>
-      {c.reasons.length > 0 && <ul className="mind-list">{c.reasons.map((r) => <li key={r}>{r}</li>)}</ul>}
+      {c.reasons.length > 0 && <List className="mind-list">{c.reasons.map((r) => <li key={r}>{r}</li>)}</List>}
       <span className="muted" style={{ fontSize: 13 }}>Do one of these now</span>
-      <ul className="mind-list">{(c.plan.length ? c.plan : ALTERNATIVES).map((a) => <li key={a}>{a}</li>)}</ul>
+      <List className="mind-list">{(c.plan.length ? c.plan : ALTERNATIVES).map((a) => <li key={a}>{a}</li>)}</List>
       <details><summary className="muted" style={{ fontSize: 13 }}>Breathe with it</summary><Breathe minutes={2} tool="urge" /></details>
       <div className="row" style={{ gap: 6, flexWrap: "wrap" }} role="group" aria-label="What set it off?">
         {TRIGGERS.map((t) => <button key={t} type="button" aria-pressed={trigger === t.toLowerCase()} className={`chip chip--button ${trigger === t.toLowerCase() ? "chip--active" : ""}`} onClick={() => setTrigger(t.toLowerCase())}>{t}</button>)}
@@ -523,7 +524,7 @@ export function HabitsView() {
         <header className="widget__head"><Repeat aria-hidden="true" /><span>Habits</span></header>
         {!res.data && !res.error && <div className="skeleton" style={{ height: 80 }} aria-busy="true" />}
         {res.data && !habits.length && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Add one you want to do every day: stretch, read 20 pages, phone out of the bedroom.</p>}
-        <ul className="items">
+        <List className="items">
           {habits.map((h) => (
             <li key={h.id} className="item habit">
               <button type="button" className={`gym-sets__done ${h.today ? "gym-sets__done--on" : ""}`} aria-pressed={h.today} aria-label={`${h.name}: done today`}
@@ -564,7 +565,7 @@ export function HabitsView() {
               )}
             </li>
           ))}
-        </ul>
+        </List>
         <form className="stack" style={{ gap: 6 }} onSubmit={(e) => { e.preventDefault(); if (name.trim()) run(() => mind.addHabit(name.trim(), newDays, newGoal)).then(() => { setName(""); setNewDays([]); setNewGoal(30); }); }}>
           <span className="row" style={{ gap: 8 }}>
             <input className="field" style={{ flex: 1, minWidth: 0 }} placeholder="A new habit" aria-label="New habit" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
@@ -588,7 +589,7 @@ export function HabitsView() {
             <button type="button" className="chip chip--button" style={{ alignSelf: "flex-start" }} aria-expanded={showAchieved} onClick={() => setShowAchieved(!showAchieved)}>
               <Trophy size={12} aria-hidden="true" /> Achieved ({achieved.length})</button>
             {showAchieved && (
-              <ul className="items" aria-label="Achieved habits">
+              <List className="items" aria-label="Achieved habits">
                 {achieved.map((a) => (
                   <li key={`${a.id}:${a.on}`} className="item">
                     <span className="item__text">
@@ -598,7 +599,7 @@ export function HabitsView() {
                     {a.current && <button type="button" className="chip chip--button" onClick={() => run(() => mind.changeHabit(a.id, { archived: false }))}>Keep going</button>}
                   </li>
                 ))}
-              </ul>
+              </List>
             )}
           </>
         )}
@@ -607,14 +608,14 @@ export function HabitsView() {
             <button type="button" className="chip chip--button" style={{ alignSelf: "flex-start" }} aria-expanded={showStopped} onClick={() => setShowStopped(!showStopped)}>
               Stopped habits ({stopped.length})</button>
             {showStopped && (
-              <ul className="items" aria-label="Stopped habits">
+              <List className="items" aria-label="Stopped habits">
                 {stopped.map((s) => (
                   <li key={s.id} className="item">
                     <span className="item__text"><span className="item__title">{s.name}</span><span className="item__subtitle">{s.days_done} day{s.days_done === 1 ? "" : "s"} done</span></span>
                     <button type="button" className="chip chip--button" onClick={() => run(() => mind.changeHabit(s.id, { archived: false }))}>Bring back</button>
                   </li>
                 ))}
-              </ul>
+              </List>
             )}
           </>
         )}

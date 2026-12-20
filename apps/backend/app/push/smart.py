@@ -69,28 +69,10 @@ def _path():
 def load() -> dict[str, Any]:
     doc = json_store.read(_path(), {}) or {}
     for k, v in (("on", True), ("cap", DEFAULT_CAP), ("seen", {}), ("active", {}), ("busy_until", None), ("inapp", []),
-                 ("later", []), ("kinds", {}), ("pending", {}), ("log", []), ("today", {"date": None, "count": 0}), ("context", {}),
-                 ("channels", {})):
+                 ("later", []), ("kinds", {}), ("pending", {}), ("log", []), ("today", {"date": None, "count": 0}), ("context", {})):
         doc.setdefault(k, v)
-    doc["channels"] = {**CHANNELS, **{k: bool(v) for k, v in (doc.get("channels") or {}).items() if k in CHANNELS}}
+    doc.pop("channels", None)  # 12.45 to 12.54: web push and the app switched separately; web push is archived now
     return doc
-
-
-# 12.45: where notifications go, each switched on its own, so the web app's push and the iPhone app's don't double up.
-# "web": Web Push to browsers and home-screen web apps (kept, for a server-only setup); "app": the SirisOS iPhone app.
-# Off keeps the devices registered: switching back on needs nothing set up again.
-CHANNELS = {"web": True, "app": True}
-
-
-def channels() -> dict[str, bool]:
-    return dict(load()["channels"])
-
-
-def set_channels(changes: dict[str, bool]) -> dict[str, bool]:
-    doc = load()
-    doc["channels"].update({k: bool(v) for k, v in changes.items() if k in CHANNELS and v is not None})
-    save(doc)
-    return dict(doc["channels"])
 
 
 def save(doc: dict[str, Any]) -> None:
@@ -552,7 +534,7 @@ def report(now: datetime) -> dict[str, Any]:
                      "effective": mode(doc, k), "demoted": bool(entry.get("demoted")), "explicit": k.startswith(EXPLICIT)})
     rows.sort(key=lambda r: (-r["pushed"], r["label"]))
     totals = {x: sum(r[x] for r in rows) for x in ("pushed", "opened", "ignored", "spared")}
-    return {"on": doc["on"], "cap": doc["cap"], "channels": doc["channels"], "kinds": rows, "week": totals, "using_now": using_now(doc, now),
+    return {"on": doc["on"], "cap": doc["cap"], "kinds": rows, "week": totals, "using_now": using_now(doc, now),
             "devices": len(doc["active"]), "waiting": len(doc["later"])}
 
 

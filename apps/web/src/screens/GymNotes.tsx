@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useState } from "react";
 import { NotebookPen } from "lucide-react";
 import { gym, type NoteAction } from "../api/gym";
@@ -24,7 +25,7 @@ export function NoteActionList({ actions, onChange }: { actions: NoteAction[]; o
   };
   return (
     <div className="stack" style={{ gap: 8 }}>
-      <ul className="items" aria-label="From your note">
+      <List className="items" aria-label="From your note">
         {left.map((a) => (
           <li key={a.id} className="item gym-note-action">
             <span className="item__text"><span className="item__title" style={{ whiteSpace: "normal" }}>{a.text}</span>
@@ -35,7 +36,7 @@ export function NoteActionList({ actions, onChange }: { actions: NoteAction[]; o
             </span>
           </li>
         ))}
-      </ul>
+      </List>
       {said && <p className="tone-good" role="status" style={{ margin: 0, fontSize: 13 }}>{said}</p>}
     </div>
   );

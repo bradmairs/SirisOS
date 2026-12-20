@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useState } from "react";
 import { WallKeyCard } from "./Wall";
 import { AlertTriangle, Fingerprint, Info, Plus, ShieldCheck, Trash2 } from "lucide-react";
@@ -75,7 +76,7 @@ export function SecurityScreen() {
           <header className="widget__head"><Fingerprint aria-hidden="true" /><span>Passkeys</span></header>
           <p className="muted" style={{ margin: 0, fontSize: 14 }}>Sign in with Face ID or Touch ID instead of the password. A passkey stays on your devices (and in iCloud Keychain); SirisOS only keeps its public half.</p>
           {problem && <p className="tone-warning" style={{ margin: 0, fontSize: 14 }}>{problem}</p>}
-          <ul className="items">
+          <List className="items">
             {items?.map((p) => (
               <li key={p.id} className="item">
                 <span className="item__text">
@@ -85,7 +86,7 @@ export function SecurityScreen() {
                 <button type="button" className="icon-link" onClick={() => remove(p.id)} aria-label={`Remove ${p.label}`}><Trash2 size={15} aria-hidden="true" /></button>
               </li>
             ))}
-          </ul>
+          </List>
           {!problem && (
             <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
               <input className="field" style={{ flex: "1 1 160px" }} value={label} onChange={(e) => setLabel(e.target.value)} aria-label="Passkey name" />
@@ -112,7 +113,7 @@ export function SecurityScreen() {
         <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Settings check">
           <header className="widget__head"><ShieldCheck aria-hidden="true" /><span>Settings check</span></header>
           {checks?.length === 0 && <p className="tone-good" style={{ margin: 0 }}>Nothing to fix.</p>}
-          <ul className="items">
+          <List className="items">
             {checks?.map((c) => {
               const Icon = ICON[c.level];
               return (
@@ -122,7 +123,7 @@ export function SecurityScreen() {
                 </li>
               );
             })}
-          </ul>
+          </List>
           <p className="muted" style={{ margin: 0, fontSize: 13 }}>Wrong passwords are limited to 8 every 15 minutes from one device.</p>
         </Glass>
       </div>

@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useState } from "react";
 import { Zap } from "lucide-react";
 import { useResource } from "../api/resource";
@@ -27,7 +28,7 @@ function StandbySwitches() {
   return (
     <section aria-label="Standby killer">
       <h3 className="maint__h">Off overnight ({s.hours}) and when nobody's home</h3>
-      <ul className="items">
+      <List className="items">
         {s.suggestions.map((x) => (
           <li key={x.switch} className="item">
             <label className="row" style={{ gap: 10, fontSize: 14, flex: 1 }}>
@@ -37,7 +38,7 @@ function StandbySwitches() {
             </label>
           </li>
         ))}
-      </ul>
+      </List>
     </section>
   );
 }
@@ -46,7 +47,7 @@ function StandbySwitches() {
 export function PowerCard({ data, error, placements, onRoom }: {
   data: Power | null; error: string | null; placements: Placements; onRoom: (entityId: string, room: string | null) => void;
 }) {
-  const listed = useShowMore(data?.power ?? [], 6);
+  const listed = useShowMore(data?.power ?? [], 5);
   const total = data?.house_watts ?? (data?.power.length ? data.power.reduce((n, s) => n + s.watts, 0) : null);
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Power">
@@ -64,14 +65,14 @@ export function PowerCard({ data, error, placements, onRoom }: {
           {data.by_device && data.by_device.length > 0 && (
             <>
               <h3 className="maint__h">Today's biggest users</h3>
-              <ul className="items" aria-label="Today's biggest users">
+              <List className="items" aria-label="Today's biggest users">
                 {data.by_device.map((d) => (
                   <li key={d.entity_id} className="item">
                     <span className="item__text"><div className="item__title">{d.name}</div>
                       <div className="item__subtitle">{d.kwh.toFixed(2)} kWh{d.share != null ? ` · ${d.share}% of today` : ""}</div></span>
                   </li>
                 ))}
-              </ul>
+              </List>
             </>
           )}
           {data.always_on && (

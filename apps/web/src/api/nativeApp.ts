@@ -77,3 +77,12 @@ export function onNativeTab(handler: (to: string) => void): () => void {
   w.sirisosTab = listener;
   return () => { if (w.sirisosTab === listener) delete w.sirisosTab; };
 }
+
+/** 12.55: open the app's own Settings (notifications, Apple Health, Face ID). False when the app is older than 0.20. */
+export async function openAppSettings(): Promise<boolean> {
+  try {
+    return (await bridge()?.postMessage({ type: "settings" })) === true;
+  } catch {
+    return false;
+  }
+}

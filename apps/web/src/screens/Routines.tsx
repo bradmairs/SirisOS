@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Clapperboard, Droplets, Fuel as FuelIcon, Gauge, Mountain, PackageCheck, Plus, Thermometer, Trash2, Users } from "lucide-react";
@@ -36,9 +37,9 @@ export function WeekendCard() {
     <Glass as="section" className="widget" aria-label="This weekend">
       <header className="widget__head"><Mountain aria-hidden="true" /><span>This weekend</span><SeenMark k={`weekend:${w.days[0]}`} />{SETUP}</header>
       {best.length === 0 ? <p className="muted" style={{ margin: 0 }}>{w.note ?? "No dry, free daylight this weekend."}</p> : (
-        <ul className="items">
+        <List className="items">
           {best.map((x) => <WindowRow key={`${x.date}${x.start}`} w={x} />)}
-        </ul>
+        </List>
       )}
       {w.recover && <p className="muted" style={{ margin: 0, fontSize: 12 }}>Readiness says recover, so these are the easy ones.</p>}
       {w.routes.length === 0 && best.length > 0 && !best.some((x) => x.walk) && <p className="muted" style={{ margin: 0, fontSize: 12 }}>Add your usual routes and each window gets one that fits.</p>}
@@ -74,12 +75,12 @@ export function WatchTonightCard() {
       <header className="widget__head"><Clapperboard aria-hidden="true" /><span>Watch tonight</span>
         {t.minutes_to_bed != null && <span className="widget__source">{hm(t.minutes_to_bed)} till bed</span>}</header>
       {t.picks.length > 0 && (
-        <ul className="items">
+        <List className="items">
           {t.picks.map((p) => (
             <li key={p.title} className="item"><span className="item__text"><span className="item__title">{p.title}</span>
               {p.why && <span className="item__subtitle">{p.why}</span>}</span></li>
           ))}
-        </ul>
+        </List>
       )}
       {(eps.length > 0 || films.length > 0) && (
         <div style={{ fontSize: 13 }}>
@@ -175,13 +176,13 @@ function FuelBody({ f }: { f: Fuel }) {
       <p style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>{f.best.name} · {f.best.price.toFixed(1)}¢</p>
       <p className="muted" style={{ margin: 0, fontSize: 13 }}>{f.best.km_in} km in{f.best.off_km >= 0.3 ? `, ${f.best.off_km} km off the road` : ""}{f.saving_cents ? ` · ${f.saving_cents}¢ under the average on the way` : ""}</p>
       {options.length > 1 && (
-        <ul className="items">
+        <List className="items">
           {options.slice(0, 4).map((o) => (
             <li key={o.id} className="item"><span className="item__text"><span className="item__title">{o.name}</span>
               <span className="item__subtitle">{o.price.toFixed(1)}¢ · {o.km_in} km in</span></span>
               <a className="button button--small" href={o.maps} target="_blank" rel="noreferrer">Map</a></li>
           ))}
-        </ul>
+        </List>
       )}
       <p className="muted" style={{ margin: 0, fontSize: 11 }}>{f.note} {f.attribution}</p>
     </>
@@ -199,13 +200,13 @@ export function CatchupsCard() {
   return (
     <Glass as="section" className="widget" aria-label="Catch-ups">
       <header className="widget__head"><Users aria-hidden="true" /><span>Catch up</span><SeenMark k={`catchup:${seenToday()}`} /></header>
-      <ul className="items">
+      <List className="items">
         {c.overdue.slice(0, 3).map((p) => (
           <li key={p.id} className="item"><span className="item__text"><span className="item__title">{p.name}</span>
             <span className="item__subtitle">{p.days_since != null ? `${p.days_since} days since` : "Not yet"} · every {p.gap} days</span></span>
             <button type="button" className="button button--small" onClick={async () => res.mutate(await routines.caughtUp(p.id))}>Caught up</button></li>
         ))}
-      </ul>
+      </List>
       {free.length > 0 && <p className="muted" style={{ margin: 0, fontSize: 12 }}>Free: {free.join(", ")}</p>}
     </Glass>
   );
@@ -237,13 +238,13 @@ export function ContainerUpdatesCard() {
         <p className="muted" style={{ margin: 0 }}>Everything's up to date{d.checked_at ? ` (checked ${new Date(d.checked_at).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })})` : ""}.</p>
       ) : (
         <>
-          <ul className="items">
+          <List className="items">
             {updates.map((u) => (
               <li key={u.container} className="item"><span className="item__text"><span className="item__title">{u.container}</span>
                 <span className="item__subtitle">{[u.image, u.current && u.available ? `${u.current} → ${u.available}` : null].filter(Boolean).join(" · ")}</span></span>
                 <button type="button" className="button button--small" disabled={busy !== null || d.running} onClick={() => run([u.container], u.container)}>Update</button></li>
             ))}
-          </ul>
+          </List>
           {updates.length > 1 && <button type="button" className="button button--small button--primary" style={{ alignSelf: "flex-start" }} disabled={busy !== null || d.running} onClick={() => run([], "all")}>Update all</button>}
         </>
       )}
@@ -277,18 +278,18 @@ function ContainerHistoryList({ busy }: { busy: boolean }) {
       {Array.isArray(d.held) && d.held.length > 0 && (
         <>
           <p className="muted" style={{ margin: "4px 0 0", fontSize: 12 }}>Held on an earlier version (left out of updates until you update it):</p>
-          <ul className="items">
+          <List className="items">
             {d.held.map((n) => (
               <li key={n} className="item"><span className="item__text"><span className="item__title">{n}</span></span>
                 <button type="button" className="button button--small" disabled={busy} onClick={() => void act(n, "update")}>Update now</button></li>
             ))}
-          </ul>
+          </List>
         </>
       )}
       {history.length > 0 && (
         <details>
           <summary className="muted" style={{ fontSize: 13, cursor: "pointer" }}>Recent changes ({history.length})</summary>
-          <ul className="items" aria-label="Recent container changes">
+          <List className="items" aria-label="Recent container changes">
             {history.slice(0, 15).map((e, i) => (
               <li key={`${e.at}-${e.container}-${i}`} className="item">
                 <span className="item__text">
@@ -302,7 +303,7 @@ function ContainerHistoryList({ busy }: { busy: boolean }) {
                 )}
               </li>
             ))}
-          </ul>
+          </List>
         </details>
       )}
       {msg && <p style={{ margin: 0, fontSize: 12 }} role="status">{msg}</p>}
@@ -399,13 +400,13 @@ function RoutesSetup() {
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Weekend routes">
       <header className="widget__head"><Mountain aria-hidden="true" /><span>Weekend routes</span></header>
       <p className="muted" style={{ margin: 0, fontSize: 13 }}>Thursday evening, SirisOS picks the weekend's dry, free hours and the route that fits each. A walk when readiness says recover.</p>
-      <ul className="items">
+      <List className="items">
         {routes.map((r) => (
           <li key={r.id} className="item"><span className="item__text"><span className="item__title">{r.name}</span>
             <span className="item__subtitle">{KIND_LABEL[r.kind]} · {r.hours} h{r.km ? ` · ${r.km} km` : ""}</span></span>
             <button type="button" className="button button--small" aria-label={`Remove ${r.name}`} onClick={() => save(routes.filter((x) => x.id !== r.id))}>Remove</button></li>
         ))}
-      </ul>
+      </List>
       <form style={{ display: "flex", gap: 8, flexWrap: "wrap" }} onSubmit={async (e) => {
         e.preventDefault();
         if (!name.trim()) return;
@@ -466,13 +467,13 @@ function BinsSetup() {
       <p className="muted" style={{ margin: 0, fontSize: 13 }}>
         {res.data?.next ? `Next: ${res.data.next.text}, ${DAY(res.data.next.date, "long")}.` : "Add each bin and a day it was collected."} A notification at 7pm the night before.
       </p>
-      <ul className="items">
+      <List className="items">
         {bins.map((b, i) => (
           <li key={`${b.kind}${i}`} className="item"><span className="item__text"><span className="item__title">{BIN_LABEL[b.kind]}</span>
             <span className="item__subtitle">{b.every_weeks === 1 ? "Every week" : `Every ${b.every_weeks} weeks`} · {DAY(b.first, "long")}s</span></span>
             <button type="button" className="button button--small" aria-label={`Remove ${BIN_LABEL[b.kind]}`} onClick={() => save(bins.filter((_, j) => j !== i))}>Remove</button></li>
         ))}
-      </ul>
+      </List>
       <form style={{ display: "flex", gap: 8, flexWrap: "wrap" }} onSubmit={async (e) => { e.preventDefault(); if (first) await save([...bins, { kind, every_weeks: Number(every), first }]); }}>
         <select className="field" aria-label="Bin" value={kind} onChange={(e) => setKind(e.target.value as BinKind)} style={{ width: "auto" }}>
           {(Object.keys(BIN_LABEL) as BinKind[]).map((k) => <option key={k} value={k}>{BIN_LABEL[k]}</option>)}

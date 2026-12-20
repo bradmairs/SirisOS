@@ -30,17 +30,18 @@ const tab = (to: string): Tab => ({ ...SCREENS[to], label: SHORT[to] ?? SCREENS[
  * - the fourth is the brief in the morning, Wrap Up from wind down, and Links otherwise;
  * - the fifth is Work in work hours (8:00 to 4:30 on weekdays; 7.2), Smart Home when you're home,
  *   Tasks when you're out, and Career when SirisAI can't tell.
+ * - at the gym the fifth is SETSTRA, and at work it's Work, whatever the time (12.55);
  * - from 6 to 8 am, SETSTRA takes the fifth (or the fourth, if you've picked the fifth; 6.97).
  * With "Changes with the time of day" off it's Links and Career all day.
  */
-export function dockItems(ctx: Pick<HomeContext, "phase" | "home" | "dock"> | null, adapt = true, at = new Date()): Tab[] {
+export function dockItems(ctx: Pick<HomeContext, "phase" | "home" | "dock" | "where"> | null, adapt = true, at = new Date()): Tab[] {
   const fixed = NAV.filter((n) => n.dock !== false && n.to !== "/links" && n.to !== "/career");
   if (!adapt) return [...fixed, tab("/links"), tab("/career")];
   const phase: DayPhase = ctx?.phase ?? localPhase();
   const fourth = ctx?.dock?.fourth && ctx.dock.fourth !== "auto" ? ctx.dock.fourth
     : phase === "morning" ? "/brief" : phase === "winddown" || phase === "night" ? "/wrapup" : "/links";
   const fifth = ctx?.dock?.fifth && ctx.dock.fifth !== "auto" ? ctx.dock.fifth
-    : phase === "work" ? "/work" : ctx?.home === true ? "/house" : ctx?.home === false ? "/tasks" : "/career";
+    : ctx?.where?.place === "gym" ? "/gym" : ctx?.where?.place === "work" || phase === "work" ? "/work" : ctx?.home === true ? "/house" : ctx?.home === false ? "/tasks" : "/career";
   const slots = [fourth, fifth];
   if (gymTime(at) && !slots.includes("/gym")) {
     const free = ctx?.dock?.fifth && ctx.dock.fifth !== "auto" ? (ctx.dock.fourth && ctx.dock.fourth !== "auto" ? -1 : 0) : 1;
@@ -91,7 +92,7 @@ const COVERS = '[role="dialog"], [aria-modal="true"], .sidebar--open';
 /** The tabs, the one you're on and what's waiting, on the clock as well as on data. */
 function useDockTabs() {
   // The same context Home reads (shared and cached), so the two agree.
-  const ctx = useResource<HomeContext>("home:context", () => homeContext(), { refreshMs: 5 * 60_000, persist: true });
+  const ctx = useResource<HomeContext>("home:context", () => homeContext(), { refreshMs: 2 * 60_000, persist: true });
   const brainInbox = useResource("brain:inbox:count", () => brain.inboxCount(), { staleMs: 600_000, persist: true });
   const { items } = useInbox();
   const badges = dockBadges(items, brainInbox.data?.count ?? 0);

@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useState, type FormEvent } from "react";
 import { today as seenToday, useSeenPage } from "../components/Smart";
 import { Link } from "react-router-dom";
@@ -135,7 +136,7 @@ export function WrapUpScreen() {
               ) : (
                 <>
                   <p className="muted" style={{ margin: 0, fontSize: 14 }}>Still open: tick what you did, snooze the rest.</p>
-                  <ul className="items">{data.open.map((t) => <TaskRow key={t.id} task={t} compact onChanged={changed} />)}</ul>
+                  <List className="items">{data.open.map((t) => <TaskRow key={t.id} task={t} compact onChanged={changed} />)}</List>
                   <button type="button" className="chip chip--button" style={{ alignSelf: "flex-start" }} disabled={busy}
                     onClick={async () => {
                       setBusy(true);
@@ -165,7 +166,7 @@ export function WrapUpScreen() {
               <header className="widget__head"><CalendarCheck aria-hidden="true" /><span>2 · Today's meetings</span></header>
               {data.calendar_unavailable ? <p className="muted" style={{ margin: 0 }}>The calendar didn't answer.</p>
                 : data.meetings.length === 0 ? <p className="muted" style={{ margin: 0 }}>No meetings today.</p>
-                : <ul className="items">{data.meetings.map((m) => <Meeting key={`${m.title}-${m.start}`} m={m} onChanged={changed} />)}</ul>}
+                : <List className="items">{data.meetings.map((m) => <Meeting key={`${m.title}-${m.start}`} m={m} onChanged={changed} />)}</List>}
             </Glass>
 
             <Glass as="form" className="widget" style={{ minHeight: 0 }} onSubmit={save} aria-label="Tomorrow">

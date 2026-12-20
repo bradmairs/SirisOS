@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { Gauge } from "lucide-react";
 import { useResource } from "../api/resource";
 import { life, type Job } from "../api/life";
@@ -30,7 +31,7 @@ export function SpeedCard() {
       {stages.length === 0 ? (
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>No replies timed yet.</p>
       ) : (
-        <ul className="items">
+        <List className="items">
           {stages.map(([key, label]) => (
             <li key={key} className="item">
               <span className="item__text">
@@ -39,7 +40,7 @@ export function SpeedCard() {
               </span>
             </li>
           ))}
-        </ul>
+        </List>
       )}
       {quick > 0 && <p className="muted" style={{ margin: 0, fontSize: 13 }}>{quick} of the last {data.timings.recent.length} were home commands answered without the model.</p>}
       <p className="muted" style={{ margin: 0, fontSize: 13 }}>

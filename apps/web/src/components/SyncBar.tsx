@@ -1,3 +1,4 @@
+import { List } from "./List";
 import { useEffect, useState } from "react";
 import { CloudOff, RefreshCw, Check, Plane } from "lucide-react";
 import { useOnline } from "../api/online";
@@ -99,27 +100,27 @@ function OfflineSheet({ online, onClose, onPrepare, preparing }: { online: boole
       <section aria-label="Waiting to sync" style={{ marginTop: 16 }}>
         <h3 className="section-title">Waiting to sync ({items.length})</h3>
         {items.length === 0 ? <p className="muted" style={{ margin: 0, fontSize: 14 }}>Nothing waiting.</p> : (
-          <ul className="items">
+          <List className="items">
             {items.map((p) => (
               <li key={p.at} className="item"><span className="item__text"><span className="item__title">{describe(p)}</span>
                 <span className="item__subtitle">{time(Date.parse(p.at))}</span></span>
                 <button type="button" className="button button--small" onClick={() => drop(p.at)} aria-label={`Let go: ${describe(p)}`}>Let go</button></li>
             ))}
-          </ul>
+          </List>
         )}
         {items.length > 0 && online && <button type="button" className="button button--small" onClick={() => void flush()}>Sync now</button>}
       </section>
       {bad.length > 0 && (
         <section aria-label="Didn't sync" style={{ marginTop: 16 }}>
           <h3 className="section-title">Didn't sync ({bad.length})</h3>
-          <ul className="items">
+          <List className="items">
             {bad.map((p) => (
               <li key={p.at} className="item"><span className="item__text"><span className="item__title">{describe(p)}</span>
                 <span className="item__subtitle">{p.why}</span></span>
                 <button type="button" className="button button--small" onClick={() => retry(p.at)}>Retry</button>
                 <button type="button" className="button button--small" onClick={() => drop(p.at)} aria-label={`Let go: ${describe(p)}`}>Let go</button></li>
             ))}
-          </ul>
+          </List>
         </section>
       )}
       <p className="muted" style={{ marginTop: 16, fontSize: 12 }}>

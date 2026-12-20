@@ -6,6 +6,10 @@
                                          (7.9: the same install, or the endpoint it replaces, isn't kept twice)
     POST   /api/v1/push/unsubscribe      {endpoint}
     POST   /api/v1/push/test             {endpoint}: send this device a test notification
+    (12.55: web push, the routes above, is archived: the iPhone app's notifications took over.)
+    GET    /api/v1/push/phones           (12.55) Apple's key (set up or what's missing), each iPhone and how it's reached
+    POST   /api/v1/push/phones/{device}/test  a real notification to one iPhone, and how it went
+    PUT    /api/v1/push/phones/key       {p8, key_id, team_id}: Apple's push key; write-only
     GET    /api/v1/push/digest           (10.2) the roundup: on, times, what's waiting
     PUT    /api/v1/push/digest           {on?, times?}
 
@@ -15,6 +19,7 @@ The SirisOS iPhone app (12.25), with its device session; its queue is push/appfe
     PUT    /api/v1/push/app              {topics, label}: turn them on (or change topics)
     DELETE /api/v1/push/app              turn them off
     GET    /api/v1/push/app/collect      ?after=<seq>: what's waiting, oldest first
+    POST   /api/v1/push/app/test         (12.55) a real notification to this iPhone, and how it went
     (12.32: PUT also takes {apns, apns_env}, the phone's push token. With an APNs key on the server each notification is
     sent at once through Apple, and marked `pushed` in the queue so the app doesn't show it twice. See push/apns.py.)
 
@@ -113,6 +118,44 @@ class Subscribe(store.Subscription):
     replaces: str | None = Field(default=None, max_length=2000)  # this install's previous endpoint (7.9)
 
 
+# -- 12.55: the iPhone app's notifications, as Inbox → Notifications shows them ------------------------------------------
+
+class KeyIn(BaseModel):
+    p8: str = Field(min_length=50, max_length=4000)
+    key_id: str = Field(min_length=1, max_length=40)
+    team_id: str = Field(min_length=1, max_length=40)
+
+
+def _phones() -> dict[str, Any]:
+    from app.push import apns, appfeed
+
+    return {"key": apns.status(), "phones": appfeed.phones(), "browsers": len(store.subscriptions())}
+
+
+@router.get("/phones")
+def phones() -> dict[str, Any]:
+    return _phones()
+
+
+@router.post("/phones/{device}/test")
+def phone_test(device: str) -> dict[str, Any]:
+    from app.push import appfeed
+
+    return {**appfeed.test(device), **_phones()}
+
+
+@router.put("/phones/key")
+def put_key(body: KeyIn) -> dict[str, Any]:
+    """Apple's push key, added in SirisOS. Write-only: no route gives it back."""
+    from app.push import apns
+
+    try:
+        apns.save_key(body.p8, body.key_id, body.team_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _phones()
+
+
 @router.post("/subscribe")
 def subscribe(body: Subscribe) -> dict[str, Any]:
     replaces = body.replaces
@@ -185,11 +228,6 @@ class SmartIn(BaseModel):
     cap: int | None = Field(default=None, ge=1, le=30)
 
 
-class ChannelsIn(BaseModel):
-    web: bool | None = None
-    app: bool | None = None
-
-
 class KindIn(BaseModel):
     mode: str = Field(pattern=r"^(auto|normal|roundup|off)$")
 
@@ -242,15 +280,6 @@ def put_smart(body: SmartIn) -> dict[str, Any]:
     from app.push import smart
 
     smart.change(body.on, body.cap)
-    return smart.report(_now())
-
-
-@router.put("/smart/channels")
-def put_channels(body: ChannelsIn) -> dict[str, Any]:
-    """12.45: web push and the iPhone app's notifications, on or off each by itself."""
-    from app.push import smart
-
-    smart.set_channels(body.model_dump(exclude_none=True))
     return smart.report(_now())
 
 
@@ -310,6 +339,14 @@ def app_unregister(device: str = Depends(_app_device)) -> dict[str, Any]:
     from app.push import appfeed
 
     return {"ok": appfeed.unregister(device)}
+
+
+@router.post("/app/test")
+def app_test(device: str = Depends(_app_device)) -> dict[str, Any]:
+    """12.55: the app's own "Send a test": a real notification to this iPhone."""
+    from app.push import appfeed
+
+    return appfeed.test(device)
 
 
 @router.get("/app/collect")

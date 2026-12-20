@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarClock, Check, Circle, CloudRain, House, MapPin, MoonStar, Sun, Sunrise, Target } from "lucide-react";
@@ -58,7 +59,7 @@ function Top3({ items }: { items: string[] }) {
   const open: TaskItem[] = res.data ? Object.values(res.data.groups).flat() : [];
   const find = (title: string) => open.find((t) => t.title.trim().toLowerCase() === title.trim().toLowerCase());
   return (
-    <ul className="items focus__top3" aria-label="Top 3">
+    <List className="items focus__top3" aria-label="Top 3">
       {items.map((title) => {
         const task = find(title);
         const ticked = done.includes(title);
@@ -74,7 +75,7 @@ function Top3({ items }: { items: string[] }) {
           </li>
         );
       })}
-    </ul>
+    </List>
   );
 }
 

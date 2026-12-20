@@ -1,11 +1,13 @@
 import { CalendarClock, Cake, CheckSquare, IdCard, Plane, Receipt } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useResource } from "../api/resource";
 import { life, people } from "../api/life";
 import { tasks } from "../api/tasks";
 import { renewals } from "../api/renewals";
 import { ahead } from "../api/budget";
 import { Glass } from "../components/Glass";
+import { FOLD } from "../components/List";
+import { ShowMoreToggle } from "../components/ShowMore";
 
 export interface Entry { key: string; time: string | null; text: string; kind: "event" | "task" | "bill" | "birthday" | "trip" | "renewal"; sub?: string }
 
@@ -89,9 +91,14 @@ export function TodayTimeline({ events }: { events?: { summary: string; start: s
       bills: ok(b) ?? [], people: ok(p) ?? [], trips: ok(tr) ?? [], renewals: ok(rn)?.renewals ?? [], charges: ok(ch)?.items ?? [],
     };
   }, { refreshMs: 5 * 60_000, persist: true });
+  const [all, setAll] = useState(false);
   const now = new Date();
   const day = buildDay(now, { events, ...data });
   const nowHm = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  // 12.55: five of each, folded; of the day's times, the ones around now rather than the morning's
+  const some = <T,>(list: T[], from = 0) => (all ? list : list.slice(from, from + FOLD));
+  const next = day.timed.findIndex((e) => (e.time ?? "") >= nowHm);
+  const timed = some(day.timed, Math.max(0, Math.min(next < 0 ? day.timed.length : next - 1, day.timed.length - FOLD)));
   const empty = !day.timed.length && !day.anytime.length && !day.soon.length;
   return (
     <Glass as="section" className="widget timeline" aria-label="Today">
@@ -99,11 +106,14 @@ export function TodayTimeline({ events }: { events?: { summary: string; start: s
         <span className="widget__source">{now.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}</span>
       </header>
       {empty ? <p className="muted" style={{ margin: 0 }}>{data ? "Nothing in the calendar or on your list today." : "Loading…"}</p> : (
+        <>
         <ul className="timeline__list">
-          {day.timed.map((e) => <Row key={e.key} entry={e} past={(e.time ?? "") < nowHm} />)}
-          {day.anytime.length > 0 && <Group title="Any time today">{day.anytime.map((e) => <Row key={e.key} entry={e} />)}</Group>}
-          {day.soon.length > 0 && <Group title="Coming up">{day.soon.map((e) => <Row key={e.key} entry={e} />)}</Group>}
+          {timed.map((e) => <Row key={e.key} entry={e} past={(e.time ?? "") < nowHm} />)}
+          {day.anytime.length > 0 && <Group title="Any time today">{some(day.anytime).map((e) => <Row key={e.key} entry={e} />)}</Group>}
+          {day.soon.length > 0 && <Group title="Coming up">{some(day.soon).map((e) => <Row key={e.key} entry={e} />)}</Group>}
         </ul>
+        <ShowMoreToggle open={all} hidden={[day.timed, day.anytime, day.soon].reduce((n, l) => n + Math.max(0, l.length - FOLD), 0)} onToggle={() => setAll(!all)} />
+        </>
       )}
     </Glass>
   );

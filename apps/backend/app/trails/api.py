@@ -1,4 +1,4 @@
-"""SirisTrails (11.22). See service.py.
+"""SirisTrail (11.22). See service.py.
 
     GET    /api/v1/trails?year=          walks and hikes (with each one's map line) and the totals
     GET    /api/v1/trails/{id}           one walk: its full route and elevation profile

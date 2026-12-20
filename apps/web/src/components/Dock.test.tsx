@@ -28,6 +28,15 @@ describe("the tab bar", () => {
     expect(labels({ phase: "evening", home: null })[4]).toBe("Career");
   });
 
+  it("is SETSTRA at the gym and Work at work, whatever the time (12.55)", () => {
+    const at = (place: "gym" | "work" | "out") => ({ place, zone: null, since: null, lead: [] });
+    const fifth = (ctx: Parameters<typeof dockItems>[0]) => dockItems(ctx, true, new Date(2026, 10, 2, 18)).map((n) => n.to)[4];
+    expect(fifth({ phase: "evening", home: false, where: at("gym") })).toBe("/gym");
+    expect(fifth({ phase: "evening", home: false, where: at("work") })).toBe("/work");
+    expect(fifth({ phase: "evening", home: false, where: at("out") })).toBe("/tasks");
+    expect(fifth({ phase: "evening", home: false, where: at("gym"), dock: { fourth: "auto", fifth: "/career" } })).toBe("/career");
+  });
+
   it("uses what you picked in Times of day over the automatic choice", () => {
     expect(labels({ phase: "evening", home: true, dock: { fourth: "/review", fifth: "auto" } })).toEqual(["Home", "SirisAI", "Siris", "Review", "Smart Home"]);
     expect(labels({ phase: "work", home: true, dock: { fourth: "auto", fifth: "/engineering" } })[4]).toBe("Engineering");

@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useState } from "react";
 import { today as seenToday, useSeenPage } from "../components/Smart";
 import { Link } from "react-router-dom";
@@ -80,7 +81,7 @@ export function ReviewScreen() {
             {data.quiet.length > 0 && (
               <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Going quiet">
                 <header className="widget__head"><Hourglass aria-hidden="true" /><span>Going quiet</span></header>
-                <ul className="items">
+                <List className="items">
                   {data.quiet.map((p) => (
                     <li key={p.title} className="item">
                       <span className="item__text">
@@ -89,7 +90,7 @@ export function ReviewScreen() {
                       </span>
                     </li>
                   ))}
-                </ul>
+                </List>
               </Glass>
             )}
 
@@ -101,7 +102,7 @@ export function ReviewScreen() {
                 <p style={{ margin: 0 }}>{data.gym.sessions ? `${data.gym.sessions} workout${data.gym.sessions === 1 ? "" : "s"}, ${setsOf(data.gym.sets)}, ${(data.gym.volume / 1000).toFixed(1)} t lifted.` : "No workouts this week."}
                   {data.gym.under.length ? ` Under target: ${data.gym.under.join(", ")}.` : ""}{data.gym.deload ? " SETSTRA suggests a lighter week next." : ""}</p>
                 {(data.gym.good ?? []).map((g) => <p key={g} className="muted" style={{ margin: 0, fontSize: 13 }}>{g}</p>)}
-                {data.gym.records.length > 0 && <ul className="items">{data.gym.records.map((r) => <li key={r} className="item"><Trophy size={16} className="tone-warning" aria-hidden="true" /><span className="item__text"><span className="item__title">{r}</span></span></li>)}</ul>}
+                {data.gym.records.length > 0 && <List className="items">{data.gym.records.map((r) => <li key={r} className="item"><Trophy size={16} className="tone-warning" aria-hidden="true" /><span className="item__text"><span className="item__title">{r}</span></span></li>)}</List>}
               </Glass>
             )}
 
@@ -116,9 +117,9 @@ export function ReviewScreen() {
                   </p>
                 )}
                 {data.mind.habits.length > 0 && (
-                  <ul className="items">{data.mind.habits.map((h) => (
+                  <List className="items">{data.mind.habits.map((h) => (
                     <li key={h.name} className="item"><span className="item__text"><span className="item__title">{h.name}</span><span className="item__subtitle">{h.done} of {h.of} days</span></span></li>
-                  ))}</ul>
+                  ))}</List>
                 )}
               </Glass>
             )}
@@ -127,8 +128,8 @@ export function ReviewScreen() {
               <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Spending">
                 <header className="widget__head"><Receipt aria-hidden="true" /><span>Spending this month</span></header>
                 {data.spending.over.length > 0
-                  ? <ul className="stack" style={{ margin: 0, paddingLeft: 18 }}>{data.spending.over.map((o) => (
-                      <li key={o.name} className="tone-critical">⚠ {o.name}: {money(o.spent, data.spending!.currency)} of {money(o.plan, data.spending!.currency)}</li>))}</ul>
+                  ? <List className="stack" style={{ margin: 0, paddingLeft: 18 }}>{data.spending.over.map((o) => (
+                      <li key={o.name} className="tone-critical">⚠ {o.name}: {money(o.spent, data.spending!.currency)} of {money(o.plan, data.spending!.currency)}</li>))}</List>
                   : <p style={{ margin: 0 }}>✓ Nothing over plan.</p>}
                 {data.spending.unsorted > 0 && <p className="muted" style={{ margin: 0 }}>{data.spending.unsorted} spend{data.spending.unsorted === 1 ? "" : "s"} still to sort.</p>}
                 <Link to="/budget" className="button button--small" style={{ alignSelf: "flex-start" }}>Open Budget</Link>
@@ -139,9 +140,9 @@ export function ReviewScreen() {
                 <header className="widget__head"><Compass aria-hidden="true" /><span>Your goals</span><span className="widget__source">{data.goals.through_year}% through the year</span></header>
                 <p style={{ margin: 0 }}>{data.goals.done.length} of {data.goals.total} done, {data.goals.on_track} on track{data.goals.behind.length ? `, ${data.goals.behind.length} behind` : ""}.</p>
                 {data.goals.behind.length > 0 && (
-                  <ul className="items" aria-label="Behind">
+                  <List className="items" aria-label="Behind">
                     {data.goals.behind.map((g) => <li key={g.title} className="item"><span className="item__text"><span className="item__title">{g.title}</span><span className="item__subtitle tone-warning">{g.percent ?? 0}% there, against {data.goals!.through_year}% of the year</span></span></li>)}
-                  </ul>
+                  </List>
                 )}
                 <Link to="/year" className="chip chip--button" style={{ alignSelf: "flex-start" }}>Open goals</Link>
               </Glass>
@@ -151,7 +152,7 @@ export function ReviewScreen() {
               <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Overdue">
                 <header className="widget__head"><Hourglass aria-hidden="true" /><span>Overdue</span><span className="widget__source">{data.overdue!.length}</span></header>
                 <p className="muted" style={{ margin: 0, fontSize: 14 }}>Move them to a day you'll do them, or let them go.</p>
-                <ul className="items">{data.overdue!.map((t) => <li key={t.id ?? t.title} className="item"><span className="item__text"><span className="item__title">{t.title}</span>{t.due && <span className="item__subtitle">Due {dayName(t.due)}</span>}</span></li>)}</ul>
+                <List className="items">{data.overdue!.map((t) => <li key={t.id ?? t.title} className="item"><span className="item__text"><span className="item__title">{t.title}</span>{t.due && <span className="item__subtitle">Due {dayName(t.due)}</span>}</span></li>)}</List>
                 <Link to="/tasks" className="chip chip--button" style={{ alignSelf: "flex-start" }}>Open tasks</Link>
               </Glass>
             )}
@@ -160,12 +161,12 @@ export function ReviewScreen() {
               <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Chartership">
                 <header className="widget__head"><Award aria-hidden="true" /><span>Chartership: next steps</span><Link to="/career" className="widget__source">Career</Link></header>
                 <p className="muted" style={{ margin: 0, fontSize: 13 }}>{data.chartership.counts.solid} elements solid, {data.chartership.counts.thin} thin, {data.chartership.counts.none} with nothing yet.</p>
-                <ul className="items">
+                <List className="items">
                   {data.chartership.next.map((n) => (
                     <li key={n.id} className="item"><span className="item__text"><span className="item__title career-wrap">E{n.id} {n.title}</span>
                       <span className="item__subtitle career-wrap">{n.next}</span></span></li>
                   ))}
-                </ul>
+                </List>
               </Glass>
             )}
 
@@ -176,7 +177,7 @@ export function ReviewScreen() {
               {data.next_week.busy_days.length === 0 && data.next_week.tasks.length === 0 && data.next_week.deadlines.length === 0 && (
                 <p className="muted" style={{ margin: 0 }}>Nothing crunchy on the way.</p>
               )}
-              <ul className="items">
+              <List className="items">
                 {data.next_week.busy_days.map((d) => (
                   <li key={d.date} className="item task">
                     <span className="item__dot dot-warning" aria-hidden="true" />
@@ -198,7 +199,7 @@ export function ReviewScreen() {
                     <span className="item__text"><div className="item__title">{t.title}</div><div className="item__subtitle">Due {t.due ? dayName(t.due) : ""}</div></span>
                   </li>
                 ))}
-              </ul>
+              </List>
             </Glass>
 
             <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="What matters next week">

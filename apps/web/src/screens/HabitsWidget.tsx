@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { Link } from "react-router-dom";
 import { Check, Repeat } from "lucide-react";
 import { mind, type Habit } from "../api/mind";
@@ -22,7 +23,7 @@ export function HabitsHomeWidget({ wrapup = false }: { wrapup?: boolean } = {}) 
           {done === habits.length ? "All done today." : "Tick the ones you did today."}
         </p>
       )}
-      <ul className="items">
+      <List className="items">
         {habits.map((h) => {
           const risk = evening && !h.today && h.streak > 0;
           return (
@@ -36,7 +37,7 @@ export function HabitsHomeWidget({ wrapup = false }: { wrapup?: boolean } = {}) 
             </li>
           );
         })}
-      </ul>
+      </List>
     </Glass>
   );
 }

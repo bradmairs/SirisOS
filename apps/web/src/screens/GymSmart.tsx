@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useState, type FormEvent } from "react";
 import { Activity, CalendarX, Footprints, Goal, Scale, Snowflake, TrendingUp } from "lucide-react";
 import { refreshResource, useResource } from "../api/resource";
@@ -75,12 +76,12 @@ export function GymSmartCards({ exercises, onChange, part = "all" }: { exercises
       {insights && d.weak_spots.length > 0 && (
         <Glass as="section" className="widget smart-card" style={card} aria-label="Weak spots">
           <header className="widget__head"><Scale aria-hidden="true" /><span>Weak spots</span></header>
-          <ul className="items">
+          <List className="items">
             {d.weak_spots.map((w) => (
               <li key={w.id} className="item"><span className="item__text"><span className="item__title">{w.text}</span>
                 <span className="item__subtitle">{w.fix ? `Add ${w.fix} to close the gap.` : ""}{w.why ? ` ${w.why}` : ""}</span></span></li>
             ))}
-          </ul>
+          </List>
         </Glass>
       )}
       {insights && <LiftGoals goals={d.goals} exercises={exercises} onSaved={() => refreshResource("gym:smart")} />}
@@ -150,7 +151,7 @@ function LiftGoals({ goals, exercises, onSaved }: { goals: GymSmart["goals"]; ex
     <Glass as="section" className="widget smart-card" style={card} aria-label="Lift goals">
       <header className="widget__head"><Goal aria-hidden="true" /><span>Lift goals</span></header>
       {goals.length === 0 && !adding && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Set a one-rep-max goal with a date, and SETSTRA tracks the pace.</p>}
-      <ul className="items">
+      <List className="items">
         {goals.map((g) => (
           <li key={g.exercise} className="item" style={{ alignItems: "flex-start" }}>
             <Activity size={16} aria-hidden="true" className={g.state === "behind" ? "tone-warning" : "tone-good"} />
@@ -158,7 +159,7 @@ function LiftGoals({ goals, exercises, onSaved }: { goals: GymSmart["goals"]; ex
             <button type="button" className="icon-link" aria-label={`Remove the ${g.name} goal`} onClick={() => void remove(g.exercise)}>×</button>
           </li>
         ))}
-      </ul>
+      </List>
       {adding ? (
         <form className="row" style={{ gap: 6, flexWrap: "wrap" }} onSubmit={add}>
           <select className="field" value={ex} onChange={(e) => setEx(e.target.value)} aria-label="Lift">

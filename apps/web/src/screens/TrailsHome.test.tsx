@@ -5,7 +5,7 @@ import { clearResources } from "../api/resource";
 import { jsonResponse, mockFetch, signIn } from "../test/helpers";
 import { TrailsHomeCard } from "./TrailsHome";
 
-describe("SirisTrails on Home (12.6)", () => {
+describe("SirisTrail on Home (12.6)", () => {
   afterEach(() => clearResources());
 
   it("shows the last walk, how often you've done it and the year so far", async () => {

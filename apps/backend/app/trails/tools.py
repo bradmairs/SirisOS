@@ -194,7 +194,7 @@ def gpx(walk_id: str, hide_home: bool = False) -> str:
         rows.append(f'<trkpt lat="{p[0]:.6f}" lon="{p[1]:.6f}">{ele}{when}</trkpt>')
     name = escape(walk["name"])
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
-            '<gpx version="1.1" creator="SirisTrails" xmlns="http://www.topografix.com/GPX/1/1">\n'
+            '<gpx version="1.1" creator="SirisTrail" xmlns="http://www.topografix.com/GPX/1/1">\n'
             f'<metadata><name>{name}</name><time>{walk["start"]}</time></metadata>\n'
             f'<trk><name>{name}</name><type>{walk["kind"]}</type><trkseg>\n' + "\n".join(rows) + "\n</trkseg></trk>\n</gpx>\n")
 

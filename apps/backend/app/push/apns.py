@@ -4,6 +4,9 @@ Without it, the app collects its queue (push/appfeed.py) when iOS lets it: on op
 within the hour) and when Apple Health wakes it. With it, each notification is sent the moment SirisOS queues it, with
 its buttons, and the app skips the ones Apple has already shown (`pushed` on the queued item).
 
+12.55: the key can also be added in SirisOS, under Inbox → Notifications (the .p8 file, its Key ID and the Team ID; kept
+in the data folder, owner-only, and never sent back). The .env lines below still work, and win.
+
 Off until set up. Make an APNs key at developer.apple.com → Certificates, Identifiers & Profiles → Keys (tick Apple Push
 Notifications service), download the .p8 file once, and put it in SirisOS's data folder as `apns-key.p8`
 (data/app/apns-key.p8 beside docker-compose.yml, or point SIRISOS_APNS_KEY_PATH at it). Then set SIRISOS_APNS_KEY_ID
@@ -17,6 +20,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import threading
 import time
 from pathlib import Path
@@ -40,19 +44,62 @@ def key_path() -> Path:
     return json_store.data_path("SIRISOS_APNS_KEY_PATH", "apns-key.p8")
 
 
+def _ids_path() -> Path:
+    return json_store.data_path("SIRISOS_APNS_IDS_PATH", "apns.json")
+
+
+def _id(env: str, name: str) -> str:
+    """The Key ID or Team ID: from .env, else as added in SirisOS (12.55)."""
+    kept = json_store.read(_ids_path(), {}) or {}
+    return os.getenv(env, "").strip() or str(kept.get(name) or "").strip()
+
+
+def key_id() -> str:
+    return _id("SIRISOS_APNS_KEY_ID", "key_id")
+
+
+def team_id() -> str:
+    return _id("SIRISOS_APNS_TEAM_ID", "team_id")
+
+
+def save_key(p8: str, key: str, team: str) -> None:
+    """Keep an APNs key added in SirisOS. ValueError, in plain words, when it isn't one."""
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    key, team = key.strip().upper(), team.strip().upper()
+    for name, value in (("Key ID", key), ("Team ID", team)):
+        if not re.fullmatch(r"[A-Z0-9]{10}", value):
+            raise ValueError(f"The {name} is 10 letters and numbers.")
+    try:
+        loaded = serialization.load_pem_private_key(p8.strip().encode() + b"\n", password=None)
+    except (ValueError, TypeError) as exc:
+        raise ValueError("That isn't an Apple .p8 key file.") from exc
+    if not isinstance(loaded, ec.EllipticCurvePrivateKey) or not isinstance(loaded.curve, ec.SECP256R1):
+        raise ValueError("That isn't an Apple push key: it's a different kind of key.")
+    path = key_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f".{path.name}.tmp")
+    temp.unlink(missing_ok=True)
+    with os.fdopen(os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as handle:
+        handle.write(p8.strip() + "\n")
+    temp.replace(path)
+    json_store.write(_ids_path(), {"key_id": key, "team_id": team})
+    reset()
+
+
 def topic() -> str:
     return os.getenv("SIRISOS_APNS_TOPIC", "").strip() or "com.bradmairs.sirisos"
 
 
 def configured() -> bool:
-    return bool(os.getenv("SIRISOS_APNS_KEY_ID", "").strip() and os.getenv("SIRISOS_APNS_TEAM_ID", "").strip() and key_path().is_file())
+    return bool(key_id() and team_id() and key_path().is_file())
 
 
 def status() -> dict[str, Any]:
     """For Settings: whether it's on, and what's missing (names only)."""
-    missing = [name for name, ok in (("SIRISOS_APNS_KEY_ID", os.getenv("SIRISOS_APNS_KEY_ID", "").strip()),
-                                     ("SIRISOS_APNS_TEAM_ID", os.getenv("SIRISOS_APNS_TEAM_ID", "").strip()),
-                                     ("apns-key.p8", key_path().is_file())) if not ok]
+    missing = [name for name, ok in (("the Key ID", key_id()), ("the Team ID", team_id()),
+                                     ("the .p8 key file", key_path().is_file())) if not ok]
     return {"on": not missing, "missing": missing, "topic": topic()}
 
 
@@ -63,8 +110,8 @@ def _token(now: float | None = None) -> str:
         if _signed and now - _signed[1] < TOKEN_MINUTES * 60:
             return _signed[0]
         key = key_path().read_text(encoding="utf-8")
-        token = jwt.encode({"iss": os.environ["SIRISOS_APNS_TEAM_ID"].strip(), "iat": int(now)}, key, algorithm="ES256",
-                           headers={"kid": os.environ["SIRISOS_APNS_KEY_ID"].strip()})
+        token = jwt.encode({"iss": team_id(), "iat": int(now)}, key, algorithm="ES256",
+                           headers={"kid": key_id()})
         _signed = (token, now)
         return token
 
@@ -112,11 +159,27 @@ def category(item: dict[str, Any]) -> str | None:
     return "sirisos." + ".".join(str(a.get("action")) for a in actions)
 
 
-def send(device_token: str, env: str, item: dict[str, Any]) -> str:
-    """One notification to one iPhone: "sent", "gone" (the app was deleted or the token changed), or "failed"."""
+WHY = {
+    "BadDeviceToken": "Apple doesn't know this phone's push token. Open the SirisOS app on it once.",
+    "Unregistered": "Apple says the app was removed from this phone. Open the SirisOS app on it once.",
+    "DeviceTokenNotForTopic": "The push token belongs to another app.",
+    "InvalidProviderToken": "Apple turned down the key: check the Key ID and Team ID go with this .p8 file.",
+    "TopicDisallowed": "The key isn't allowed to send to the SirisOS app: it must come from the same Apple team.",
+    "BadEnvironmentKeyInToken": "The key was made for the sandbox or production only: make one for both.",
+}
+
+
+def send(device_token: str, env: str, item: dict[str, Any]) -> tuple[str, str]:
+    """One notification to one iPhone: "sent", "wrong-env" (the token is for Apple's other service), "gone" (the app was
+    deleted or the token changed), or "failed"; with why it didn't go, in plain words."""
     env = env if env in HOSTS else "production"
+    try:
+        signed = _token()
+    except Exception as exc:  # noqa: BLE001 - a damaged key file never stops the other notifications
+        logger.warning("APNs: the key can't be used: %s", type(exc).__name__)
+        return "failed", "The .p8 key on the server can't be read. Add it again."
     headers = {
-        "authorization": f"bearer {_token()}",
+        "authorization": f"bearer {signed}",
         "apns-topic": topic(),
         "apns-push-type": "alert",
         "apns-priority": "5" if (item.get("urgency") == "very-low") else "10",
@@ -129,17 +192,20 @@ def send(device_token: str, env: str, item: dict[str, Any]) -> str:
         r = _client(env).post(f"/3/device/{device_token}", json=payload(item, category(item)), headers=headers)
     except httpx.HTTPError as exc:
         logger.info("APNs: couldn't reach Apple: %s", exc)
-        return "failed"
+        return "failed", "Couldn't reach Apple's push service from the server."
     if r.status_code == 200:
-        return "sent"
+        return "sent", ""
     reason = ""
     try:
         reason = (r.json() or {}).get("reason") or ""
     except ValueError:
         pass
-    if r.status_code == 410 or reason in {"BadDeviceToken", "Unregistered", "DeviceTokenNotForTopic"}:
-        return "gone"
+    why = WHY.get(reason, f"Apple answered {r.status_code}{f' ({reason})' if reason else ''}.")
+    if reason == "BadDeviceToken":
+        return "wrong-env", why
+    if r.status_code == 410 or reason in {"Unregistered", "DeviceTokenNotForTopic"}:
+        return "gone", why
     if r.status_code == 403 and reason in {"ExpiredProviderToken", "InvalidProviderToken"}:
         reset()
     logger.warning("APNs: %s %s", r.status_code, reason)
-    return "failed"
+    return "failed", why

@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Activity, CalendarClock, Clock3, CloudSun, Cpu, ShieldCheck } from "lucide-react";
@@ -91,7 +92,7 @@ export function AppHealthWidget({ apps, delay }: { apps: HubApp[]; delay?: numbe
         <Metric label="Not set up" value={String(count("unconfigured"))} />
       </div>
       {problems.length > 0 && (
-        <ul className="items">
+        <List className="items">
           {problems.slice(0, 3).map((a) => (
             <li key={a.id} className="item">
               <span className={`item__dot state-${a.status.state}`} aria-hidden="true" />
@@ -101,7 +102,7 @@ export function AppHealthWidget({ apps, delay }: { apps: HubApp[]; delay?: numbe
               </span>
             </li>
           ))}
-        </ul>
+        </List>
       )}
       <Link to="/status" className="widget__more">System Status →</Link>
     </Card>
@@ -138,7 +139,7 @@ export function ActivityWidget({ entries, delay }: { entries: NonNullable<Hud["a
       {entries.length === 0 ? (
         <p className="muted">SirisAI hasn't acted on its own yet today.</p>
       ) : (
-        <ul className="items hud-log">
+        <List className="items hud-log">
           {entries.slice(-5).reverse().map((e, i) => (
             <li key={`${e.time}-${i}`} className="item">
               <span className="hud-log__time">{e.local_time}</span>
@@ -148,7 +149,7 @@ export function ActivityWidget({ entries, delay }: { entries: NonNullable<Hud["a
               </span>
             </li>
           ))}
-        </ul>
+        </List>
       )}
     </Card>
   );

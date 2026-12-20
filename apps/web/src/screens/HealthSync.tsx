@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useState } from "react";
 import { CircleAlert, CircleCheck, Copy, HeartPulse, KeyRound } from "lucide-react";
 import { training, type HealthImportStatus } from "../api/training";
@@ -38,7 +39,7 @@ export function HealthSyncCard({ health }: { health: boolean }) {
       {(s?.attempts?.length ?? 0) > 0 && (
         <details className="training__attempts" open={s!.attempts![0].status >= 400}>
           <summary>What the phone sent lately</summary>
-          <ul className="items">
+          <List className="items">
             {s!.attempts!.slice(0, 6).map((a) => (
               <li key={a.at + a.status} className="item">
                 <span className={`item__dot ${a.status < 300 ? "dot-good" : "dot-critical"}`} aria-hidden="true" />
@@ -48,7 +49,7 @@ export function HealthSyncCard({ health }: { health: boolean }) {
                 </span>
               </li>
             ))}
-          </ul>
+          </List>
         </details>
       )}
       {SHOW_HEALTH_AUTO_EXPORT && <HealthAutoExportSetup s={s} url={url} keyShown={key} make={make} />}
@@ -94,11 +95,11 @@ function SetupCheck() {
       {setup.problems.length === 0 ? (
         <p className="tone-good" style={{ margin: 0, fontSize: 14 }}><CircleCheck size={14} aria-hidden="true" /> Set up right: grouped by hour, whole days, and workouts arriving.</p>
       ) : (
-        <ul className="items">
+        <List className="items">
           {setup.problems.map((p) => (
             <li key={p} className="item"><CircleAlert size={16} className="tone-warning" aria-hidden="true" /><span className="item__text"><span className="item__title career-wrap">{p}</span></span></li>
           ))}
-        </ul>
+        </List>
       )}
     </div>
   );

@@ -36,7 +36,7 @@ export const NAV: { to: string; label: string; Icon: typeof House; end: boolean;
   { to: "/fitness", label: "Fitness", Icon: Footprints, end: false, dock: false },
   { to: "/timeline", label: "Timeline", Icon: History, end: false, dock: false },
   { to: "/ask", label: "Ask your life", Icon: MessageCircleQuestion, end: false, dock: false },
-  { to: "/trails", label: "SirisTrails", Icon: Mountain, end: false, dock: false },
+  { to: "/trails", label: "SirisTrail", Icon: Mountain, end: false, dock: false },
   { to: "/assistant", label: "SirisAI", Icon: Sparkles, end: false },
   { to: "/brain", label: "Siris", Icon: Brain, end: false },
   { to: "/links", label: "Links", Icon: LayoutGrid, end: false },

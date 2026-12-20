@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -153,7 +154,7 @@ export function CpdProgress({ cpd }: { cpd: CpdSummary }) {
         <span className="muted" style={{ fontSize: 15 }}>of {cpd.required} hours · last {cpd.window.years} years</span>
       </div>
       <Bar value={cpd.total} max={cpd.required} tone={cpd.met ? "career-bar__fill--good" : ""} />
-      <ul className="career-mins">
+      <List className="career-mins">
         {cpd.minimums.map((m) => (
           <li key={m.category}>
             <span className="career-mins__label">{m.label}</span>
@@ -161,7 +162,7 @@ export function CpdProgress({ cpd }: { cpd: CpdSummary }) {
             <span className={`career-mins__value ${m.short ? "" : "tone-good"}`}>{Math.round(m.hours * 10) / 10}/{m.minimum}</span>
           </li>
         ))}
-      </ul>
+      </List>
     </>
   );
 }
@@ -174,7 +175,7 @@ function Overview({ career }: { career: Career }) {
     <div className="widget-grid" style={{ marginTop: 16 }}>
       <Card title="Next steps" Icon={Compass} wide>
         {ov.next_steps.length ? (
-          <ul className="items">
+          <List className="items">
             {ov.next_steps.map((s, i) => (
               <li key={i} className="item">
                 <span className={`item__dot ${s.kind === "cpd" ? "dot-warning" : s.kind === "application" ? "dot-good" : ""}`} aria-hidden="true" />
@@ -184,20 +185,20 @@ function Overview({ career }: { career: Career }) {
                 </span>
               </li>
             ))}
-          </ul>
+          </List>
         ) : (
           <p className="muted" style={{ margin: 0 }}>Nothing outstanding.</p>
         )}
       </Card>
 
       <Card title="Chartered application" Icon={ClipboardCheck} action={<Link to="/career?view=application" className="widget__source">Open</Link>}>
-        <ul className="career-mins">
+        <List className="career-mins">
           <li className="career-path">
             <span className="career-mins__label">Ready for the interview</span>
             <Bar value={ov.application.done} max={ov.application.total} tone={ov.application.done === ov.application.total ? "career-bar__fill--good" : ""} />
             <span className="career-mins__value">{ov.application.percent}%</span>
           </li>
-        </ul>
+        </List>
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>The CPD questionnaire, the self-reflection on the chartered competencies, and the Building Industry Assessment.</p>
       </Card>
 
@@ -219,7 +220,7 @@ function Overview({ career }: { career: Career }) {
       </Card>
 
       <Card title="Pathways" Icon={RouteIcon} action={<Link to="/career?view=pathways" className="widget__source">Open</Link>}>
-        <ul className="career-mins">
+        <List className="career-mins">
           {ov.pathways.map((p) => (
             <li key={p.id} className="career-path">
               <span className="career-mins__label">{p.name}</span>
@@ -228,7 +229,7 @@ function Overview({ career }: { career: Career }) {
               {p.next && <span className="career-path__next">Next: {p.next.title}</span>}
             </li>
           ))}
-        </ul>
+        </List>
       </Card>
 
       <Card title="Competencies" Icon={ListChecks} action={<Link to="/career?view=competencies" className="widget__source">Open</Link>}>
@@ -265,7 +266,7 @@ function Overview({ career }: { career: Career }) {
       </Card>
 
       <Card title="In Siris" Icon={BrainIcon}>
-        <ul className="items">
+        <List className="items">
           {doc.profile.brain_notes.map((n) => (
             <li key={n}>
               <Link className="item" to={`/brain?q=${encodeURIComponent(n)}`}>
@@ -274,7 +275,7 @@ function Overview({ career }: { career: Career }) {
               </Link>
             </li>
           ))}
-        </ul>
+        </List>
       </Card>
     </div>
   );
@@ -346,7 +347,7 @@ function CpdView({ career, onChange }: { career: Career; onChange: (c: Career) =
               </p>
             </Card>
             <Card title="By year" Icon={CircleDashed}>
-              <ul className="career-mins">
+              <List className="career-mins">
                 {Object.entries(ov.cpd.by_year).map(([year, h]) => (
                   <li key={year}>
                     <span className="career-mins__label">{year}</span>
@@ -354,7 +355,7 @@ function CpdView({ career, onChange }: { career: Career; onChange: (c: Career) =
                     <span className="career-mins__value">{hours(h)}</span>
                   </li>
                 ))}
-              </ul>
+              </List>
               {ov.cpd.guessed > 0 && (
                 <p className="muted" style={{ margin: 0, fontSize: 13 }}>
                   {ov.cpd.guessed} activit{ov.cpd.guessed === 1 ? "y's" : "ies'"} category was guessed from its title (marked “guess”). Change it below if it's wrong.
@@ -367,7 +368,7 @@ function CpdView({ career, onChange }: { career: Career; onChange: (c: Career) =
 
           <Glass className="widget" style={{ minHeight: 0 }} aria-label="Activities">
             <header className="widget__head"><ListChecks aria-hidden="true" /><span>{records.length} activities</span></header>
-            <ul className="items">
+            <List className="items">
               {records.map((r) => {
                 const override = doc.cpd.overrides[r.id];
                 const main = override ?? (Object.entries(r.split).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))[0]?.[0] as CpdCategory | undefined) ?? "other";
@@ -397,7 +398,7 @@ function CpdView({ career, onChange }: { career: Career; onChange: (c: Career) =
                   </li>
                 );
               })}
-            </ul>
+            </List>
           </Glass>
         </>
       )}
@@ -430,7 +431,7 @@ function Pathways({ doc, onSave }: { doc: CareerDocument; onSave: (d: CareerDocu
               {p.summary}{" "}
               {p.url && <a href={p.url} target="_blank" rel="noreferrer" className="brief-link">{p.body} <ArrowUpRight size={12} aria-hidden="true" /></a>}
             </p>
-            <ol className="career-steps">
+            <List as="ol" className="career-steps">
               {p.steps.map((s) => {
                 const st = STATUS[s.status];
                 return (
@@ -455,7 +456,7 @@ function Pathways({ doc, onSave }: { doc: CareerDocument; onSave: (d: CareerDocu
                   </li>
                 );
               })}
-            </ol>
+            </List>
           </Glass>
         );
       })}
@@ -516,7 +517,7 @@ function Competencies({ career, onSave }: { career: Career; onSave: (d: CareerDo
       {units.map(([unit, elements]) => (
         <Glass key={unit} as="section" className="widget" style={{ minHeight: 0 }} aria-label={unit}>
           <header className="widget__head"><ListChecks aria-hidden="true" /><span>{unit}</span></header>
-          <ul className="items">
+          <List className="items">
             {elements.map((e) => {
               const evidence = byElement(e.id);
               return (
@@ -541,7 +542,7 @@ function Competencies({ career, onSave }: { career: Career; onSave: (d: CareerDo
                 </li>
               );
             })}
-          </ul>
+          </List>
         </Glass>
       ))}
       {drafting && <ClaimSheet elementId={drafting} onClose={() => setDrafting(null)} />}
@@ -598,7 +599,7 @@ function CalendarSuggestions({ categories }: { categories: Record<CpdCategory, s
   return (
     <Card title="From your calendar" Icon={CalendarPlus}>
       <p className="muted" style={{ margin: 0, fontSize: 13 }}>These look like CPD. Log them in Engineers Australia; the next import brings them in here.</p>
-      <ul className="items">
+      <List className="items">
         {items.map((item) => (
           <li key={item.key} className="item" style={{ display: "block" }}>
             <div className="item__title">{item.title}</div>
@@ -623,7 +624,7 @@ function CalendarSuggestions({ categories }: { categories: Record<CpdCategory, s
             </div>
           </li>
         ))}
-      </ul>
+      </List>
       {note && <p className="muted" role="status" style={{ margin: 0, fontSize: 13 }}>{note}</p>}
     </Card>
   );
@@ -650,7 +651,7 @@ function PacingCard() {
           ? <>To stay at {total.target} hours you need <b>{hours(total.need)}</b> in the next year (about {hours(total.per_month)} a month). You did {hours(total.last_12_months)} in the last 12 months.</>
           : <>Hours you already have keep you at {total.target} for the next year.</>}
       </p>
-      <ul className="career-mins" aria-label="Pacing by category">
+      <List className="career-mins" aria-label="Pacing by category">
         {plan.rows.filter((r) => r.category !== "total").map((r) => (
           <li key={r.category}>
             <span className="career-mins__label">{r.label}</span>
@@ -658,9 +659,9 @@ function PacingCard() {
             <span className={`career-mins__value ${r.on_track ? "" : "tone-warning"}`}>{hours(r.last_12_months)} / {hours(r.need)}</span>
           </li>
         ))}
-      </ul>
+      </List>
       {plan.gaps.length > 0 && (
-        <ul className="items" aria-label="Where to catch up">
+        <List className="items" aria-label="Where to catch up">
           {plan.gaps.map((g) => (
             <li key={g.category} className="item" style={{ display: "block" }}>
               <div className="item__title">{g.label}: {hours(g.short)} short of the pace</div>
@@ -674,7 +675,7 @@ function PacingCard() {
               )}
             </li>
           ))}
-        </ul>
+        </List>
       )}
     </Card>
   );

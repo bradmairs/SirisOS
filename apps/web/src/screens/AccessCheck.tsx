@@ -1,3 +1,4 @@
+import { List } from "../components/List";
 import { useState } from "react";
 import { CheckCircle2, CircleSlash, Radar, TriangleAlert, XCircle } from "lucide-react";
 import { runAccessCheck, type Check } from "../api/access";
@@ -40,7 +41,7 @@ export function AccessCheckCard() {
         </p>
       )}
       {checks.length > 0 && (
-        <ul className="items">
+        <List className="items">
           {checks.map((c) => {
             const Icon = ICON[c.state];
             return (
@@ -54,7 +55,7 @@ export function AccessCheckCard() {
               </li>
             );
           })}
-        </ul>
+        </List>
       )}
     </Glass>
   );

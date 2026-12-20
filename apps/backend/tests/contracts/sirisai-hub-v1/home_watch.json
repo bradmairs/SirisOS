@@ -1,0 +1,26 @@
+{
+  "guest_mode": false,
+  "available": true,
+  "sensors": [
+    {
+      "kind": "cold",
+      "entity_id": "sensor.freezer_temperature",
+      "name": "Freezer",
+      "state": "-18.2",
+      "unit": "\u00b0C",
+      "device_class": "temperature",
+      "updated": "2026-12-04T01:00:00+00:00",
+      "changed": "2026-12-04T00:40:00+00:00"
+    },
+    {
+      "kind": "appliance",
+      "entity_id": "sensor.washer_run_state",
+      "name": "Washer run state",
+      "state": "Rinsing",
+      "unit": null,
+      "device_class": null,
+      "updated": "2026-12-03T10:00:00+00:00",
+      "changed": "2026-12-03T09:40:00+00:00"
+    }
+  ]
+}

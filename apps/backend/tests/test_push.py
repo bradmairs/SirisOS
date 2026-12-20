@@ -170,9 +170,6 @@ def test_each_notification_is_sent_once_and_gone_devices_are_dropped(monkeypatch
 
 
 def test_a_device_notifications_stop_reaching_is_flagged_until_one_gets_through(monkeypatch):
-    from app.attention import service as attention
-    from app.setup import service as setup
-
     browser = Browser()
     store.upsert(store.Subscription.model_validate(browser.subscription() | {"topics": ["inbox"]}))
     status = {"code": 403}
@@ -190,12 +187,9 @@ def test_a_device_notifications_stop_reaching_is_flagged_until_one_gets_through(
     asyncio.run(notifier.run_once(hub_service.Hub({})))
     sub = store.subscriptions()[0]
     assert store.failing(sub) and "turned down SirisOS's signature (403)" in store.health()[sub.endpoint]["last_error"]
-    [item] = attention.push_items()
-    assert item["title"] == "Notifications aren't reaching iPhone"
-    assert setup.push()[0]["state"] == "problem"
     status["code"] = 201
     asyncio.run(notifier.run_once(hub_service.Hub({})))
-    assert not store.failing(store.subscriptions()[0]) and attention.push_items() == []
+    assert not store.failing(store.subscriptions()[0])
 
 
 def test_a_quiet_device_gets_a_weekly_check_in(monkeypatch):

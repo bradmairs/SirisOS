@@ -102,12 +102,13 @@ async def newer(hub: Any) -> list[Result]:
     except sirisai_api.SirisAIError as exc:
         out.append(Result("Home watch", "fail", str(exc)))
     try:
-        wh = await sirisai_api.get(hub, "/siris/hub/v1/whereabouts", timeout=10.0) or {}
-        from app.smart import where
+        from app.smart import where, whereabouts
+
+        wh = await whereabouts.read(hub) or {}
 
         out.append(Result("Where you are", "ok" if wh.get("zone") else "warn",
                           f"zone {wh.get('zone')!r} ({where.place(wh) or 'not a gym, work or driving place'}), driving {wh.get('driving')}" if wh.get("zone")
-                          else "no zone: set SIRISAI_WHEREABOUTS_PERSON in SirisAI"))
+                          else whereabouts.problem(wh or None) or "no zone"))
     except sirisai_api.SirisAIError as exc:
         out.append(Result("Where you are", "fail", str(exc)))
     out.append(Result("Fix it", "ok" if _at_least(version, (4, 37)) else "fail", "SirisAI can fix cards" if _at_least(version, (4, 37)) else "needs SirisAI 4.37"))

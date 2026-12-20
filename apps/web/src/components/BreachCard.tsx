@@ -1,3 +1,4 @@
+import { List } from "./List";
 import { useEffect, useRef, useState } from "react";
 import { ShieldAlert, X } from "lucide-react";
 import { breachWatch } from "../api/everyday";
@@ -33,7 +34,7 @@ export function BreachCard() {
           {e.error && <p className="tone-warning" style={{ margin: 0, fontSize: 13 }}>{e.error}</p>}
           {!e.checked ? <p className="muted" style={{ margin: 0, fontSize: 13 }}>Not checked yet.</p>
             : e.breaches.length === 0 ? <p className="tone-good" style={{ margin: 0, fontSize: 13 }}>In no known breaches.</p> : (
-              <ul className="everyday-list">
+              <List className="everyday-list">
                 {e.breaches.map((b) => (
                   <li key={b.name} className="everyday-row"><span className="everyday-row__main">
                     <strong>{b.name}</strong>{b.date ? ` (${b.date.slice(0, 4)})` : ""}{b.domain ? <span className="muted"> · {b.domain}</span> : null}
@@ -41,7 +42,7 @@ export function BreachCard() {
                     {b.advice.map((a) => <span key={a} style={{ display: "block", fontSize: 13 }}>{a}</span>)}
                   </span></li>
                 ))}
-              </ul>
+              </List>
             )}
         </div>
       ))}

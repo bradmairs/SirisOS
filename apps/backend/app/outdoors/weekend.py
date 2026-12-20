@@ -1,4 +1,4 @@
-"""The weekend planner (10.4; 12.8 adds a walk from SirisTrails to each window, see trails/plan.py): on Thursday, the best windows on Saturday and Sunday for a run, hike, ride or
+"""The weekend planner (10.4; 12.8 adds a walk from SirisTrail to each window, see trails/plan.py): on Thursday, the best windows on Saturday and Sunday for a run, hike, ride or
 walk, from the hourly forecast, your free time in the calendar and your readiness, each with one of your routes.
 
 - **A good hour**: in daylight (sunrise to sunset), dry (rain chance under 30%, under 0.3 mm), not too cold or
@@ -142,7 +142,7 @@ async def plan(hub: Hub, today: date) -> dict[str, Any]:
     best = sorted(found, key=lambda w: -w["score"])[:3]
     for w in best:
         w["route"] = pick_route(doc["routes"], w["hours"], recover)
-    try:  # 12.8: a walk from SirisTrails for each window (a wishlist track when there's time to get there)
+    try:  # 12.8: a walk from SirisTrail for each window (a wishlist track when there's time to get there)
         import asyncio
 
         from app.trails import plan as walk_plan
