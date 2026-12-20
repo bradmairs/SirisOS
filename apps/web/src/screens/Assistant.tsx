@@ -1,5 +1,5 @@
 import { List } from "../components/List";
-import { memo, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { keep, unreachable } from "../api/outbox";
 const OFFLINE_ASK = "You're offline, so I've kept your question. I'll ask SirisAI as soon as SirisOS can reach it, and the answer will come as a notification.";
 import { takeHandoff, withContext } from "../api/pageContext";
@@ -122,9 +122,14 @@ export function Assistant() {
   // 12.40.1: it scrolls only as far as the newest words need, just clear of the composer, never to the page's very
   // end: the chat's bottom padding made a short chat scroll too, tucking the orb's top under the bar. And it glides:
   // each frame closes part of the gap to the end, so a streaming reply is followed smoothly instead of in jumps.
+  // 12.57: only a finger, a wheel or a key stops it. Any scroll event used to be taken for you scrolling, but an iPhone
+  // sends them by itself while its keyboard is up, and the reply ended hidden behind the composer. A bubble emptied for
+  // a lookup could also pull the page up; the chat now keeps its height until the answer is in.
   const stick = useRef(true);
   const gliding = useRef(false);
   const lastY = useRef(0);
+  const touched = useRef(0);
+  const logRef = useRef<HTMLDivElement>(null);
   /** How far below the composer's top edge the end of the chat is (0 or less: it's in view). */
   const behind = useCallback(() => {
     const end = endRef.current?.getBoundingClientRect().bottom;
@@ -134,43 +139,102 @@ export function Assistant() {
     return end - floor;
   }, []);
   useEffect(() => {
+    const byHand = () => { touched.current = Date.now(); };
+    const byKey = (e: KeyboardEvent) => { if (["PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown"].includes(e.key)) byHand(); };
+    const onBar = (e: PointerEvent) => { if (e.target === document.documentElement) byHand(); };   // the scrollbar itself
     const onScroll = () => {
-      // A glide moves down; only you move up. While it glides, scrolling up is you, and stops it following.
-      if (gliding.current && window.scrollY >= lastY.current - 2) { lastY.current = window.scrollY; return; }
-      gliding.current = false;
-      stick.current = behind() < 160;
+      const up = window.scrollY < lastY.current - 1;
+      lastY.current = window.scrollY;
+      // A flick keeps scrolling after the finger lifts: each scroll event soon after the last still counts as yours.
+      if (Date.now() - touched.current > 400) return;
+      if (!gliding.current) byHand();
+      if (up) { stick.current = false; gliding.current = false; }
+      if (!up && behind() < 160) stick.current = true;
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    const passive = { passive: true } as const;
+    window.addEventListener("scroll", onScroll, passive);
+    window.addEventListener("wheel", byHand, passive);
+    window.addEventListener("touchmove", byHand, passive);
+    window.addEventListener("pointerdown", onBar, passive);
+    window.addEventListener("keydown", byKey);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("wheel", byHand);
+      window.removeEventListener("touchmove", byHand);
+      window.removeEventListener("pointerdown", onBar);
+      window.removeEventListener("keydown", byKey);
+    };
   }, [behind]);
   const toEnd = useCallback(() => {
     if (gliding.current || typeof window.scrollTo !== "function") return;
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    let before = Infinity;
+    let stuck = 0;
     const step = () => {
       const gap = behind();
       if (!stick.current || gap <= 0.5) { gliding.current = false; return; }
-      const move = reduce ? gap : Math.min(70, Math.max(1, gap * 0.18));
-      gliding.current = true;
-      lastY.current = window.scrollY + move;
-      window.scrollTo({ top: lastY.current, behavior: "auto" });
-      // The page may be at its end already: nothing more to move.
-      if (Math.abs(window.scrollY - lastY.current) > 1 && window.scrollY < lastY.current) { gliding.current = false; return; }
+      // Not getting closer for a few frames: the page is at its end, or the phone is holding the scroll. Go straight
+      // there once, then leave it; the next words start it again.
+      stuck = gap >= before - 0.2 ? stuck + 1 : 0;
+      before = gap;
+      window.scrollTo({ top: window.scrollY + (reduce || stuck > 5 ? gap : Math.min(90, Math.max(1.5, gap * 0.2))), behavior: "auto" });
+      if (stuck > 5) { gliding.current = false; return; }
       requestAnimationFrame(step);
     };
+    gliding.current = true;
     requestAnimationFrame(step);
   }, [behind]);
   useEffect(() => {
     if (!stick.current || !messages.length) return;
     toEnd();
   }, [messages, toEnd]);
-  // A reply can still grow after its last word (buttons to confirm, a "saved" line, the orb shrinking).
+  // A reply can still grow after its last word (buttons to confirm, a "saved" line, the orb shrinking), and the space
+  // for it changes when the keyboard opens or closes.
   useEffect(() => {
-    const log = endRef.current?.parentElement;
-    if (!log || typeof ResizeObserver === "undefined") return;
-    const watch = new ResizeObserver(() => { if (stick.current && log.querySelector(".bubble-row")) toEnd(); });
-    watch.observe(log);
-    return () => watch.disconnect();
+    const log = logRef.current;
+    if (!log) return;
+    const follow = () => { if (stick.current && log.querySelector(".bubble-row")) toEnd(); };
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(follow);
+    watch?.observe(log);
+    window.visualViewport?.addEventListener("resize", follow);
+    return () => {
+      watch?.disconnect();
+      window.visualViewport?.removeEventListener("resize", follow);
+    };
   }, [toEnd]);
+  // 12.57: with a phone's keyboard up, the composer sits just above it (it kept the dock's room, so it floated up the screen).
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const root = logRef.current?.closest<HTMLElement>(".siris");
+    if (!vv || !root) return;
+    const place = () => {
+      const under = document.documentElement.clientHeight - (vv.offsetTop + vv.height);
+      const up = vv.scale <= 1.05 && document.documentElement.clientHeight - vv.height > 150;
+      const closed = !up && root.classList.contains("siris--typing");
+      root.classList.toggle("siris--typing", up);
+      // Keyboard away: the composer drops back down, so bring the last words down to it.
+      if (closed && stick.current) window.setTimeout(() => {
+        const gap = behind();
+        if (stick.current && gap < -1 && root.querySelector(".bubble-row")) window.scrollTo({ top: Math.max(0, window.scrollY + gap), behavior: "smooth" });
+      }, 350);
+      root.style.setProperty("--keyboard", `${Math.max(0, Math.round(under))}px`);
+    };
+    place();
+    vv.addEventListener("resize", place);
+    vv.addEventListener("scroll", place);
+    return () => {
+      vv.removeEventListener("resize", place);
+      vv.removeEventListener("scroll", place);
+    };
+  }, [behind]);
+  // While a reply is being written the chat never gets shorter (its text is cleared while a tool runs), so the page
+  // isn't pulled up and back down.
+  useEffect(() => {
+    const log = logRef.current;
+    if (!log) return;
+    if (!busy) { log.style.minHeight = ""; return; }
+    log.style.minHeight = `${log.offsetHeight}px`;
+  }, [busy, messages]);
 
   const run = useCallback(async (events: (signal: AbortSignal) => AsyncGenerator<ChatEvent>, prompt?: string) => {
     const controller = new AbortController();
@@ -444,6 +508,7 @@ export function Assistant() {
   async function resume(id: string) {
     setHistory(null);
     const rows = await assistant.conversation(id);
+    stick.current = true;   // opens at its newest message
     setConversationId(id);
     setMessages(
       rows
@@ -505,7 +570,7 @@ export function Assistant() {
         </div>
       </section>
 
-      <div className="chat__log" aria-live="polite">
+      <div className="chat__log" aria-live="polite" ref={logRef}>
         {messages.length === 0 && (
           <div className="chat__empty siris__empty">
             <p className="muted">Talk or type. Ask about your day, your home, your projects or anything in Siris.</p>
@@ -524,7 +589,10 @@ export function Assistant() {
         <div ref={endRef} />
       </div>
 
-      <Glass as="form" shape="pill" className="composer" onSubmit={submit}>
+      {/* 12.57: a tap on a button here leaves the message box focused. Losing it closed the phone's keyboard and moved Send
+          out from under the finger, so the message wasn't sent. */}
+      <Glass as="form" shape="pill" className="composer" onSubmit={submit}
+        onMouseDown={(e: ReactMouseEvent) => { if ((e.target as HTMLElement).closest("button")) e.preventDefault(); }}>
         <textarea
           className="composer__input"
           rows={1}

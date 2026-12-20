@@ -144,6 +144,16 @@ export interface BrainDeleteResult {
 }
 
 /** A deleted note, newest first; `restorable` is false once it's deleted permanently. */
+export interface BrainArchived {
+  title: string;
+  path: string;
+  type: string;
+  date: string;
+  /** Inbox (filed captures), Merged (folded into another note), History (a live note's older updates), or "". */
+  folder: string;
+  excerpt: string;
+}
+
 export interface BrainDeleted {
   title: string;
   type: string;

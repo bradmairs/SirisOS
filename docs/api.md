@@ -190,6 +190,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 
 | Route | What it does |
 | --- | --- |
+| `GET /api/v1/brain/archived` | Every archived note, newest first, to look through and delete (12.57; SirisAI 4.57). |
 | `POST /api/v1/brain/autolink` | Link the pairs the brain is confident about now, instead of at the nightly tidy. |
 | `POST /api/v1/brain/capture` |  |
 | `GET /api/v1/brain/debrief` | This week's Friday debrief: whether it's open, the GVW projects to pick from, and the CPEng question. |
