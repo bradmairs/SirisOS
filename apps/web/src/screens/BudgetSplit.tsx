@@ -166,6 +166,20 @@ export function SplitCard({ savedAt }: { savedAt: number }) {
             </div>
           )}
 
+          {shown.method === "blocks" && shown.blocks.filter((b) => (b.salaries?.length ?? 0) > 1).map((b) => {
+            const on = b.rule === "shared";
+            const names = b.salaries!.map((s) => s.name).join(" and ");
+            return (
+              <div key={b.key} className="row row--between budget-split__share" style={{ gap: 12, alignItems: "center" }}>
+                <span className="item__text"><span className="item__title" style={{ whiteSpace: "normal" }}>Split {b.name} between {names}</span>
+                  <span className="item__subtitle" style={{ whiteSpace: "normal" }}>{on ? b.paid_by.map((p) => `${p.name} ${exact(p.monthly)}`).join(", ") + " a month, by income" : "Off: it's treated like any other savings item"}</span></span>
+                <button type="button" role="switch" aria-checked={on} aria-label={`Split ${b.name} between salaries`} className={`toggle ${on ? "toggle--on" : ""}`}
+                  onClick={() => setChoices({ ...choices, blocks: { ...(choices.blocks ?? {}), [b.key]: on ? "auto" : "shared" } })}>
+                  <span className="toggle__knob" aria-hidden="true" /></button>
+              </div>
+            );
+          })}
+
           {shown.method === "blocks" && (
             <details className="budget-split__personal" open>
               <summary style={{ fontSize: 14 }}>Who pays each block</summary>
@@ -173,13 +187,13 @@ export function SplitCard({ savedAt }: { savedAt: number }) {
                 {shown.blocks.map((b) => (
                   <li key={b.key} className="item budget-split__pick">
                     <span className="item__text"><span className="item__title">{b.name}</span>
-                      <span className="item__subtitle" style={{ whiteSpace: "normal" }}>{money(b.monthly)} a month · {b.rule === "shared" ? "shared by income" : b.paid_by.length > 1 ? b.paid_by.map((p) => `${p.name} ${money(p.monthly)}`).join(", ") : `${b.paid_by[0]?.name ?? ""}${b.rule === "auto" ? " (worked out)" : ""}`}</span></span>
-                    <select className="field" aria-label={`Who pays ${b.name}`} value={b.rule}
+                      <span className="item__subtitle" style={{ whiteSpace: "normal" }}>{money(b.monthly)} a month · {b.rule === "shared" ? (b.salaries ? "split between salaries" : "shared by income") : b.paid_by.length > 1 ? b.paid_by.map((p) => `${p.name} ${money(p.monthly)}`).join(", ") : `${b.paid_by[0]?.name ?? ""}${b.rule === "auto" ? " (worked out)" : ""}`}</span></span>
+                    {!(b.salaries && b.salaries.length > 1 && b.rule === "shared") && <select className="field" aria-label={`Who pays ${b.name}`} value={b.rule}
                       onChange={(e) => setChoices({ ...choices, blocks: { ...(choices.blocks ?? {}), [b.key]: e.target.value } })}>
                       <option value="auto">Worked out</option>
-                      <option value="shared">Shared by income</option>
+                      {!((b.salaries?.length ?? 0) > 1) && <option value="shared">Shared by income</option>}
                       {shown.sources.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                    </select>
+                    </select>}
                   </li>
                 ))}
               </List>
