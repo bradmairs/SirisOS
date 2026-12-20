@@ -13,7 +13,7 @@
 - **Coming up** (11.15): renewals due in the next 30 days.
 
 From the 1st (after 8am) it shows on Home until you've seen it, and a
-notification says it's ready. It isn't filed in Siris (12.55.1): everything in it
+notification says it's ready. It isn't filed in Siris (12.56.1): everything in it
 is already here, and Brad doesn't want health numbers copied into his notes.
 
 Kept in recap.json (SIRISOS_RECAP_PATH): which months were announced
