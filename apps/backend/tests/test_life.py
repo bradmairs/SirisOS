@@ -47,6 +47,10 @@ def client(monkeypatch, seen):
             return httpx.Response(200, json={"connected": False})
         if path == "/siris/bills":
             return httpx.Response(200, json=[{"id": 1, "label": "Netflix renews Mon 9 Nov for $22.99"}])
+        if path == "/siris/bills/1" and request.method == "DELETE":  # 12.60
+            return httpx.Response(200, json={"deleted": 1})
+        if path == "/siris/travel/hide":  # 12.60
+            return httpx.Response(200, json={"hidden": json.loads(request.content)["key"]})
         if path == "/siris/bills/1/status":
             return httpx.Response(200, json={"id": 1, "status": json.loads(request.content)["status"]})
         if path == "/siris/travel":
@@ -93,6 +97,15 @@ def test_bills_and_travel(client, seen):
     assert client.get("/api/v1/life/travel", headers=AUTH).json()[0]["destination"] == "Sydney"
     assert client.post("/api/v1/life/travel/away", headers=AUTH).json()["away_mode"] == "automatic"
     assert seen[-1][2] == {"on": "true"}
+
+
+def test_a_bill_and_a_calendar_trip_can_be_deleted(client, seen):
+    """12.60: everything in Life Admin can be deleted."""
+    assert client.delete("/api/v1/life/bills/1", headers=AUTH).json() == {"deleted": 1}
+    assert seen[-1][:2] == ("DELETE", "/siris/bills/1")
+    assert client.post("/api/v1/life/travel/hide", json={"key": "2026-11-08:sydney"}, headers=AUTH).json() == {"hidden": "2026-11-08:sydney"}
+    assert client.post("/api/v1/life/travel/hide", json={"key": ""}, headers=AUTH).status_code == 422
+    assert client.delete("/api/v1/life/bills/1").status_code == 401
 
 
 def test_speed_and_conversation_search(client, seen):

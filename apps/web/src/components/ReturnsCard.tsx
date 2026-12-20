@@ -4,6 +4,7 @@ import { Undo2 } from "lucide-react";
 import { returnsApi, type ReturnWindow } from "../api/everyday";
 import { refreshResource, useResource } from "../api/resource";
 import { Glass } from "./Glass";
+import { RowDelete, without } from "./RowDelete";
 
 const FROM: Record<ReturnWindow["from"], string> = {
   receipt: "from the receipt", usual: "the shop's usual change-of-mind period: check its terms", yours: "your date",
@@ -28,7 +29,8 @@ export function ReturnsCard() {
   const [editing, setEditing] = useState<string | null>(null);
   const [by, setBy] = useState("");
   const ref = useRef<HTMLElement>(null);
-  const windows = list.data?.windows ?? [];
+  const [gone, setGone] = useState<Set<string | number>>(new Set());  // 12.60: deleted, waiting on Undo
+  const windows = without(list.data?.windows, gone, (w) => w.id);
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("view") === "returns" && windows.length) ref.current?.scrollIntoView?.({ block: "start" });
   }, [windows.length]);
@@ -66,6 +68,9 @@ export function ReturnsCard() {
                   <button type="button" className="chip chip--button" onClick={() => { setEditing(w.id); setBy(w.by); }}>Change date</button>
                 </>
               )}
+              <RowDelete name={`the return window for ${w.title}`} what={`Deleted the return window for ${w.title} (the receipt stays)`}
+                run={async () => { await returnsApi.change(w.id, { state: "removed" }); refreshResource("returns"); }}
+                hide={() => setGone((g) => new Set(g).add(w.id))} restore={() => setGone((g) => { const n = new Set(g); n.delete(w.id); return n; })} />
             </div>
           </li>
         ))}

@@ -696,6 +696,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | --- | --- |
 | `GET /api/v1/life/bills` |  |
 | `POST /api/v1/life/bills/scan` |  |
+| `DELETE /api/v1/life/bills/{bill_id}` | 12.60 (SirisAI 4.61): deleted, and kept as removed so checking email again doesn't add it back. |
 | `POST /api/v1/life/bills/{bill_id}/status` |  |
 | `GET /api/v1/life/documents` |  |
 | `POST /api/v1/life/documents` |  |
@@ -722,6 +723,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/life/things/{thing_id}/receipt` | 12.54: a photo or PDF kept as this thing's receipt (SirisAI 4.55). One already kept is linked by PUT with document_id. |
 | `GET /api/v1/life/travel` |  |
 | `POST /api/v1/life/travel/away` |  |
+| `POST /api/v1/life/travel/hide` | 12.60 (SirisAI 4.61): a trip from the calendar taken out of Life Admin. The calendar event isn't touched. |
 | `GET /api/v1/life/trial` |  |
 | `POST /api/v1/life/trial` |  |
 
