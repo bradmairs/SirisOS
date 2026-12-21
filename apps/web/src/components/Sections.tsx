@@ -27,11 +27,11 @@ export const SECTIONS: SectionGroup[] = [
     { id: "health", label: "Health", Icon: HeartPulse, tabs: [{ to: "/health", label: "Health" }] },
     // 12.55: Fitness and SirisTrail on their own, so Health always opens on Health
     { id: "fitness", label: "Fitness", Icon: Footprints, tabs: [{ to: "/fitness", label: "Fitness" }, { to: "/trails", label: "SirisTrail" }] },
-    { id: "budget", label: "Budget", Icon: Wallet, tabs: [{ to: "/budget", label: "Budget" }, { to: "/tax", label: "Tax" }] },
+    { id: "budget", label: "Budget", Icon: Wallet, tabs: [{ to: "/budget", label: "Budget" }, { to: "/costs", label: "Running costs" }, { to: "/tax", label: "Tax" }] },
   ] },
   { heading: "Home & life", sections: [
     { id: "household", label: "Household", Icon: HousePlug, tabs: [{ to: "/week", label: "Around the week" }, { to: "/meals", label: "Meals" }, { to: "/house", label: "Smart Home" }] },
-    { id: "life", label: "Life Admin", Icon: FileText, tabs: [{ to: "/life", label: "Life Admin" }, { to: "/travel", label: "Trips" }, { to: "/things", label: "Things & People" }, { to: "/gifts", label: "Gift ideas" }] },
+    { id: "life", label: "Life Admin", Icon: FileText, tabs: [{ to: "/life", label: "Life Admin" }, { to: "/travel", label: "Trips" }, { to: "/car", label: "Car" }, { to: "/things", label: "Things & People" }, { to: "/gifts", label: "Gift ideas" }] },
   ] },
   { heading: "Work", sections: [
     { id: "work", label: "Work", Icon: BriefcaseBusiness, tabs: [{ to: "/work", label: "Work" }, { to: "/site-visit", label: "Site visit" }, { to: "/engineering", label: "Engineering" }, { to: "/career", label: "Career" }] },

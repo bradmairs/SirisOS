@@ -28,6 +28,7 @@ export function TrendsScreen() {
           <p className="page-head__eyebrow">{data ? `${monthName(data.months[0].month, "long")} – ${monthName(data.months[11].month, "long")}` : "The last 12 months"}</p>
           <h1 className="page-head__title">Your Year</h1>
         </div>
+        <Link to="/year/review" className="button button--small">Year in review</Link>
         <button type="button" className="button button--small" aria-pressed={table} onClick={() => setTable((t) => !t)}>
           <Table2 size={14} aria-hidden="true" /> {table ? "Charts" : "Table"}
         </button>

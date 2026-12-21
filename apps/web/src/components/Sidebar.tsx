@@ -5,7 +5,7 @@ import { usage as homeUsage, type Usage } from "../api/assist";
 import { SECTIONS, sectionFor, sectionHref } from "./Sections";
 import { AskAbout } from "./AskAbout";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { Activity, ArrowUpRight, Award, Brain, CalendarClock, CalendarRange, ChartColumn, Dumbbell, FileText, FolderKanban, Package, Wallet, Footprints, HeartPulse, House, HousePlug, PenLine, Inbox, LayoutGrid, ListTodo, LogOut, MoonStar, Ruler, Search, ShieldCheck, Sparkles, SquareTerminal, Sunrise, X, BriefcaseBusiness, Network, Plane, UtensilsCrossed, CalendarHeart, CloudOff, ReceiptText, Mountain, Timer, History, MessageCircleQuestion, HandHelping, Gift, HardHat, Gauge } from "lucide-react";
+import { Activity, ArrowUpRight, Award, Brain, CalendarClock, CalendarRange, ChartColumn, Dumbbell, FileText, FolderKanban, Package, Wallet, Footprints, HeartPulse, House, HousePlug, PenLine, Inbox, LayoutGrid, ListTodo, LogOut, MoonStar, Ruler, Search, ShieldCheck, Sparkles, SquareTerminal, Sunrise, X, BriefcaseBusiness, Network, Plane, UtensilsCrossed, CalendarHeart, CloudOff, ReceiptText, Mountain, Timer, History, MessageCircleQuestion, HandHelping, Gift, HardHat, Gauge, PlugZap, Car, BookOpenCheck } from "lucide-react";
 import { openOffline } from "./SyncBar";
 import { InboxBadge } from "./Inbox";
 import type { HubApp } from "../api/types";
@@ -24,9 +24,12 @@ export const NAV: { to: string; label: string; Icon: typeof House; end: boolean;
   { to: "/wrapup", label: "Wrap Up", Icon: MoonStar, end: false, dock: false },
   { to: "/review", label: "Weekly Review", Icon: CalendarRange, end: false, dock: false },
   { to: "/year", label: "Your Year", Icon: ChartColumn, end: false, dock: false },
+  { to: "/year/review", label: "Year in review", Icon: BookOpenCheck, end: false, dock: false },
   { to: "/health", label: "Health", Icon: HeartPulse, end: false, dock: false },
   { to: "/life", label: "Life Admin", Icon: FileText, end: false, dock: false },
   { to: "/budget", label: "Budget", Icon: Wallet, end: false, dock: false },
+  { to: "/costs", label: "Running costs", Icon: PlugZap, end: false, dock: false },
+  { to: "/car", label: "Car", Icon: Car, end: false, dock: false },
   { to: "/tax", label: "Tax Claims", Icon: ReceiptText, end: false, dock: false },
   { to: "/meals", label: "Meals", Icon: UtensilsCrossed, end: false, dock: false },
   { to: "/week", label: "Around the Week", Icon: CalendarHeart, end: false, dock: false },

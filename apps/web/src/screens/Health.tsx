@@ -5,6 +5,7 @@ import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { Activity, BatteryMedium, BedDouble, Database, Dumbbell, Gauge, HeartPulse, Lightbulb, Moon, NotebookPen, Flame, Scale, Target, ThermometerSun, TrendingUp } from "lucide-react";
 import { BAND_TONE, health, kcalOf, type Energy, type Goal, type SleepWeek, type Strain, type Health, type LogKind, type Point, type Readiness, type Trend, type Vital } from "../api/health";
 import { useResource } from "../api/resource";
+import { GpReportCard } from "./GpReportCard";
 import { Glass } from "../components/Glass";
 import { LineChart } from "../components/Charts";
 import { PageHead } from "../components/PageHead";
@@ -190,7 +191,7 @@ export function HealthScreen() {
       )}
       {h?.available && view === "today" && <ImportStatus h={h} />}
       {h?.migrating && <p className="muted" style={{ marginTop: 12, fontSize: 13 }}>Moving your earlier health history into SirisAI…</p>}
-      {h && view === "data" && <div className="stack" style={{ marginTop: 16 }}><SourcesCard today={h.today} /><DataView onChange={() => res.reload?.()} /></div>}
+      {h && view === "data" && <div className="stack" style={{ marginTop: 16 }}><SourcesCard today={h.today} /><><GpReportCard /><DataView onChange={() => res.reload?.()} /></></div>}
       {view === "sync" && <div className="stack" style={{ marginTop: 16 }}><HealthSyncCard health={!!h?.available} /></div>}
       {h?.available && view !== "data" && view !== "sync" && view !== "mind" && view !== "habits" && (
         <div className="stack" style={{ marginTop: 16 }}>
@@ -701,7 +702,6 @@ function DataView({ onChange }: { onChange: () => void }) {
         onChange={(e) => { const f = e.target.files?.[0]; if (f) run(async () => { const r = await health.backfill(f); return `Brought in ${r.days} days${r.from ? ` from ${day(r.from)}` : ""} and ${r.workouts} workouts.`; }); }} />
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
         <button type="button" className="button button--small" disabled={busy} onClick={() => run(async () => { await health.download("/api/v1/health/export.csv", "health.csv"); return "Exported."; })}>Export CSV</button>
-        <button type="button" className="button button--small" disabled={busy} onClick={() => run(async () => { await health.report(); return "The summary opened in a new tab; print it to save a PDF."; })}>Summary for a doctor</button>
       </div>
       <form className="row" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}
         onSubmit={(e) => { e.preventDefault(); if (window.confirm(`Delete all health data from ${start} to ${end}? This can't be undone.`)) run(async () => { const r = await health.remove(start, end); return `Deleted ${r.readings} readings and ${r.workouts} workouts.`; }); }}>

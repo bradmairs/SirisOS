@@ -729,7 +729,8 @@ html, body { overflow-x: clip; }
 /* the year at a glance (4.1): small multiples, one hue, readout on hover/focus */
 .trends { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
 .trend__headline { display: flex; align-items: baseline; gap: 8px; }
-.trend__value { font-size: 26px; font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
+.trend__headline { flex-wrap: wrap; }
+.trend__value { white-space: nowrap; font-size: 26px; font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
 .trend__bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; height: 84px; align-items: end; }
 .trend__slot { height: 100%; display: flex; align-items: flex-end; justify-content: center; padding: 0 1px; border-radius: 4px; cursor: default; outline: none; }
 .trend__slot:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
@@ -1980,3 +1981,17 @@ textarea.field.cron-mono { height: auto; padding: 10px 12px; resize: vertical; l
   background: color-mix(in srgb, var(--bg-2, #111) 92%, transparent); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
 .task-bar__count { font-size: 14px; font-weight: 600; margin-right: 4px; }
 @media (min-width: 960px) { .task-bar { bottom: 24px; } }
+
+/* 12.66: a year by month, forms with labels, the year in review */
+.items--wrap .item__subtitle, .items--wrap .item__title { white-space: normal; overflow: visible; -webkit-line-clamp: unset; }
+.month-bars { display: grid; gap: 4px; }
+.month-bars__slot { gap: 1px; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; min-width: 0; }
+.month-bars__last { width: 100%; max-width: 12px; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--ink) 24%, transparent); }
+.month-bars__axis { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; text-align: center; font-size: 11px; border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); padding-top: 4px; }
+.month-bars__key { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; }
+.month-bars__dot { width: 9px; height: 9px; border-radius: 3px; background: var(--accent); }
+.month-bars__dot--last { margin-left: 8px; background: color-mix(in srgb, var(--ink) 30%, transparent); }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 8px; }
+.form-field { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); min-width: 0; }
+.form-field .field { width: 100%; min-width: 0; }
+.year-review { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }

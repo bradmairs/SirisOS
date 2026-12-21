@@ -272,6 +272,14 @@ async def collect(hub: Hub, now: datetime) -> list[dict[str, Any]]:
         from app.renewals import service as renewals
 
         out += renewals.push_messages(now.astimezone(_zone()))
+    with _source("car"):  # 12.66: a service or tyres coming up
+        from app import car
+
+        out += car.push_messages(now.astimezone(_zone()))
+    with _source("year-review"):  # 12.66: last year's review, saved to Siris in January
+        from app import yearbook
+
+        out += await yearbook.push_message(hub, now.astimezone(_zone()))
     with _source("mind"):
         from app.mind import service as mind
 

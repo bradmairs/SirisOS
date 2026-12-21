@@ -188,11 +188,6 @@ export const health = {
     a.click();
     URL.revokeObjectURL(url);
   },
-  async report() {
-    const html = await (await request("/api/v1/health/report?days=90")).text();
-    const w = window.open("", "_blank");
-    if (w) { w.document.write(html); w.document.close(); }
-  },
 };
 
 export const BAND_TONE: Record<Readiness["band"], string> = { Primed: "tone-good", Steady: "tone-warning", Recover: "tone-critical" };
