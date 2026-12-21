@@ -16,6 +16,9 @@
     PUT    /api/v1/health/sleep-debt        change them: {"target_h", "in_readiness", "updated_at"}; the newer change wins
     POST   /api/v1/health/rested            this morning's "how rested?" 1-5 (12.44)
     GET    /api/v1/health/rested            12.51: whether it's rated today, a quick read for Home's question
+    GET    /api/v1/health/tags              12.62: yesterday's tags (late caffeine, alcohol, ...), ?date= for another evening
+    PUT    /api/v1/health/tags              set them: {"date", "tags": {"late_screen": true}}
+    PUT    /api/v1/health/readiness/app     12.62: My SETSTRA's kept mornings, which SirisOS then shows as they are
 """
 
 from __future__ import annotations
@@ -199,6 +202,41 @@ async def sleep_debt_change(body: SleepDebtRequest, hub: Hub = Depends(get_hub))
     """12.59: change the sleep debt settings, from Settings here or from My SETSTRA (which sends when it changed them,
     `updated_at`): the newer change wins, and SirisAI scores every kept readiness morning again."""
     return await _send(hub, "PUT", "/siris/hub/v1/health/sleep-debt", body.model_dump(exclude_none=True), DEBT_NEEDS)
+
+
+TAGS_NEEDS = "SirisAI needs 4.63 or later for yesterday's tags."
+
+
+class TagsRequest(BaseModel):
+    date: str | None = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    tags: dict[str, bool] = Field(max_length=20)
+
+
+@router.get("/tags")
+async def tags(date: str | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"), hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """12.62: an evening's tags, yesterday's by default: each {key, label, on, source}, where source is "you",
+    "apple_health" (ticked from what the iPhone sent) or null."""
+    return await _send(hub, "GET", "/siris/hub/v1/health/tags" + (f"?date={date}" if date else ""), None, TAGS_NEEDS)
+
+
+@router.put("/tags")
+async def tags_set(body: TagsRequest, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """12.62: set an evening's tags. SirisAI weighs them against the next night's sleep, readiness and How rested."""
+    return await _send(hub, "PUT", "/siris/hub/v1/health/tags", body.model_dump(exclude_none=True), TAGS_NEEDS)
+
+
+class AppReadinessRequest(BaseModel):
+    days: list[dict[str, Any]] = Field(max_length=200)
+    signature: str = Field(max_length=40)
+    rules: int | None = None
+    app_version: str = Field("", max_length=40)
+
+
+@router.put("/readiness/app")
+async def readiness_from_app(body: AppReadinessRequest, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """12.62: My SETSTRA's kept readiness mornings. SirisAI uses them as they are, so SirisOS shows the very score the
+    app does (they differed by a few points when each worked it out from its own copy of Apple Health)."""
+    return await _send(hub, "PUT", "/siris/hub/v1/health/readiness/app", body.model_dump(), "SirisAI needs 4.63 or later to take My SETSTRA's readiness.")
 
 
 @router.get("/rested")

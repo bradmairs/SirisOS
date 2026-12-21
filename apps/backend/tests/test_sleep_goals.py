@@ -36,6 +36,14 @@ def handler(request: httpx.Request) -> httpx.Response:
             return httpx.Response(422, json={"detail": "The sleep target is between 6 and 10 hours."})
         return httpx.Response(200, json={"guest_mode": False, "target_h": body.get("target_h", 7.5), "in_readiness": body.get("in_readiness", True),
                                          "updated_at": body.get("updated_at", "2026-12-20T09:00:00Z"), "changed": request.method == "PUT", "rescored": 3})
+    if path in ("/siris/hub/v1/health/tags", "/siris/hub/v1/health/readiness/app"):  # 12.62
+        body = json.loads(request.content or b"{}")
+        SEEN.append((request.method, path + (f"?{request.url.query.decode()}" if request.url.query else ""), body))
+        if path.endswith("app"):
+            return httpx.Response(200, json={"guest_mode": False, "kept": len(body["days"]), "days": len(body["days"]), "used": True})
+        tags = [{"key": "late_caffeine", "label": "Late caffeine", "on": body.get("tags", {}).get("late_caffeine", True),
+                 "source": "you" if "late_caffeine" in body.get("tags", {}) else "apple_health"}]
+        return httpx.Response(200, json={"guest_mode": False, "date": body.get("date", "2027-01-04"), "tags": tags})
     if path in ("/siris/hub/v1/health/sleep-plan", "/siris/hub/v1/health/rested"):
         body = json.loads(request.content or b"{}")
         SEEN.append((request.method, path, body))
@@ -140,3 +148,19 @@ def test_the_sleep_debt_settings_go_to_sirisai(setup):
     assert SEEN == [("GET", "/siris/hub/v1/health/sleep-debt", {}),
                     ("PUT", "/siris/hub/v1/health/sleep-debt", {"in_readiness": False, "updated_at": "2026-12-20T10:00:00Z"}),
                     ("PUT", "/siris/hub/v1/health/sleep-debt", {"target_h": 9.5})]
+
+
+def test_yesterdays_tags_and_my_setstras_readiness_go_to_sirisai(setup):
+    """12.62: the morning card's tags, and My SETSTRA's kept mornings so SirisOS shows the very score the app does."""
+    SEEN.clear()
+    with TestClient(app) as client:
+        got = client.get("/api/v1/health/tags", headers=AUTH).json()
+        assert got["tags"][0] == {"key": "late_caffeine", "label": "Late caffeine", "on": True, "source": "apple_health"}
+        put = client.put("/api/v1/health/tags", headers=AUTH, json={"date": "2027-01-04", "tags": {"late_caffeine": False}}).json()
+        assert put["tags"][0]["on"] is False and put["tags"][0]["source"] == "you"
+        assert client.get("/api/v1/health/tags?date=2027-01-03", headers=AUTH).status_code == 200
+        day = {"day": "2027-01-04", "score": 93, "band": "Primed", "parts": []}
+        kept = client.put("/api/v1/health/readiness/app", headers=AUTH, json={"days": [day], "signature": "7.50:on", "app_version": "0.83.0"}).json()
+        assert kept == {"guest_mode": False, "kept": 1, "days": 1, "used": True}
+    assert [s[:2] for s in SEEN] == [("GET", "/siris/hub/v1/health/tags"), ("PUT", "/siris/hub/v1/health/tags"),
+                                     ("GET", "/siris/hub/v1/health/tags?date=2027-01-03"), ("PUT", "/siris/hub/v1/health/readiness/app")]

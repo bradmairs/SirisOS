@@ -11,7 +11,7 @@ import { PageHead } from "../components/PageHead";
 import { HealthSyncCard } from "./HealthSync";
 import { HEALTH_SENDER, SHOW_HEALTH_AUTO_EXPORT } from "../features";
 import { HabitsView, MindView } from "./HealthMind";
-import { RestedCard, SleepFactorsCard, SleepPlanCard } from "./SleepPlan";
+import { RestedCard, RestedLearningCard, SleepFactorsCard, SleepPlanCard } from "./SleepPlan";
 import { SleepDebtCard } from "./SleepDebt";
 
 // 8.5: Fitness (activity, training load, workouts) moved to the Fitness page, with running.
@@ -461,6 +461,7 @@ function SleepView({ h }: { h: Health }) {
         </div>
       </Glass>
       <SleepDebtCard h={h} />
+      <RestedLearningCard h={h} />
       <SleepFactorsCard h={h} />
     </>
   );

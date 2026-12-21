@@ -74,6 +74,15 @@ export interface SleepPlan {
   factors: { factors: SleepFactor[]; clearest: SleepFactor[]; text: string };
   gp: string | null; text: string;
 }
+/** 12.62 (SirisAI 4.63): one of yesterday's tags. `source` is "you", "apple_health" (ticked from what the iPhone sent) or null. */
+export interface SleepTag { key: string; label: string; on: boolean; source: "you" | "apple_health" | null }
+export interface SleepTags { guest_mode?: boolean; date: string; tags: SleepTag[] }
+/** 12.62 (SirisAI 4.63): what SirisAI learns from How rested you feel. Matches are correlations, -1 to 1. */
+export interface RestedLearning {
+  mornings: number; readiness_match: number | null; sleep_match: number | null; rested_sleep_h: number | null; tired_sleep_h: number | null;
+  rested_readiness: number | null; tired_readiness: number | null; target_h: number; suggested_target_h: number | null;
+  better_guide: "readiness" | "sleep" | null; text: string;
+}
 export interface HealthNote { id: number; day: string; kind: string; text: string; at: string }
 export interface Goal { goal_id: number; metric: string; target: number; start: string; end: string; title: string; done: number; expected_by_now: number; percent: number | null; on_pace: boolean; needed_per_week: number | null }
 
@@ -98,6 +107,8 @@ export interface Health {
   };
   /** SirisAI 4.60: the sleep debt settings, the same in My SETSTRA. */
   sleep_debt_settings?: SleepDebtSettings | null;
+  /** 12.62 (SirisAI 4.63): readiness and hours slept against How rested you feel. */
+  rested_learning?: RestedLearning | null;
   activity: {
     steps: number | null; active_energy_kcal: number | null; exercise_minutes: number | null; stand_hours: number | null;
     load: { acute_min_per_day: number; chronic_min_per_day: number; ratio: number | null; zone: "low" | "sweet spot" | "building" | "spike" | null };
@@ -160,6 +171,10 @@ export const health = {
   /** 12.59: change them; every kept readiness morning is scored again. */
   setSleepDebt: (change: { target_h?: number; in_readiness?: boolean }) =>
     api<SleepDebtSettings & { changed?: boolean; rescored?: number }>("/api/v1/health/sleep-debt", { ...json(change), method: "PUT" }),
+  /** 12.62: yesterday's tags (or `date`'s), ticked from Apple Health where it knows. */
+  tags: (date?: string) => api<SleepTags>(`/api/v1/health/tags${date ? `?date=${date}` : ""}`),
+  /** 12.62: set some of an evening's tags. */
+  setTags: (tags: Record<string, boolean>, date?: string) => api<SleepTags>("/api/v1/health/tags", { ...json({ tags, ...(date ? { date } : {}) }), method: "PUT" }),
   /** 12.51: whether this morning's "how rested?" is answered: a quick read, so Home's question doesn't wait on the overview. */
   restedToday: () => api<RestedToday>("/api/v1/health/rested"),
   /** 12.44: this morning's "how rested do you feel?" (1-5). */
