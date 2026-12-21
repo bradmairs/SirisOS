@@ -609,6 +609,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/health/import/test` | Test the sync (6.93): a small Health Auto Export-shaped sample for this hour goes the same way a phone's export would, to SirisAI as a dry run (nothing is kept), and comes back with what it read. |
 | `POST /api/v1/health/log` |  |
 | `POST /api/v1/health/meal` |  |
+| `PUT /api/v1/health/readiness/app` | 12.62: My SETSTRA's kept readiness mornings. SirisAI uses them as they are, so SirisOS shows the very score the app does (they differed by a few points when each worked it out from its own copy of Apple Health). |
 | `GET /api/v1/health/report` |  |
 | `GET /api/v1/health/rested` | 12.51: today's "how rested?" rating, or null: what Home's morning question goes on. It used to wait for the whole Health overview, the slowest thing SirisOS asks SirisAI for, and when that was slow or came back without the sleep plan the question never showed. This is one day of the daily records: a quick read. |
 | `POST /api/v1/health/rested` | This morning's "how rested do you feel?" (1-5, 20% a step). |
@@ -616,6 +617,8 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `PUT /api/v1/health/sleep-debt` | 12.59: change the sleep debt settings, from Settings here or from My SETSTRA (which sends when it changed them, `updated_at`): the newer change wins, and SirisAI scores every kept readiness morning again. |
 | `PUT /api/v1/health/sleep-plan` | Turn the 8-hour plan on or off, or change its target or wake-up time (SirisAI keeps it). |
 | `GET /api/v1/health/sources` | The data inspector (6.93): each metric that day, every source's value and which one counts (from SirisAI 4.17). |
+| `GET /api/v1/health/tags` | 12.62: an evening's tags, yesterday's by default: each {key, label, on, source}, where source is "you", "apple_health" (ticked from what the iPhone sent) or null. |
+| `PUT /api/v1/health/tags` | 12.62: set an evening's tags. SirisAI weighs them against the next night's sleep, readiness and How rested. |
 | `GET /api/v1/health/today` |  |
 
 ### `/api/v1/history`

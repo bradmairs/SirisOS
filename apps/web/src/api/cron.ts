@@ -14,12 +14,33 @@ export interface CronJob {
   source: string; run_as: string; editable: boolean;
   /** What would likely stop it working. */
   advice?: string[];
+  /** 12.62: "crontab" (the account's own) or "system" (/etc/crontab, /etc/cron.d: changeable as root or with sudo). */
+  kind?: "crontab" | "system";
+  /** A system job's file. */
+  file?: string;
 }
-export interface CronHost { host: string; hostname?: string | null; uptime?: string | null; utc_offset?: string | null; reachable: boolean; error?: string; log_available?: boolean; jobs: CronJob[] }
+/** 12.62: a job Hermes Agent runs itself, from its own jobs.json (not a crontab). */
+export interface HermesJob {
+  host: string; kind: "hermes"; id: string; name: string; prompt: string;
+  /** A cron expression, or Hermes's own words ("every 60m"). */
+  schedule: string; description: string; enabled: boolean; state: string;
+  next_run: string | null; last_run: string | null; last_status: string | null; last_error: string | null;
+  profile: string; home: string; source: string; editable: boolean;
+}
+export interface CronHost {
+  host: string; hostname?: string | null; uptime?: string | null; utc_offset?: string | null; reachable: boolean; error?: string; log_available?: boolean; jobs: CronJob[];
+  /** 12.62: "root", "sudo" or "none": whether the system files can be changed. */
+  system_access?: string;
+  hermes?: HermesJob[];
+}
 export interface CronOverview { available: boolean; hosts: CronHost[]; at: string | null; cached: boolean; two_factor: boolean }
 export interface CronPreview { valid: boolean; description: string | null; next_runs: string[]; advice: string[]; error: string | null }
-export type CronAction = "add" | "change" | "delete" | "enable" | "disable" | "watch" | "unwatch";
-export interface CronEdit { action: CronAction; host: string; line?: string; schedule?: string; command?: string; name?: string; watch?: boolean }
+export type CronAction = "add" | "change" | "delete" | "enable" | "disable" | "watch" | "unwatch" | "run";
+export interface CronEdit {
+  action: CronAction; host: string; line?: string; schedule?: string; command?: string; name?: string; watch?: boolean;
+  /** 12.62: a system job's file, or a Hermes job's id, home and prompt. */
+  file?: string; hermes_id?: string; hermes_home?: string; prompt?: string;
+}
 
 const C = "/api/v1/cron";
 

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { BedDouble, Coffee, Moon, Smile, Sunrise } from "lucide-react";
-import { health, type Health, type RestedToday, type SleepPlan } from "../api/health";
+import { BedDouble, Coffee, Lightbulb, Moon, Smile, Sunrise } from "lucide-react";
+import { health, type Health, type RestedToday, type SleepPlan, type SleepTags } from "../api/health";
 import { refreshResource, useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
 
@@ -170,6 +170,59 @@ export function RestedCard({ h }: { h: Health }) {
       </div>
       <p className="muted" style={{ margin: 0, fontSize: 14 }}>{r.today != null ? "Today's rating (tap to change):" : "How rested do you feel this morning?"}</p>
       <RestedButtons today={r.today} />
+      <YesterdayTags />
+    </Glass>
+  );
+}
+
+/** 12.62: yesterday's tags, as Oura asks each morning. Ticked from Apple Health where it knows (marked), and a tap sets
+ * one: SirisAI weighs each against the next night's sleep, readiness and how rested you felt. */
+export function YesterdayTags() {
+  const res = useResource<SleepTags>("health:tags", () => health.tags(), { staleMs: 60_000 });
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const d = res.data;
+  if (!d || d.guest_mode || !d.tags?.length) return null;
+  async function flip(key: string, on: boolean) {
+    setBusy(key); setError(null);
+    try { await health.setTags({ [key]: on }, d!.date); await res.reload(true); refreshResource("health"); }
+    catch (e) { setError(e instanceof Error ? e.message : "Couldn't save that."); }
+    finally { setBusy(null); }
+  }
+  const auto = d.tags.some((t) => t.on && t.source === "apple_health");
+  return (
+    <div className="stack" style={{ gap: 6 }}>
+      <p className="muted" style={{ margin: 0, fontSize: 14 }}>Yesterday evening:</p>
+      <div className="row" role="group" aria-label="Yesterday's tags" style={{ gap: 6, flexWrap: "wrap" }}>
+        {d.tags.map((t) => (
+          <button key={t.key} type="button" className={`chip chip--button ${t.on ? "chip--active" : ""}`} aria-pressed={t.on} disabled={busy != null}
+            title={t.source === "apple_health" ? "From Apple Health: tap to change" : undefined} onClick={() => void flip(t.key, !t.on)}>
+            {t.label}{t.source === "apple_health" ? " ·" : ""}
+          </button>
+        ))}
+      </div>
+      {auto && <p className="muted" style={{ margin: 0, fontSize: 12 }}>· ticked from Apple Health. Tap any to change it.</p>}
+      {error && <p className="error-banner" role="alert" style={{ margin: 0 }}>{error}</p>}
+    </div>
+  );
+}
+
+/** Health → Sleep: how readiness and hours slept line up with how rested you feel (12.62, SirisAI 4.63). */
+export function RestedLearningCard({ h }: { h: Health }) {
+  const l = h.rested_learning;
+  if (!l) return null;
+  const pct = (r: number | null) => (r == null ? "–" : `${Math.round(r * 100)}%`);
+  return (
+    <Glass as="section" className="widget" style={card} aria-label="What your mornings say">
+      <header className="widget__head"><Lightbulb aria-hidden="true" /><span>What your mornings say</span></header>
+      {l.mornings >= 8 && (
+        <div className="metrics metrics--compact">
+          <div><div className="metric__value">{pct(l.readiness_match)}</div><div className="metric__label">Readiness matches how you feel</div></div>
+          <div><div className="metric__value">{pct(l.sleep_match)}</div><div className="metric__label">Hours slept match it</div></div>
+          <div><div className="metric__value">{hm(l.rested_sleep_h)}</div><div className="metric__label">Sleep on rested mornings</div></div>
+        </div>
+      )}
+      <p style={{ margin: 0 }}>{l.text}</p>
     </Glass>
   );
 }
@@ -225,6 +278,7 @@ export function SleepHomeCard({ now = new Date() }: { now?: Date }) {
       <Glass as="section" className="widget" style={{ ...card, marginTop: 14 }} aria-label="How rested do you feel?">
         <header className="widget__head"><Sunrise aria-hidden="true" /><span>How rested do you feel?</span></header>
         <p style={{ margin: 0 }}>{thanks}% today. {p?.rested.average_pct != null ? `Your 30-day average is ${Math.round(p.rested.average_pct)}%, against a goal of 80%.` : ""}</p>
+        <YesterdayTags />
       </Glass>
     );
   }
@@ -233,6 +287,7 @@ export function SleepHomeCard({ now = new Date() }: { now?: Date }) {
       <Glass as="section" className="widget" style={{ ...card, marginTop: 14 }} aria-label="How rested do you feel?">
         <header className="widget__head"><Sunrise aria-hidden="true" /><span>How rested do you feel?</span></header>
         <RestedButtons today={null} onDone={setThanks} />
+        <YesterdayTags />
       </Glass>
     );
   }

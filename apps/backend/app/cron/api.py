@@ -108,13 +108,18 @@ def unlock(body: Code, request: Request) -> dict[str, Any]:
 
 class Edit(BaseModel):
     key: str = Field(max_length=100)
-    action: Literal["add", "change", "delete", "enable", "disable", "watch", "unwatch"]
+    action: Literal["add", "change", "delete", "enable", "disable", "watch", "unwatch", "run"]
     host: str = Field(min_length=1, max_length=300)
     line: str = Field("", max_length=5000)
     schedule: str | None = Field(None, max_length=200)
     command: str | None = Field(None, max_length=4000)
     name: str | None = Field(None, max_length=200)
     watch: bool = False
+    # 12.62: a job in a system file (/etc/crontab, /etc/cron.d), or one Hermes Agent runs itself
+    file: str | None = Field(None, max_length=300)
+    hermes_id: str | None = Field(None, max_length=80)
+    hermes_home: str | None = Field(None, max_length=300)
+    prompt: str | None = Field(None, max_length=8000)
 
 
 @router.post("/edit")
