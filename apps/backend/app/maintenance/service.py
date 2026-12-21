@@ -40,6 +40,7 @@ DUE_SOON_SHARE = 0.85  # by use: "soon" once 85% of the way there
 RUN_WATTS = 20.0
 MAX_SAMPLE_GAP = 1800
 WARRANTY_WARN_DAYS = 30
+MOST = 300  # jobs, and appliances
 MAX_MANUAL_BYTES = 30 * 1024 * 1024
 
 
@@ -85,8 +86,8 @@ class Appliance(BaseModel):
 
 
 class Document(BaseModel):
-    jobs: list[Job] = Field(default_factory=list, max_length=300)
-    appliances: list[Appliance] = Field(default_factory=list, max_length=300)
+    jobs: list[Job] = Field(default_factory=list, max_length=MOST)
+    appliances: list[Appliance] = Field(default_factory=list, max_length=MOST)
     seeded: bool = False
 
 
@@ -119,7 +120,7 @@ def load() -> Document:
     raw = json_store.read(_path(), None)
     doc = Document.model_validate(raw) if isinstance(raw, dict) else Document()
     if not doc.seeded:
-        doc.jobs += [Job.model_validate(s) for s in STARTERS]
+        doc.jobs += [Job.model_validate({**s, "id": f"starter-{i + 1}"}) for i, s in enumerate(STARTERS)]  # the same ids each time, so two first visits at once don't add them twice
         doc.seeded = True
         save(doc)
     return doc

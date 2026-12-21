@@ -170,7 +170,7 @@ export function Breathe({ onDone, minutes: start = 2, tool = "breathing" }: { on
       {!run && (
         <div className="row" style={{ gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
           {(Object.keys(PATTERNS) as Pattern[]).map((p) => <button key={p} type="button" className={`chip chip--button ${pattern === p ? "chip--active" : ""}`} aria-pressed={pattern === p} onClick={() => setPattern(p)}>{PATTERNS[p].name}</button>)}
-          <select className="input" aria-label="How long" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
+          <select className="field field--small" aria-label="How long" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
             {[1, 2, 3, 5, 10].map((n) => <option key={n} value={n}>{n} min</option>)}
           </select>
         </div>

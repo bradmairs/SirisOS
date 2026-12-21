@@ -395,7 +395,11 @@ function RoutesSetup() {
   const res = useResource<Weekend>("routines:weekend", () => routines.weekend(), { staleMs: 30 * 60_000, persist: true });
   const [name, setName] = useState(""); const [kind, setKind] = useState<RouteKind>("walk"); const [hours, setHours] = useState("1"); const [link, setLink] = useState("");
   const routes: WeekendRoute[] = Array.isArray(res.data?.routes) ? res.data!.routes : [];
-  const save = async (next: Partial<WeekendRoute>[]) => res.mutate(await routines.setRoutes(next));
+  const [err, setErr] = useState<string | null>(null);
+  const save = async (next: Partial<WeekendRoute>[]): Promise<boolean> => {
+    setErr(null);
+    try { res.mutate(await routines.setRoutes(next)); return true; } catch (e) { setErr(e instanceof Error ? e.message : "Couldn't save."); return false; }
+  };
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Weekend routes">
       <header className="widget__head"><Mountain aria-hidden="true" /><span>Weekend routes</span></header>
@@ -410,8 +414,8 @@ function RoutesSetup() {
       <form style={{ display: "flex", gap: 8, flexWrap: "wrap" }} onSubmit={async (e) => {
         e.preventDefault();
         if (!name.trim()) return;
-        await save([...routes, { name: name.trim(), kind, hours: Number(hours) || 1, link: link.trim() || null }]);
-        setName(""); setLink("");
+        const ok = await save([...routes, { name: name.trim(), kind, hours: Number(hours) || 1, link: link.trim() || null }]);
+        if (ok) { setName(""); setLink(""); }  // 12.63: a link it can't take says so, and what you typed stays
       }}>
         <input className="field" aria-label="Route name" placeholder="Route name" value={name} onChange={(e) => setName(e.target.value)} style={{ flex: "1 1 160px" }} maxLength={80} />
         <select className="field" aria-label="Kind" value={kind} onChange={(e) => setKind(e.target.value as RouteKind)} style={{ width: "auto" }}>
@@ -421,6 +425,7 @@ function RoutesSetup() {
         <input className="field" aria-label="Link (optional)" placeholder="Link (optional)" value={link} onChange={(e) => setLink(e.target.value)} style={{ flex: "1 1 160px" }} />
         <button type="submit" className="button button--small"><Plus size={13} aria-hidden="true" /> Add</button>
       </form>
+      {err && <p className="tone-warning" role="alert" style={{ margin: 0, fontSize: 13 }}>{err}</p>}
     </Glass>
   );
 }

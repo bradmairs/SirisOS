@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, Route, Routes } from "react-router-dom";
+import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { BookOpen, Calculator, ChevronRight, Droplets, FolderOpen, NotebookPen, type LucideIcon } from "lucide-react";
 import type { HubApp } from "../api/types";
 import { Glass } from "../components/Glass";
@@ -32,6 +32,7 @@ export function Engineering() {
       <Route path="minutes/:id" element={<MinutesScreen />} />
       <Route path="projects" element={<Projects />} />
       <Route path="projects/:id" element={<ProjectScreen />} />
+      <Route path="*" element={<Navigate to="/engineering" replace />} />
     </Routes>
   );
 }

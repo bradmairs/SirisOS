@@ -12,6 +12,7 @@ from typing import Any, Awaitable, Callable, Mapping
 
 import httpx
 
+from app.hub.frozen import PatientClient
 from app.hub.connectors import build_connectors
 from app.hub import history
 from app.hub.connectors.base import AppStatus, Connector, ConnectorError
@@ -50,7 +51,7 @@ def make_client(timeout: float | httpx.Timeout = 6.0) -> httpx.AsyncClient:
     return httpx.AsyncClient(timeout=timeout, transport=transport, verify=_verify(), follow_redirects=False, event_hooks={"request": [_test_mode_guard]})
 
 
-_shared: tuple[Any, Any, httpx.AsyncClient] | None = None
+_shared: tuple[Any, Any, PatientClient] | None = None
 
 
 def shared_client() -> httpx.AsyncClient:
@@ -59,7 +60,7 @@ def shared_client() -> httpx.AsyncClient:
     global _shared
     loop = asyncio.get_running_loop()
     if _shared is None or _shared[0] is not loop or _shared[1] is not transport or _shared[2].is_closed:
-        client = httpx.AsyncClient(
+        client = PatientClient(
             timeout=6.0,
             transport=transport,
             verify=_verify(),

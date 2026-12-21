@@ -5,7 +5,8 @@ const TOKEN_KEY = "sirisos.token";
 const USER_KEY = "sirisos.user";
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  /** `action`: it was a change (a save, a delete), not a read (12.63: one nothing catches is said on screen). */
+  constructor(public status: number, message: string, public action = false) {
     super(message);
   }
 }
@@ -118,6 +119,7 @@ async function send(path: string, init: RequestInit = {}, renewed = false): Prom
   if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
+  const action = (init.method ?? "GET").toUpperCase() !== "GET";
   let response: Response;
   try {
     response = await fetch(path, { ...init, headers });
@@ -125,7 +127,7 @@ async function send(path: string, init: RequestInit = {}, renewed = false): Prom
     // Safari says only "Load failed": the connection dropped, or the phone
     // stopped waiting (about a minute), before any answer came back.
     if (e instanceof Error && e.name === "AbortError") throw e;
-    throw new ApiError(0, "Lost the connection before SirisOS answered. If that started something long, it may still be running: check back in a minute.");
+    throw new ApiError(0, "Lost the connection before SirisOS answered. If that started something long, it may still be running: check back in a minute.", action);
   }
   if (response.status === 401 && token) {
     // 12.23: in the iPhone app, the hour-long device session ran out: ask the app for a fresh one and try once more.
@@ -139,7 +141,7 @@ async function send(path: string, init: RequestInit = {}, renewed = false): Prom
     session.clear();
     unauthorisedListeners.forEach((fn) => fn());
   }
-  if (!response.ok) throw new ApiError(response.status, await detail(response));
+  if (!response.ok) throw new ApiError(response.status, await detail(response), action);
   return response;
 }
 

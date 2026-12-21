@@ -73,6 +73,7 @@ export function SectionsUseScreen() {
   }).sort((a, b) => b.days - a.days);
   const since = u?.counting_since;
   const young = !since || (Date.now() - new Date(`${since}T12:00:00`).getTime()) / 86_400_000 < 21;
+  const counted = since ? Math.max(1, Math.round((Date.now() - new Date(`${since}T12:00:00`).getTime()) / 86_400_000)) : 0;
   const toggle = async (id: string) => {
     setMsg(null);
     const next = hidden.has(id) ? [...hidden].filter((x) => x !== id) : [...hidden, id];
@@ -84,7 +85,7 @@ export function SectionsUseScreen() {
       <div className="stack" style={{ marginTop: 16 }}>
         <Unused />
         {young && <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-          {since ? `Only ${Math.max(1, Math.round((Date.now() - new Date(`${since}T12:00:00`).getTime()) / 86_400_000))} days counted so far` : "Nothing counted yet"}: about a month gives a fair picture before hiding much.</p>}
+          {since ? `Only ${counted} day${counted === 1 ? "" : "s"} counted so far` : "Nothing counted yet"}: about a month gives a fair picture before hiding much.</p>}
         <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Sections">
           <header className="widget__head"><BarChart3 aria-hidden="true" /><span>Days opened, last four weeks</span></header>
           <List className="items">

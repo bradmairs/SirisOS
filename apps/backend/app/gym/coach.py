@@ -222,7 +222,8 @@ def weekly_message(doc: GymDoc, today: date) -> dict[str, Any] | None:
     """Sunday's gym week in one notification (8.7): workouts, records, what's short, and the first workout of next week."""
     start = today - timedelta(days=today.weekday())
     week = [s for s in counted(doc) if start.isoformat() <= service.day_of(s.started_at) <= today.isoformat()]
-    records = sum(len(service.new_records(doc, s)) for s in week)
+    book = service.RecordBook(doc)
+    records = sum(len(book.new(s)) for s in week)
     short = [m["muscle"] for m in muscles(doc, today) if m["status"] == "under"][:4]
     bits = [f"{len(week)} workout{'' if len(week) == 1 else 's'}" + (f", {records} record{'' if records == 1 else 's'}" if records else "")]
     if short and week:
@@ -308,21 +309,18 @@ def year(doc: GymDoc, y: int) -> dict[str, Any]:
     names = service.exercises(doc)
     months = [{"month": f"{y}-{m:02d}", "sessions": 0, "volume": 0.0, "records": 0} for m in range(1, 13)]
     by_muscle: dict[str, float] = defaultdict(float)
-    prior = GymDoc(exercises=doc.exercises, settings=doc.settings)
+    book = service.RecordBook(doc)
     for s in sorted(counted(doc), key=lambda x: x.started_at):
         d = service.day_of(s.started_at)
         if d[:4] == str(y):
             m = months[int(d[5:7]) - 1]
             m["sessions"] += 1
             m["volume"] = round(m["volume"] + service.summary(doc, s)["volume"], 1)
-            if not s.deload:
-                m["records"] += len([r for r in service.new_records(GymDoc(exercises=doc.exercises, sessions=[*prior.sessions, s]), s)
-                                     if r["kind"] in ("heaviest", "e1rm")])
+            m["records"] += len([r for r in book.new(s) if r["kind"] in ("heaviest", "e1rm")])
             for e in s.entries:
                 n = len(service.working(e.sets))
                 if (ex := names.get(e.exercise)) and n:
                     by_muscle[ex["primary"]] += n
-        prior.sessions.append(s)
     best = []
     for ex in MAIN_LIFTS:
         rows = [r for r in service.history(doc, ex) if r["e1rm"] and r["date"][:4] == str(y)]
@@ -392,9 +390,10 @@ def for_sirisai(doc: GymDoc, today: date) -> dict[str, Any]:
                                                           "last": [{"date": r["date"], "e1rm": r["e1rm"], "top": r["best"].get("weight")} for r in rows[-6:]]}
     since = (today - timedelta(days=30)).isoformat()
     records = []
+    book = service.RecordBook(doc)
     for s in counted(doc):
         if service.day_of(s.started_at) >= since:
-            records += [r["text"] for r in service.new_records(doc, s)]
+            records += [r["text"] for r in book.new(s)]
     active = next((r for r in doc.routines if r.active), None)
     nxt = None
     if active and active.days:

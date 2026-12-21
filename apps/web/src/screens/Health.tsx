@@ -584,10 +584,10 @@ export function GoalsCard() {
         </List>
       ) : <p className="muted" style={{ margin: 0, fontSize: 14 }}>No goals yet. "Run 1,000 km this year" works.</p>}
       <form className="row" style={{ gap: 8, flexWrap: "wrap" }} onSubmit={add}>
-        <input className="input" type="number" min={1} required placeholder="Target" value={target} onChange={(e) => setTarget(e.target.value)} aria-label="Target" style={{ width: 110 }} />
-        <select className="input" value={metric} onChange={(e) => setMetric(e.target.value)} aria-label="What">{GOAL_METRICS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-        <label className="muted" style={{ fontSize: 13 }}>by <input className="input" type="date" required value={end} onChange={(e) => setEnd(e.target.value)} /></label>
-        <button className="btn" type="submit">Add goal</button>
+        <input className="field field--small" type="number" min={1} required placeholder="Target" value={target} onChange={(e) => setTarget(e.target.value)} aria-label="Target" style={{ width: 110 }} />
+        <select className="field field--small" value={metric} onChange={(e) => setMetric(e.target.value)} aria-label="What">{GOAL_METRICS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        <label className="muted" style={{ fontSize: 13 }}>by <input className="field field--small" type="date" required value={end} onChange={(e) => setEnd(e.target.value)} /></label>
+        <button className="button button--small" type="submit">Add goal</button>
       </form>
       {error && <div className="error-banner" role="alert">{error}</div>}
     </Glass>
@@ -625,11 +625,11 @@ function LogView({ h, onChange }: { h: Health; onChange: () => void }) {
           {[1, 2, 3, 4, 5].map((m) => <button key={m} type="button" className="chip chip--button" disabled={busy} aria-label={`Mood ${m} of 5`} onClick={() => run(() => health.log("mood", m), `Mood ${m}`)}>Mood {m}</button>)}
         </div>
         <form className="row" style={{ gap: 8, flexWrap: "wrap" }} onSubmit={(e) => { e.preventDefault(); if (text.trim()) run(() => health.log(kind, undefined, text.trim()), "Noted").then(() => setText("")); }}>
-          <select className="input" value={kind} onChange={(e) => setKind(e.target.value as LogKind)} aria-label="Kind">
+          <select className="field field--small" value={kind} onChange={(e) => setKind(e.target.value as LogKind)} aria-label="Kind">
             {["symptom", "supplement", "medication", "feeling", "note"].map((k) => <option key={k} value={k}>{k}</option>)}
           </select>
-          <input className="input" placeholder="Headache since lunch, took vitamin D…" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} style={{ flex: 1, minWidth: 180 }} aria-label="Note" />
-          <button className="btn" type="submit" disabled={busy}>Log</button>
+          <input className="field field--small" placeholder="Headache since lunch, took vitamin D…" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} style={{ flex: 1, minWidth: 180 }} aria-label="Note" />
+          <button className="button button--small" type="submit" disabled={busy}>Log</button>
         </form>
         <label className="muted" style={{ fontSize: 13 }}>A meal photo, for a rough estimate:{" "}
           <input type="file" accept="image/*" capture="environment" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) run(() => health.meal(f), "Meal logged (a rough estimate)"); }} /></label>
@@ -700,15 +700,15 @@ function DataView({ onChange }: { onChange: () => void }) {
       <input type="file" accept=".zip,.xml" disabled={busy} aria-label="Apple Health export"
         onChange={(e) => { const f = e.target.files?.[0]; if (f) run(async () => { const r = await health.backfill(f); return `Brought in ${r.days} days${r.from ? ` from ${day(r.from)}` : ""} and ${r.workouts} workouts.`; }); }} />
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-        <button type="button" className="btn" disabled={busy} onClick={() => run(async () => { await health.download("/api/v1/health/export.csv", "health.csv"); return "Exported."; })}>Export CSV</button>
-        <button type="button" className="btn" disabled={busy} onClick={() => run(async () => { await health.report(); return "The summary opened in a new tab; print it to save a PDF."; })}>Summary for a doctor</button>
+        <button type="button" className="button button--small" disabled={busy} onClick={() => run(async () => { await health.download("/api/v1/health/export.csv", "health.csv"); return "Exported."; })}>Export CSV</button>
+        <button type="button" className="button button--small" disabled={busy} onClick={() => run(async () => { await health.report(); return "The summary opened in a new tab; print it to save a PDF."; })}>Summary for a doctor</button>
       </div>
       <form className="row" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}
         onSubmit={(e) => { e.preventDefault(); if (window.confirm(`Delete all health data from ${start} to ${end}? This can't be undone.`)) run(async () => { const r = await health.remove(start, end); return `Deleted ${r.readings} readings and ${r.workouts} workouts.`; }); }}>
         <span className="muted" style={{ fontSize: 13 }}>Delete from</span>
-        <input className="input" type="date" required value={start} onChange={(e) => setStart(e.target.value)} aria-label="From" />
+        <input className="field field--small" type="date" required value={start} onChange={(e) => setStart(e.target.value)} aria-label="From" />
         <span className="muted" style={{ fontSize: 13 }}>to</span>
-        <input className="input" type="date" required value={end} onChange={(e) => setEnd(e.target.value)} aria-label="To" />
+        <input className="field field--small" type="date" required value={end} onChange={(e) => setEnd(e.target.value)} aria-label="To" />
         <button className="btn btn--danger" type="submit" disabled={busy}>Delete</button>
       </form>
       {note && <p className="muted" role="status" style={{ margin: 0 }}>{note}</p>}

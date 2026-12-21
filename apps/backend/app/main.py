@@ -8,14 +8,16 @@ from typing import Literal
 
 import jwt
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from app.auth import JWT_ALGORITHM, CurrentUser
 from app.service_key import ServiceKeyMiddleware
 from app.secrets_config import jwt_secret
+from app.services.responses import SafeJSONResponse, invalid, too_far
 
-API_VERSION = "12.62.0"
+API_VERSION = "12.63.0"
 AUTH_USERNAME = os.getenv("SIRISOS_ADMIN_USERNAME", "brad")
 
 JWT_EXPIRY_HOURS = int(os.getenv("SIRISOS_JWT_EXPIRY_HOURS", "24"))
@@ -47,7 +49,10 @@ app = FastAPI(
     title="SirisOS API",
     description="The hub for the Siris apps, plus the SirisOS engineering module (ADR 106).",
     version=API_VERSION,
+    default_response_class=SafeJSONResponse,
 )
+app.add_exception_handler(RequestValidationError, invalid)
+app.add_exception_handler(OverflowError, too_far)
 
 # SirisAI's service key opens a few read/compute routes (ADR 110).
 app.add_middleware(ServiceKeyMiddleware)

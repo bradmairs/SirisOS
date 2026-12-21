@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, UploadFile
 from pydantic import BaseModel, Field
@@ -73,7 +73,8 @@ def drop_tap_key() -> dict[str, Any]:
 
 class TapIn(BaseModel):
     merchant: str = Field(default="", max_length=200)
-    amount: str | float = Field(default="", max_length=24)
+    # 12.63: a length limit here can't be applied to a number, so a Shortcut sending 77.59 rather than "$77.59" failed.
+    amount: Annotated[str, Field(max_length=24)] | Annotated[float, Field(allow_inf_nan=False)] = ""
     card: str = Field(default="", max_length=80)
 
 
@@ -233,7 +234,7 @@ def get_balances() -> dict[str, Any]:
 
 class BalanceIn(BaseModel):
     account: str = Field(..., min_length=1, max_length=60)
-    balance: float
+    balance: float = Field(allow_inf_nan=False)
     kind: str | None = Field(None, max_length=20)
     line_id: str | None = Field(None, max_length=40)
     date: dt.date | None = None

@@ -33,6 +33,7 @@ from app.auth import require_user
 from app.hub import sirisai_api
 from app.hub.service import Hub, get_hub
 from app.mind import service
+from app.services.inputs import IsoDay
 
 router = APIRouter(prefix="/api/v1/mind", tags=["mind"], dependencies=[Depends(require_user)])
 
@@ -79,7 +80,7 @@ class SessionIn(BaseModel):
 
 
 class StartIn(BaseModel):
-    date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    date: IsoDay | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 
 class CheckIn(BaseModel):
@@ -234,7 +235,7 @@ class HabitIn(BaseModel):
 
 class HabitCheck(BaseModel):
     done: bool = True
-    date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    date: IsoDay | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 
 class HabitChange(BaseModel):

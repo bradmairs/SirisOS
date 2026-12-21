@@ -55,3 +55,27 @@ def test_websocket_probe_needs_same_origin():
         with TestClient(app).websocket_connect("/api/v1/terminal/ws?probe=1", headers={"Origin": "https://evil.example"}):
             pass
     assert exc.value.code == 4403
+
+
+def test_websocket_probe_survives_the_browser_leaving_first():
+    """12.63: the page closes the probe as soon as it has its answer; that logged an error each time."""
+    import asyncio
+
+    from fastapi import WebSocketDisconnect
+
+    from app.terminal import api as terminal_api
+
+    class Gone:
+        headers = {"origin": "http://testserver", "host": "testserver"}
+
+        async def accept(self): ...
+        async def send_text(self, _): ...
+        async def close(self, code=1000):
+            raise WebSocketDisconnect(1006)
+
+    original = terminal_api._same_origin
+    terminal_api._same_origin = lambda ws: True
+    try:
+        asyncio.run(terminal_api.terminal(Gone(), probe=1))
+    finally:
+        terminal_api._same_origin = original

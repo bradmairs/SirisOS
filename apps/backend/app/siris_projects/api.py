@@ -22,6 +22,7 @@ from app.hub.service import Hub, get_hub
 from app.hub.sirisai_api import SirisAIError
 from app.siris_projects import service
 from app.tasks import service as tasks
+from app.services.inputs import IsoDay
 
 router = APIRouter(prefix="/api/v1/siris-projects", tags=["projects"], dependencies=[Depends(require_user)])
 
@@ -29,7 +30,7 @@ router = APIRouter(prefix="/api/v1/siris-projects", tags=["projects"], dependenc
 class NewProject(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     about: str = Field(default="", max_length=4000)
-    due: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    due: IsoDay | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 
 class NewTask(BaseModel):

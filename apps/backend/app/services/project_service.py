@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import json
 import os
-import tempfile
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal
+
+from app.services import json_store
 
 ProjectKind = Literal["engineering", "homelab", "travel", "fitness", "personal", "other"]
 ProjectStatus = Literal["active", "paused", "completed", "archived"]
@@ -56,13 +57,7 @@ def normalise_tags(tags: list[str]) -> list[str]:
 def _atomic_json_write(path: Path, payload: object, prefix: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
-        with tempfile.NamedTemporaryFile(
-            mode="w", encoding="utf-8", dir=path.parent, prefix=prefix, suffix=".tmp", delete=False
-        ) as handle:
-            json.dump(payload, handle, indent=2, ensure_ascii=False)
-            handle.write("\n")
-            temp_path = Path(handle.name)
-        temp_path.replace(path)
+        json_store.write(path, payload)
     except OSError as exc:
         raise ProjectStoreUnavailableError("Unable to persist project state.") from exc
 
@@ -146,10 +141,8 @@ class ProjectService:
         )
 
     def _load(self) -> list[Project]:
-        if not self._projects_path.exists():
-            return []
         try:
-            raw = json.loads(self._projects_path.read_text(encoding="utf-8"))
+            raw = json_store.read(self._projects_path, [])
             if not isinstance(raw, list):
                 raise ValueError("project store root must be a list")
             return [Project(**item) for item in raw]
@@ -170,7 +163,7 @@ class ProjectService:
         if not self._project_context_path.exists():
             return {"project_id": None, "selected_at": None, "provenance": None}
         try:
-            raw = json.loads(self._project_context_path.read_text(encoding="utf-8"))
+            raw = json_store.read(self._project_context_path, {})
             if not isinstance(raw, dict):
                 raise ValueError("project context store root must be an object")
             return {

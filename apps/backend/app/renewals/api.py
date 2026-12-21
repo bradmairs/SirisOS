@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from app.auth import require_user
 from app.renewals import service
+from app.services.inputs import IsoDay
 
 router = APIRouter(prefix="/api/v1/renewals", tags=["renewals"], dependencies=[Depends(require_user)])
 Kind = Literal["passport", "licence", "rego", "insurance", "medicare", "warranty", "membership", "other"]
@@ -24,14 +25,14 @@ DAY = r"^\d{4}-\d{2}-\d{2}$"
 class NewRenewal(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     kind: Kind = "other"
-    expires: str = Field(pattern=DAY)
+    expires: IsoDay = Field(pattern=DAY)
     note: str = Field(default="", max_length=300)
 
 
 class RenewalChange(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=80)
     kind: Kind | None = None
-    expires: str | None = Field(default=None, pattern=DAY)
+    expires: IsoDay | None = Field(default=None, pattern=DAY)
     note: str | None = Field(default=None, max_length=300)
     # 11.19: the document itself (a policy schedule, a scan of the licence), kept in Life Admin; 0 unlinks it
     doc_id: int | None = Field(default=None, ge=0)

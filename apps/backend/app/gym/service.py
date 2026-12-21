@@ -35,6 +35,7 @@ import re
 
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
+from bisect import bisect_left
 from functools import lru_cache
 from typing import Any
 
@@ -197,40 +198,92 @@ def _records(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
+class RecordBook:
+    """Records set by each workout, for a whole doc (12.63). Each exercise's bests so far are worked out once, running
+    forward through its history, so asking about 200 workouts costs about the same as asking about one."""
+
+    def __init__(self, doc: GymDoc) -> None:
+        self.doc = doc
+        self.names = exercises(doc)
+        self._sofar: dict[str, tuple[list[str], list[dict[str, Any]]]] = {}
+
+    def _before(self, exercise: str, session: Session) -> dict[str, Any] | None:
+        """The bests from every session before this one, or None for an exercise's first time."""
+        if exercise not in self._sofar:
+            starts: list[str] = []
+            sofar: list[dict[str, Any]] = []
+            started = {s.id: s.started_at for s in self.doc.sessions}
+            rows = [(started[r["session"]], r) for r in history(self.doc, exercise)]
+            best: dict[str, Any] = {}
+            for start, row in sorted(rows, key=lambda x: x[0]):
+                best = _better(best, _bests([row]))
+                starts.append(start)
+                sofar.append(best)
+            self._sofar[exercise] = (starts, sofar)
+        starts, sofar = self._sofar[exercise]
+        n = bisect_left(starts, session.started_at)
+        return sofar[n - 1] if n else None
+
+    def new(self, session: Session) -> list[dict[str, Any]]:
+        """The records this session set, against every session before it. A deload session sets none (6.8)."""
+        if session.deload:
+            return []
+        # 9.6: a copy with only the sessions changed, so your exercises' assisted and per-side settings still apply
+        alone = self.doc.model_copy(update={"sessions": [session]})
+        found = []
+        for e in session.entries:
+            if not working(e.sets):
+                continue
+            old = self._before(e.exercise, session)
+            if old is None:
+                continue  # a first time isn't a record
+            rows = history(alone, e.exercise)
+            new, best = _records(rows), _bests(rows)
+            name = self.names.get(e.exercise, {}).get("name", e.exercise)
+
+            def beats(key: str, best: dict[str, Any] = best, old: dict[str, Any] = old) -> bool:
+                return key in best and (key not in old or best[key] > old[key])
+
+            nh = new.get("heaviest") or {}
+            assisted = bool(nh.get("assisted"))
+            if beats("heaviest"):
+                if assisted:
+                    text = (f"{name}: least help ever, {nh['weight']:g}" if nh.get("weight") else f"{name}: no help needed")
+                    text += f" (you lifted {nh['load']:g})" if nh.get("load") else ""
+                else:
+                    text = f"{name}: heaviest ever, {nh['weight']:g}"
+                found.append({"exercise": e.exercise, "name": name, "kind": "heaviest", "text": text})
+            if beats("e1rm"):
+                found.append({"exercise": e.exercise, "name": name, "kind": "e1rm", "text": f"{name}: best estimated 1RM, {new['e1rm']['value']:g}"})
+            if beats("volume"):
+                found.append({"exercise": e.exercise, "name": name, "kind": "volume", "text": f"{name}: biggest session, {new['best_volume']['volume']:g}"})
+            for n, v in new["rep_max"].items():
+                if n != "1" and beats(n) and (n in old or v["key"] > 0):
+                    said = f"{v['weight']:g} help" if assisted and v.get("weight") else ("no help" if assisted else f"{v['weight']:g}")
+                    found.append({"exercise": e.exercise, "name": name, "kind": f"{n}rm", "text": f"{name}: best for {n} reps, {said}"})
+        return found
+
+
+def _bests(rows: list[dict[str, Any]]) -> dict[str, float]:
+    """_records as plain figures to compare: heaviest, e1rm, volume, and one per rep count ("5")."""
+    r = _records(rows)
+    out = {n: v["key"] for n, v in r["rep_max"].items()}
+    if "heaviest" in r:
+        out["heaviest"] = r["heaviest"]["key"]
+    if "e1rm" in r:
+        out["e1rm"] = r["e1rm"]["value"]
+    if "best_volume" in r:
+        out["volume"] = r["best_volume"]["volume"]
+    return out
+
+
+def _better(a: dict[str, float], b: dict[str, float]) -> dict[str, float]:
+    return {k: max(a.get(k, b.get(k, 0)), b.get(k, a.get(k, 0))) for k in {**a, **b}}
+
+
 def new_records(doc: GymDoc, session: Session) -> list[dict[str, Any]]:
-    """The records this session set, against every session before it. A deload session sets none (6.8)."""
-    if session.deload:
-        return []
-    # 9.6: a copy with only the sessions changed, so your exercises' assisted and per-side settings still apply
-    before = doc.model_copy(update={"sessions": [s for s in counted(doc) if s.started_at < session.started_at and s.id != session.id]})
-    names = exercises(doc)
-    found = []
-    for e in session.entries:
-        if not working(e.sets):
-            continue
-        old = _records(history(before, e.exercise))
-        new = _records(history(doc.model_copy(update={"sessions": [*before.sessions, session]}), e.exercise))
-        name = names.get(e.exercise, {}).get("name", e.exercise)
-        if not history(before, e.exercise):
-            continue  # a first time isn't a record
-        nh, oh = new.get("heaviest") or {}, old.get("heaviest") or {}
-        if nh and (not oh or nh["key"] > oh["key"]):
-            if nh.get("assisted"):
-                text = (f"{name}: least help ever, {nh['weight']:g}" if nh.get("weight") else f"{name}: no help needed")
-                text += f" (you lifted {nh['load']:g})" if nh.get("load") else ""
-            else:
-                text = f"{name}: heaviest ever, {nh['weight']:g}"
-            found.append({"exercise": e.exercise, "name": name, "kind": "heaviest", "text": text})
-        if (new.get("e1rm") or {}).get("value", 0) > (old.get("e1rm") or {}).get("value", 0):
-            found.append({"exercise": e.exercise, "name": name, "kind": "e1rm", "text": f"{name}: best estimated 1RM, {new['e1rm']['value']:g}"})
-        if (new.get("best_volume") or {}).get("volume", 0) > (old.get("best_volume") or {}).get("volume", 0):
-            found.append({"exercise": e.exercise, "name": name, "kind": "volume", "text": f"{name}: biggest session, {new['best_volume']['volume']:g}"})
-        for n, v in (new.get("rep_max") or {}).items():
-            was = ((old.get("rep_max") or {}).get(n) or {}).get("key")
-            if n != "1" and (was is None or v["key"] > was) and (was is not None or v["key"] > 0):
-                said = f"{v['weight']:g} help" if nh.get("assisted") and v.get("weight") else ("no help" if nh.get("assisted") else f"{v['weight']:g}")
-                found.append({"exercise": e.exercise, "name": name, "kind": f"{n}rm", "text": f"{name}: best for {n} reps, {said}"})
-    return found
+    """The records one session set. For several, keep one RecordBook and ask it for each."""
+    return RecordBook(doc).new(session)
 
 
 def last(doc: GymDoc, exercise: str, before: str | None = None) -> list[dict[str, Any]]:

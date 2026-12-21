@@ -196,7 +196,7 @@ export function SlippingCard({ onChanged }: { onChanged?: () => void }) {
             <span className="item__text"><span className="item__title">{t.title}</span><span className="item__subtitle">{t.why}</span></span>
             {small === t.id ? (
               <form className="row" style={{ gap: 6, flexWrap: "wrap" }} onSubmit={(e) => { e.preventDefault(); void act(t.id, "smaller"); }}>
-                <input className="input" style={{ flex: "1 1 200px" }} aria-label="A first step" value={steps[t.id] ?? t.step} onChange={(e) => setSteps({ ...steps, [t.id]: e.target.value })} />
+                <input className="field field--small" style={{ flex: "1 1 200px" }} aria-label="A first step" value={steps[t.id] ?? t.step} onChange={(e) => setSteps({ ...steps, [t.id]: e.target.value })} />
                 <button type="submit" className="button button--small button--primary">Do this today</button>
                 <button type="button" className="button button--small" onClick={() => setSmall(null)}>Cancel</button>
               </form>

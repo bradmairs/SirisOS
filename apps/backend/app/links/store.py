@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import json
 import os
 import re
-import tempfile
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -15,6 +13,7 @@ from pydantic import BaseModel, Field, field_validator
 URL_RE = re.compile(r"^https?://[^\s/]+", re.I)
 
 
+from app.services import json_store
 def links_path() -> Path:
     return Path(os.getenv("SIRISOS_LINKS_PATH", "/app/data/links.json"))
 
@@ -69,7 +68,7 @@ def _add_built_ins(doc: LinksDocument) -> LinksDocument:
     if os.getenv("SIRISOS_BUILT_IN_LINKS", "1") == "0":
         return doc
     added_path = _added_path()
-    added = set(json.loads(added_path.read_text(encoding="utf-8"))) if added_path.exists() else set()
+    added = set(json_store.read(added_path, []))
     pending = [(key, link) for key, link in BUILT_IN if key not in added]
     if not pending:
         return doc
@@ -83,22 +82,18 @@ def _add_built_ins(doc: LinksDocument) -> LinksDocument:
             group.links.append(link.model_copy(update={"id": new_id()}))
         added.add(key)
     doc = save(doc)
-    added_path.write_text(json.dumps(sorted(added)) + "\n", encoding="utf-8")
+    json_store.write(added_path, sorted(added))
     return doc
 
 
 def load() -> LinksDocument:
     path = links_path()
-    doc = LinksDocument.model_validate_json(path.read_text(encoding="utf-8")) if path.exists() else LinksDocument()
+    doc = LinksDocument.model_validate(json_store.read(path, {}))
     return _add_built_ins(doc)
 
 
 def save(doc: LinksDocument) -> LinksDocument:
     doc = doc.model_copy(update={"updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds")})
     path = links_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, prefix=".links-", suffix=".tmp", delete=False) as handle:
-        handle.write(json.dumps(doc.model_dump(), indent=2, ensure_ascii=False) + "\n")
-        temp = Path(handle.name)
-    temp.replace(path)
+    json_store.write(path, doc.model_dump())
     return doc

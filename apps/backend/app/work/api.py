@@ -38,6 +38,7 @@ from app.auth import require_user
 from app.hub.service import Hub, get_hub
 from app.brief.service import zone
 from app.work import service, timesheet, tracker
+from app.services.inputs import IsoDay
 
 router = APIRouter(prefix="/api/v1/work", tags=["work"], dependencies=[Depends(require_user)])
 
@@ -74,7 +75,7 @@ class WorkSettings(BaseModel):
     career: bool | None = None
     round_min: Literal[0, 6, 15] | None = None
     lunch_min: int | None = Field(default=None, ge=0, le=120)
-    flexi_from: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    flexi_from: IsoDay | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     flexi_opening: float | None = Field(default=None, ge=-500, le=500)
 
 
@@ -103,7 +104,7 @@ class CpdLog(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     hours: float = Field(gt=0, le=200)
     category: Literal["area", "risk", "business", "other"] = "area"
-    date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    date: IsoDay | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     provider: str = Field(default="", max_length=120)
 
 
@@ -143,7 +144,7 @@ _HHMM = r"^([01]\d|2[0-3]):[0-5]\d$"
 class TimesheetIn(BaseModel):
     what: str = Field(min_length=1, max_length=200)
     hours: float | None = Field(default=None, gt=0, le=24)
-    date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    date: IsoDay | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     code: str = Field(default="", max_length=40)
     start: str | None = Field(default=None, pattern=_HHMM)  # 12.38: a gap filled, from start to end
     end: str | None = Field(default=None, pattern=_HHMM)
@@ -153,7 +154,7 @@ class TimesheetIn(BaseModel):
 class TimesheetChange(BaseModel):
     what: str | None = Field(default=None, min_length=1, max_length=200)
     hours: float | None = Field(default=None, gt=0, le=24)
-    date: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    date: IsoDay | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     code: str | None = Field(default=None, max_length=40)
     start: str | None = Field(default=None, pattern=_HHMM)
     end: str | None = Field(default=None, pattern=_HHMM)
@@ -167,7 +168,10 @@ def _today():
 def get_timesheet(on: str | None = None) -> dict[str, Any]:
     from datetime import date as _date
 
-    day = _date.fromisoformat(on) if on else _today()
+    try:
+        day = _date.fromisoformat(on) if on else _today()
+    except ValueError:
+        raise HTTPException(status_code=422, detail="on must be YYYY-MM-DD.") from None
     return {**timesheet.week(day), "recent_codes": timesheet.codes(), "today": _today().isoformat()}
 
 

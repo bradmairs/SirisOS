@@ -7,6 +7,7 @@ import { startOutbox } from "./api/outbox";
 import { keepStorage, loadStore } from "./api/store";
 import { inPrepFrame } from "./api/prepare";
 import { watchForStaleCode } from "./api/staleCode";
+import { watchForFailedActions } from "./components/Undo";
 import "./glass/glass.css";
 import "./app.css";
 
@@ -25,6 +26,7 @@ loadStore().finally(() => {
 
 registerServiceWorker();
 watchForStaleCode();
+watchForFailedActions();
 
 // 9.62: fixed bars back in place after the keyboard closes or you come back to the app (api/viewport.ts).
 installViewportFix();

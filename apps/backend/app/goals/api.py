@@ -27,6 +27,7 @@ from app.auth import require_user
 from app.goals import service
 from app.hub.service import Hub, get_hub
 from app.tasks import service as tasks
+from app.services.inputs import IsoDay
 
 router = APIRouter(prefix="/api/v1/goals", tags=["goals"], dependencies=[Depends(require_user)])
 
@@ -88,7 +89,7 @@ async def suggest_goal(body: SuggestBody, hub: Hub = Depends(get_hub)) -> dict[s
 
 
 class LogBody(BaseModel):
-    day: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    day: IsoDay = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
     amount: float = Field(ge=0, le=1_000_000)
 
 

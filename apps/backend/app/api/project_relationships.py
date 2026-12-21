@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import tempfile
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -10,6 +9,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Header, HTTPException, Response
 from pydantic import BaseModel, Field
 
+from app.services import json_store
 from app.api import engineering_calculations, engineering_standards, projects
 from app.services.project_service import ProjectNotFoundError, ProjectService, ProjectStoreUnavailableError
 
@@ -71,10 +71,8 @@ def _relationships_path() -> Path:
 
 def _load() -> list[ProjectRelationshipRecord]:
     path = _relationships_path()
-    if not path.exists():
-        return []
     try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
+        raw = json_store.read(path, [])
         if not isinstance(raw, list):
             raise ValueError("relationship store root must be a list")
         return [ProjectRelationshipRecord.model_validate(item) for item in raw]
@@ -84,24 +82,8 @@ def _load() -> list[ProjectRelationshipRecord]:
 
 def _save(relationships: list[ProjectRelationshipRecord]) -> None:
     path = _relationships_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    payload = json.dumps(
-        [item.model_dump() for item in relationships],
-        indent=2,
-        ensure_ascii=False,
-    ) + "\n"
     try:
-        with tempfile.NamedTemporaryFile(
-            mode="w",
-            encoding="utf-8",
-            dir=path.parent,
-            prefix=".project-relationships-",
-            suffix=".tmp",
-            delete=False,
-        ) as handle:
-            handle.write(payload)
-            temp_path = Path(handle.name)
-        temp_path.replace(path)
+        json_store.write(path, [item.model_dump() for item in relationships])
     except OSError as exc:
         raise HTTPException(status_code=500, detail="Unable to persist project relationships.") from exc
 

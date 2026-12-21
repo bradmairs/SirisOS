@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Undo2 } from "lucide-react";
+import { ApiError } from "../api/client";
 
 /**
  * Undo instead of "Are you sure?" (11.15). An everyday delete happens on screen at once (`hide`), with an Undo banner
@@ -15,6 +16,7 @@ const WAIT_MS = 6000;
 type Pending = Undoable & { id: number; timer: number };
 let pending: Pending[] = [];
 let failed: string | null = null;
+let good = false;  // `failed` holds good news too ("Copied.")
 let next = 1;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((fn) => fn());
@@ -27,9 +29,42 @@ async function send(p: Pending) {
     await p.run();
   } catch (e) {
     p.restore?.();
+    good = false;
     failed = `Couldn't ${p.text.charAt(0).toLowerCase()}${p.text.slice(1)}: ${e instanceof Error ? e.message : "it failed"}. It's back.`;
     notify();
   }
+}
+
+/** Say something at the bottom of the screen for a few seconds (12.63). */
+export function say(text: string, ok = false): void {
+  failed = text;
+  good = ok;
+  notify();
+}
+
+/** Copy, and say whether it worked: the browser can refuse, and has no clipboard at all away from https (12.63). */
+export async function copyText(text: string, what = "Copied"): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    say(`${what}.`, true);
+    return true;
+  } catch {
+    say("Couldn't copy: select the text and copy it by hand.");
+    return false;
+  }
+}
+
+/**
+ * A change that failed with nothing on its screen to say so (12.63): the button seemed to do nothing. Now the reason
+ * shows at the bottom. Reads stay quiet (cards show their own state), and so does being signed out.
+ */
+export function watchForFailedActions(target: Window = window): () => void {
+  const onFailed = (event: PromiseRejectionEvent) => {
+    const e = event.reason;
+    if (e instanceof ApiError && e.action && e.status !== 401) say(`That didn't work: ${e.message}`);
+  };
+  target.addEventListener("unhandledrejection", onFailed);
+  return () => target.removeEventListener("unhandledrejection", onFailed);
 }
 
 /** Do it on screen now and send it in a few seconds, unless Undo is tapped. */
@@ -83,7 +118,7 @@ export function UndoBanner() {
           <span>{latest.text}</span>
           <button type="button" className="undo-banner__btn" onClick={() => undo(latest.id)}><Undo2 size={15} aria-hidden="true" /> Undo</button>
         </>
-      ) : <span className="tone-warning">{error}</span>}
+      ) : <span className={good ? undefined : "tone-warning"}>{error}</span>}
     </div>
   );
 }

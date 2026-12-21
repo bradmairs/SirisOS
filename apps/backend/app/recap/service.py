@@ -144,7 +144,8 @@ def gym(ym: str) -> dict[str, Any] | None:
     before = sum(1 for s in gym_store.counted(doc) if gs.day_of(s.started_at).startswith(_prev(ym)))
     if not month and not before:
         return None
-    records = [r["text"] for s in month for r in gs.new_records(doc, s)]
+    book = gs.RecordBook(doc)
+    records = [r["text"] for s in month for r in book.new(s)]
     return {"workouts": len(month), "before": before, "volume": round(sum(gs.summary(doc, s)["volume"] for s in month)),
             "records": len(records), "top_records": records[:3]}
 

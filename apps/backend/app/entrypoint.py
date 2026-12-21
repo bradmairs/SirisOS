@@ -3,6 +3,7 @@ import os
 from contextlib import asynccontextmanager
 
 from app.main import app
+from app.services.json_store import ReadScopeMiddleware
 
 from app.api.engineering_calculations import router as engineering_calculations_router
 from app.api.engineering_calculators import router as engineering_calculators_router
@@ -155,6 +156,9 @@ for router in (
     project_relationships_router,
 ):
     app.include_router(router)
+
+app.add_middleware(ReadScopeMiddleware)  # 12.63: two changes at once both keep
+
 
 def status_history_enabled() -> bool:
     return os.getenv("SIRISOS_STATUS_SAMPLER", "1") not in ("0", "false", "no")

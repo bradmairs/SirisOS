@@ -27,6 +27,7 @@ from app.auth import require_user
 from app.hub.service import Hub, get_hub
 from app.maintenance import service
 from app.tasks import service as tasks
+from app.services.inputs import IsoDay, change
 
 router = APIRouter(prefix="/api/v1/maintenance", tags=["maintenance"], dependencies=[Depends(require_user)])
 
@@ -44,7 +45,7 @@ class NewJob(Usage):
     title: str = Field(min_length=1, max_length=160)
     room: str = Field(min_length=1, max_length=40)
     every_days: int | None = Field(default=None, ge=1, le=3650)
-    last_done: str | None = DateStr
+    last_done: IsoDay | None = DateStr
     appliance: str | None = Field(default=None, max_length=40)
     notes: str = Field(default="", max_length=2000)
 
@@ -59,13 +60,13 @@ class JobChange(Usage):
     title: str | None = Field(default=None, min_length=1, max_length=160)
     room: str | None = Field(default=None, min_length=1, max_length=40)
     every_days: int | None = Field(default=None, ge=1, le=3650)
-    last_done: str | None = DateStr
+    last_done: IsoDay | None = DateStr
     appliance: str | None = Field(default=None, max_length=40)
     notes: str | None = Field(default=None, max_length=2000)
 
 
 class Done(BaseModel):
-    on: str | None = DateStr
+    on: IsoDay | None = DateStr
 
 
 class NewAppliance(BaseModel):
@@ -74,8 +75,8 @@ class NewAppliance(BaseModel):
     device: str | None = Field(default=None, max_length=80)
     make: str = Field(default="", max_length=80)
     model: str = Field(default="", max_length=80)
-    bought_on: str | None = DateStr
-    warranty_until: str | None = DateStr
+    bought_on: IsoDay | None = DateStr
+    warranty_until: IsoDay | None = DateStr
     manual_url: str = Field(default="", max_length=1000, pattern=r"^(https?://.*)?$")
     notes: str = Field(default="", max_length=2000)
 
@@ -86,8 +87,8 @@ class ApplianceChange(BaseModel):
     device: str | None = Field(default=None, max_length=80)
     make: str | None = Field(default=None, max_length=80)
     model: str | None = Field(default=None, max_length=80)
-    bought_on: str | None = DateStr
-    warranty_until: str | None = DateStr
+    bought_on: IsoDay | None = DateStr
+    warranty_until: IsoDay | None = DateStr
     manual_url: str | None = Field(default=None, max_length=1000, pattern=r"^(https?://.*)?$")
     notes: str | None = Field(default=None, max_length=2000)
 
@@ -104,6 +105,12 @@ def _missing(kind: str) -> HTTPException:
     return HTTPException(status_code=404, detail=f"No such {kind}.")
 
 
+def _room_for(items: list[Any], kind: str) -> None:
+    """12.63: one past the limit would save, then stop the whole page loading."""
+    if len(items) >= service.MOST:
+        raise HTTPException(status_code=422, detail=f"That's {service.MOST} {kind} already. Remove one first.")
+
+
 @router.get("")
 def get_all() -> dict[str, Any]:
     return _view()
@@ -112,6 +119,7 @@ def get_all() -> dict[str, Any]:
 @router.post("/jobs")
 def add_job(body: NewJob) -> dict[str, Any]:
     doc = service.load()
+    _room_for(doc.jobs, "jobs")
     doc.jobs.append(service.Job.model_validate(body.model_dump()))
     service.save(doc)
     return _view()
@@ -124,8 +132,7 @@ def change_job(job_id: str, body: JobChange) -> dict[str, Any]:
         job = service.find_job(doc, job_id)
     except LookupError:
         raise _missing("job") from None
-    for k, v in body.model_dump(exclude_unset=True).items():
-        setattr(job, k, v)
+    change(job, body.model_dump(exclude_unset=True))
     if {"usage_entity", "usage_unit"} & body.model_fields_set:
         job.usage_now = job.usage_at_done = job.usage_sampled_at = None  # count afresh from the next sample
     if "last_done" in body.model_fields_set:
@@ -166,6 +173,7 @@ def delete_job(job_id: str) -> dict[str, Any]:
 @router.post("/appliances")
 def add_appliance(body: NewAppliance) -> dict[str, Any]:
     doc = service.load()
+    _room_for(doc.appliances, "appliances")
     doc.appliances.append(service.Appliance.model_validate(body.model_dump()))
     service.save(doc)
     return _view()
@@ -178,8 +186,7 @@ def change_appliance(appliance_id: str, body: ApplianceChange) -> dict[str, Any]
         a = service.find_appliance(doc, appliance_id)
     except LookupError:
         raise _missing("appliance") from None
-    for k, v in body.model_dump(exclude_unset=True).items():
-        setattr(a, k, v)
+    change(a, body.model_dump(exclude_unset=True))
     service.save(doc)
     return _view()
 

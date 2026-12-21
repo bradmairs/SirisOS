@@ -177,7 +177,7 @@ export function DecisionsCard({ items }: { items: DecisionDue[] }) {
         <form className="stack" style={{ gap: 6 }} onSubmit={save}>
           <p style={{ margin: 0 }}>{d.question}</p>
           <p className="muted" style={{ margin: 0, fontSize: 12 }}>Decided {day(d.date)} · from the Decision Log</p>
-          <textarea className="input" rows={2} value={text} onChange={(e) => setText(e.target.value)} aria-label="How it turned out" placeholder="It worked out because…" />
+          <textarea className="field field--small" rows={2} value={text} onChange={(e) => setText(e.target.value)} aria-label="How it turned out" placeholder="It worked out because…" />
           <div className="row" style={{ gap: 6 }}>
             <button type="submit" className="button button--small button--primary" disabled={busy || !text.trim()}>Save to Siris</button>
             <button type="button" className="button button--small" onClick={() => void later(false)}>Not now</button>
@@ -351,7 +351,7 @@ export function LiveCheckCard() {
                 <span className="item__subtitle">{p.how}</span>
                 {p.note && <span className="muted" style={{ fontSize: 12 }}>Note: {p.note}</span>}
                 <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
-                  <input className="input" style={{ flex: "1 1 160px" }} placeholder="A note (optional)" aria-label={`Note for ${p.title}`}
+                  <input className="field field--small" style={{ flex: "1 1 160px" }} placeholder="A note (optional)" aria-label={`Note for ${p.title}`}
                     value={notes[p.id] ?? ""} onChange={(e) => setNotes({ ...notes, [p.id]: e.target.value })} />
                   <button type="button" className="button button--small" onClick={() => void tick(p.id, true)}>Works</button>
                   <button type="button" className="button button--small" onClick={() => void tick(p.id, false)}>Doesn't</button>
