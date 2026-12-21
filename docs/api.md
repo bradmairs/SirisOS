@@ -447,6 +447,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | --- | --- |
 | `GET /api/v1/features` |  |
 | `POST /api/v1/features/decide` |  |
+| `GET /api/v1/features/parts` |  |
 | `POST /api/v1/features/seen` |  |
 
 ### `/api/v1/fitness`

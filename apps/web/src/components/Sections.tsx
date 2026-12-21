@@ -46,6 +46,18 @@ export const SECTIONS: SectionGroup[] = [
   ] },
 ];
 
+/** 12.67: pages inside a section with no tab of their own, counted like one (Sections you use). */
+export const SUBPAGES: { to: string; label: string; section: string }[] = [
+  { to: "/brief", label: "Daily brief", section: "Home" },
+  { to: "/year/review", label: "Year in review", section: "Reviews" },
+  { to: "/tax/car", label: "Car logbook", section: "Tax" },
+  { to: "/engineering/hydro", label: "SirisHydro", section: "Engineering" },
+  { to: "/engineering/calculators", label: "Calculators", section: "Engineering" },
+  { to: "/engineering/standards", label: "Standards library", section: "Engineering" },
+  { to: "/engineering/minutes", label: "Meeting minutes", section: "Engineering" },
+  { to: "/engineering/projects", label: "Engineering projects", section: "Engineering" },
+];
+
 const ALL = SECTIONS.flatMap((g) => g.sections);
 
 const matches = (tab: SectionTab, path: string) => (tab.end ? path === tab.to : path === tab.to || path.startsWith(`${tab.to}/`));

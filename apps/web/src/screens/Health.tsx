@@ -174,7 +174,7 @@ export function HealthScreen() {
       <PageHead eyebrow={h ? `${h.sources.days} days of data${h.sources.health_auto_export ? " · Apple Health" : ""}` : "Health"} title="Health" />
       <div className="row career-views" role="tablist" aria-label="Health views">
         {VIEWS.map((v) => (
-          <button key={v.id} type="button" role="tab" aria-selected={view === v.id} className={`chip chip--button ${view === v.id ? "chip--active" : ""}`}
+          <button key={v.id} type="button" role="tab" data-tab={v.label} aria-selected={view === v.id} className={`chip chip--button ${view === v.id ? "chip--active" : ""}`}
             onClick={() => setParams(v.id === "today" ? {} : { view: v.id }, { replace: true })}>{v.label}</button>
         ))}
       </div>

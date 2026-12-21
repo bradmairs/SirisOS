@@ -1,13 +1,13 @@
 import { List } from "../components/List";
 import { useEffect, useState } from "react";
-import { BarChart3, Eye, EyeOff } from "lucide-react";
+import { BarChart3, Eye, EyeOff, Wrench } from "lucide-react";
 import { useResource } from "../api/resource";
 import { usage as homeUsage, type Usage } from "../api/assist";
 import { SECTIONS } from "../components/Sections";
 import { Glass } from "../components/Glass";
 import { PageHead } from "../components/PageHead";
 import { Archive, Undo2 } from "lucide-react";
-import { features, type FeatureUse } from "../api/features";
+import { features, type FeaturePart, type FeatureUse } from "../api/features";
 import { refreshResource } from "../api/resource";
 import { UnusedButtons, unusedLine } from "../components/UnusedCard";
 
@@ -25,7 +25,7 @@ function Unused() {
   return (
     <>
       <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Not used in three months">
-        <header className="widget__head"><Archive aria-hidden="true" /><span>Not used in three months</span></header>
+        <header className="widget__head"><Archive aria-hidden="true" /><span>Not used, or hardly used</span></header>
         {msg && <p className="muted" role="status" style={{ margin: 0, fontSize: 13 }}>{msg}</p>}
         {d.due.length ? (
           <List className="everyday-list">
@@ -36,7 +36,7 @@ function Unused() {
               </li>
             ))}
           </List>
-        ) : <p className="muted" style={{ margin: 0, fontSize: 14 }}>Nothing. {d.counting_since ? `SirisOS has been counting since ${longDay(d.counting_since)}; ` : ""}a section or card shows here once it's gone three months unused.</p>}
+        ) : <p className="muted" style={{ margin: 0, fontSize: 14 }}>Nothing. {d.counting_since ? `SirisOS has been counting since ${longDay(d.counting_since)}; ` : ""}a section, card, tab or tool shows here once it's gone three months unused, or used on only a few of those days.</p>}
       </Glass>
       {d.removed.length > 0 && (
         <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Removed">
@@ -44,7 +44,7 @@ function Unused() {
           <List className="everyday-list">
             {d.removed.map((f) => (
               <li key={f.id} className="everyday-row">
-                <span className="everyday-row__main">{f.label}{f.kind === "sub" && f.section ? <span className="muted"> on {f.section}</span> : null}
+                <span className="everyday-row__main">{f.label}{f.kind !== "section" && f.section ? <span className="muted"> on {f.section}</span> : null}
                   {f.removed_on && <span className="item__subtitle" style={{ display: "block" }}>removed {longDay(f.removed_on)}</span>}</span>
                 <button type="button" className="chip chip--button" onClick={() => void restore(f.id)}>Bring back</button>
               </li>
@@ -53,6 +53,51 @@ function Unused() {
         </Glass>
       )}
     </>
+  );
+}
+
+/** 12.67: how many days in three months each tool, tab and page inside a section was used, least first, and a way to remove one now. */
+function Parts() {
+  const res = useResource<{ parts: FeaturePart[]; unused_days: number }>("features:parts", () => features.parts(), { staleMs: 60_000 });
+  const [kind, setKind] = useState<"tool" | "tab">("tool");
+  const [most, setMost] = useState(false);
+  const [asking, setAsking] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const all = (Array.isArray(res.data?.parts) ? res.data!.parts : []).filter((p) => (p.kind === "tool") === (kind === "tool"));
+  if (!res.data) return null;
+  const rows = most ? [...all].reverse() : all;
+  const often = (p: FeaturePart) => (p.days_used ? `${p.days_used} day${p.days_used === 1 ? "" : "s"}` : "not used");
+  const remove = async (p: FeaturePart) => {
+    try { setMsg((await features.decide(p.id, "remove")).text); refreshResource("features"); void res.reload(true); } catch (e) { setMsg(e instanceof Error ? e.message : "That didn't work."); }
+    setAsking(null);
+  };
+  return (
+    <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="How much you use each tool">
+      <header className="widget__head"><Wrench aria-hidden="true" /><span>How much you use each tool</span></header>
+      <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+        {([["tool", "Tools"], ["tab", "Tabs and pages"]] as const).map(([k, l]) => <button key={k} type="button" className={`chip chip--button ${kind === k ? "chip--active" : ""}`} aria-pressed={kind === k} onClick={() => setKind(k)}>{l}</button>)}
+        <button type="button" className="chip chip--button" onClick={() => setMost(!most)}>{most ? "Most used first" : "Least used first"}</button>
+      </div>
+      {msg && <p className="muted" role="status" style={{ margin: 0, fontSize: 13 }}>{msg}</p>}
+      {rows.length === 0 && <p className="muted" style={{ margin: 0, fontSize: 14 }}>Nothing counted yet. Tabs and pages show here once you've opened their section.</p>}
+      <List className="items items--wrap">
+        {rows.map((p) => (
+          <li key={p.id} className="item" style={{ flexWrap: "wrap" }}>
+            <span className="item__text">
+              <span className="item__title">{p.label} <span className="muted">· {often(p)}</span></span>
+              <span className="item__subtitle">{[p.section, p.last_used ? `last ${longDay(p.last_used)}` : "", (p.counted_days ?? 0) < res.data!.unused_days ? (p.counted_days ? `counting for ${p.counted_days} day${p.counted_days === 1 ? "" : "s"}` : "counting from today") : "over three months"].filter(Boolean).join(" · ")}</span>
+            </span>
+            {asking === p.id ? (
+              <span className="row" style={{ gap: 6 }}>
+                <button type="button" className="button button--small button--primary" onClick={() => void remove(p)}>Remove it</button>
+                <button type="button" className="button button--small" onClick={() => setAsking(null)}>Cancel</button>
+              </span>
+            ) : <button type="button" className="chip chip--button" aria-label={`Remove ${p.label}`} onClick={() => setAsking(p.id)}>Remove</button>}
+          </li>
+        ))}
+      </List>
+      <p className="muted" style={{ margin: 0, fontSize: 12 }}>A tool counts only on a day you really use it, on any device: saving the wrap-up, not just seeing it. Removing hides it and turns off its notifications. Nothing is deleted.</p>
+    </Glass>
   );
 }
 
@@ -106,6 +151,7 @@ export function SectionsUseScreen() {
           <p className="muted" style={{ margin: 0, fontSize: 12 }}>A hidden section is still in search, its address still works, and it shows in the menu while you're in it.</p>
           {msg && <p className="tone-warning" role="status" style={{ margin: 0, fontSize: 13 }}>{msg}</p>}
         </Glass>
+        <Parts />
       </div>
     </>
   );

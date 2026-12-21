@@ -13,13 +13,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from app import changes, live, speed
+from app.assist.tools import ToolUseMiddleware
 from app.auth import JWT_ALGORITHM, CurrentUser
 from app.service_key import ServiceKeyMiddleware
 from app.secrets_config import jwt_secret
 from app.services import json_store
 from app.services.responses import SafeJSONResponse, invalid, too_far
 
-API_VERSION = "12.66.0"
+API_VERSION = "12.67.0"
 AUTH_USERNAME = os.getenv("SIRISOS_ADMIN_USERNAME", "brad")
 
 JWT_EXPIRY_HOURS = int(os.getenv("SIRISOS_JWT_EXPIRY_HOURS", "24"))
@@ -56,6 +57,7 @@ app = FastAPI(
 app.add_exception_handler(RequestValidationError, invalid)
 app.add_exception_handler(OverflowError, too_far)
 
+app.add_middleware(ToolUseMiddleware)  # 12.67: which tools get used
 app.add_middleware(changes.WhoMiddleware)  # 12.64: inside the service key, which says when it's SirisAI
 json_store.watchers += [changes.saved, live.saved]  # 12.65: and the other screens are told
 # SirisAI's service key opens a few read/compute routes (ADR 110).

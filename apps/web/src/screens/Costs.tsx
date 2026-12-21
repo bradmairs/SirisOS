@@ -128,7 +128,7 @@ function Bills({ c, kind, onChange }: { c: Costs; kind: CostKind | "all"; onChan
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Payments and bills">
       <header className="widget__head"><ReceiptText aria-hidden="true" /><span>Payments and bills</span>
-        {open !== "new" && <button type="button" className="button button--small" style={{ marginLeft: "auto" }} onClick={() => setOpen("new")}><Plus size={14} aria-hidden="true" /> Add a bill</button>}
+        {open !== "new" && <button type="button" data-tool="bill-by-hand" className="button button--small" style={{ marginLeft: "auto" }} onClick={() => setOpen("new")}><Plus size={14} aria-hidden="true" /> Add a bill</button>}
       </header>
       {open === "new" && <BillForm kind={kind === "all" ? "power" : kind} onSaved={done} onCancel={() => setOpen(null)} />}
       {bills.length === 0 && open !== "new" && <p className="muted" style={{ margin: 0, fontSize: 14 }}>Nothing here yet. Import your bank transactions in Budget and these fill in by themselves, or add a bill.</p>}

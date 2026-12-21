@@ -78,7 +78,7 @@ export function TaskRow({ task, onChanged, compact, picking }: { task: TaskItem;
         {error && <div className="tone-critical" style={{ fontSize: 13 }}>{error}</div>}
       </span>
       {snoozing ? (
-        <span className="task__snooze" role="group" aria-label={`Snooze ${task.title}`}>
+        <span className="task__snooze" data-tool="tasks-later" role="group" aria-label={`Snooze ${task.title}`}>
           {([["tomorrow", "Tomorrow"], ["weekend", "Weekend"], ["next-week", "Next week"]] as const).map(([until, label]) => (
             <button key={until} type="button" className="chip chip--button" disabled={busy}
               onClick={() => run(async () => { await tasks.snooze(task.id, until); return `Snoozed “${task.title}” to ${label.toLowerCase()}`; })}>
@@ -242,7 +242,7 @@ export function TasksScreen() {
           <p className="page-head__eyebrow">{today === null ? "Loading…" : today === 0 ? "Nothing due today" : `${today} for today`}</p>
           <h1 className="page-head__title">Tasks</h1>
         </div>
-        {everything.length > 1 && <button type="button" className="button button--small" aria-pressed={!!picked} onClick={() => { setPicked(picked ? null : new Set()); setMoving(false); }}>{picked ? "Cancel" : "Select"}</button>}
+        {everything.length > 1 && <button type="button" data-tool="tasks-many" className="button button--small" aria-pressed={!!picked} onClick={() => { setPicked(picked ? null : new Set()); setMoving(false); }}>{picked ? "Cancel" : "Select"}</button>}
       </header>
       <Glass as="form" shape="pill" className="ask-bar" onSubmit={add} style={{ marginTop: 16 }}>
         <Plus aria-hidden="true" />
@@ -319,7 +319,7 @@ export function HomeListsCard() {
         const todo = l.items.filter((i) => i.status !== "completed");
         const done = l.items.filter((i) => i.status === "completed");
         return (
-          <Glass key={l.entity_id} as="section" className="widget" style={{ minHeight: 0 }} aria-label={l.name}>
+          <Glass key={l.entity_id} as="section" data-tool="shared-lists" data-feature-skip className="widget" style={{ minHeight: 0 }} aria-label={l.name}>
             <header className="widget__head"><ListChecks aria-hidden="true" /><span>{l.name}</span><span className="widget__source">{todo.length ? `${todo.length} to get` : "All done"}</span></header>
             <List className="items">
               {todo.map((i) => (

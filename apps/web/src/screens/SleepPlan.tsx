@@ -191,7 +191,7 @@ export function YesterdayTags() {
   }
   const auto = d.tags.some((t) => t.on && t.source === "apple_health");
   return (
-    <div className="stack" style={{ gap: 6 }}>
+    <div className="stack" data-tool="evening-tags" style={{ gap: 6 }}>
       <p className="muted" style={{ margin: 0, fontSize: 14 }}>Yesterday evening:</p>
       <div className="row" role="group" aria-label="Yesterday's tags" style={{ gap: 6, flexWrap: "wrap" }}>
         {d.tags.map((t) => (

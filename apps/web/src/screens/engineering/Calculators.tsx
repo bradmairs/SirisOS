@@ -213,7 +213,7 @@ export function CalculatorScreen() {
           )}
           <span className="spacer" />
           {savedTitle && <p className="tone-good" style={{ margin: 0, fontSize: 14 }}>Saved “{savedTitle}”.</p>}
-          <Glass as="button" variant="tint" shape="pill" interactive className="button" disabled={!outcome?.ok} onClick={() => setSaving(true)}>
+          <Glass as="button" data-tool="saved-calcs" variant="tint" shape="pill" interactive className="button" disabled={!outcome?.ok} onClick={() => setSaving(true)}>
             <Save aria-hidden="true" /> Save calculation
           </Glass>
         </Glass>

@@ -114,14 +114,14 @@ export function Sidebar({
         {/* The list scrolls inside the panel, so the glass (and its edge) stays the full height (5.71). */}
         <div className="sidebar__scroll">
         {onSearch && (
-          <button type="button" className="sidebar__search" onClick={onSearch}>
+          <button type="button" data-tool="search" className="sidebar__search" onClick={onSearch}>
             <Search size={16} aria-hidden="true" />
             <span>Search</span>
             <kbd className="sidebar__kbd" aria-hidden="true">{isMac() ? "⌘K" : "Ctrl K"}</kbd>
           </button>
         )}
         {onCapture && (
-          <button type="button" className="sidebar__search" onClick={onCapture}>
+          <button type="button" data-tool="capture" className="sidebar__search" onClick={onCapture}>
             <PenLine size={16} aria-hidden="true" />
             <span>Quick capture</span>
           </button>

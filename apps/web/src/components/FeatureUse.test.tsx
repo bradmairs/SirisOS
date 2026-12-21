@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { clearResources } from "../api/resource";
 import { jsonResponse, mockFetch, signIn } from "../test/helpers";
-import { FeatureTracker } from "./FeatureTracker";
+import { FeatureTracker, hidingRules } from "./FeatureTracker";
 import { UnusedCard } from "./UnusedCard";
 import { SectionTabs } from "./Sections";
 import { SectionsUseScreen } from "../screens/SectionsUse";
@@ -73,5 +73,39 @@ describe("SirisOS 12.19: sections and cards not used in three months", () => {
     expect(body(calls.find((c) => c.url.endsWith("/decide"))!.init)).toEqual({ id: "/travel", choice: "restore" });
     expect(await screen.findByText("Trips is back.")).toBeInTheDocument();
     await act(async () => undefined);
+  });
+
+  it("counts the tab that's open and hides removed tools, tabs and pages (12.67)", async () => {
+    signIn();
+    const calls = mockFetch({ "/api/v1/features/seen": () => jsonResponse({ ok: true }), "/api/v1/features": () => jsonResponse({ due: [], removed: [], removed_ids: [], counting_since: null, unused_days: 90 }) });
+    render(<MemoryRouter initialEntries={["/health"]}><main className="shell"><FeatureTracker />
+      <button role="tab" data-tab="Today" aria-selected={false}>Today</button><button role="tab" data-tab="Sleep" aria-selected>Sleep</button></main></MemoryRouter>);
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith("/seen") && body(c.init).used.includes("/health?tab=Sleep"))).toBe(true), { timeout: 3000 });
+    const sent = calls.filter((c) => c.url.endsWith("/seen")).map((c) => body(c.init));
+    expect(sent.flatMap((b) => b.present.map((p: { id: string }) => p.id))).toEqual(expect.arrayContaining(["/health?tab=Today", "/engineering/minutes"]));
+    expect(sent.flatMap((b) => b.used)).not.toContain("/health?tab=Today");
+    expect(hidingRules(new Set(["tool:talk", "/health?tab=Log", "/gym?tab=Routines", "*#Garden", "/work#CPD", "/engineering/minutes", "/travel"]), "/health")).toEqual([
+      '[data-tool="talk"] { display: none !important; }', 'main.shell [data-tab="Log"] { display: none !important; }',
+      'main.shell section[aria-label="Garden"] { display: none !important; }', 'a[href="/engineering/minutes"] { display: none !important; }']);
+  });
+
+  it("says what's hardly used, lists every tool least used first, and removes one after asking (12.67)", async () => {
+    signIn();
+    const tool = (id: string, label: string, days_used: number) => ({ id, kind: "tool", label, section: "Reviews", page: "/wrapup", last_used: days_used ? "2026-12-01" : null, first_seen: "2026-09-01", idle_days: 5, decision: null, why: "rare", days_used, counted_days: 90, every: 1 });
+    const wrap = tool("tool:wrapup", "Evening wrap-up", 3);
+    const calls = mockFetch({
+      "/api/v1/features/decide": () => jsonResponse({ text: "Removed Evening wrap-up.", due: [], removed: [], removed_ids: [], counting_since: null, unused_days: 90 }),
+      "/api/v1/features/parts": () => jsonResponse({ parts: [tool("tool:x", "Friday debrief", 0), wrap], unused_days: 90 }),
+      "/api/v1/features": () => jsonResponse({ due: [wrap], removed: [], removed_ids: [], counting_since: "2026-08-01", unused_days: 90 }),
+      "/api/v1/home/usage": () => jsonResponse({ on: true, phases: {}, usually: {}, sections: {}, counting_since: null, menu_hidden: [] }),
+    });
+    render(<MemoryRouter><SectionsUseScreen /></MemoryRouter>);
+    expect(await screen.findByText("Evening wrap-up (Reviews): used on 3 days in the last three months.")).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "Remove Evening wrap-up" }));
+    expect(calls.some((c) => c.url.endsWith("/decide"))).toBe(false);
+    const card = screen.getByRole("region", { name: "How much you use each tool" });
+    await userEvent.click(within(card).getByRole("button", { name: "Remove it" }));
+    expect(body(calls.find((c) => c.url.endsWith("/decide"))!.init)).toEqual({ id: "tool:wrapup", choice: "remove" });
+    expect(await within(card).findByText("Removed Evening wrap-up.")).toBeInTheDocument();
   });
 });

@@ -228,13 +228,13 @@ function Shell({ user, onSignOut }: { user: string; onSignOut: () => void }) {
           <span className="topbar__word">SIRIS<b>OS</b></span>
         </Link>
         <AskAbout variant="topbar" />
-        <button type="button" className="icon-link topbar__talk" onClick={openTalk} aria-label="Talk to SirisOS">
+        <button type="button" data-tool="talk" className="icon-link topbar__talk" onClick={openTalk} aria-label="Talk to SirisOS">
           <Mic size={19} aria-hidden="true" />
         </button>
-        <button type="button" className="icon-link topbar__capture" onClick={openCapture} aria-label="Quick capture">
+        <button type="button" data-tool="capture" className="icon-link topbar__capture" onClick={openCapture} aria-label="Quick capture">
           <PenLine size={19} aria-hidden="true" />
         </button>
-        <button type="button" className="icon-link topbar__search" onClick={openSearch} aria-label="Search everything">
+        <button type="button" data-tool="search" className="icon-link topbar__search" onClick={openSearch} aria-label="Search everything">
           <Search size={20} aria-hidden="true" />
         </button>
       </header>

@@ -41,7 +41,7 @@ export function TrainingScreen() {
       <PageHead eyebrow={view === "running" ? "Running" : "Activity"} title="Fitness" />
       <div className="row career-views" role="tablist" aria-label="Fitness views">
         {([["activity", "Activity"], ["running", "Running"]] as const).map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={view === id} className={`chip chip--button ${view === id ? "chip--active" : ""}`}
+          <button key={id} type="button" role="tab" data-tab={label} aria-selected={view === id} className={`chip chip--button ${view === id ? "chip--active" : ""}`}
             onClick={() => setParams(id === "activity" ? {} : { view: id }, { replace: true })}>{label}</button>
         ))}
       </div>
