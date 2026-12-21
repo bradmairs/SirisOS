@@ -197,7 +197,7 @@ def saved(path: Path, before: str | None, after: str) -> None:
     if file is None:
         return
     global _worker
-    _queue.put((file, before or "{}", after, who.get(), datetime.now(timezone.utc).isoformat(timespec="milliseconds")))
+    _queue.put((file, before or "{}", after, who.get(), datetime.now(timezone.utc).isoformat(timespec="microseconds")))
     with _start:
         if _worker is None or not _worker.is_alive():
             _worker = threading.Thread(target=_work, name="changes", daemon=True)
@@ -309,7 +309,7 @@ def listing(area: str | None = None, by: str | None = None, q: str | None = None
         args += [like, like]
     with closing(_open()) as db:
         saves = db.execute(f"SELECT batch, at, file, who, COUNT(*) n, SUM(undone_at IS NULL) left_ FROM changes WHERE {' AND '.join(where)} "  # noqa: S608 - the pieces are all ours
-                           "GROUP BY batch ORDER BY at DESC LIMIT ?", (*args, limit + 1)).fetchall()
+                           "GROUP BY batch ORDER BY at DESC, MAX(rowid) DESC LIMIT ?", (*args, limit + 1)).fetchall()
         out = []
         for s in saves[:limit]:
             rows = db.execute("SELECT * FROM changes WHERE batch = ? ORDER BY rowid LIMIT 8", (s["batch"],)).fetchall()
