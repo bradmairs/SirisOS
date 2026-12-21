@@ -78,6 +78,7 @@ from app.week.api import router as week_router
 from app.smart.api import router as smart_router
 from app.smart.api2 import router as smart2_router
 from app.everyday.api import router as everyday_router
+from app.life_pages_api import router as life_pages_router
 from app.live import router as live_router
 from app.upkeep_api import router as upkeep_router
 
@@ -139,6 +140,7 @@ for router in (
     cron_router,  # 12.58
     upkeep_router,  # 12.64
     live_router,  # 12.65
+    life_pages_router,  # 12.66
     minutes_router,  # 12.17
     timeline_router,  # 12.9
     trails_explore_router,  # 12.6: before /{walk_id}

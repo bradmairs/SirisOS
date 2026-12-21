@@ -293,6 +293,17 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/capture/route` |  |
 | `POST /api/v1/capture/undo` |  |
 
+### `/api/v1/car`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/car` |  |
+| `POST /api/v1/car/fills` |  |
+| `DELETE /api/v1/car/fills/{fill_id}` |  |
+| `PUT /api/v1/car/settings` |  |
+| `POST /api/v1/car/work` |  |
+| `DELETE /api/v1/car/work/{work_id}` |  |
+
 ### `/api/v1/career`
 
 | Route | What it does |
@@ -336,6 +347,16 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | Route | What it does |
 | --- | --- |
 | `POST /api/v1/command` |  |
+
+### `/api/v1/costs`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/costs` |  |
+| `POST /api/v1/costs/bills` |  |
+| `DELETE /api/v1/costs/bills/{bill_id}` |  |
+| `PUT /api/v1/costs/bills/{bill_id}` |  |
+| `PUT /api/v1/costs/company` |  |
 
 ### `/api/v1/cron`
 
@@ -613,6 +634,8 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/health/goals` |  |
 | `POST /api/v1/health/goals` |  |
 | `DELETE /api/v1/health/goals/{goal_id}` |  |
+| `GET /api/v1/health/gp-report` |  |
+| `POST /api/v1/health/gp-report` |  |
 | `POST /api/v1/health/import` | Health Auto Export's JSON goes to SirisAI as it is (5.8): SirisAI 3.51 reads it and keeps everything (every metric, sleep, workouts) for the Health section, chat and voice. Anything else (a Shortcut's simple {date, metrics}) is passed on too. Every attempt is logged, with the reason when it fails, for the Training page. |
 | `POST /api/v1/health/import/app` | 12.24: the SirisOS iPhone app reads HealthKit itself and sends it here with its device session, in Health Auto Export's JSON (hours of whole days, sleep segments, workouts with heart rate), so it goes the same way as an export: walks to SirisTrail, the rest to SirisAI. Kept as source "sirisos", after Health Auto Export in SirisAI's SIRISAI_HEALTH_SOURCE_PRIORITY, so turning that app off is what makes the iPhone app the source. |
 | `POST /api/v1/health/import/key` |  |
@@ -1265,6 +1288,13 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/wrapup` |  |
 | `POST /api/v1/wrapup` |  |
 | `POST /api/v1/wrapup/cpd/{key}` |  |
+
+### `/api/v1/year-review`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/year-review` |  |
+| `POST /api/v1/year-review/{year}/save` |  |
 
 ### `Other`
 
