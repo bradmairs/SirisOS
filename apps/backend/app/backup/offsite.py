@@ -152,7 +152,7 @@ class Storage:
         self.bucket = _get("SIRISOS_OFFSITE_BUCKET")
         self.key_id, self.secret = _get("SIRISOS_OFFSITE_KEY_ID"), _get("SIRISOS_OFFSITE_SECRET")
         guessed = re.search(r"s3[.-]([a-z0-9-]+)\.(?:backblazeb2|amazonaws|wasabisys)\.com$", self.host)
-        self.region = _get("SIRISOS_OFFSITE_REGION") or (guessed.group(1) if guessed else "auto" if self.host.endswith("r2.cloudflarestorage.com") else "us-east-1")
+        self.region = _get("SIRISOS_OFFSITE_REGION") or (guessed.group(1) if guessed else "auto" if self.host.endswith(".r2.cloudflarestorage.com") else "us-east-1")
 
     def _signed(self, method: str, key: str, query: dict[str, str]) -> tuple[str, dict[str, str]]:
         now = datetime.now(timezone.utc)
