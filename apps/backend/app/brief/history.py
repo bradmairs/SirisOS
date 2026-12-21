@@ -35,11 +35,9 @@ def save(brief: dict[str, Any]) -> None:
 
 
 def load(day: str) -> dict[str, Any] | None:
-    try:
-        date.fromisoformat(day)
-    except ValueError:
-        return None
-    return json_store.read(_folder() / f"{day}.json", None)
+    # Picked from what's there, so the day asked for never makes a path (12.63).
+    kept = next((p for p in _folder().glob("*.json") if p.stem == day), None)
+    return json_store.read(kept, None) if kept else None
 
 
 def days() -> list[dict[str, Any]]:

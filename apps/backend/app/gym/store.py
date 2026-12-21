@@ -504,13 +504,14 @@ def restore(name: str) -> dict[str, Any]:
     """Put a saved copy back (7.1). The file as it is now is saved first, so a restore can itself be undone."""
     if not BACKUP_NAME.match(name):
         raise ValueError("Not a gym backup.")
-    src = _path().parent / name
-    raw = json_store.read(src, None)
+    # Picked from the copies there are, so the name asked for never makes a path (12.63).
+    src = next((f for f in _path().parent.glob("gym.*.json") if f.name == name), None)
+    raw = json_store.read(src, None) if src else None
     if not isinstance(raw, dict):
         raise ValueError("That backup can't be read.")
     GymDoc.model_validate(to_si(raw))  # refuse one that wouldn't load
     kept = backup("before-restore")
-    json_store.write(_path(), raw)
+    json_store.write(_path(), raw, merge=False)  # the copy replaces what's there, whole
     return {"restored": name, "sessions": len(raw.get("sessions") or []), "saved_current_as": kept}
 
 
