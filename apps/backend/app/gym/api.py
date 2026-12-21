@@ -978,7 +978,7 @@ async def setstra_sync(body: setstra.SetstraSync, hub: Hub = Depends(get_hub)) -
     store.save(doc)
     for sid in out.notes:
         asyncio.create_task(_read_note_with_model(sid))
-    for sid in out.created + out.updated:  # behind the answer; the resend loop picks up anything that doesn't arrive
+    for sid in out.created + out.updated + out.efforts:  # behind the answer; the resend loop picks up anything that doesn't arrive
         asyncio.create_task(_send_saved(hub, sid))
     return {**out.model_dump(exclude={"notes"}), "status": setstra.status(doc), "total_sessions": len(doc.sessions)}
 
@@ -1455,7 +1455,20 @@ async def session_effort(session_id: str, hub: Hub = Depends(get_hub)) -> dict[s
         body = await sirisai_api.get(hub, f"/siris/health/gym/session/{session_id}/analysis", timeout=15.0) or body
     if watch.keep(s, body):
         store.save(doc)
-    return body
+    return _with_setstra_effort(s, body)
+
+
+def _with_setstra_effort(s: store.Session, body: dict[str, Any]) -> dict[str, Any]:
+    """12.61: the workout's heart rate from SirisAI, with SETSTRA's effort per exercise where SETSTRA scored it, so the
+    page shows the same number as the app."""
+    if not setstra.scored_by_setstra(s.effort) or not body.get("linked"):
+        return body
+    exercises = []
+    for e in body.get("exercises") or []:
+        mine = s.effort.get(e.get("id") or "")
+        exercises.append({**e, "effort": mine.get("effort"), "effort_basis": "setstra", "usual_top": mine.get("usual_top", e.get("usual_top"))}
+                         if mine else e)
+    return {**body, "exercises": exercises}
 
 
 _TRIED: dict[str, float] = {}

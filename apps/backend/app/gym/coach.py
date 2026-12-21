@@ -527,7 +527,12 @@ def timeline(doc: GymDoc, s: Session) -> dict[str, Any]:
             n += x.type != "warmup"
             sets.append({"exercise": e.exercise, "name": names.get(e.exercise, {}).get("name", e.exercise), "set": n if x.type != "warmup" else 0,
                          "type": x.type, "weight": x.weight, "reps": x.reps, "seconds": x.seconds, "rpe": x.rpe, "rir": x.rir, "at": x.at, "group": e.group})
-    return {"id": s.id, "title": s.title, "started_at": s.started_at, "ended_at": s.ended_at, "sets": sets}
+    out: dict[str, Any] = {"id": s.id, "title": s.title, "started_at": s.started_at, "ended_at": s.ended_at, "sets": sets}
+    from app.gym.setstra import scored_by_setstra
+
+    if scored_by_setstra(s.effort):  # 12.61: SETSTRA's effort per exercise, which SirisAI reports instead of its own (4.6x)
+        out["effort"] = {k: {"effort": v.get("effort"), "basis": v.get("effort_basis"), "usual_top": v.get("usual_top")} for k, v in s.effort.items()}
+    return out
 
 
 # -- 7.1: niggles. A sore spot swaps out the exercises that load it, until it's healed. --

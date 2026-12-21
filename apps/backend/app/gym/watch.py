@@ -30,8 +30,10 @@ SAME_WEIGHT_BPM = 5  # a peak this much lower at the same weight counts as fitte
 
 
 def keep(s: Session, analysis: dict[str, Any]) -> bool:
-    """Keep SirisAI's per-exercise verdict on the session. True when it changed."""
-    if not analysis.get("linked"):
+    """Keep SirisAI's per-exercise verdict on the session. True when it changed. 12.61: never over SETSTRA's own score."""
+    from app.gym.setstra import scored_by_setstra
+
+    if not analysis.get("linked") or scored_by_setstra(s.effort):
         return False
     out: dict[str, dict[str, float | str | None]] = {}
     names = {e.exercise for e in s.entries}
@@ -123,7 +125,9 @@ def pending(doc: GymDoc, today_iso: str, days: int = 60) -> list[Session]:
     from datetime import date, timedelta
 
     since = (date.fromisoformat(today_iso) - timedelta(days=days)).isoformat()
-    return [s for s in doc.sessions if (not s.effort or _old(s)) and service.day_of(s.started_at) >= since
+    from app.gym.setstra import scored_by_setstra
+
+    return [s for s in doc.sessions if (not s.effort or _old(s)) and not scored_by_setstra(s.effort) and service.day_of(s.started_at) >= since
             and any(x.at for e in s.entries for x in e.sets)][-5:]
 
 

@@ -89,6 +89,7 @@ class Applied(BaseModel):
     cues: int = 0
     skipped: list[str] = Field(default_factory=list)  # what couldn't be read, by id: the rest still went in
     notes: list[str] = Field(default_factory=list)  # workouts whose note is new or changed: read by the note rules and model
+    efforts: list[str] = Field(default_factory=list)  # 12.61: workouts whose effort SETSTRA scored again, nothing else changed
 
 
 def _muscle(m: str) -> str | None:
@@ -100,6 +101,12 @@ def _exercise(e: SetstraExercise) -> store.CustomExercise:
     return store.CustomExercise(id=e.id, name=e.name.strip()[:80] or e.id, primary=_muscle(e.primary) or "full body",
                                 secondary=[m for m in (_muscle(x) for x in e.secondary) if m][:6],
                                 equipment=e.equipment if e.equipment in library.EQUIPMENT else "other", kind=e.kind)
+
+
+def scored_by_setstra(effort: dict[str, Any] | None) -> bool:
+    """12.61: effort My SETSTRA worked out (`EffortScore` in SETSTRA, method "setstra-2"): heart rate, weight and how it
+    felt, each against the exercise's own history. SirisOS keeps it, and SirisAI reports it, instead of its own."""
+    return bool(effort) and all(str((v or {}).get("method") or "").startswith("setstra") for v in (effort or {}).values())
 
 
 def _same(a: store.Session, b: store.Session) -> bool:
@@ -345,7 +352,12 @@ def apply(doc: store.GymDoc, body: SetstraSync, now: datetime | None = None) -> 
     for s in body.sessions:
         was = by_id.get(s.id)
         if was is not None and _same(was, s):
-            out.unchanged.append(s.id)
+            if scored_by_setstra(s.effort) and s.effort != was.effort:  # 12.61: only its effort, scored again on the phone
+                was.effort = s.effort
+                was.ai_pending = True  # SirisAI hears the new score too
+                out.efforts.append(s.id)
+            else:
+                out.unchanged.append(s.id)
             continue
         if not s.ended_at:
             s.ended_at = s.started_at
@@ -353,8 +365,8 @@ def apply(doc: store.GymDoc, body: SetstraSync, now: datetime | None = None) -> 
         if was is not None:
             if s.feel is None:
                 s.feel = was.feel
-            if was.effort and not s.effort:
-                s.effort = was.effort  # SirisAI's verdict stays with the workout
+            if was.effort and not scored_by_setstra(s.effort):
+                s.effort = was.effort  # SirisAI's verdict stays with the workout, unless SETSTRA scored it (12.61)
             s.review = was.review
         else:
             for e in s.entries:  # a new workout uses up the step its exercises were waiting for (as POST /sessions)
