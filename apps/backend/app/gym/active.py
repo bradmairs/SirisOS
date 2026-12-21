@@ -9,17 +9,19 @@ Watch ride along, in memory only.
 from __future__ import annotations
 
 import json
-import os
+import threading
 import time
 from typing import Any
 
 from pydantic import BaseModel, Field
 
+from app.services import json_store
 from app.gym import store
 
 MAX_BYTES = 600_000
 VITALS_FRESH_S = 30
 _vitals: dict[str, Any] | None = None
+_changing = threading.Lock()
 
 
 class ActivePut(BaseModel):
@@ -46,18 +48,14 @@ def _empty() -> dict[str, Any]:
 
 def _read() -> dict[str, Any]:
     try:
-        doc = json.loads(_path().read_text())
+        doc = json_store.read(_path(), {})
         return {**_empty(), **doc} if isinstance(doc, dict) else _empty()
     except (OSError, ValueError):
         return _empty()
 
 
 def _write(doc: dict[str, Any]) -> None:
-    p = _path()
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(doc))
-    os.replace(tmp, p)
+    json_store.write(_path(), doc, merge=False)  # `rev` settles two at once (put): a mix of two copies would be neither
 
 
 def load() -> dict[str, Any]:
@@ -79,6 +77,11 @@ def put(body: ActivePut) -> dict[str, Any]:
         raise ValueError("A workout's entries are a list.")
     if len(json.dumps(body.model_dump())) > MAX_BYTES:
         raise ValueError("That workout is too big.")
+    with _changing:  # 12.63: checking the copy and saving the new one are one step
+        return _put(body, sid)
+
+
+def _put(body: ActivePut, sid: str) -> dict[str, Any]:
     doc = _read()
     ended = doc.get("ended") or {}
     if doc["session"] is None and ended.get("id") == sid:
@@ -95,6 +98,11 @@ def put(body: ActivePut) -> dict[str, Any]:
 def end(session_id: str | None, how: str, by: str) -> dict[str, Any]:
     """Finished or discarded: nothing is in progress any more. The id is remembered so a screen that still holds the
     workout knows to let go of it, not to put it back."""
+    with _changing:
+        return _end(session_id, how, by)
+
+
+def _end(session_id: str | None, how: str, by: str) -> dict[str, Any]:
     doc = _read()
     if doc["session"] is not None and session_id and doc["session"].get("id") != session_id:
         return load()  # that one already went; a different workout is in progress now

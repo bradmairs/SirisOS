@@ -125,7 +125,7 @@ export function SleepPlanCard({ h }: { h: Health }) {
   return (
     <Glass as="section" className="widget" style={card} aria-label="The 8-hour plan">
       <header className="widget__head"><Moon aria-hidden="true" /><span>The {p.target_h}-hour plan</span></header>
-      <div className="metrics">
+      <div className="metrics metrics--compact">
         <div><div className="metric__value">{time12(p.bed)}</div><div className="metric__label">Lights out tonight</div></div>
         <div><div className="metric__value">{time12(p.wake)}</div><div className="metric__label">Wake up</div></div>
         <div><div className="metric__value">{time12(p.caffeine_by)}</div><div className="metric__label">Last coffee</div></div>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Mic, Dumbbell, Plus, Settings2, Trash2 } from "lucide-react";
 import { gym, newId, shortcuts, type Gym, type GymProfile, type GymSettings } from "../api/gym";
 import { Glass } from "../components/Glass";
+import { copyText } from "../components/Undo";
 import { BackupsCard, WaitingForSirisAICard } from "./GymCards";
 
 /** SETSTRA's Settings tab (split out of Gym.tsx in 8.9). */
@@ -90,7 +91,7 @@ export function SiriCard({ has, onChange }: { has: boolean; onChange: () => void
         <>
           <p className="tone-warning" role="status" style={{ margin: 0, fontSize: 13 }}>Copy this key now: it won't be shown again.</p>
           <code className="gym-key" aria-label="Siri key">{key}</code>
-          <button type="button" className="chip chip--button" style={{ alignSelf: "flex-start" }} onClick={() => void navigator.clipboard?.writeText(key)}>Copy the key</button>
+          <button type="button" className="chip chip--button" style={{ alignSelf: "flex-start" }} onClick={() => void copyText(key, "Key copied")}>Copy the key</button>
         </>
       ) : null}
       <details>

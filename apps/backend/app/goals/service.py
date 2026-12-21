@@ -43,6 +43,7 @@ from app.goals import measures as m_
 from app.hub import sirisai_api
 from app.hub.service import Hub
 from app.services import json_store
+from app.services.inputs import IsoDay
 from app.tasks import service as tasks
 from app.tasks import store as task_store
 from app.trends import log
@@ -547,7 +548,7 @@ class SetstraGoal(BaseModel):
     exercise: str = Field(min_length=1, max_length=60)
     name: str = Field(default="", max_length=80)
     target: float = Field(gt=0, le=2000)  # kg
-    by: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    by: IsoDay = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
     reps: int | None = Field(default=None, ge=1, le=100)
 
 

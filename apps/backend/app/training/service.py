@@ -39,13 +39,14 @@ from pydantic import BaseModel, Field
 from app.hub import sirisai_api
 from app.hub.service import Hub
 from app.services import json_store
+from app.services.inputs import IsoDay
 from app.tasks import service as tasks
 from app.training import plan
 
 
 class Race(BaseModel):
     name: str = Field(min_length=1, max_length=120)
-    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    date: IsoDay = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
     distance_km: float = Field(gt=0.5, le=100)
     goal_time: str = Field(default="", max_length=20)
     start_km: float | None = Field(default=None, ge=0, le=300)  # your own starting week, if you'd rather

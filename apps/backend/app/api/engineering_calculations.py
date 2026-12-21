@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import os
-import tempfile
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -12,6 +11,7 @@ from fastapi import APIRouter, Header, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from app import main
+from app.services import json_store
 from app.api import engineering_standards, projects
 from app.engineering import calculators
 from app.services.pdf_sheet import Sheet
@@ -82,10 +82,8 @@ class CalculationListResponse(BaseModel):
 
 
 def _load() -> list[CalculationRecord]:
-    if not CALCULATIONS_PATH.exists():
-        return []
     try:
-        raw = json.loads(CALCULATIONS_PATH.read_text(encoding="utf-8"))
+        raw = json_store.read(CALCULATIONS_PATH, [])
         if not isinstance(raw, list):
             raise ValueError("calculation store root must be a list")
         return [CalculationRecord.model_validate(item) for item in raw]
@@ -94,27 +92,8 @@ def _load() -> list[CalculationRecord]:
 
 
 def _save(calculations: list[CalculationRecord]) -> None:
-    CALCULATIONS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    payload = (
-        json.dumps(
-            [item.model_dump() for item in calculations],
-            indent=2,
-            ensure_ascii=False,
-        )
-        + "\n"
-    )
     try:
-        with tempfile.NamedTemporaryFile(
-            mode="w",
-            encoding="utf-8",
-            dir=CALCULATIONS_PATH.parent,
-            prefix=".engineering-calculations-",
-            suffix=".tmp",
-            delete=False,
-        ) as handle:
-            handle.write(payload)
-            temp_path = Path(handle.name)
-        temp_path.replace(CALCULATIONS_PATH)
+        json_store.write(CALCULATIONS_PATH, [item.model_dump() for item in calculations])
     except OSError as exc:
         raise HTTPException(status_code=500, detail="Unable to persist calculation.") from exc
 

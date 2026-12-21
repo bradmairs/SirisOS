@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, PrivateAttr, field_validator, model_validator
@@ -150,6 +150,15 @@ class Routine(BaseModel):
     # 8.8: a block of `block_weeks`, after which SirisGym proposes the next one (what to keep, swap or change).
     block_weeks: int = Field(default=6, ge=3, le=16)
     block_started: str | None = Field(default=None, max_length=10)
+
+    @field_validator("block_started")
+    @classmethod
+    def _real_start(cls, v: str | None) -> str | None:
+        """12.63: a start that isn't a date counts as not started (SirisGym starts the block again), not an error."""
+        try:
+            return date.fromisoformat(v).isoformat() if v else None
+        except ValueError:
+            return None
 
 
 PLATES = [25, 20, 15, 10, 5, 2.5, 1.25]
@@ -495,13 +504,14 @@ def restore(name: str) -> dict[str, Any]:
     """Put a saved copy back (7.1). The file as it is now is saved first, so a restore can itself be undone."""
     if not BACKUP_NAME.match(name):
         raise ValueError("Not a gym backup.")
-    src = _path().parent / name
-    raw = json_store.read(src, None)
+    # Picked from the copies there are, so the name asked for never makes a path (12.63).
+    src = next((f for f in _path().parent.glob("gym.*.json") if f.name == name), None)
+    raw = json_store.read(src, None) if src else None
     if not isinstance(raw, dict):
         raise ValueError("That backup can't be read.")
     GymDoc.model_validate(to_si(raw))  # refuse one that wouldn't load
     kept = backup("before-restore")
-    json_store.write(_path(), raw)
+    json_store.write(_path(), raw, merge=False)  # the copy replaces what's there, whole
     return {"restored": name, "sessions": len(raw.get("sessions") or []), "saved_current_as": kept}
 
 

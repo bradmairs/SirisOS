@@ -8,14 +8,11 @@ import { useResource } from "../api/resource";
 import { health, type Health } from "../api/health";
 import { FitnessView } from "./Health";
 import { Glass } from "../components/Glass";
+import { copyText } from "../components/Undo";
 import { PageHead } from "../components/PageHead";
 
 const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 const LEVEL: Record<Training["recovery"]["level"], string> = { good: "Recovered: train as planned", easy: "Recovery's down: take it easier", rest: "Rest today" };
-
-function copy(text: string) {
-  navigator.clipboard?.writeText(text).catch(() => undefined);
-}
 
 /** On Home (5.5): today's run from the plan, or rest, adjusted for recovery. Hidden without a race. */
 export function TodaysRunWidget() {
@@ -197,7 +194,7 @@ function FeedCard() {
       <p className="muted" style={{ margin: 0, fontSize: 14 }}>Subscribe on your iPhone and each run sits next to work: tap below, or Settings → Calendar → Accounts → Add Account → Other → Add Subscribed Calendar, and paste the link. It updates as the plan changes.</p>
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
         {path && <a className="button button--small button--primary" href={webcal}>Subscribe</a>}
-        {path && <button type="button" className="button button--small" onClick={() => { copy(url); setCopied(true); }}><Copy size={14} aria-hidden="true" /> {copied ? "Copied" : "Copy the link"}</button>}
+        {path && <button type="button" className="button button--small" onClick={() => { void copyText(url, "Link copied").then(setCopied); }}><Copy size={14} aria-hidden="true" /> {copied ? "Copied" : "Copy the link"}</button>}
         <button type="button" className="button button--small" onClick={async () => setPath((await training.newFeed()).path)}>New link (stops the old one)</button>
       </div>
     </Glass>

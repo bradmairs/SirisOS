@@ -155,7 +155,7 @@ def start_breaker(doc: GymDoc, exercise: str, today: date, decline: bool = False
         raise KeyError(exercise)
     p = {"exercise": exercise, "change": offer["change"], "start": today.isoformat(), "base": offer["best"],
          "until": (today + timedelta(weeks=BREAKER_WEEKS)).isoformat(), "status": "declined" if decline else "trying"}
-    doc.plateaus.append(p)
+    doc.plateaus = [*doc.plateaus, p][-200:]  # 12.63: past the limit, the gym couldn't be read back
     return p
 
 

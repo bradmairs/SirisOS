@@ -13,6 +13,7 @@ Worked out from index.json each time it changes; nothing is stored.
 from __future__ import annotations
 
 import math
+import threading
 from collections import Counter
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -25,6 +26,11 @@ TRIP_GAP_DAYS = 4
 HOME_CELL = 0.05  # degrees: about 5 km
 HOME_YEARS = 1
 _cache: dict[str, Any] = {}
+PAIRS_KEPT = 300_000
+_pairs: dict[tuple[Any, Any], bool] = {}
+LINES_KEPT = 5000
+_lines: dict[tuple[Any, ...], list[tuple[float, float]]] = {}
+_working = threading.Lock()
 
 
 def _xy(p: list[float], lat0: float) -> tuple[float, float]:
@@ -52,12 +58,20 @@ def resample(line: list[list[float]], n: int = RESAMPLE, lat0: float | None = No
     return out
 
 
-def _closeness(a: list[tuple[float, float]], b: list[tuple[float, float]]) -> float:
-    """The average distance from each point of a to the nearest of b, and the other way: 0 for the same route."""
-    def one_way(x: list[tuple[float, float]], y: list[tuple[float, float]]) -> float:
-        return sum(min(math.hypot(p[0] - q[0], p[1] - q[1]) for q in y) for p in x) / len(x)
+def _close(a: list[tuple[float, float]], b: list[tuple[float, float]]) -> bool:
+    """Whether the average distance from each point of a to the nearest of b, and the other way, is within SAME_M.
+    Stops as soon as the distances so far already add up to too much, which for a different route is soon (12.63)."""
+    def one_way(x: list[tuple[float, float]], y: list[tuple[float, float]]) -> bool:
+        left = SAME_M * len(x)
+        # Every fifth point first: a different route shows itself before the points near the shared start run out.
+        for k in range(5):
+            for px, py in x[4 - k::5]:
+                left -= math.sqrt(min([(px - qx) * (px - qx) + (py - qy) * (py - qy) for qx, qy in y]))
+                if left < 0:
+                    return False
+        return True
 
-    return max(one_way(a, b), one_way(b, a))
+    return one_way(a, b) and one_way(b, a)
 
 
 def same_route(a: dict[str, Any], b: dict[str, Any]) -> bool:
@@ -71,8 +85,39 @@ def same_route(a: dict[str, Any], b: dict[str, Any]) -> bool:
     if (max(p[0] for p in la) < min(p[0] for p in lb) or max(p[0] for p in lb) < min(p[0] for p in la)
             or max(p[1] for p in la) < min(p[1] for p in lb) or max(p[1] for p in lb) < min(p[1] for p in la)):
         return False
-    lat0 = la[0][0]  # both on the same grid
-    return _closeness(resample(la, lat0=lat0), resample(lb, lat0=lat0)) <= SAME_M
+    lat0 = round(la[0][0], 1)  # both on the same grid
+    return _close(_even(a, lat0), _even(b, lat0))
+
+
+def _even(w: dict[str, Any], lat0: float) -> list[tuple[float, float]]:
+    key = (*_shape(w), lat0) if "id" in w else None
+    if key is None or key not in _lines:
+        points = resample(w["line"], lat0=lat0)
+        if key is None:
+            return points
+        if len(_lines) >= LINES_KEPT:
+            _lines.clear()
+        _lines[key] = points
+    return _lines[key]
+
+
+def _shape(w: dict[str, Any]) -> tuple[Any, ...]:
+    """What same_route goes by, so an answer can be kept until the walk itself changes."""
+    line = w.get("line") or []
+    return (w["id"], w.get("km"), len(line), *(tuple(line[0]) + tuple(line[-1]) if line else ()))
+
+
+def _same(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """same_route, remembered (12.63): a new name or the weather on one walk no longer compares every pair again."""
+    ka, kb = a.get("km") or 0, b.get("km") or 0
+    if not ka or not kb or abs(ka - kb) > LENGTH_SHARE * max(ka, kb):
+        return False
+    key = (_shape(a), _shape(b))
+    if key not in _pairs:
+        if len(_pairs) >= PAIRS_KEPT:
+            _pairs.clear()
+        _pairs[key] = same_route(a, b)
+    return _pairs[key]
 
 
 def repeats(walks: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -87,7 +132,7 @@ def repeats(walks: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
     for i, a in enumerate(walks):
         for b in walks[i + 1:]:
-            if find(a["id"]) != find(b["id"]) and same_route(a, b):
+            if find(a["id"]) != find(b["id"]) and _same(a, b):
                 parent[find(a["id"])] = find(b["id"])
     groups: dict[str, list[dict[str, Any]]] = {}
     for w in walks:
@@ -231,6 +276,7 @@ def weather_records(walks: list[dict[str, Any]]) -> dict[str, Any]:
 
 def repeats_cached(walks: list[dict[str, Any]], stamp: Any) -> list[dict[str, Any]]:
     """The pairwise route comparison is the slow part: kept until index.json changes."""
-    if "repeats" not in _cache or _cache.get("stamp") != stamp:  # 12.55: no walks at all has no stamp either
-        _cache.update(stamp=stamp, repeats=repeats(walks))
-    return _cache["repeats"]
+    with _working:  # Home and SirisTrails asking together work it out once
+        if "repeats" not in _cache or _cache.get("stamp") != stamp:  # 12.55: no walks at all has no stamp either
+            _cache.update(stamp=stamp, repeats=repeats(walks))
+        return _cache["repeats"]

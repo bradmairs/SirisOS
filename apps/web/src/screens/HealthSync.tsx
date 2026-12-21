@@ -5,11 +5,8 @@ import { training, type HealthImportStatus } from "../api/training";
 import { useResource } from "../api/resource";
 import { health, type Health } from "../api/health";
 import { Glass } from "../components/Glass";
+import { copyText } from "../components/Undo";
 import { SHOW_HEALTH_AUTO_EXPORT } from "../features";
-
-function copy(text: string) {
-  navigator.clipboard?.writeText(text).catch(() => undefined);
-}
 
 /** Apple Health, on its own (5.5; moved to Health → Data sync in 7.23): what arrived lately and a test. 12.24: the SirisOS
  * iPhone app sends it; the Health Auto Export setup (address, key, check, steps) is kept but hidden (features.ts). */
@@ -65,7 +62,7 @@ function HealthAutoExportSetup({ s, url, keyShown: key, make }: { s: HealthImpor
       {s && !s.attempts?.length && s.has_key && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Nothing has reached this address yet. If the app says the export failed, check SirisOS is reachable from your phone at this address (try it in Safari), and that the server is on 5.62 or later.</p>}
       <ol className="training__steps">
         <li>Install <strong>Health Auto Export</strong> on your iPhone and allow it to read Health.</li>
-        <li>In it: Automations → New → <strong>REST API</strong>. URL: <code>{url}</code> <button type="button" className="icon-link" aria-label="Copy the address" onClick={() => copy(url)}><Copy size={13} aria-hidden="true" /></button></li>
+        <li>In it: Automations → New → <strong>REST API</strong>. URL: <code>{url}</code> <button type="button" className="icon-link" aria-label="Copy the address" onClick={() => void copyText(url)}><Copy size={13} aria-hidden="true" /></button></li>
         <li>Add a header <code>Authorization</code> with <code>Bearer</code> and your key (below). Format: JSON. Time Grouping: Minutes (so readiness can use the HRV taken while you slept, energy follows your day, and heart rate lines up with your gym sets; Hours works too). Date Range: Default (all of yesterday plus today so far; "Previous 7 Days" leaves today out, and "Since Last Sync" sends only part of the day). Sync: hourly. A second automation for Workouts with the same settings, but Time Grouping: Seconds, and heart-rate data on (SETSTRA lines each set up with it). Pick steps, active energy, exercise time, heart rate, resting heart rate, HRV, respiratory rate, sleep analysis, mindful minutes, weight, and workouts.</li>
         <li>Turn on <strong>Sync automatically</strong>. Health is locked while the phone is locked, so it sends the next time you unlock it.</li>
       </ol>
@@ -73,7 +70,7 @@ function HealthAutoExportSetup({ s, url, keyShown: key, make }: { s: HealthImpor
       {key ? (
         <div className="training__key">
           <code>{key}</code>
-          <button type="button" className="button button--small" onClick={() => copy(`Bearer ${key}`)}><Copy size={14} aria-hidden="true" /> Copy "Bearer …"</button>
+          <button type="button" className="button button--small" onClick={() => void copyText(`Bearer ${key}`)}><Copy size={14} aria-hidden="true" /> Copy "Bearer …"</button>
           <p className="muted" style={{ margin: 0, fontSize: 12 }}>Shown once. SirisOS keeps only a fingerprint of it.</p>
         </div>
       ) : (

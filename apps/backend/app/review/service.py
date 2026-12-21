@@ -198,7 +198,8 @@ def _gym_week(monday: date, today: date) -> dict[str, Any] | None:
     week = [s for s in gym_store.counted(doc) if monday.isoformat() <= gym.day_of(s.started_at) <= end]
     if not week and not doc.sessions:
         return None
-    records = [r["text"] for s in week for r in gym.new_records(doc, s)]
+    book = gym.RecordBook(doc)
+    records = [r["text"] for s in week for r in book.new(s)]
     return {"sessions": len(week), "sets": sum(gym.summary(doc, s)["sets"] for s in week),
             "volume": round(sum(gym.summary(doc, s)["volume"] for s in week)), "records": records[:6],
             "under": [m["muscle"] for m in coach.muscles(doc, today) if m["status"] == "under"][:5] if week else [],

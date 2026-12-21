@@ -20,6 +20,7 @@ from app.auth import require_user
 from app.hub import sirisai_api
 from app.hub.service import Hub, get_hub
 from app.tasks import service, store
+from app.services.inputs import IsoDay
 
 router = APIRouter(prefix="/api/v1/tasks", tags=["tasks"], dependencies=[Depends(require_user)])
 
@@ -28,7 +29,7 @@ class NewTask(BaseModel):
     text: str | None = Field(default=None, max_length=400, description="Free text like 'remind me to pay rego on Friday'.")
     title: str | None = Field(default=None, max_length=300)
     # 8.21: a new task is due today unless it says when, or `due` is sent: a date, or null for no date ("someday").
-    due: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    due: IsoDay | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     time: str | None = Field(default=None, pattern=r"^\d{2}:\d{2}$")
     repeat: store.Repeat = "none"
     notes: str = Field(default="", max_length=2000)
@@ -37,7 +38,7 @@ class NewTask(BaseModel):
 
 class Change(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=300)
-    due: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    due: IsoDay | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     time: str | None = Field(default=None, pattern=r"^\d{2}:\d{2}$")
     repeat: store.Repeat | None = None
     notes: str | None = Field(default=None, max_length=2000)
@@ -148,3 +149,5 @@ def snooze_task(task_id: str, body: Snooze) -> dict[str, Any]:
         return service.snooze(task_id, service.snooze_target(body.until))
     except service.NotFound:
         raise HTTPException(status_code=404, detail="No such task.") from None
+    except ValueError:
+        raise HTTPException(status_code=422, detail=f"{body.until} isn't a real date.") from None

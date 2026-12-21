@@ -40,6 +40,7 @@ from pydantic import BaseModel, Field
 from app.auth import require_user
 from app.hub import sirisai_api
 from app.hub.service import Hub, get_hub
+from app.services.inputs import IsoDay
 
 router = APIRouter(prefix="/api/v1", tags=["everyday"], dependencies=[Depends(require_user)])
 ID = r"^[0-9a-f]{12}$"
@@ -110,7 +111,7 @@ def drop_story(item_id: str = Path(pattern=ID)) -> dict[str, bool]:
 # -- returns --------------------------------------------------------------------------------------------------------
 
 class ReturnChange(BaseModel):
-    by: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    by: IsoDay | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     state: str | None = Field(default=None, max_length=20)
 
 
@@ -159,7 +160,7 @@ class VisitNote(BaseModel):
 class VisitSave(BaseModel):
     note: str = Field(min_length=1, max_length=20000)
     actions: list[str] = Field(default_factory=list, max_length=30)
-    due: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    due: IsoDay | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 
 @router.get("/site-visit")

@@ -96,7 +96,10 @@ def undo(change_id: str) -> dict[str, Any]:
         from app.tasks import service, store
 
         doc = store.load()
-        t = service._own(doc, c["ref"])  # noqa: SLF001
+        try:
+            t = service._own(doc, c["ref"])  # noqa: SLF001
+        except service.NotFound:
+            raise KeyError(change_id) from None  # the task itself has gone since
         before = t.model_copy()
         setattr(t, c["field"], c["before"])
         store.save(doc)

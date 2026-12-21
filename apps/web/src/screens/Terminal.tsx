@@ -7,6 +7,7 @@ import "@xterm/xterm/css/xterm.css";
 import { terminal, type CommandResult, type TerminalCommand, type TerminalStatus } from "../api/terminal";
 import { useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
+import { copyText } from "../components/Undo";
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
@@ -414,7 +415,7 @@ function Details({ status, onChanged }: { status: TerminalStatus; onChanged: () 
             <div className="row" style={{ gap: 8 }}>
               <code className="terminal__pubkey">{status.public_key}</code>
               <button type="button" className="icon-link" aria-label="Copy SirisOS's public key" title="Copy"
-                onClick={() => navigator.clipboard.writeText(status.public_key!).then(() => setCopied(true))}>
+                onClick={() => void copyText(status.public_key!, "Key copied").then(setCopied)}>
                 <Copy size={15} aria-hidden="true" />
               </button>
             </div>

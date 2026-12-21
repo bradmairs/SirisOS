@@ -3,6 +3,7 @@ import { CalendarDays, CloudSun, Package, Trash2, UtensilsCrossed } from "lucide
 import { api } from "../api/client";
 import { useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
+import { copyText } from "../components/Undo";
 
 /** The wall display's feed (11.15): read with the wall's own key, never your sign-in. */
 export interface WallFeed {
@@ -134,7 +135,7 @@ export function WallKeyCard() {
         <>
           <p className="tone-warning" role="status" style={{ margin: 0, fontSize: 13 }}>Open this on the tablet now (and add it to its Home Screen): it won't be shown again.</p>
           <code className="gym-key" aria-label="Wall address">{made}</code>
-          <button type="button" className="chip chip--button" style={{ alignSelf: "flex-start" }} onClick={() => void navigator.clipboard?.writeText(made)}>Copy the address</button>
+          <button type="button" className="chip chip--button" style={{ alignSelf: "flex-start" }} onClick={() => void copyText(made, "Address copied")}>Copy the address</button>
         </>
       )}
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>

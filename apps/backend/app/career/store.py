@@ -9,9 +9,7 @@ CPD is never typed in here: Engineers Australia is where it's logged, and
 from __future__ import annotations
 
 import copy
-import json
 import os
-import tempfile
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -19,6 +17,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.services import json_store
 from app.career import defaults
 
 StepStatus = Literal["todo", "doing", "done", "na"]
@@ -204,7 +203,7 @@ def load() -> CareerDocument:
     path = career_path()
     if not path.exists():
         return seeded()
-    doc = CareerDocument.model_validate_json(path.read_text(encoding="utf-8"))
+    doc = CareerDocument.model_validate(json_store.read(path, {}))
     if not doc.elements:
         doc.elements = [Element.model_validate(e) for e in defaults.STAGE2_ELEMENTS]
     return _upgrade(doc)
@@ -213,11 +212,7 @@ def load() -> CareerDocument:
 def save(doc: CareerDocument) -> CareerDocument:
     doc = doc.model_copy(update={"updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds")})
     path = career_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, prefix=".career-", suffix=".tmp", delete=False) as handle:
-        handle.write(json.dumps(doc.model_dump(), indent=2, ensure_ascii=False) + "\n")
-        temp = Path(handle.name)
-    temp.replace(path)
+    json_store.write(path, doc.model_dump())
     return doc
 
 

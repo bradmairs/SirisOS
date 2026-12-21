@@ -22,7 +22,6 @@ an "apps down" item for SirisAI itself), and the reverse.
 
 from __future__ import annotations
 
-import json
 import logging
 import os
 from datetime import datetime, timezone
@@ -31,6 +30,7 @@ from typing import Any
 
 from app.hub.connectors.sirisai import SirisAIConnector
 from app.hub.service import Hub, shared_client
+from app.services import json_store
 
 logger = logging.getLogger(__name__)
 
@@ -44,18 +44,14 @@ def _state_path() -> Path:
 
 def _state() -> dict[str, Any]:
     try:
-        value = json.loads(_state_path().read_text(encoding="utf-8"))
+        value = json_store.read(_state_path(), {})
         return value if isinstance(value, dict) else {}
     except (OSError, ValueError):
         return {}
 
 
 def _write_state(state: dict[str, Any]) -> None:
-    path = _state_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(state), encoding="utf-8")
-    tmp.replace(path)
+    json_store.write(_state_path(), state)
 
 
 def _dismissed() -> list[str]:

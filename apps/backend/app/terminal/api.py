@@ -21,6 +21,7 @@ needs a new code.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import logging
 import secrets
@@ -204,8 +205,9 @@ async def terminal(ws: WebSocket, ticket: str = "", probe: int = 0) -> None:
         return
     if probe:  # the access check (3.9): does a WebSocket get through on this route?
         await ws.accept()
-        await ws.send_text(json.dumps({"type": "probe"}))
-        await ws.close(code=1000)
+        with contextlib.suppress(WebSocketDisconnect, RuntimeError):  # 12.63: it has its answer and may be gone already
+            await ws.send_text(json.dumps({"type": "probe"}))
+            await ws.close(code=1000)
         return
     taken = service.take_ticket(ticket)
     host = service.find_host(taken[0]) if taken else None

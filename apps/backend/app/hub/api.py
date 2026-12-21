@@ -15,6 +15,7 @@ from app.auth import require_user
 from app.hub.connectors.sirisai import SirisAIConnector
 from app.hub.guest import guest_mode, hide_personal
 from app.hub.service import Hub, get_hub, make_client, shared_client, test_mode
+from app.services.inputs import IsoDay
 
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_user)])
 
@@ -209,8 +210,8 @@ async def conversations(limit: int = Query(20, ge=1, le=50), connector: SirisAIC
 @router.get("/assistant/conversations/search", tags=["assistant"])
 async def search_conversations(
     q: str = Query("", max_length=200),
-    since: str = Query("", pattern=r"^(\d{4}-\d{2}-\d{2})?$"),
-    until: str = Query("", pattern=r"^(\d{4}-\d{2}-\d{2})?$"),
+    since: IsoDay = Query("", pattern=r"^(\d{4}-\d{2}-\d{2})?$"),
+    until: IsoDay = Query("", pattern=r"^(\d{4}-\d{2}-\d{2})?$"),
     connector: SirisAIConnector = Depends(_sirisai),
 ) -> Any:
     """Past conversations by words and dates, each with its title and summary (SirisAI 4.6)."""

@@ -3,6 +3,7 @@ import { Share } from "lucide-react";
 import { useResource } from "../api/resource";
 import { shareKey } from "../api/share";
 import { Glass } from "../components/Glass";
+import { copyText } from "../components/Undo";
 
 /** Add to SirisOS from any app's Share Sheet (8.9): a key for one iPhone Shortcut, shown once. */
 export function ShareCard() {
@@ -25,7 +26,7 @@ export function ShareCard() {
         <>
           <p className="tone-warning" role="status" style={{ margin: 0, fontSize: 13 }}>Copy this key now: it won't be shown again.</p>
           <code className="gym-key" aria-label="Share key">{key}</code>
-          <button type="button" className="chip chip--button" style={{ alignSelf: "flex-start" }} onClick={() => void navigator.clipboard?.writeText(key)}>Copy the key</button>
+          <button type="button" className="chip chip--button" style={{ alignSelf: "flex-start" }} onClick={() => void copyText(key, "Key copied")}>Copy the key</button>
         </>
       )}
       <details>

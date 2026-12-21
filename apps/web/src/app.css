@@ -362,7 +362,7 @@ html, body { overflow-x: clip; }
 /* ------------------------------------------------------- search everything (ADR 109) */
 .topbar__search { width: 38px; height: 38px; color: var(--ink-2); }
 .sidebar__search {
-  display: flex; align-items: center; gap: 10px; width: 100%; height: 40px; margin: 2px 0 10px; padding: 0 10px 0 12px;
+  display: flex; align-items: center; gap: 10px; flex: none; width: 100%; height: 40px; margin: 2px 0 10px; padding: 0 10px 0 12px;
   border: 0; border-radius: var(--r-sm); cursor: pointer; font: inherit; font-size: 14px; color: var(--ink-3);
   background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: inset 0 0 0 1px var(--hairline);
   transition: background 0.2s var(--ease), color 0.2s var(--ease);
@@ -1314,7 +1314,7 @@ section:has(> .widget-grid:empty) { display: none; }
 .budget-line__monthly { font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .budget-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .budget-table th, .budget-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--hairline); }
-.button--ghost { background: transparent; border-color: var(--hairline); }
+.button--ghost:where(:not(.glass)) { background: transparent; border: 1px solid var(--hairline); }
 .budget .widget__source { margin-left: auto; color: var(--ink-2); font-size: 13px; font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) {
   .budget-donut { grid-template-columns: 1fr; justify-items: center; }
@@ -1424,7 +1424,7 @@ section:has(> .widget-grid:empty) { display: none; }
 .habit { align-items: flex-start; }
 .renewal-date { width: auto; max-width: 150px; flex: none; font-size: 13px; padding: 6px 8px; }
 /* 9.4: a card title that can't shrink and a button beside it: the button goes under, on the right, rather than off a phone's screen. */
-.widget__head:has(> .button) { flex-wrap: wrap; row-gap: 6px; }
+.widget__head:has(> .button, > .row > .button) { flex-wrap: wrap; row-gap: 6px; }
 .budget-line__pay label > span { white-space: nowrap; flex: none; }
 /* 9.51: a link that does something on the page */
 .link-button { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }

@@ -26,7 +26,6 @@ desktop.
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 import os
 import time
@@ -37,6 +36,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
+from app.services import json_store
 from app.brief import history
 from app.brief.news import news_service
 from app.hub.connectors.sirisai import SirisAIConnector
@@ -84,7 +84,7 @@ def _state_path() -> Path:
 
 def _read_state() -> dict[str, Any]:
     try:
-        value = json.loads(_state_path().read_text(encoding="utf-8"))
+        value = json_store.read(_state_path(), {})
         return value if isinstance(value, dict) else {}
     except (OSError, ValueError):
         return {}
@@ -92,12 +92,7 @@ def _read_state() -> dict[str, Any]:
 
 def dismiss(day: str | None = None) -> dict[str, Any]:
     day = day or now_local().date().isoformat()
-    path = _state_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    state = {**_read_state(), "dismissed": day}
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(state), encoding="utf-8")
-    tmp.replace(path)
+    json_store.write(_state_path(), {**_read_state(), "dismissed": day})
     return status()
 
 

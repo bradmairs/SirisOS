@@ -680,6 +680,10 @@ a.item:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
   white-space: nowrap;
 }
 
+/* 12.63: a plain button had only its shape here, so outside the inbox and sheets it kept the browser's own grey fill and
+   raised edge. A glass one (.glass) has its own surface. */
+.button:where(:not(.glass)) { border: 0; background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); cursor: pointer; transition: background 0.2s var(--ease); }
+.button:where(:not(.glass, [disabled]):hover) { background: color-mix(in srgb, var(--ink) 15%, transparent); }
 .button svg { width: 18px; height: 18px; }
 .button--icon { width: 46px; padding: 0; flex: none; }
 .button--small { height: 36px; padding: 0 14px; font-size: 14px; }
@@ -698,6 +702,7 @@ a.item:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
   transition: background 0.2s var(--ease), box-shadow 0.2s var(--ease);
 }
 
+.field--small { width: auto; max-width: 100%; height: 36px; padding: 0 12px; border-radius: 12px; font-size: 14px; }
 .field::placeholder { color: var(--ink-3); }
 .field:focus { background: color-mix(in srgb, var(--ink) 11%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent); }
 textarea.field { height: auto; min-height: 52px; padding: 14px 18px; resize: none; line-height: 1.4; }
@@ -719,6 +724,7 @@ textarea.field { height: auto; min-height: 52px; padding: 14px 18px; resize: non
   color: var(--ink-2);
 }
 
+:where(button).chip { border: 0; cursor: pointer; }
 .chip .dot { width: 7px; height: 7px; border-radius: 50%; }
 
 .warning-banner {

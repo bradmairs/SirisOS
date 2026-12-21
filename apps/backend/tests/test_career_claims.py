@@ -19,6 +19,7 @@ from tests.test_hub import AUTH
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("SIRISOS_CAREER_PATH", str(tmp_path / "career.json"))
+    reset_hub({})  # no SirisAI, whatever ran before
     return TestClient(app)
 
 

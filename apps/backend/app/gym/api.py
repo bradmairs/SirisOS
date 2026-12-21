@@ -78,6 +78,7 @@ from app.gym import active, builder, coach, good, images, importer, notes, servi
 from app.hub import sirisai_api
 from app.hub.service import Hub, get_hub
 from app.tasks import service as tasks
+from app.services.inputs import IsoDay
 
 log = logging.getLogger(__name__)
 
@@ -1290,7 +1291,7 @@ MAX_PHOTO = 20 * 1024 * 1024
 
 
 @router.post("/photos")
-async def add_photo(file: UploadFile = File(...), date: str = Form(..., pattern=r"^\d{4}-\d{2}-\d{2}$"), pose: str = Form("front"),
+async def add_photo(file: UploadFile = File(...), date: IsoDay = Form(..., pattern=r"^\d{4}-\d{2}-\d{2}$"), pose: str = Form("front"),
                     note: str = Form("", max_length=200)) -> dict[str, Any]:
     ext = PHOTO_TYPES.get((file.content_type or "").lower())
     if not ext:
@@ -1405,7 +1406,7 @@ async def protein(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
 
 
 class ScheduleRequest(BaseModel):
-    day: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    day: IsoDay | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     minutes: int = Field(default=60, ge=15, le=180)
     title: str = Field(default="", max_length=80)
     dry_run: bool = True
@@ -1682,7 +1683,7 @@ class BreakerRequest(BaseModel):
 class LiftGoal(BaseModel):
     exercise: str = Field(min_length=1, max_length=60)
     target: float = Field(gt=0, le=1000)
-    by: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    by: IsoDay = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 
 class MissedRequest(BaseModel):
@@ -1694,8 +1695,8 @@ class SorenessRequest(BaseModel):
 
 
 class MoveRequest(BaseModel):
-    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
-    to: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    date: IsoDay = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    to: IsoDay = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
     day_index: int = Field(ge=0, le=13)
 
 

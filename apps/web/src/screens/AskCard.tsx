@@ -3,6 +3,7 @@ import { MessageCircleQuestion } from "lucide-react";
 import { useResource } from "../api/resource";
 import { askKey } from "../api/ask";
 import { Glass } from "../components/Glass";
+import { copyText } from "../components/Undo";
 
 /** Ask Siris from anywhere (11.16): the Action Button or "Hey Siri, Ask Siris" runs a Shortcut that asks SirisAI
  * and speaks the answer. A key for that one Shortcut, shown once. */
@@ -26,7 +27,7 @@ export function AskCard() {
         <>
           <p className="tone-warning" role="status" style={{ margin: 0, fontSize: 13 }}>Copy this key now: it won't be shown again.</p>
           <code className="gym-key" aria-label="Ask key">{key}</code>
-          <button type="button" className="chip chip--button" style={{ alignSelf: "flex-start" }} onClick={() => void navigator.clipboard?.writeText(key)}>Copy the key</button>
+          <button type="button" className="chip chip--button" style={{ alignSelf: "flex-start" }} onClick={() => void copyText(key, "Key copied")}>Copy the key</button>
         </>
       )}
       <details>

@@ -3,6 +3,7 @@ import { Smartphone } from "lucide-react";
 import { api } from "../api/client";
 import { useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
+import { copyText } from "../components/Undo";
 
 interface TapState { on: boolean; made: string | null; last: string | null; count: number; taps: number; unsorted: number; spent: number }
 
@@ -38,7 +39,7 @@ export function ApplePayCard() {
         <>
           <p className="tone-warning" role="status" style={{ margin: 0, fontSize: 13 }}>Copy this key into the Shortcut now: it won't be shown again.</p>
           <code className="gym-key" aria-label="Apple Pay key">{key}</code>
-          <button type="button" className="chip chip--button" style={{ alignSelf: "flex-start" }} onClick={() => void navigator.clipboard?.writeText(key)}>Copy the key</button>
+          <button type="button" className="chip chip--button" style={{ alignSelf: "flex-start" }} onClick={() => void copyText(key, "Key copied")}>Copy the key</button>
         </>
       )}
       <details>

@@ -33,6 +33,7 @@ from app.auth import require_user
 from app.health import service
 from app.hub import sirisai_api
 from app.hub.service import Hub, get_hub
+from app.services.inputs import IsoDay
 
 router = APIRouter(prefix="/api/v1/health", tags=["health"], dependencies=[Depends(require_user)])
 
@@ -46,8 +47,8 @@ class LogRequest(BaseModel):
 class GoalRequest(BaseModel):
     metric: str = Field(pattern=r"^(running_km|walk_run_km|exercise_minutes|steps|active_energy_kcal|mindful_minutes)$")
     target: float = Field(gt=0, le=10_000_000)
-    start: str = Field(default="", pattern=r"^(\d{4}-\d{2}-\d{2})?$")
-    end: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    start: IsoDay = Field(default="", pattern=r"^(\d{4}-\d{2}-\d{2})?$")
+    end: IsoDay = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
     title: str = Field(default="", max_length=120)
 
 
@@ -66,7 +67,7 @@ class SleepDebtRequest(BaseModel):
 
 class RestedRequest(BaseModel):
     rating: int = Field(ge=1, le=5)
-    date: str = Field(default="", pattern=r"^(\d{4}-\d{2}-\d{2})?$")
+    date: IsoDay = Field(default="", pattern=r"^(\d{4}-\d{2}-\d{2})?$")
 
 
 def _fail(exc: sirisai_api.SirisAIError) -> HTTPException:
@@ -208,12 +209,12 @@ TAGS_NEEDS = "SirisAI needs 4.63 or later for yesterday's tags."
 
 
 class TagsRequest(BaseModel):
-    date: str | None = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    date: IsoDay | None = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     tags: dict[str, bool] = Field(max_length=20)
 
 
 @router.get("/tags")
-async def tags(date: str | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"), hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+async def tags(date: IsoDay | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"), hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     """12.62: an evening's tags, yesterday's by default: each {key, label, on, source}, where source is "you",
     "apple_health" (ticked from what the iPhone sent) or null."""
     return await _send(hub, "GET", "/siris/hub/v1/health/tags" + (f"?date={date}" if date else ""), None, TAGS_NEEDS)
@@ -261,7 +262,7 @@ async def rested(body: RestedRequest, hub: Hub = Depends(get_hub)) -> dict[str, 
 
 
 @router.delete("/data")
-async def delete_data(start: str = Query(pattern=r"^\d{4}-\d{2}-\d{2}$"), end: str = Query(pattern=r"^\d{4}-\d{2}-\d{2}$"),
+async def delete_data(start: IsoDay = Query(pattern=r"^\d{4}-\d{2}-\d{2}$"), end: IsoDay = Query(pattern=r"^\d{4}-\d{2}-\d{2}$"),
                       source: str = "", hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     try:
         response = await sirisai_api.raw(hub, "DELETE", "/siris/health/data", params={"start": start, "end": end, **({"source": source} if source else {})})
@@ -274,7 +275,7 @@ async def delete_data(start: str = Query(pattern=r"^\d{4}-\d{2}-\d{2}$"), end: s
 
 
 @router.get("/sources")
-async def sources(day: str = Query(pattern=r"^\d{4}-\d{2}-\d{2}$"), hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+async def sources(day: IsoDay = Query(pattern=r"^\d{4}-\d{2}-\d{2}$"), hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     """The data inspector (6.93): each metric that day, every source's value and which one counts (from SirisAI 4.17)."""
     body = await sirisai_api.get(hub, "/siris/health/sources", params={"day": day})
     if body is None:

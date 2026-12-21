@@ -26,6 +26,7 @@ from pydantic import BaseModel, Field
 from app.auth import require_user
 from app.hub import sirisai_api
 from app.hub.service import Hub, get_hub
+from app.services.inputs import IsoDay
 
 router = APIRouter(prefix="/api/v1", tags=["smart"], dependencies=[Depends(require_user)])
 
@@ -164,7 +165,7 @@ def _start(start: str | None) -> date:
 
 
 class Dinner(BaseModel):
-    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    date: IsoDay = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
     title: str = Field(min_length=1, max_length=120)
     slug: str | None = Field(default=None, max_length=200)
     recipe_id: str | None = Field(default=None, max_length=80)
