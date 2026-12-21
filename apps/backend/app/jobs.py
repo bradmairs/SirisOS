@@ -31,6 +31,8 @@ JOBS: dict[str, tuple[str, str, int, str | None]] = {
     "push": ("Notifications", "Works out and sends phone notifications.", 60, None),
     "status": ("App status history", "Checks every app on Home and keeps its history.", 300, None),
     "backup": ("Nightly backup", "Backs up SirisOS's data each night (checked every 15 minutes), and test-restores it weekly.", 900, None),
+    "offsite": ("Off-site backup", "Sends each nightly backup, encrypted, outside the house, and test-restores it weekly.", 900, None),
+    "watchdog": ("Outside watchdog", "Checks in with a service on the internet that tells you if SirisOS or the house goes offline.", 300, None),
     "power": ("Power and standby", "Reads power use and turns plugs off overnight and when you're away.", 300, None),
     "watch": ("SirisAI watch", "Checks SirisAI is answering.", 60, None),
     "gym-resend": ("Workouts to SirisAI", "Sends SirisAI any workouts it missed while it was down.", 300, None),

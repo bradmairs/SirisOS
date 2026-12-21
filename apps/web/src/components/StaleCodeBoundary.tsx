@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from "react";
 import { dropSavedData } from "../api/resource";
+import { noteError } from "../api/speedReport";
 import { isStaleCode, reloadForNewRelease } from "../api/staleCode";
 
 interface State { error: unknown }
@@ -22,6 +23,7 @@ export class StaleCodeBoundary extends Component<{ children: ReactNode; resetKey
       reloadForNewRelease();
       return;
     }
+    noteError(error);
     // 12.34.2: data saved on the device by an older SirisOS: drop it and try once more with fresh data.
     if (!this.retried) {
       this.retried = true;

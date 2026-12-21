@@ -6,6 +6,7 @@ import { WorkoutBar } from "./components/WorkoutBar";
 import { AskAbout } from "./components/AskAbout";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { useScreenTimes } from "./api/speedReport";
 import { StaleCodeBoundary } from "./components/StaleCodeBoundary";
 import { PullToRefresh } from "./components/PullToRefresh";
 import { Menu, Mic, PenLine, Search } from "lucide-react";
@@ -82,6 +83,8 @@ const GiftsScreen = lazy(() => import("./screens/Gifts").then((m) => ({ default:
 const AskLifeScreen = lazy(() => import("./screens/SmartCards2").then((m) => ({ default: m.AskLifeScreen })));
 const TimelineScreen = lazy(() => import("./screens/Timeline").then((m) => ({ default: m.TimelineScreen })));
 const CronScreen = lazy(() => import("./screens/Cron").then((m) => ({ default: m.CronScreen })));
+const ChangesScreen = lazy(() => import("./screens/Changes").then((m) => ({ default: m.ChangesScreen })));
+const SpeedScreen = lazy(() => import("./screens/Speed").then((m) => ({ default: m.SpeedScreen })));
 const JobsScreen = lazy(() => import("./screens/Jobs").then((m) => ({ default: m.JobsScreen })));
 const TrailsScreen = lazy(() => import("./screens/Trails").then((m) => ({ default: m.TrailsScreen })));
 const WeekScreen = lazy(() => import("./screens/Routines").then((m) => ({ default: m.WeekScreen })));
@@ -203,6 +206,7 @@ function Shell({ user, onSignOut }: { user: string; onSignOut: () => void }) {
   }, []);
   const closeTalk = useCallback(() => setTalking(false), []);
   useSearchShortcut(openSearch);
+  useScreenTimes(pathname);
   const [sheetFor, setSheetFor] = useState<string | null>(null);
   const sheetApp = sheetFor ? apps?.find((a) => a.id === sheetFor) : undefined;
   useEffect(warmScreens, []);
@@ -252,6 +256,8 @@ function Shell({ user, onSignOut }: { user: string; onSignOut: () => void }) {
           <Route path="/inbox" element={<InboxScreen />} />
           <Route path="/status" element={<StatusScreen />} />
           <Route path="/jobs" element={<JobsScreen />} />
+          <Route path="/changes" element={<ChangesScreen />} />
+          <Route path="/speed" element={<SpeedScreen />} />
           <Route path="/cron" element={<CronScreen />} />
           <Route path="/timeline" element={<TimelineScreen />} />
           <Route path="/done-for-you" element={<DoneForYouScreen />} />

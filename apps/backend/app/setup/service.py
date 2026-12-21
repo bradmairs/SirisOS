@@ -189,6 +189,32 @@ def backups() -> list[dict[str, Any]]:
     return [_item("backups", "Nightly backups", "SirisOS", "on", f"{len(found)} kept; the newest from {found[0]['created'][:10]}.", link="/status")]
 
 
+def outside() -> list[dict[str, Any]]:
+    """12.64: what covers a dead server or a house with no internet."""
+    from app import watchdog
+    from app.backup import offsite
+
+    o, w, out = offsite.status(), watchdog.status(), []
+    if not o["configured"]:
+        out.append(_item("offsite", "Off-site backup", "SirisOS", "problem" if o["missing"] else "off",
+                         f"Part set up: {', '.join(o['missing'])} missing." if o["missing"] else "Every backup is in the house, so a fire or theft would take them all.",
+                         "Make a bucket and key at Backblaze B2 or Cloudflare R2, and choose a long passphrase. Keep the passphrase in your password manager too: without it the copies can't be opened.",
+                         list(offsite.SETTINGS), "/status"))
+    elif o["error"] or o["stale"] or (o["check"] and not o["check"]["ok"]):
+        why = o["error"] or ("Nothing has been sent in two days." if o["stale"] else "; ".join(o["check"]["problems"][:2]))
+        out.append(_item("offsite", "Off-site backup", "SirisOS", "problem", why, "Status → SirisOS backups has Send now and Test it.", link="/status"))
+    else:
+        out.append(_item("offsite", "Off-site backup", "SirisOS", "on", f"Encrypted, last sent {o['sent_at'][:10]}." if o["sent_at"] else "Set up: the first goes after tonight's backup.", link="/status"))
+    if not w["configured"]:
+        out.append(_item("watchdog", "Outside watchdog", "SirisOS", "off", "Nothing outside the house notices if SirisOS or the internet goes down.",
+                         "Make a free check at healthchecks.io (period 5 minutes, grace 10) and put its ping address in SirisOS.", ["SIRISOS_WATCHDOG_URL"]))
+    elif w["error"]:
+        out.append(_item("watchdog", "Outside watchdog", "SirisOS", "problem", f"The last check-in failed: {w['error']}.", "Check the address.", ["SIRISOS_WATCHDOG_URL"]))
+    else:
+        out.append(_item("watchdog", "Outside watchdog", "SirisOS", "on", f"Checks in every {w['every_minutes']} minutes."))
+    return out
+
+
 def service_key() -> list[dict[str, Any]]:
     from app.service_key import service_key as configured
 
@@ -271,7 +297,7 @@ async def checklist(hub: Hub) -> dict[str, Any]:
 
     groups = await asyncio.gather(
         run(lambda: sirisai(hub), "sirisai"), run(lambda: home(hub), "home"), run(lambda: health(hub), "health"),
-        run(push, "push"), run(career, "cpd"), run(backups, "backups"), run(service_key, "service-key"),
+        run(push, "push"), run(career, "cpd"), run(backups, "backups"), run(outside, "outside"), run(service_key, "service-key"),
         run(terminal, "terminal"), run(security, "security"), run(lambda: apps(hub), "apps"), run(lambda: mind(hub), "mind"),
     )
     items = [i for g in groups for i in g]

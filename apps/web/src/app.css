@@ -1961,3 +1961,12 @@ textarea.field.cron-mono { height: auto; padding: 10px 12px; resize: vertical; l
 .row-with-delete > .item--button { flex: 1; min-width: 0; }
 .row-delete { flex: none; color: var(--ink-3); }
 .row-delete:hover { color: var(--critical, #f87171); }
+
+/* 12.64: Changes */
+.change { padding: 10px 0; display: flex; flex-direction: column; gap: 6px; }
+.change + .change { border-top: 1px solid var(--hairline); }
+.change__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; min-height: 28px; }
+.change__row { display: flex; align-items: flex-start; gap: 10px; }
+.change__row > svg { flex: none; margin-top: 4px; opacity: 0.7; }
+.change__row .item__title, .change__row .item__subtitle { white-space: normal; overflow-wrap: anywhere; }
+.change__row--undone { opacity: 0.55; text-decoration: line-through; }

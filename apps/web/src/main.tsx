@@ -7,6 +7,7 @@ import { startOutbox } from "./api/outbox";
 import { keepStorage, loadStore } from "./api/store";
 import { inPrepFrame } from "./api/prepare";
 import { watchForStaleCode } from "./api/staleCode";
+import { startSpeedReport } from "./api/speedReport";
 import { watchForFailedActions } from "./components/Undo";
 import "./glass/glass.css";
 import "./app.css";
@@ -20,6 +21,7 @@ loadStore().finally(() => {
   );
   if (!inPrepFrame()) {
     startOutbox();
+    startSpeedReport();
     void keepStorage();
   }
 });

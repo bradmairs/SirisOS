@@ -78,6 +78,7 @@ from app.week.api import router as week_router
 from app.smart.api import router as smart_router
 from app.smart.api2 import router as smart2_router
 from app.everyday.api import router as everyday_router
+from app.upkeep_api import router as upkeep_router
 
 # app.main owns health and sign-in. Every feature router is mounted here so
 # production startup has one explicit registry, and CI can guard against
@@ -135,6 +136,7 @@ for router in (
     tax_router,
     jobs_router,  # 12.7
     cron_router,  # 12.58
+    upkeep_router,  # 12.64
     minutes_router,  # 12.17
     timeline_router,  # 12.9
     trails_explore_router,  # 12.6: before /{walk_id}
@@ -177,6 +179,12 @@ async def lifespan(application):
             tasks.append(asyncio.create_task(status_history.sampler(get_hub)))
         if backups.enabled():
             tasks.append(asyncio.create_task(backups.loop()))
+        from app import speed, watchdog
+
+        tasks.append(asyncio.create_task(speed.loop()))  # 12.64
+
+        if watchdog.url():
+            tasks.append(asyncio.create_task(watchdog.loop()))  # 12.64
         from app.power import service as power
 
         if power.enabled():

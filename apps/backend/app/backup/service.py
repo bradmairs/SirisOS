@@ -39,6 +39,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from app.backup import offsite
 from app.main import API_VERSION
 
 logger = logging.getLogger(__name__)
@@ -91,6 +92,8 @@ def enabled() -> bool:
 def _skip(rel: PurePosixPath) -> bool:
     top = rel.parts[0]
     if top in ("backups", "logs") or (top == "standards" and os.getenv("SIRISOS_BACKUP_STANDARDS") != "1"):
+        return True
+    if rel.name.startswith("changes.db"):  # 12.64: the 30 days of changes stay as they are through a restore
         return True
     return rel.name.endswith(".tmp") or rel.name.startswith(".")
 
@@ -270,6 +273,33 @@ def copy_status(now: datetime) -> dict[str, Any] | None:
     return {"folder": str(folder), "newest": newest, "stale": stale, "error": _copy_error}
 
 
+def verify_archive(path: Path) -> tuple[int, list[str]]:
+    """How many files a backup lists, and what's wrong with any: missing, the wrong size, or unreadable JSON."""
+    count, problems = 0, []
+    try:
+        with tarfile.open(path, "r:gz") as tar:
+            members = {m.name: m for m in tar.getmembers() if m.isfile()}
+            manifest_member = members.get("manifest.json")
+            if manifest_member is None:
+                raise ValueError("it has no manifest")
+            listed = json.loads(tar.extractfile(manifest_member).read())  # type: ignore[union-attr]
+            for f in listed.get("files") or []:
+                m = members.get(f"data/{f['path']}")
+                if m is None:
+                    problems.append(f"{f['path']} is missing")
+                elif m.size != f["bytes"]:
+                    problems.append(f"{f['path']} is {m.size} bytes, not {f['bytes']}")
+                elif f["path"].endswith(".json"):
+                    try:
+                        json.loads(tar.extractfile(m).read() or b"null")  # type: ignore[union-attr]
+                    except ValueError:
+                        problems.append(f"{f['path']} isn't readable JSON")
+                count += 1
+    except (OSError, ValueError, EOFError, tarfile.TarError, KeyError) as exc:
+        problems.append(f"It couldn't be opened: {exc}")
+    return count, problems[:10]
+
+
 def check(name: str | None = None, now: datetime | None = None) -> dict[str, Any]:
     """Open a backup (the newest by default) and check it would restore (8.9). Nothing is written but the result."""
     now = now or datetime.now(timezone.utc)
@@ -280,28 +310,12 @@ def check(name: str | None = None, now: datetime | None = None) -> dict[str, Any
         result["problems"].append("There's no backup to check yet.")
     else:
         try:
-            with tarfile.open(path_of(name), "r:gz") as tar:
-                members = {m.name: m for m in tar.getmembers() if m.isfile()}
-                manifest_member = members.get("manifest.json")
-                if manifest_member is None:
-                    raise ValueError("it has no manifest")
-                listed = json.loads(tar.extractfile(manifest_member).read())  # type: ignore[union-attr]
-                for f in listed.get("files") or []:
-                    m = members.get(f"data/{f['path']}")
-                    if m is None:
-                        result["problems"].append(f"{f['path']} is missing")
-                    elif m.size != f["bytes"]:
-                        result["problems"].append(f"{f['path']} is {m.size} bytes, not {f['bytes']}")
-                    elif f["path"].endswith(".json"):
-                        try:
-                            json.loads(tar.extractfile(m).read() or b"null")  # type: ignore[union-attr]
-                        except ValueError:
-                            result["problems"].append(f"{f['path']} isn't readable JSON")
-                    result["files"] += 1
-        except (OSError, ValueError, tarfile.TarError, KeyError) as exc:
+            archive = path_of(name)
+        except OSError as exc:
             result["problems"].append(f"It couldn't be opened: {exc}")
+        else:
+            result["files"], result["problems"] = verify_archive(archive)
         result["ok"] = not result["problems"]
-        result["problems"] = result["problems"][:10]
     try:
         (backup_dir() / CHECK_FILE).write_text(json.dumps(result))
     except OSError:
@@ -329,7 +343,7 @@ def status(now: datetime | None = None) -> dict[str, Any]:
     stale = newest is None or datetime.fromisoformat(newest) < now - timedelta(hours=STALE_HOURS)
     return {"enabled": enabled(), "folder": str(backup_dir()), "newest": newest, "count": len(found),
             "stale": stale, "error": _last_error, "nightly_hour": _hour(),
-            "copy": copy_status(now), "check": last_check()}
+            "copy": copy_status(now), "check": last_check(), "offsite": offsite.status(now)}
 
 
 def due(now: datetime | None = None) -> bool:
@@ -360,6 +374,17 @@ async def loop(every: float = 900.0) -> None:
                 if check_due():
                     await asyncio.to_thread(check)
                     note["detail"] = "Test-restored the newest backup"
+            if offsite.configured():  # 12.64: its own job, so storage trouble never hides a backup that worked
+                nightly = next((b["name"] for b in backups() if b["kind"] == "nightly"), None)
+                with jobs.track("offsite") as note:
+                    if nightly and offsite.state().get("sent") != nightly:
+                        await asyncio.to_thread(offsite.send, nightly)
+                        note["detail"] = f"Sent {nightly}"
+                    elif offsite.check_due():
+                        checked = await asyncio.to_thread(offsite.check)
+                        if not checked["ok"]:
+                            raise offsite.OffsiteError(f"The off-site copy didn't pass its check: {'; '.join(checked['problems'][:2])}")
+                        note["detail"] = "Brought the newest back and checked it"
         except asyncio.CancelledError:
             raise
         except Exception as exc:  # noqa: BLE001 - the loop never dies
