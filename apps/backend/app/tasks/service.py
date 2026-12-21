@@ -270,6 +270,55 @@ async def _complete(hub: Hub, task_id: str, *, note: str | None = None, title: s
     raise NotFound(task_id)
 
 
+def many(ids: list[str], action: str, until: str | None = None, area: str | None = None) -> dict[str, Any]:
+    """12.65: the same thing to several of SirisOS's own tasks, in one save: done, delete, move (to a date, or no date
+    with until None), or area. Ones that have gone since are skipped and counted."""
+    from app.smart import history
+
+    doc = store.load()
+    wanted = set(ids)
+    picked = [t for t in doc.tasks if f"sirisos:{t.id}" in wanted and not t.done_at]
+    told: list[tuple[store.Task, store.Task, str, str]] = []
+    finished = 0
+    for t in picked:
+        before = t.model_copy()
+        if action == "done" and t.repeat != "none":
+            base = date.fromisoformat(t.due) if t.due else today()
+            t.due, t.reminded_for = store.next_due(max(base, today()), t.repeat, t.every_days).isoformat(), None
+            told.append((before, t, "SirisOS", "done: the repeat rolled on"))
+            finished += 1
+        elif action == "done":
+            t.done_at = store.now()
+            told.append((before, t, "you", "done"))
+            finished += 1
+        elif action == "move":
+            if t.due and until and until > t.due:
+                t.snoozes += 1
+            t.due, t.reminded_for = until, None
+            if until is None:
+                t.time = None
+            told.append((before, t, "you", "moved"))
+        elif action == "area":
+            t.area = area  # type: ignore[assignment]
+            told.append((before, t, "you", ""))
+    if action == "delete":
+        gone = {t.id for t in picked}
+        doc.tasks = [t for t in doc.tasks if t.id not in gone]
+    if picked:
+        store.save(doc)
+    for row in told:
+        try:
+            history.task_change(*row)
+        except Exception:  # noqa: BLE001 - never stops the change itself
+            pass
+    if finished:
+        from app.trends import log
+
+        for _ in range(finished):
+            log.task_done()
+    return {"changed": len(picked), "missing": len(wanted) - len(picked)}
+
+
 def snooze(task_id: str, until: date) -> dict[str, Any]:
     doc = store.load()
     if task_id.startswith("sirisos:"):

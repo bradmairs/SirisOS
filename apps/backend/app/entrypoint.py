@@ -78,6 +78,7 @@ from app.week.api import router as week_router
 from app.smart.api import router as smart_router
 from app.smart.api2 import router as smart2_router
 from app.everyday.api import router as everyday_router
+from app.live import router as live_router
 from app.upkeep_api import router as upkeep_router
 
 # app.main owns health and sign-in. Every feature router is mounted here so
@@ -137,6 +138,7 @@ for router in (
     jobs_router,  # 12.7
     cron_router,  # 12.58
     upkeep_router,  # 12.64
+    live_router,  # 12.65
     minutes_router,  # 12.17
     timeline_router,  # 12.9
     trails_explore_router,  # 12.6: before /{walk_id}
@@ -218,6 +220,11 @@ async def lifespan(application):
         finally:
             for task in tasks:
                 task.cancel()
+            from app import speed
+            from app.services import row_store
+
+            await asyncio.to_thread(speed.flush)
+            await asyncio.to_thread(row_store.settle_all)  # 12.65: the JSON copies up to date
 
 
 app.router.lifespan_context = lifespan

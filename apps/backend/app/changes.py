@@ -110,7 +110,10 @@ class WhoMiddleware:
             by = "SirisAI" if claims.get("via") == "service-key" else "your phone" if claims.get("device") else "you"
         except jwt.PyJWTError:
             pass
+        from app.live import client_id
+
         token = who.set(by)
+        client_id.set(next((v.decode("latin-1")[:40] for k, v in scope.get("headers") or [] if k == b"x-sirisos-client"), ""))
         try:
             await self.app(scope, receive, send)
         finally:
@@ -185,7 +188,7 @@ def _open() -> sqlite3.Connection:
     return db
 
 
-def _file_of(path: Path) -> str | None:
+def file_of(path: Path) -> str | None:
     return next((f for f, (env, _, _) in FILES.items() if (path.name == f or os.getenv(env)) and json_store.data_path(env, f) == path), None)
 
 
@@ -193,7 +196,7 @@ def saved(path: Path, before: str | None, after: str) -> None:
     """json_store calls this after each save. Only puts it in the queue."""
     if not enabled():
         return
-    file = _file_of(path)
+    file = file_of(path)
     if file is None:
         return
     global _worker
@@ -319,6 +322,16 @@ def listing(area: str | None = None, by: str | None = None, q: str | None = None
                         "changes": [_describe(r) for r in rows]})
         areas = sorted({FILES[r[0]][1] for r in db.execute("SELECT DISTINCT file FROM changes") if r[0] in FILES})
     return {"saves": out, "more": saves[limit - 1]["at"] if len(saves) > limit else None, "areas": areas, "keep_days": KEEP_DAYS}
+
+
+def latest(file: str) -> str | None:
+    """The newest save of one list, to undo."""
+    if not enabled():
+        return None
+    settle()
+    with closing(_open()) as db:
+        row = db.execute("SELECT batch FROM changes WHERE file = ? ORDER BY rowid DESC LIMIT 1", (file,)).fetchone()
+    return row[0] if row else None
 
 
 # -- undo ------------------------------------------------------------------------------------------------

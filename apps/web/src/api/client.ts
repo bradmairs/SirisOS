@@ -19,6 +19,9 @@ function storage(): Storage | null {
   }
 }
 
+/** This page, for as long as it's open: so live updates can leave out its own changes (12.65). */
+export const clientId = Math.random().toString(36).slice(2, 12);
+
 export const session = {
   token(): string | null {
     return storage()?.getItem(TOKEN_KEY) ?? null;
@@ -120,6 +123,7 @@ async function send(path: string, init: RequestInit = {}, renewed = false): Prom
     headers.set("Content-Type", "application/json");
   }
   const action = (init.method ?? "GET").toUpperCase() !== "GET";
+  if (action) headers.set("X-Sirisos-Client", clientId);
   let response: Response;
   try {
     response = await fetch(path, { ...init, headers });

@@ -1,10 +1,12 @@
 import { List } from "../components/List";
 import { useEffect, useState, type FormEvent } from "react";
 import { keep, unreachable } from "../api/outbox";
-import { AlarmClock, BrainCircuit, Briefcase, Check, Circle, House, ListChecks, ListTodo, Plus, Repeat2, Sparkles, Trash2 } from "lucide-react";
+import { AlarmClock, BrainCircuit, Briefcase, Check, CheckCircle2, Circle, House, ListChecks, ListTodo, Plus, Repeat2, Sparkles, Trash2 } from "lucide-react";
 import { useResource } from "../api/resource";
 import { dueLabel, GROUP_LABEL, homeLists, tasks, type HomeLists, type TaskGroup, type TaskItem, type TaskList } from "../api/tasks";
+import { upkeep } from "../api/upkeep";
 import { Glass } from "../components/Glass";
+import { say } from "../components/Undo";
 import { useShowMore } from "../components/ShowMore";
 import { RepeatsCard, SlippingCard, WhatChanged } from "./SmartCards";
 
@@ -17,7 +19,9 @@ export function useTasks(all = false) {
 }
 
 /** One task: tick it, push it to later, or (for SirisOS's own) delete it. */
-export function TaskRow({ task, onChanged, compact }: { task: TaskItem; onChanged: (message: string) => void; compact?: boolean }) {
+export interface Picking { picked: Set<string>; toggle: (id: string) => void }
+
+export function TaskRow({ task, onChanged, compact, picking }: { task: TaskItem; onChanged: (message: string) => void; compact?: boolean; picking?: Picking }) {
   const [busy, setBusy] = useState(false);
   const [snoozing, setSnoozing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,6 +41,17 @@ export function TaskRow({ task, onChanged, compact }: { task: TaskItem; onChange
   }
 
   const sub = [dueLabel(task), task.source === "siris" ? task.detail : task.source === "reminder" ? "SirisAI reminder" : task.detail].filter(Boolean).join(" · ");
+  if (picking) {
+    const on = picking.picked.has(task.id);
+    return (
+      <li className={`item task${on ? " task--picked" : ""}`}>
+        <button type="button" role="checkbox" aria-checked={on} className="task__pick" onClick={() => picking.toggle(task.id)} aria-label={task.title}>
+          {on ? <CheckCircle2 size={20} aria-hidden="true" /> : <Circle size={20} aria-hidden="true" />}
+          <span className="item__text"><span className="item__title">{task.title}</span>{sub && <span className="item__subtitle">{sub}</span>}</span>
+        </button>
+      </li>
+    );
+  }
   return (
     <li className={`item task${task.group === "overdue" ? " task--late" : ""}${compact ? "" : " task--full"}`}>
       <button type="button" className="task__tick" disabled={busy} aria-label={`Done: ${task.title}`}
@@ -107,16 +122,19 @@ export function TaskRow({ task, onChanged, compact }: { task: TaskItem; onChange
   );
 }
 
-function Group({ group, items, onChanged }: { group: TaskGroup; items: TaskItem[]; onChanged: (m: string) => void }) {
-  const { shown, toggle } = useShowMore(items, 5);
+function Group({ group, items, onChanged, picking }: { group: TaskGroup; items: TaskItem[]; onChanged: (m: string) => void; picking?: Picking & { set: (ids: string[], on: boolean) => void } }) {
+  const { shown: some, toggle } = useShowMore(items, 5);
+  const shown = picking ? items : some;
+  const all = !!picking && items.every((t) => picking.picked.has(t.id));
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label={GROUP_LABEL[group]}>
       <header className="widget__head">
         <span className={group === "overdue" ? "tone-critical" : undefined}>{GROUP_LABEL[group]}</span>
-        <span className="widget__source">{items.length}</span>
+        {picking ? <button type="button" className="chip chip--button" style={{ marginLeft: "auto" }} onClick={() => picking.set(items.map((t) => t.id), !all)}>{all ? "None" : `All ${items.length}`}</button>
+          : <span className="widget__source">{items.length}</span>}
       </header>
-      <ul className="items">{shown.map((t) => <TaskRow key={t.id} task={t} onChanged={onChanged} />)}</ul>
-      {toggle}
+      <ul className="items">{shown.map((t) => <TaskRow key={t.id} task={t} onChanged={onChanged} picking={picking} />)}</ul>
+      {!picking && toggle}
     </Glass>
   );
 }
@@ -182,6 +200,40 @@ export function TasksScreen() {
     }
   }
 
+  // 12.65: pick several, then move, finish or delete them together.
+  const [picked, setPicked] = useState<Set<string> | null>(null);
+  const [moving, setMoving] = useState(false);
+  const everything = data ? ORDER.flatMap((g) => (data.groups[g] ?? []).map((t) => t.id)) : [];
+  const chosen = picked ? everything.filter((id) => picked.has(id)) : [];
+  const picking = picked ? {
+    picked,
+    toggle: (id: string) => setPicked((p) => { const n = new Set(p); if (!n.delete(id)) n.add(id); return n; }),
+    set: (ids: string[], on: boolean) => setPicked((p) => { const n = new Set(p); ids.forEach((id) => (on ? n.add(id) : n.delete(id))); return n; }),
+  } : undefined;
+
+  async function together(action: "done" | "delete" | "move" | "area", said: string, more: { until?: string | null; area?: "work" | "personal" } = {}) {
+    setAdding(true);
+    setError(null);
+    try {
+      const r = await tasks.many(chosen, action, more);
+      setPicked(null);
+      setMoving(false);
+      const n = r.changed ?? chosen.length;
+      const text = `${n} task${n === 1 ? "" : "s"} ${said}`;
+      if (r.queued) changed(`${text} (saved on this phone; it goes when SirisOS is back)`);
+      else {
+        changed(`${text}.`);
+        const undo = r.undo;
+        if (undo) say(`${text}.`, true, { label: "Undo", run: async () => { const u = await upkeep.undo(undo); changed(`${u.text}.`); } });
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "That didn't work.");
+      res.reload(true).catch(() => undefined);
+    } finally {
+      setAdding(false);
+    }
+  }
+
   const today = data ? data.counts.overdue + data.counts.today : null;
   return (
     <>
@@ -190,6 +242,7 @@ export function TasksScreen() {
           <p className="page-head__eyebrow">{today === null ? "Loading…" : today === 0 ? "Nothing due today" : `${today} for today`}</p>
           <h1 className="page-head__title">Tasks</h1>
         </div>
+        {everything.length > 1 && <button type="button" className="button button--small" aria-pressed={!!picked} onClick={() => { setPicked(picked ? null : new Set()); setMoving(false); }}>{picked ? "Cancel" : "Select"}</button>}
       </header>
       <Glass as="form" shape="pill" className="ask-bar" onSubmit={add} style={{ marginTop: 16 }}>
         <Plus aria-hidden="true" />
@@ -217,10 +270,33 @@ export function TasksScreen() {
         {!data && res.error && <p className="tone-critical">{res.error}</p>}
         {data && ORDER.every((g) => data.counts[g] === 0) && <p className="muted">No tasks. Add one above, or say “remind me to…” in quick capture.</p>}
         <SlippingCard onChanged={() => res.reload(true).catch(() => undefined)} />
-        {data && ORDER.filter((g) => data.counts[g] > 0).map((g) => <Group key={g} group={g} items={data.groups[g]} onChanged={changed} />)}
+        {data && ORDER.filter((g) => data.counts[g] > 0).map((g) => <Group key={g} group={g} items={data.groups[g]} onChanged={changed} picking={picking} />)}
         <RepeatsCard onChanged={() => res.reload(true).catch(() => undefined)} />
         <HomeListsCard />
       </div>
+      {picked && (
+        <div className="task-bar" role="toolbar" aria-label="Do to the picked tasks">
+          <span className="task-bar__count">{chosen.length ? `${chosen.length} picked` : "Pick some tasks"}</span>
+          {moving ? (
+            <>
+              {([["tomorrow", "Tomorrow"], ["weekend", "Weekend"], ["next-week", "Next week"]] as const).map(([until, label]) => (
+                <button key={until} type="button" className="chip chip--button" disabled={adding} onClick={() => together("move", `moved to ${label.toLowerCase()}`, { until })}>{label}</button>
+              ))}
+              <input type="date" className="task__date" aria-label="Move to a date" disabled={adding} onChange={(e) => { const v = e.target.value; if (v) together("move", `moved to ${dueLabel({ due: v, time: null, group: "later" })}`, { until: v }); }} />
+              <button type="button" className="chip chip--button" disabled={adding} onClick={() => together("move", "left with no date", { until: null })}>No date</button>
+              <button type="button" className="chip chip--button" onClick={() => setMoving(false)}>Back</button>
+            </>
+          ) : (
+            <>
+              <button type="button" className="chip chip--button" disabled={adding || !chosen.length} onClick={() => together("done", "done")}><Check size={14} aria-hidden="true" /> Done</button>
+              <button type="button" className="chip chip--button" disabled={adding || !chosen.length} onClick={() => setMoving(true)}><AlarmClock size={14} aria-hidden="true" /> Move</button>
+              <button type="button" className="chip chip--button" disabled={adding || !chosen.length} onClick={() => together("area", "marked work", { area: "work" })}><Briefcase size={14} aria-hidden="true" /> Work</button>
+              <button type="button" className="chip chip--button" disabled={adding || !chosen.length} onClick={() => together("area", "marked personal", { area: "personal" })}><House size={14} aria-hidden="true" /> Personal</button>
+              <button type="button" className="chip chip--button" disabled={adding || !chosen.length} onClick={() => together("delete", "deleted")}><Trash2 size={14} aria-hidden="true" /> Delete</button>
+            </>
+          )}
+        </div>
+      )}
     </>
   );
 }

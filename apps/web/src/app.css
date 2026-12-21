@@ -1633,7 +1633,7 @@ code.handbook-cmd { padding: 6px 8px; border-radius: 8px; background: color-mix(
 .wall__error { margin: 0; color: var(--warning, #f5a524); font-size: 18px; }
 /* 11.15: Undo instead of "Are you sure?" */
 .undo-banner { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); z-index: 60;
-  display: flex; align-items: center; gap: 14px; max-width: min(92vw, 520px); padding: 10px 12px 10px 16px; border-radius: 14px;
+  display: flex; align-items: center; gap: 14px; width: max-content; max-width: min(92vw, 520px); padding: 10px 12px 10px 16px; border-radius: 14px;
   background: color-mix(in srgb, var(--bg-2, #111) 92%, transparent); color: var(--ink-1, #fff); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
   backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); font-size: 14px; }
 .undo-banner__btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px;
@@ -1970,3 +1970,13 @@ textarea.field.cron-mono { height: auto; padding: 10px 12px; resize: vertical; l
 .change__row > svg { flex: none; margin-top: 4px; opacity: 0.7; }
 .change__row .item__title, .change__row .item__subtitle { white-space: normal; overflow-wrap: anywhere; }
 .change__row--undone { opacity: 0.55; text-decoration: line-through; }
+
+/* 12.65: picking several tasks */
+.task__pick { display: flex; align-items: center; gap: 12px; width: 100%; padding: 4px 0; min-height: 44px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.task__pick > svg { flex: none; color: var(--ink-3); }
+.task--picked .task__pick > svg { color: var(--accent); }
+.task-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); z-index: 40; width: max-content; max-width: min(94vw, 640px);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 10px 14px; border-radius: 18px; border: 1px solid var(--hairline);
+  background: color-mix(in srgb, var(--bg-2, #111) 92%, transparent); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.task-bar__count { font-size: 14px; font-weight: 600; margin-right: 4px; }
+@media (min-width: 960px) { .task-bar { bottom: 24px; } }

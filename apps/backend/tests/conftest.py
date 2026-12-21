@@ -18,6 +18,21 @@ os.environ.setdefault("SIRISOS_BUILT_IN_LINKS", "0")
 os.environ.setdefault("SIRISOS_BUILT_IN_GOALS", "0")  # 12.44: Brad's 2027 sleep goals stay out of the tests
 
 
+os.environ.setdefault("SIRISOS_MIRROR_S", "0")  # 12.65: the JSON copy written with each save, so tests can read it
+
+
+@pytest.fixture(autouse=True)
+def _gets_only_look():
+    """12.65: GETs share one copy of your training, so none may change it."""
+    yield
+    from app.gym import store
+
+    if store._shared is not None:
+        state, doc = store._shared
+        store._shared = None
+        assert doc.model_dump() == store.GymDoc.model_validate(store.to_si(state.view())).model_dump(), "a GET changed the shared training"
+
+
 def pytest_configure(config):
     config.addinivalue_line("markers", "weekend: runs with the real weekend rule for work tasks (9.51)")
 

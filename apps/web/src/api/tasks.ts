@@ -58,6 +58,9 @@ export const tasks = {
     json(task.source === "siris" ? { note: task.note ?? task.detail, title: task.title } : {})),
   snooze: (id: string, until: string) => api<{ id: string; snoozed_until: string }>(`/api/v1/tasks/${encodeURIComponent(id)}/snooze`, json({ until })),
   update: (id: string, changes: Partial<NewTask>) => api(`/api/v1/tasks/${encodeURIComponent(id)}`, { ...json(changes), method: "PATCH" }),
+  /** 12.65: the same to several of SirisOS's own tasks at once. `undo` takes it all back (upkeep.undo). */
+  many: (ids: string[], action: "done" | "delete" | "move" | "area", more: { until?: string | null; area?: "work" | "personal" } = {}) =>
+    api<{ changed: number; missing: number; undo: string | null; queued?: boolean }>("/api/v1/tasks/many", json({ ids, action, ...more })),
   remove: (id: string) => api(`/api/v1/tasks/${encodeURIComponent(id)}`, { method: "DELETE" }),
 };
 

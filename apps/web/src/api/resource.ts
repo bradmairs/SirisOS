@@ -236,6 +236,26 @@ export function refreshResource(key: string) {
   if (e) load(e, true).catch(() => undefined);
 }
 
+const lastLive = new Map<string, number>();
+
+/**
+ * 12.65: something else changed the lists behind these keys (each is a key, or the start of one before a colon). What's
+ * on screen is fetched again now; the rest when it's next opened. At most once every two seconds each.
+ */
+export function refreshLists(starts: string[] | "all"): void {
+  entries.forEach((e) => {
+    if (starts !== "all" && !starts.some((s) => e.key === s || e.key.startsWith(`${s}:`))) return;
+    if (e.listeners.size === 0) {
+      e.updatedAt = 0;
+      return;
+    }
+    const wait = Math.max(0, (lastLive.get(e.key) ?? 0) + 2000 - Date.now());
+    if (wait > 1999) return;  // one's already on its way
+    lastLive.set(e.key, Date.now() + wait);
+    window.setTimeout(() => { if (e.listeners.size) load(e, true).catch(() => undefined); }, wait);
+  });
+}
+
 /**
  * 12.34.2: a screen broke while showing the device's saved copy of its data. That copy may be from an older SirisOS,
  * shaped the old way (the car logbook in the iPhone app, saved by 12.33.0, lacked 12.34's fields and the screen
@@ -263,6 +283,7 @@ export function clearResources() {
     if (e.timer !== null) window.clearInterval(e.timer);
   });
   entries.clear();
+  lastLive.clear();
   clearPersisted();
 }
 
