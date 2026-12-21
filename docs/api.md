@@ -749,6 +749,12 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `PUT /api/v1/links` |  |
 | `GET /api/v1/links/status` | {link id: {up, status, ms}} for every link. LAN apps often use self-signed certificates, so certificates aren't verified here. |
 
+### `/api/v1/live`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/live` |  |
+
 ### `/api/v1/livecheck`
 
 | Route | What it does |
@@ -1058,6 +1064,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/tasks/lists` | Home Assistant's to-do lists (a shopping list, chores), through SirisAI. |
 | `POST /api/v1/tasks/lists/{entity_id}/done` |  |
 | `POST /api/v1/tasks/lists/{entity_id}/items` |  |
+| `POST /api/v1/tasks/many` | 12.65: several at once: {ids, action: done \| delete \| move \| area, until?, area?}. One save, so Undo takes it all back. |
 | `GET /api/v1/tasks/repeats` |  |
 | `DELETE /api/v1/tasks/repeats/{sid}` |  |
 | `POST /api/v1/tasks/repeats/{sid}` |  |

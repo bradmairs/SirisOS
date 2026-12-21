@@ -6,6 +6,8 @@ the browser, or a tap during a background job) both started from the same copy, 
 the first. Now each request or job remembers what it read (`scope`), and a write that finds the file changed since
 merges the two: its own changes go on top of the other's (app/services/json_merge.py). Pass `merge=False` where the
 newest copy must simply win.
+
+Workouts and transactions are kept in a database (app/services/row_store.py, 12.65) behind the same read and write.
 """
 
 from __future__ import annotations
@@ -21,7 +23,7 @@ from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-from app.services import json_merge
+from app.services import json_merge, row_store
 
 logger = logging.getLogger(__name__)
 _locks: dict[str, threading.Lock] = defaultdict(threading.Lock)  # one per file: a slow write never holds up another
@@ -38,7 +40,9 @@ class _Reads:
 
     def __init__(self, keep: int) -> None:
         self.keep = keep
+        self.looking = False  # a GET: it only looks
         self.files: dict[str, list[tuple[Mark | None, str]]] = {}
+        self.rows: dict[str, list[Any]] = {}  # documents kept as rows: the versions themselves
 
     def saw(self, path: Path, mark: Mark | None, text: str) -> None:
         seen = self.files.get(str(path), [])
@@ -58,9 +62,11 @@ def _current() -> _Reads:
 
 
 @contextmanager
-def scope() -> Iterator[None]:
+def scope(looking: bool = False) -> Iterator[None]:
     """One request: what it reads is remembered until it ends (ReadScopeMiddleware)."""
-    token = _reads.set(_Reads(VERSIONS_KEPT))
+    reads = _Reads(VERSIONS_KEPT)
+    reads.looking = looking
+    token = _reads.set(reads)
     try:
         yield
     finally:
@@ -74,7 +80,7 @@ class ReadScopeMiddleware:
     async def __call__(self, scope_, receive, send) -> None:  # noqa: ANN001
         if scope_["type"] != "http":
             return await self.app(scope_, receive, send)
-        with scope():
+        with scope(looking=scope_["method"] in ("GET", "HEAD")):
             await self.app(scope_, receive, send)
 
 
@@ -96,7 +102,51 @@ def data_path(env: str, filename: str) -> Path:
     return Path(os.getenv(env) or Path(os.getenv("SIRISOS_DATA_DIR", "/app/data")) / filename)
 
 
+def only_looking() -> bool:
+    """Is this a GET, so what it reads can be shared rather than copied (12.65)?"""
+    reads = _reads.get()
+    return reads is not None and reads.looking
+
+
+def snapshot(path: Path) -> row_store.State | None:
+    """The newest version of a document kept as rows, noted as read. Shared: never change it."""
+    doc = row_store.doc_at(path)
+    if doc is None:
+        return None
+    with doc.lock:
+        state = doc.current()
+    if state is not None:
+        _saw_rows(path, state)
+    return state
+
+
+def _saw_rows(path: Path, state: row_store.State) -> None:
+    reads = _current()
+    seen = reads.rows.get(str(path), [])
+    if not seen or seen[-1] is not state:
+        reads.rows[str(path)] = [*seen, state][-reads.keep:]
+
+
+def _write_rows(doc: row_store.RowDoc, path: Path, value: Any, merge: bool) -> tuple[str, str]:
+    seen = _current().rows.get(str(path)) if merge else None
+    with doc.lock:
+        now = doc.current()
+        mine = value
+        if seen and now is not None and not (len(seen) == 1 and seen[0] is now):
+            made = json.loads(json.dumps(mine))
+            theirs = now.view()
+            base = min((s if isinstance(s, dict) else s.view() for s in reversed(seen)), key=lambda b: json_merge.distance(b, made))
+            value = made if base == theirs else json_merge.merge(base, made, theirs)
+        state, before, after = doc.write(value)
+    # As with files: where something was merged in, the caller still holds its own copy, without it.
+    _current().rows[str(path)] = [state if value is mine or value == mine else json.loads(json.dumps(mine))]
+    return json.dumps(before, ensure_ascii=False), json.dumps(after, ensure_ascii=False)
+
+
 def read(path: Path, default: Any) -> Any:
+    if row_store.spec_for(path) is not None:
+        state = snapshot(path)
+        return default if state is None else json.loads(state.text())
     try:
         mark, text = _load(path)
     except FileNotFoundError:
@@ -129,8 +179,21 @@ def _merged(path: Path, value: Any) -> Any:
     return value if base == theirs else json_merge.merge(base, mine, theirs)
 
 
+def _tell(path: Path, before: str | None, after: str) -> None:
+    for watcher in watchers:
+        try:
+            watcher(path, before, after)
+        except Exception:  # noqa: BLE001 - a watcher never spoils a save that worked
+            logger.exception("Something watching %s failed", path.name)
+
+
 def write(path: Path, value: Any, *, merge: bool = True) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
+    rows = row_store.doc_at(path) if isinstance(value, dict) else None
+    if rows is not None:
+        before, text = _write_rows(rows, path, value, merge)
+        _tell(path, before, text)
+        return
     with _lock(path):
         mine = value
         if merge:
@@ -155,11 +218,7 @@ def write(path: Path, value: Any, *, merge: bool = True) -> None:
             if temp is not None:
                 temp.unlink(missing_ok=True)
             raise
-    for watcher in watchers:
-        try:
-            watcher(path, before, text)
-        except Exception:  # noqa: BLE001 - a watcher never spoils a save that worked
-            logger.exception("Something watching %s failed", path.name)
+    _tell(path, before, text)
     mark: Mark | None = (st.st_ino, st.st_mtime_ns, st.st_size)
     if value is not mine:  # the caller still holds its own copy, without what was merged in: go from that next time
         mark, text = None, json.dumps(mine)

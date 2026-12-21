@@ -16,6 +16,7 @@ const WAIT_MS = 6000;
 type Pending = Undoable & { id: number; timer: number };
 let pending: Pending[] = [];
 let failed: string | null = null;
+let extra: { label: string; run: () => Promise<unknown> } | null = null;  // 12.65: a button with it
 let good = false;  // `failed` holds good news too ("Copied.")
 let next = 1;
 const listeners = new Set<() => void>();
@@ -30,15 +31,17 @@ async function send(p: Pending) {
   } catch (e) {
     p.restore?.();
     good = false;
+    extra = null;
     failed = `Couldn't ${p.text.charAt(0).toLowerCase()}${p.text.slice(1)}: ${e instanceof Error ? e.message : "it failed"}. It's back.`;
     notify();
   }
 }
 
 /** Say something at the bottom of the screen for a few seconds (12.63). */
-export function say(text: string, ok = false): void {
+export function say(text: string, ok = false, button: { label: string; run: () => Promise<unknown> } | null = null): void {
   failed = text;
   good = ok;
+  extra = button;
   notify();
 }
 
@@ -107,7 +110,7 @@ export function UndoBanner() {
   }, []);
   useEffect(() => {
     if (!error) return undefined;
-    const t = window.setTimeout(() => { failed = null; setError(null); }, 6000);
+    const t = window.setTimeout(() => { failed = null; extra = null; setError(null); }, extra ? 10_000 : 6000);
     return () => window.clearTimeout(t);
   }, [error]);
   if (!latest && !error) return null;
@@ -118,7 +121,16 @@ export function UndoBanner() {
           <span>{latest.text}</span>
           <button type="button" className="undo-banner__btn" onClick={() => undo(latest.id)}><Undo2 size={15} aria-hidden="true" /> Undo</button>
         </>
-      ) : <span className={good ? undefined : "tone-warning"}>{error}</span>}
+      ) : (
+        <>
+          <span className={good ? undefined : "tone-warning"}>{error}</span>
+          {extra && <button type="button" className="undo-banner__btn" onClick={() => {
+            const go = extra?.run;
+            failed = null; extra = null; setError(null);
+            go?.().catch((e: unknown) => say(e instanceof Error ? e.message : "That couldn't be undone."));
+          }}><Undo2 size={15} aria-hidden="true" /> {extra.label}</button>}
+        </>
+      )}
     </div>
   );
 }

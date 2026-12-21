@@ -41,6 +41,7 @@ from typing import Any
 
 from app.backup import offsite
 from app.main import API_VERSION
+from app.services import row_store
 
 logger = logging.getLogger(__name__)
 
@@ -93,7 +94,9 @@ def _skip(rel: PurePosixPath) -> bool:
     top = rel.parts[0]
     if top in ("backups", "logs") or (top == "standards" and os.getenv("SIRISOS_BACKUP_STANDARDS") != "1"):
         return True
-    if rel.name.startswith("changes.db"):  # 12.64: the 30 days of changes stay as they are through a restore
+    # 12.64: the 30 days of changes stay as they are through a restore. 12.65: the databases' own JSON files, brought
+    # up to date first, are what's backed up and what a restore puts back.
+    if rel.name.startswith(("changes.db", "gym.db", "budget-actuals.db")):
         return True
     return rel.name.endswith(".tmp") or rel.name.startswith(".")
 
@@ -140,6 +143,7 @@ def create(kind: str = "manual", now: datetime | None = None) -> dict[str, Any]:
     folder = backup_dir()
     try:
         folder.mkdir(parents=True, exist_ok=True)
+        row_store.settle_all()
         files = _files()
         manifest = {"app": "sirisos", "version": API_VERSION, "created": now.isoformat(timespec="seconds"), "kind": kind,
                     "files": [{"path": str(rel), "bytes": path.stat().st_size} for rel, path in files]}

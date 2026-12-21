@@ -6,6 +6,7 @@ import { WorkoutBar } from "./components/WorkoutBar";
 import { AskAbout } from "./components/AskAbout";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { startLive } from "./api/live";
 import { useScreenTimes } from "./api/speedReport";
 import { StaleCodeBoundary } from "./components/StaleCodeBoundary";
 import { PullToRefresh } from "./components/PullToRefresh";
@@ -210,6 +211,7 @@ function Shell({ user, onSignOut }: { user: string; onSignOut: () => void }) {
   const [sheetFor, setSheetFor] = useState<string | null>(null);
   const sheetApp = sheetFor ? apps?.find((a) => a.id === sheetFor) : undefined;
   useEffect(warmScreens, []);
+  useEffect(startLive, []);  // 12.65: other devices' changes, as they happen
 
   return (
     <div className="frame">

@@ -8,6 +8,7 @@ retry from the offline outbox never doubles it.
 
 from __future__ import annotations
 
+import copy
 import re
 import uuid
 from datetime import date, datetime, timedelta, timezone
@@ -15,7 +16,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, PrivateAttr, field_validator, model_validator
 
-from app.services import json_store
+from app.services import json_store, row_store
 
 Kind = Literal["weight", "bodyweight", "time", "cardio"]
 
@@ -453,6 +454,7 @@ def video_dir():
 
 def backup(tag: str) -> str | None:
     p = _path()
+    row_store.settle_all()
     if p.exists():
         stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
         name = f"gym.{tag}.{stamp}.json"
@@ -523,7 +525,36 @@ def _valid_start(s: Any) -> bool:
         return False
 
 
+_shared: tuple[Any, GymDoc] | None = None  # 12.65: the newest version, read once for every GET
+
+
 def load() -> GymDoc:
+    """Your training. GETs share the workouts (most of it), so those are only for looking at; the rest is their own.
+    Anything that saves gets a copy of everything."""
+    global _shared
+    if json_store.only_looking():
+        state = json_store.snapshot(_path())
+        have = _shared
+        if state is not None and have is not None and have[0] is state:
+            return _own(have[1])
+        doc = _load()  # may save, the first time after an upgrade
+        if state is not None and json_store.snapshot(_path()) is state:
+            _shared = (state, doc)
+            return _own(doc)
+        return doc
+    return _load()
+
+
+def _own(doc: GymDoc) -> GymDoc:
+    out = doc.model_copy()
+    for name in GymDoc.model_fields:
+        if name != "sessions":
+            setattr(out, name, copy.deepcopy(getattr(doc, name)))
+    out.sessions = list(doc.sessions)
+    return out
+
+
+def _load() -> GymDoc:
     raw = json_store.read(_path(), None)
     if not isinstance(raw, dict):
         return GymDoc()

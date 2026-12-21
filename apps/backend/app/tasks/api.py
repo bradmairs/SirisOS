@@ -2,6 +2,7 @@
 
     GET    /api/v1/tasks                  the list, grouped: overdue, today, week, later, someday
     POST   /api/v1/tasks                  {title, due?, time?, repeat?, notes?} or {text: "remind me to…"}
+    POST   /api/v1/tasks/many             several at once: done, delete, move, area
     PATCH  /api/v1/tasks/{id}             change a SirisOS task
     DELETE /api/v1/tasks/{id}             remove a SirisOS task
     POST   /api/v1/tasks/{id}/done        tick it (in its note, for Siris tasks; cancels a reminder)
@@ -47,6 +48,13 @@ class Change(BaseModel):
 
 class Snooze(BaseModel):
     until: str = Field(pattern=r"^(tomorrow|weekend|next-week|\d{4}-\d{2}-\d{2})$")
+
+
+class Many(BaseModel):
+    ids: list[str] = Field(min_length=1, max_length=500)
+    action: Literal["done", "delete", "move", "area"]
+    until: str | None = Field(default=None, pattern=r"^(tomorrow|weekend|next-week|\d{4}-\d{2}-\d{2})$", description="For move: when, or null for no date.")
+    area: Literal["work", "personal"] | None = None
 
 
 class Done(BaseModel):
@@ -114,6 +122,24 @@ def add_task(body: NewTask) -> dict[str, Any]:
     if "due" not in body.model_fields_set or task.repeat != "none":
         service.due_today_unless_said(task)
     return service.add(task).model_dump()
+
+
+@router.post("/many")
+def change_many(body: Many) -> dict[str, Any]:
+    """12.65: several at once: {ids, action: done | delete | move | area, until?, area?}. One save, so Undo takes it all back."""
+    if body.action == "area" and body.area is None:
+        raise HTTPException(status_code=422, detail="Say work or personal.")
+    try:
+        until = service.snooze_target(body.until).isoformat() if body.until else None
+    except ValueError:
+        raise HTTPException(status_code=422, detail=f"{body.until} isn't a real date.") from None
+    out = service.many(body.ids, body.action, until, body.area)
+    if not out["changed"]:
+        raise HTTPException(status_code=404, detail="Those tasks have gone: they were done or deleted somewhere else.")
+    # What to undo it with (/api/v1/changes/{id}/undo).
+    from app import changes
+
+    return {**out, "undo": changes.latest("tasks.json")}
 
 
 @router.patch("/{task_id}")
