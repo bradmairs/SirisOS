@@ -8,6 +8,7 @@
     PUT  /api/v1/home/usage        {on}: learn from what I use, or not
     PUT  /api/v1/home/usage/menu   {hidden: [section ids]}: sections the side menu leaves out (11.11)
     GET  /api/v1/features          sections and cards not used in three months, and the ones removed (12.19)
+    GET  /api/v1/features/parts    every tool, tab and page inside a section, and how many days each was used (12.67)
     POST /api/v1/features/seen     {present: [{id, kind, label, section?}], used: [ids]}
     POST /api/v1/features/decide   {id, choice: keep | remove | later | restore}
     GET  /api/v1/patterns          patterns across sections (?fresh=1 to work them out again now)
@@ -106,7 +107,7 @@ def post_usage(body: UsageIn) -> dict[str, Any]:
 
 class FeatureIn(BaseModel):
     id: str = Field(min_length=1, max_length=160)
-    kind: Literal["section", "sub"] = "sub"
+    kind: Literal["section", "sub", "tab", "page"] = "sub"
     label: str = Field(default="", max_length=120)
     section: str | None = Field(default=None, max_length=120)
 
@@ -124,6 +125,11 @@ class FeatureChoice(BaseModel):
 @router.get("/features")
 def features() -> dict[str, Any]:
     return featureuse.overview(_now().date())
+
+
+@router.get("/features/parts")
+def feature_parts() -> dict[str, Any]:
+    return featureuse.parts(_now().date())
 
 
 @router.post("/features/seen")

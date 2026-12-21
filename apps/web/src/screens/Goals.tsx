@@ -48,7 +48,7 @@ export function GoalsCard({ thisYear }: { thisYear: number }) {
   const list = data?.goals ?? [];
   const showForm = adding || (data?.set_them ?? false);
   return (
-    <Glass as="section" data-feature-skip className="widget goals" style={{ minHeight: 0 }} aria-label={`${year} goals`}>
+    <Glass as="section" data-feature-skip data-tool="goals" className="widget goals" style={{ minHeight: 0 }} aria-label={`${year} goals`}>
       <header className="widget__head">
         <Target aria-hidden="true" /><span>{year} goals</span>
         <span className="row" style={{ marginLeft: "auto", gap: 2 }}>
@@ -139,7 +139,7 @@ function GoalsReview({ year, items, busy, onDone }: { year: number; items: YearG
   const [carry, setCarry] = useState<string[]>(() => open.map((g) => g.id));
   const done = items.length - open.length;
   return (
-    <div className="goals__ask" aria-label={`Review of ${year}`}>
+    <div data-tool="goals-review" className="goals__ask" aria-label={`Review of ${year}`}>
       <p style={{ margin: 0 }}><Sparkles size={14} aria-hidden="true" /> {items.length ? `${done} of ${items.length} done in ${year}.` : `No goals were set for ${year}.`}
         {open.length ? ` Carry the rest into ${year + 1}?` : ""}</p>
       {open.length > 0 && (

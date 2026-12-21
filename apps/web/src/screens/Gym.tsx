@@ -41,7 +41,7 @@ export function GymScreen() {
       <PageHead eyebrow={g ? `${g.total_sessions} workouts · ${g.streak_weeks}-week streak` : "Gym"} title="SETSTRA" />
       <div className="row career-views" role="tablist" aria-label="Gym views">
         {views.map((v) => (
-          <button key={v.id} type="button" role="tab" aria-selected={view === v.id} className={`chip chip--button ${view === v.id ? "chip--active" : ""}`}
+          <button key={v.id} type="button" role="tab" data-tab={v.label} aria-selected={view === v.id} className={`chip chip--button ${view === v.id ? "chip--active" : ""}`}
             onClick={() => setParams(v.id === "today" ? {} : { view: v.id }, { replace: true })}>{v.label}</button>
         ))}
       </div>

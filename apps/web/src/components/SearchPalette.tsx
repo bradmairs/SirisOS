@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { search, type SearchGroup, type SearchHit } from "../api/search";
 import { CALCULATORS } from "../engineering/calculators";
+import { usedTool } from "./FeatureTracker";
 import { Glass } from "./Glass";
 import { iconFor } from "./icons";
 import { NAV } from "./Sidebar";
@@ -202,6 +203,7 @@ export function SearchPalette({ onClose, onOpenApp }: { onClose: () => void; onO
 
   function open(h: SearchHit) {
     if (q) remember(q);
+    usedTool("tool:search");  // 12.67
     onClose();
     if (h.kind === "app" && h.app_id) onOpenApp(h.app_id);
     else if (h.url && h.external) window.open(h.url, "_blank", "noopener,noreferrer");

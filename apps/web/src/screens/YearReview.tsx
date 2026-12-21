@@ -15,9 +15,9 @@ const day = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDa
 const n = (v: number, places = 0) => v.toLocaleString(undefined, { minimumFractionDigits: places, maximumFractionDigits: places });
 const plural = (v: number, one: string) => `${n(v)} ${one}${v === 1 ? "" : "s"}`;
 
-function Card({ title, Icon, to, children }: { title: string; Icon: LucideIcon; to?: string; children: ReactNode }) {
+function Card({ title, Icon, to, tool, children }: { title: string; Icon: LucideIcon; to?: string; tool?: string; children: ReactNode }) {
   return (
-    <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label={title}>
+    <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label={title} data-tool={tool}>
       <header className="widget__head"><Icon aria-hidden="true" /><span>{title}</span>{to && <Link to={to} className="widget__source">Open</Link>}</header>
       {children}
     </Glass>
@@ -147,7 +147,7 @@ function SaveCard({ r, onSaved }: { r: YearReview; onSaved: () => void }) {
     try { const s = await yearReview.save(r.year); setNote({ text: `Saved in Siris as "${s.saved_as}".` }); onSaved(); } catch (e) { setNote({ text: e instanceof Error ? e.message : "It didn't save.", bad: true }); } finally { setBusy(false); }
   }
   return (
-    <Card title="In Siris" Icon={Brain}>
+    <Card title="In Siris" Icon={Brain} tool="year-review">
       <Line>{r.saved_at ? `Saved ${new Date(r.saved_at).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}. Saving again adds an update to the note.` : r.so_far ? `It's saved by itself in early January, once ${r.year} is over.` : "Not saved yet."} Health figures are left out of the note.</Line>
       <button type="button" className="button button--small" style={{ alignSelf: "flex-start" }} disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : r.saved_at ? "Save again" : "Save it now"}</button>
       {note && <p role={note.bad ? "alert" : "status"} className={note.bad ? "tone-critical" : "muted"} style={{ margin: 0 }}>{note.text}</p>}

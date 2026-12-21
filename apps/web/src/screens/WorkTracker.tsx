@@ -116,7 +116,7 @@ export function NowCard({ settings, onChange }: { settings?: WorkSettings; onCha
                     {focusLeft > 0 ? `Focus ${Math.floor(focusLeft / 60)}:${String(focusLeft % 60).padStart(2, "0")}` : "Focus done"} <X size={12} aria-hidden="true" />
                   </button>
                 ) : (
-                  <button type="button" className="chip chip--button" disabled={busy} onClick={() => act(() => work.trackerFocus(settings?.focus_min ?? 25))}>
+                  <button type="button" data-tool="focus-timer" className="chip chip--button" disabled={busy} onClick={() => act(() => work.trackerFocus(settings?.focus_min ?? 25))}>
                     Focus {settings?.focus_min ?? 25} min
                   </button>
                 )}

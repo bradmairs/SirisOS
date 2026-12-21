@@ -36,7 +36,7 @@ export function HandbookScreen() {
           <input className="field" type="search" placeholder="Search: disk, logs, restart, gpu…" aria-label="Search the handbook" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-          <button type="button" className="chip chip--button" onClick={() => setAdding(!adding)} aria-expanded={adding}><Plus size={12} aria-hidden="true" /> Add your own</button>
+          <button type="button" data-tool="handbook-own" className="chip chip--button" onClick={() => setAdding(!adding)} aria-expanded={adding}><Plus size={12} aria-hidden="true" /> Add your own</button>
           <span className="muted" style={{ fontSize: 12 }}>Words in &lt;angle brackets&gt; are yours to fill in.</span>
         </div>
         {adding && <EntryForm onDone={(next) => { if (next) res.mutate?.({ entries: next }); setAdding(false); }} />}

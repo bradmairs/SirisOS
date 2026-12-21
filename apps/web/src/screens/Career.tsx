@@ -102,7 +102,7 @@ export function Career() {
           <button
             key={v.id}
             type="button"
-            role="tab"
+            role="tab" data-tab={v.label}
             aria-selected={view === v.id}
             className={`chip chip--button ${view === v.id ? "chip--active" : ""}`}
             onClick={() => setParams(v.id === "overview" ? {} : { view: v.id }, { replace: true })}

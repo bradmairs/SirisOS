@@ -186,7 +186,7 @@ export function SpendingCard({ plan }: { plan: Plan }) {
         <input className="field" placeholder="Account (e.g. Everyday)" aria-label="Which account the file is from" value={account}
           onChange={(e) => setAccount(e.target.value)} style={{ flex: "1 1 140px" }} />
         <input ref={file} type="file" accept=".csv,text/csv" hidden aria-hidden="true" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); }} />
-        <button type="button" className="button button--small" disabled={busy} onClick={() => file.current?.click()}>
+        <button type="button" data-tool="transactions" className="button button--small" disabled={busy} onClick={() => file.current?.click()}>
           <Upload size={14} aria-hidden="true" /> {busy ? "Adding…" : files.length ? "Add another CSV" : "Add a bank CSV"}
         </button>
       </div>

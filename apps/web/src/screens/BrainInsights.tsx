@@ -160,7 +160,7 @@ function SuggestedLinks({ pairs, batch, done, onDone }: { pairs: Pair[]; batch?:
   }
 
   return (
-    <>
+    <div data-tool="note-links" className="stack" style={{ gap: 0 }}>
       {done && (
         <p className="tone-good suggest__done" role="status">
           <Check size={14} aria-hidden="true" /> {done}
@@ -205,7 +205,7 @@ function SuggestedLinks({ pairs, batch, done, onDone }: { pairs: Pair[]; batch?:
         })}
       </ul>
       {toggle}
-    </>
+    </div>
   );
 }
 
