@@ -52,10 +52,17 @@ def _money(x: float) -> str:
     return f"${x:,.2f}"
 
 
+def _today() -> date:
+    """SirisOS's today (its time zone, and the tests' clock), as everything else uses."""
+    from app.tasks import service as tasks
+
+    return tasks.today()
+
+
 def findings(today: date | None = None, txs: list[dict[str, Any]] | None = None, doc: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     from app.budget import actuals
 
-    today = today or date.today()
+    today = today or _today()
     doc = doc or load()
     if txs is None:
         txs = actuals.load().get("transactions") or []
@@ -121,7 +128,7 @@ def cancel(finding_id: str, today: date | None = None) -> dict[str, Any]:
     """Cancel it: a task to dispute or cancel it, due today."""
     from app.tasks import service as tasks, store
 
-    today = today or date.today()
+    today = today or _today()
     found = next((f for f in findings(today) if f["id"] == finding_id), None)
     if found is None:
         raise KeyError(finding_id)
