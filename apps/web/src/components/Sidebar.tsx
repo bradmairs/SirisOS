@@ -5,7 +5,7 @@ import { usage as homeUsage, type Usage } from "../api/assist";
 import { SECTIONS, sectionFor, sectionHref } from "./Sections";
 import { AskAbout } from "./AskAbout";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { Activity, ArrowUpRight, Award, Brain, CalendarClock, CalendarRange, ChartColumn, Dumbbell, FileText, FolderKanban, Package, Wallet, Footprints, HeartPulse, House, HousePlug, PenLine, Inbox, LayoutGrid, ListTodo, LogOut, MoonStar, Ruler, Search, ShieldCheck, Sparkles, SquareTerminal, Sunrise, X, BriefcaseBusiness, Network, Plane, UtensilsCrossed, CalendarHeart, CloudOff, ReceiptText, Mountain, Timer, History, MessageCircleQuestion, HandHelping, Gift, HardHat } from "lucide-react";
+import { Activity, ArrowUpRight, Award, Brain, CalendarClock, CalendarRange, ChartColumn, Dumbbell, FileText, FolderKanban, Package, Wallet, Footprints, HeartPulse, House, HousePlug, PenLine, Inbox, LayoutGrid, ListTodo, LogOut, MoonStar, Ruler, Search, ShieldCheck, Sparkles, SquareTerminal, Sunrise, X, BriefcaseBusiness, Network, Plane, UtensilsCrossed, CalendarHeart, CloudOff, ReceiptText, Mountain, Timer, History, MessageCircleQuestion, HandHelping, Gift, HardHat, Gauge } from "lucide-react";
 import { openOffline } from "./SyncBar";
 import { InboxBadge } from "./Inbox";
 import type { HubApp } from "../api/types";
@@ -47,6 +47,8 @@ export const NAV: { to: string; label: string; Icon: typeof House; end: boolean;
   { to: "/status", label: "System Status", Icon: Activity, end: false, dock: false },
   { to: "/jobs", label: "Background jobs", Icon: Timer, end: false, dock: false },
   { to: "/cron", label: "Cron jobs", Icon: CalendarClock, end: false, dock: false },
+  { to: "/changes", label: "Changes", Icon: History, end: false, dock: false },
+  { to: "/speed", label: "Speed", Icon: Gauge, end: false, dock: false },
   { to: "/done-for-you", label: "Done for you", Icon: HandHelping, end: false, dock: false },
   { to: "/homelab", label: "Home Lab", Icon: Network, end: false, dock: false },
   { to: "/terminal", label: "Terminal", Icon: SquareTerminal, end: false, dock: false },

@@ -161,6 +161,11 @@ export function refreshShown(): Promise<void> {
   return Promise.allSettled(shown.map((e) => load(e, true))).then(() => undefined);
 }
 
+/** 12.64: how many things on screen are still waiting for their first data. */
+export function firstLoads(): number {
+  return [...entries.values()].filter((e) => e.listeners.size > 0 && e.loading && e.data === undefined).length;
+}
+
 if (typeof document !== "undefined") {
   // Back from the background: catch up on anything that went stale.
   document.addEventListener("visibilitychange", () => {

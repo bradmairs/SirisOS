@@ -11,6 +11,7 @@ newest copy must simply win.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import tempfile
 import threading
@@ -18,12 +19,15 @@ from collections import defaultdict
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any, Callable, Iterator
 
 from app.services import json_merge
 
+logger = logging.getLogger(__name__)
 _locks: dict[str, threading.Lock] = defaultdict(threading.Lock)  # one per file: a slow write never holds up another
 _locks_guard = threading.Lock()
+
+watchers: list[Callable[[Path, str | None, str], None]] = []  # 12.64: told of each save (path, before, after), after it's safe
 
 Mark = tuple[int, int, int]  # a file's version: what stat says about it
 VERSIONS_KEPT = 4
@@ -131,6 +135,12 @@ def write(path: Path, value: Any, *, merge: bool = True) -> None:
         mine = value
         if merge:
             value = _merged(path, value)
+        before: str | None = None
+        if watchers:
+            try:
+                before = path.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                before = None
         text = json.dumps(value, indent=2, ensure_ascii=False) + "\n"
         temp = None
         try:
@@ -145,6 +155,11 @@ def write(path: Path, value: Any, *, merge: bool = True) -> None:
             if temp is not None:
                 temp.unlink(missing_ok=True)
             raise
+    for watcher in watchers:
+        try:
+            watcher(path, before, text)
+        except Exception:  # noqa: BLE001 - a watcher never spoils a save that worked
+            logger.exception("Something watching %s failed", path.name)
     mark: Mark | None = (st.st_ino, st.st_mtime_ns, st.st_size)
     if value is not mine:  # the caller still holds its own copy, without what was merged in: go from that next time
         mark, text = None, json.dumps(mine)
