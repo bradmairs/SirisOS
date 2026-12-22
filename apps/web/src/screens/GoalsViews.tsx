@@ -35,7 +35,7 @@ const pct = (g: YearGoal) => Math.max(0, Math.min(100, g.percent ?? (g.done ? 10
 const num = (v: number) => (Number.isInteger(v) ? v.toLocaleString() : v.toLocaleString(undefined, { maximumFractionDigits: 1 }));
 
 /** "4.6 of 5 days a week", "Done", "Not yet". */
-export function figure(g: YearGoal): string {
+export function figure(g: Pick<YearGoal, "kind" | "target" | "unit" | "value" | "state" | "done" | "starts">): string {
   if (g.starts) return `Starts ${new Date(`${g.starts}T12:00:00`).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}`;  // 12.53
   if (g.target == null || g.kind === "done") return g.done || g.state === "done" ? "Done" : "Not yet";
   return `${num(g.value ?? 0)} of ${num(g.target)}${g.unit ? ` ${g.unit}` : ""}`;

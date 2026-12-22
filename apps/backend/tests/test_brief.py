@@ -331,6 +331,42 @@ def test_brief_gathers_every_source_and_falls_back_to_home_assistant_calendar(cl
     assert ai.tools["weather_forecast"] == 2
 
 
+def test_brief_has_the_years_goals_the_most_behind_first_with_a_step(client, ai, monkeypatch, tmp_path) -> None:
+    """12.70: goals in the morning brief, beside readiness and the gym."""
+    from app.goals import service as goals
+
+    monkeypatch.setenv("SIRISOS_GOALS_PATH", str(tmp_path / "goals.json"))
+    monkeypatch.setenv("SIRISOS_TRENDS_PATH", str(tmp_path / "trends.json"))
+    monkeypatch.setattr(service, "now_local", lambda: datetime(2026, 7, 2, 7, 0, tzinfo=MEL))
+    monkeypatch.setattr(goals, "seed_built_in", lambda year: None)
+    for title, progress in (("Read 20 books", 11), ("Swim 20 times", 4), ("Fly 20 times", 1), ("Cook 20 dinners", 20)):
+        goals.add(2026, goals.Goal(title=title, kind="count", target=20, progress=progress))
+    goals.add(2026, goals.Goal(title="Paint the fence", kind="done"))
+    goals.add(2026, goals.Goal(title="Tidy the shed", kind="done"))
+    got = client.get("/api/v1/brief", headers=AUTH).json()["year_goals"]
+    assert [g["title"] for g in got["goals"]] == ["Fly 20 times", "Swim 20 times", "Read 20 books", "Paint the fence", "Tidy the shed"]
+    assert (got["behind"], got["on_track"], got["done"], got["total"], got["more"]) == (2, 1, 1, 6, 1)
+    assert got["through_year"] == 50 and "this week" in got["goals"][0]["step"] and got["goals"][2]["step"] is None
+
+
+def test_brief_without_goals_or_with_goals_failing_leaves_the_card_out(client, ai, monkeypatch) -> None:
+    from app.assist import goals_steer
+    from app.goals import service as goals
+
+    async def none(hub, year=None, today=None):
+        return {"year": 2026, "through_year": 50, "goals": []}
+
+    async def broken(hub, today):
+        raise RuntimeError("no goals")
+
+    monkeypatch.setattr(goals, "overview", none)
+    brief = client.get("/api/v1/brief?fresh=true", headers=AUTH).json()
+    assert brief["year_goals"] is None and "goals" not in brief["unavailable"]
+    monkeypatch.setattr(goals_steer, "for_brief", broken)
+    brief = client.get("/api/v1/brief?fresh=true", headers=AUTH).json()
+    assert brief["year_goals"] is None and "goals" in brief["unavailable"] and brief["schedule"]
+
+
 def test_a_broken_source_blanks_only_its_section(client, ai) -> None:
     ai.broken = {"email_list_unread"}
     ai.missing |= {"health_summary"}  # not configured: just absent, not "unavailable"

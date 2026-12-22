@@ -1,6 +1,7 @@
 import { List } from "../components/List";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { today as seenToday, useSeenPage } from "../components/Smart";
+import { figure } from "./GoalsViews";
 import { EnergyMeter, ReadinessRing } from "./Health";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -26,7 +27,7 @@ import {
   TriangleAlert,
   X,
 } from "lucide-react";
-import { brief as briefApi, type Brief, type BriefStory, type PastBrief } from "../api/brief";
+import { brief as briefApi, type Brief, type BriefGoals, type BriefStory, type PastBrief } from "../api/brief";
 import { useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
 import { ReadLaterCard, SaveForLater } from "../components/ReadLater";
@@ -123,6 +124,12 @@ function Story({ story }: { story: BriefStory }) {
       <SaveForLater story={{ url: story.url, title: story.title, source: story.source, topic: story.topic }} />
     </li>
   );
+}
+
+/** "2 behind, 3 on track, 1 done · 97% of the year gone" */
+function goalsLine(g: BriefGoals): string {
+  const counts = [g.behind && `${g.behind} behind`, g.on_track && `${g.on_track} on track`, g.done && `${g.done} done`].filter(Boolean).join(", ");
+  return [counts, `${g.through_year}% of the year gone`].filter(Boolean).join(" · ");
 }
 
 function Skeleton() {
@@ -239,6 +246,18 @@ export function BriefView({ onClose, day }: { onClose?: () => void; day?: string
                 <p style={{ margin: 0, fontSize: 15 }}>{brief.training.title}</p>
                 {brief.training.why && <p className={brief.training.changed ? "tone-warning" : "muted"} style={{ margin: 0, fontSize: 13 }}>{brief.training.changed ? "Changed because: " : ""}{brief.training.why}</p>}
                 <Link to="/fitness?view=running" className="brief-link">Fitness</Link>
+              </Card>
+            )}
+            {brief.year_goals && (
+              <Card title={`${brief.year_goals.year} goals`} Icon={Target}>
+                <p className="muted" style={{ margin: 0, fontSize: 13 }}>{goalsLine(brief.year_goals)}</p>
+                <List className="items">
+                  {brief.year_goals.goals.map((g) => (
+                    <Row key={g.id} title={g.title} tone={g.state === "behind" ? "warning" : g.state === "done" || g.state === "on_track" ? "good" : "neutral"}
+                      subtitle={[g.state === "unknown" ? "No figure yet" : figure(g), g.step].filter(Boolean).join(" · ")} />
+                  ))}
+                </List>
+                <Link to="/year" className="brief-link">{brief.year_goals.more ? `${brief.year_goals.more} more on Your year` : "Your year"}</Link>
               </Card>
             )}
             {(wx?.today || wx?.now) && (
