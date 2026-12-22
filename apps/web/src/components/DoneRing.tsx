@@ -1,6 +1,6 @@
 import { useId } from "react";
 
-/** NEXT_VERSION: SETSTRA's done green for a ring: emerald where it starts, lightening to mint (the glow is in the CSS).
+/** 12.76.1: SETSTRA's done green for a ring: emerald where it starts, lightening to mint (the glow is in the CSS).
  *  Put `gradient` in the ring's svg and `stroke` on the arc; both are empty for any other colour. */
 export function useDoneRing(on: boolean): { gradient: React.ReactNode; stroke: React.CSSProperties | undefined } {
   const id = `done${useId().replace(/[^a-zA-Z0-9]/g, "")}`;

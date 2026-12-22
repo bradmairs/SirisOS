@@ -128,5 +128,5 @@ A change that's server-only (jobs, integrations, the engineering tools) doesn't 
 - [ ] (12.72.0) Reply to SirisAI on a card, and a switch for each background job. Both are web screens, so the app has them already. A native card or notification could reply with `POST /api/v1/assistant/chat/stream` and `card`
 - [ ] (12.73.0) The morning tags open and close, change by themselves, and offer one to try (`front`, `auto`, `suggest` and `removed` on `GET /api/v1/health/tags`; `PUT /api/v1/health/tags/list`). In the web view. The native How rested tags, if built, should show only `front` ones first. Nothing new to read from Apple Health.
 - [x] (12.75.0) "How rested do you feel?" arrives as a notification with five buttons (`rested:<date>`, actions `rested-5` to `rested-1`), through the usual token and category. The app learns a category from the queue, so know this one from the start (`sirisos.rested-5.rested-4.rested-3.rested-2.rested-1`) or the first morning has no buttons.: app 0.21.0
-- [x] (NEXT_VERSION) Green is SETSTRA's: #34E09C, from #16C784 to #9BFFD4 as a gradient: app 0.21.1
+- [x] (12.76.1) Green is SETSTRA's: #34E09C, from #16C784 to #9BFFD4 as a gradient: app 0.21.1
 - [ ] (12.75.0) What's new after an update (`GET /api/v1/updates/new`, `POST /api/v1/updates/new/seen`). On Home in the web view already.

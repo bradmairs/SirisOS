@@ -41,7 +41,7 @@
   --glass-solid: #05090d;
   --hairline: rgba(96, 200, 255, 0.14);
 
-  /* NEXT_VERSION: SETSTRA's done green (its Shared/Theme.swift): mint, with the light and deep ends of its gradient. */
+  /* 12.76.1: SETSTRA's done green (its Shared/Theme.swift): mint, with the light and deep ends of its gradient. */
   --good: #34e09c;
   --good-light: #9bffd4;
   --good-deep: #16c784;

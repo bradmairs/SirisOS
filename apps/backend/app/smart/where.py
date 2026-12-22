@@ -97,7 +97,7 @@ LEAD: dict[str, list[str]] = {
 
 
 def workout_done(now: datetime) -> bool:
-    """NEXT_VERSION: today's workout is finished, in My SETSTRA or here, so Home stops saying it's ready. One that started
+    """12.76.1: today's workout is finished, in My SETSTRA or here, so Home stops saying it's ready. One that started
     before midnight counts for a few hours after it ended."""
     from app.gym import service, store
 
