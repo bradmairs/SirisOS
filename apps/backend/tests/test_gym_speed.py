@@ -51,3 +51,24 @@ def test_a_summary_is_the_same_with_the_list_passed_in(client):
                                       "entries": [{"exercise": "pull-up", "sets": [{"weight": 10, "reps": 5}]}, {"exercise": "gone", "sets": [{"weight": 20, "reps": 5}]}]})
     assert service.summary(doc, s) == service.summary(doc, s, service.exercises(doc))
     assert service.summary(doc, s)["volume"] == 550
+
+
+def test_a_set_copied_the_quick_way_is_the_same():
+    """12.67.4: `_plain` stands in for `model_dump()`, which only holds while a set has no models inside it."""
+    s = store.SetLog(weight=80, reps=5, rpe=8, rir=2, type="failure", at="2026-12-01T07:00:00Z")
+    copy = service._plain(s)
+    assert copy == s.model_dump()
+    copy["weight"] = 1
+    assert s.weight == 80
+
+
+def test_a_good_session_is_scored_against_the_90_days_before_only():
+    doc = store.GymDoc()
+    doc.sessions = [store.Session.model_validate({"id": i, "started_at": f"{day}T07:00:00+11:00", "ended_at": f"{day}T08:00:00+11:00",
+                                                  "entries": [{"exercise": "bench-press", "sets": [{"weight": w, "reps": 1}]}]})
+                    for i, day, w in [("old", "2026-01-01", 200), ("a", "2026-09-01", 100), ("same", "2026-09-01", 100), ("b", "2026-11-30", 90),
+                                      ("c", "2026-12-01", 90)]]
+    from app.gym import good
+
+    got = {k: v["score"] for k, v in good.scores(doc).items()}
+    assert got == {"b": 90.0, "c": 100.0}  # b is 90 days after a; c is 91, so it's scored against b alone

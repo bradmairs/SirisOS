@@ -109,7 +109,6 @@ def _excerpt(text: str, max_chars: int = 1800) -> str:
 
 
 def assemble_evidence(question: str, limit: int = 6) -> list[EngineeringEvidence]:
-    LIBRARY_ROOT.mkdir(parents=True, exist_ok=True)
     evidence: list[EngineeringEvidence] = []
 
     for metadata_path in LIBRARY_ROOT.glob("*/metadata.json"):

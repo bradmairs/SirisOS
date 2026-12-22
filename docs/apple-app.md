@@ -118,3 +118,4 @@ A change that's server-only (jobs, integrations, the engineering tools) doesn't 
 - [x] (12.67.1) The Recovery card uses My SETSTRA's colours (mint, cyan, orange). In the web view; nothing to build.
 - [x] (12.67.2) Pages fit a 320-point iPhone, and a broken card on the SETSTRA page is left out rather than the whole page. In the web view; nothing to build.
 - [x] (12.67.3) SETSTRA's workout list, calendar and year answer faster. Same routes and answers; nothing to build.
+- [x] (12.67.4) Good sessions, the review and the year answer faster. Same routes and answers; nothing to build.

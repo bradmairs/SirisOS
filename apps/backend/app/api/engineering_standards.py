@@ -258,7 +258,6 @@ async def search_standards(
 
 
 def _search(query: str, authority: str | None, include_archived: bool, limit: int) -> StandardSearchResponse:
-    LIBRARY_ROOT.mkdir(parents=True, exist_ok=True)
     hits: list[StandardSearchHit] = []
     query_value = query.strip()
     authority_value = authority.strip().lower() if authority else None
