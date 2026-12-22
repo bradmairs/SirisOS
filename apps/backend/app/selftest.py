@@ -90,6 +90,7 @@ async def loop() -> None:
             from app import jobs
 
             with jobs.track("selftest") as note:  # 12.7
+                jobs.check_on("selftest")
                 now = datetime.now(zone())
                 if due(now, last()):
                     await run_once(now.date().isoformat())

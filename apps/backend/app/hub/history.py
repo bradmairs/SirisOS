@@ -120,6 +120,7 @@ async def sampler(hub_getter) -> None:  # noqa: ANN001 - a function returning th
             from app import jobs
 
             with jobs.track("status"):  # 12.7
+                jobs.check_on("status")
                 hub = hub_getter()
                 await asyncio.gather(*(hub.status(c, fresh=True) for c in hub.connectors if c.configured and not c.launch_only))
         except Exception as exc:  # noqa: BLE001 - keep sampling

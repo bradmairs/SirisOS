@@ -78,6 +78,7 @@ async def loop(get_hub: Any) -> None:
             from app import jobs
 
             with jobs.track("watch") as note:  # 12.7
+                jobs.check_on("watch")
                 up = await answering(get_hub())
                 record(up)
                 note["detail"] = "SirisAI answered" if up else "SirisAI didn't answer"

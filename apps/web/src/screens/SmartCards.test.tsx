@@ -25,6 +25,22 @@ describe("SirisOS 12.12 cards", () => {
     expect(screen.queryByText("Notifications")).not.toBeInTheDocument();
   });
 
+  it("turns off a job you don't need from the card (12.69)", async () => {
+    signIn();
+    const sent: unknown[] = [];
+    const job = { id: "reminder-fuel", label: "Reminder: Fuel on the way", what: "", every_s: 60, parent: "push", state: "stale", last_run: "2026-12-17T00:00:00Z", can_switch: true, warning: null };
+    mockFetch({
+      "/api/v1/jobs/reminder-fuel": (_u, init) => { sent.push(body(init)); return jsonResponse({ problems: 0, feeds: [], jobs: [{ ...job, state: "off" }] }); },
+      "/api/v1/jobs": () => jsonResponse({ problems: 1, feeds: [], jobs: [job] }),
+    });
+    render(<MemoryRouter><NotWorkingCard /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole("button", { name: "Turn off Reminder: Fuel on the way" }));
+    expect(sent).toEqual([]);
+    await userEvent.click(screen.getByRole("button", { name: "Turn off" }));
+    expect(await screen.findByText(/Reminder: Fuel on the way is off. Turn it back on/)).toBeInTheDocument();
+    expect(sent).toEqual([{ on: false }]);
+  });
+
   it("lists the week's notifications with what happened and why", async () => {
     signIn();
     mockFetch({

@@ -4,7 +4,7 @@ import { readEvents } from "./sse";
 import { readNdjson, type VoiceEvent } from "./voice";
 import type {
   HomeControls,
-  BrainArchived, BrainDeleted, BrainDeleteResult, BrainHit, BrainInsights, BrainNote, CameraLook, ChatEvent, ConversationSummary, HubApp, Hud, Inbox, InboxEvent, InboxItem,
+  BrainArchived, BrainDeleted, BrainDeleteResult, BrainHit, BrainInsights, BrainNote, CameraLook, ChatEvent, CardContext, ConversationSummary, HubApp, Hud, Inbox, InboxEvent, InboxItem,
   PendingToolCall, ProtocolCatalogue, ProtocolDef, ProtocolPreview, ProtocolRunResult, ProtocolStepDef, SirisMemory, SirisWidgets,
 } from "./types";
 
@@ -161,9 +161,10 @@ export const assistant = {
     api<{ role: string; content: string | null; tool_name: string | null; created_at: string }[]>(
       `/api/v1/assistant/conversations/${encodeURIComponent(id)}`,
     ),
-  async *chat(prompt: string, conversationId?: string | null, signal?: AbortSignal): AsyncGenerator<ChatEvent> {
+  /** `card` (12.69): the card in "Needs you" this was typed on, so a few words are enough. */
+  async *chat(prompt: string, conversationId?: string | null, signal?: AbortSignal, card?: CardContext): AsyncGenerator<ChatEvent> {
     const response = await request("/api/v1/assistant/chat/stream", {
-      ...json({ prompt, conversation_id: conversationId ?? undefined }),
+      ...json({ prompt, conversation_id: conversationId ?? undefined, card }),
       signal,
     });
     if (!response.body) return;

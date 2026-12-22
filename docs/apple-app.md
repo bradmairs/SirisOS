@@ -121,3 +121,4 @@ A change that's server-only (jobs, integrations, the engineering tools) doesn't 
 - [x] (12.67.4) Good sessions, the review and the year answer faster. Same routes and answers; nothing to build.
 - [ ] (12.67.5) When something fails to load, say so with Try again rather than showing an empty list, and never save a whole list (budget, routes, bins, times of day) that did not load first. Habits: past days as a tappable calendar. Sleep "need" is now called "target".
 - [x] (12.68.0) Lift goals are one list with My SETSTRA (`reps` on `PUT /api/v1/gym/lift-goals`, optional), and workouts have `rating`. In the web view; nothing to build. My SETSTRA has its own side in setstra-siris.
+- [ ] (12.69.0) Reply to SirisAI on a card, and a switch for each background job. Both are web screens, so the app has them already. A native card or notification could reply with `POST /api/v1/assistant/chat/stream` and `card`

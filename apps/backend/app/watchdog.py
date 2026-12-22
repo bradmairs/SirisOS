@@ -55,6 +55,7 @@ async def loop() -> None:
     while True:
         try:
             with jobs.track("watchdog"):
+                jobs.check_on("watchdog")
                 await ping()
         except asyncio.CancelledError:
             raise

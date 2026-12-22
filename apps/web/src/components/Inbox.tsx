@@ -11,6 +11,7 @@ import { Glass } from "./Glass";
 import { NotificationSettings } from "./NotificationSettings";
 import { ShowMoreToggle, capped } from "./ShowMore";
 import { NotLoaded } from "./NotLoaded";
+import { CardReply } from "./CardReply";
 
 /**
  * The inbox (ADR 110): everything that needs Brad, from SirisAI's attention
@@ -57,6 +58,25 @@ function countsOf(items: InboxItem[]): InboxCounts {
   return { open: items.length, urgent: items.filter((i) => i.severity === "urgent").length };
 }
 
+/** 12.69: SirisAI's answer to a reply typed on a card. The card can go because of it (the day's question, answered), so the
+ * answer is said above the list instead, whichever of the two arrives first. */
+const answers = new Map<string, string>();
+function sayFixed(text: string) {
+  set({ fixed: text });
+  window.setTimeout(() => { if (state.fixed === text) set({ fixed: null }); }, 10_000);
+}
+function answered(id: string, text: string) {
+  answers.set(id, text);
+  if (!state.items.some((i) => i.id === id)) sayGone();
+}
+function sayGone() {
+  for (const [id, text] of [...answers]) {
+    if (state.items.some((i) => i.id === id)) continue;
+    answers.delete(id);
+    sayFixed(text);
+  }
+}
+
 async function run(signal: AbortSignal) {
   let delay = 5_000;
   while (!signal.aborted) {
@@ -65,6 +85,7 @@ async function run(signal: AbortSignal) {
         delay = 5_000;
         const items = applyEvent(state.items, event);
         set({ items, counts: countsOf(items), connected: true, loaded: true, error: null });
+        sayGone();
       }
     } catch {
       if (signal.aborted) return;
@@ -110,6 +131,7 @@ function subscribe(fn: () => void): () => void {
 export function resetInbox() {
   controller?.abort();
   controller = null;
+  answers.clear();
   state = { items: [], counts: { open: 0, urgent: 0 }, connected: false, loaded: false, error: null };
 }
 
@@ -139,6 +161,7 @@ export function useInbox() {
       if (updated && action === "fix") set({ items: state.items.map((i) => (i.id === item.id ? { ...i, body: updated.body ?? i.body, actions: updated.actions ?? i.actions } : i)) });
       return result;
     }
+    answers.delete(item.id);
     const items = state.items.filter((i) => i.id !== item.id);
     set({ items, counts: countsOf(items), ...(fix?.fixed ? { fixed: `Fixed: ${fix.message}` } : {}) });
     if (fix?.fixed) window.setTimeout(() => { if (state.fixed) set({ fixed: null }); }, 10_000);
@@ -176,6 +199,8 @@ export function InboxRow({ item, onAct, focused = false }: { item: InboxItem; on
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [askQ, setAskQ] = useState<string | null>(null);
+  // 12.69: a question from Siris shows its reply box straight away; on any other card it's behind Reply.
+  const [replying, setReplying] = useState(item.source === "brain_question");
   const navigate = useNavigate();
   // SirisAI wants its approval PIN for this action (2.46): ask, then send it with the action.
   const [needsPin, setNeedsPin] = useState<string | null>(null);
@@ -298,6 +323,9 @@ export function InboxRow({ item, onAct, focused = false }: { item: InboxItem; on
             {askQ && !item.actions.some((a) => a.id === "ask") && (
               <button type="button" className="button button--small button--primary" onClick={() => navigate(`/assistant?q=${encodeURIComponent(askQ)}`)}>Ask SirisAI</button>
             )}
+            {!replying && (
+              <button type="button" className="button button--small button--quiet" onClick={() => setReplying(true)} aria-label={`Reply to SirisAI about ${item.title}`}>Reply</button>
+            )}
             {!item.actions.some((a) => a.id === "acknowledge" || a.id === "decline") && (
               <button type="button" className="button button--small button--quiet" disabled={busy} onClick={() => go("dismiss")} aria-label={`Dismiss ${item.title}`}>
                 Dismiss
@@ -305,6 +333,7 @@ export function InboxRow({ item, onAct, focused = false }: { item: InboxItem; on
             )}
           </div>
         )}
+        {replying && <CardReply item={item} onReply={(text) => answered(item.id, text)} />}
       </div>
     </li>
   );
