@@ -300,13 +300,14 @@ def standards(doc: GymDoc, today: date, weight_kg: float | None = None) -> dict[
 
 
 def year(doc: GymDoc, y: int) -> dict[str, Any]:
+    names = service.exercises(doc)
+
     def stats(yy: int) -> dict[str, Any]:
         ss = [s for s in counted(doc) if service.day_of(s.started_at)[:4] == str(yy)]
-        minutes = sum(service.summary(doc, s)["minutes"] or 0 for s in ss)
-        return {"sessions": len(ss), "hours": round(minutes / 60, 1), "sets": sum(service.summary(doc, s)["sets"] for s in ss),
-                "volume": round(sum(service.summary(doc, s)["volume"] for s in ss), 1)}
+        sums = [service.summary(doc, s, names) for s in ss]
+        return {"sessions": len(ss), "hours": round(sum(x["minutes"] or 0 for x in sums) / 60, 1), "sets": sum(x["sets"] for x in sums),
+                "volume": round(sum(x["volume"] for x in sums), 1)}
 
-    names = service.exercises(doc)
     months = [{"month": f"{y}-{m:02d}", "sessions": 0, "volume": 0.0, "records": 0} for m in range(1, 13)]
     by_muscle: dict[str, float] = defaultdict(float)
     book = service.RecordBook(doc)
@@ -315,7 +316,7 @@ def year(doc: GymDoc, y: int) -> dict[str, Any]:
         if d[:4] == str(y):
             m = months[int(d[5:7]) - 1]
             m["sessions"] += 1
-            m["volume"] = round(m["volume"] + service.summary(doc, s)["volume"], 1)
+            m["volume"] = round(m["volume"] + service.summary(doc, s, names)["volume"], 1)
             m["records"] += len([r for r in book.new(s) if r["kind"] in ("heaviest", "e1rm")])
             for e in s.entries:
                 n = len(service.working(e.sets))
