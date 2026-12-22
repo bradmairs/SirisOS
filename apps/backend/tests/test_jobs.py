@@ -13,6 +13,7 @@ from tests.test_hub import AUTH
 @pytest.fixture(autouse=True)
 def fresh(tmp_path, monkeypatch):
     monkeypatch.setenv("SIRISOS_JOBS_PATH", str(tmp_path / "jobs.json"))
+    monkeypatch.setenv("SIRISOS_JOBS_OFF_PATH", str(tmp_path / "jobs-off.json"))
     monkeypatch.setenv("SIRISOS_TRAILS_PATH", str(tmp_path / "trails"))
     jobs._mem.clear()
     yield
@@ -55,3 +56,67 @@ def test_feeds_say_how_old_the_data_is(monkeypatch) -> None:
     body = TestClient(app).get("/api/v1/jobs", headers=AUTH).json()
     assert {"jobs", "feeds", "problems"} <= set(body) and any(j["id"] == "trails" for j in body["jobs"])
     assert TestClient(app).get("/api/v1/jobs/feeds", headers=AUTH).status_code == 200
+
+
+def _job(name: str, now=None) -> dict:
+    return {x["id"]: x for x in jobs.jobs(now)}[name]
+
+
+def test_a_job_you_turn_off_stops_running_and_isnt_a_problem():
+    ran = []
+    def go() -> None:
+        with jobs.track("trails-weather"):
+            jobs.check_on("trails-weather")
+            ran.append(1)
+    go()
+    c = TestClient(app)
+    body = c.put("/api/v1/jobs/trails-weather", json={"on": False}, headers=AUTH).json()
+    j = {x["id"]: x for x in body["jobs"]}["trails-weather"]
+    assert j["state"] == "off" and j["turned_off"] and j["runs"] == 1
+    go()
+    later = datetime.now(timezone.utc) + timedelta(days=5)
+    jobs._mem.clear()                                                          # a restart: still off
+    assert ran == [1] and _job("trails-weather", later)["state"] == "off"
+    assert not any("trails-weather" in m["key"] for m in jobs.push_messages(later))
+    c.put("/api/v1/jobs/trails-weather", json={"on": True}, headers=AUTH)
+    assert _job("trails-weather", later)["state"] == "waiting"                  # not "stopped running"
+    go()
+    assert ran == [1, 1]
+
+
+def test_turning_off_a_parent_turns_off_what_it_holds(monkeypatch):
+    monkeypatch.setenv("SIRISOS_PUSH_ENABLED", "1")
+    jobs.switch("push", False)
+    assert jobs.is_off("reminder-bins") and _job("reminder-bins")["parent_off"] and not jobs.is_off("backup")
+    jobs.switch("push", True)
+    assert not jobs.is_off("reminder-bins")
+    jobs.switch("backup", False)
+    assert "backup" not in {f["id"] for f in jobs.feeds()}                      # no nagging about what you turned off
+
+
+def test_what_cant_be_switched_says_so():
+    c = TestClient(app)
+    assert c.put("/api/v1/jobs/nothing", json={"on": False}, headers=AUTH).status_code == 404
+    assert c.put("/api/v1/jobs/reminder-extras", json={"on": False}, headers=AUTH).status_code == 422
+    assert set(jobs.WARN) | jobs.NO_SWITCH <= set(jobs.JOBS)
+
+
+def test_every_reminder_listed_is_one_that_runs():
+    """12.72: the timesheet reminder was removed in 12.39.1 and left on the list, so it showed as "stopped" on Home."""
+    import asyncio
+    from app.hub.service import Hub
+    from app.push import notifier
+
+    asyncio.run(notifier.collect(Hub({}), datetime.now(timezone.utc)))
+    ran = {n.removeprefix("reminder-") for n in jobs._mem if n.startswith("reminder-")}
+    assert ran == set(jobs.REMINDERS)
+
+
+def test_a_reminder_turned_off_is_skipped():
+    import asyncio
+    from app.hub.service import Hub
+    from app.push import notifier
+
+    jobs.switch("reminder-bins", False)
+    asyncio.run(notifier.collect(Hub({}), datetime.now(timezone.utc)))
+    assert "reminder-bins" not in jobs._mem and "reminder-garden" in jobs._mem

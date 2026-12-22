@@ -241,6 +241,9 @@ export interface InboxItem {
   updated_at: string;
 }
 
+/** The card a reply was typed on (12.72). `id`: SirisAI's own number for one of its cards. */
+export interface CardContext { id?: number; title: string; body: string; app: string }
+
 export interface InboxCounts {
   open: number;
   urgent: number;

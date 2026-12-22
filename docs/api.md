@@ -718,6 +718,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | --- | --- |
 | `GET /api/v1/jobs` |  |
 | `GET /api/v1/jobs/feeds` |  |
+| `PUT /api/v1/jobs/{job_id}` | Turn a background job off, or back on. It stays that way through restarts and updates. |
 
 ### `/api/v1/lab`
 

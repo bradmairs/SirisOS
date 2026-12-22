@@ -368,6 +368,7 @@ async def loop(every: float = 900.0) -> None:
             from app import jobs
 
             with jobs.track("backup") as note:  # 12.7
+                jobs.check_on("backup")
                 if due():
                     made = await asyncio.to_thread(create, "nightly")
                     await asyncio.to_thread(copy_out, made["name"])
@@ -381,6 +382,7 @@ async def loop(every: float = 900.0) -> None:
             if offsite.configured():  # 12.64: its own job, so storage trouble never hides a backup that worked
                 nightly = next((b["name"] for b in backups() if b["kind"] == "nightly"), None)
                 with jobs.track("offsite") as note:
+                    jobs.check_on("offsite")
                     if nightly and offsite.state().get("sent") != nightly:
                         await asyncio.to_thread(offsite.send, nightly)
                         note["detail"] = f"Sent {nightly}"

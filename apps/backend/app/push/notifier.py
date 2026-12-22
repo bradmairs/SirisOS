@@ -158,6 +158,8 @@ def _source(name: str):
     started = time.monotonic()
     try:
         yield
+    except jobs.TurnedOff:  # 12.72: switched off on the Jobs page
+        return
     except Exception as exc:  # noqa: BLE001 - one source never stops the others
         logger.info("Push: %s unavailable: %s", name, exc)
         jobs.finished(f"reminder-{name}", False, time.monotonic() - started, f"{type(exc).__name__}: {exc}"[:400])
@@ -165,10 +167,18 @@ def _source(name: str):
         jobs.finished(f"reminder-{name}", True, time.monotonic() - started)
 
 
+def _on(name: str) -> None:
+    """The first line of each source: goes no further when it's been turned off on the Jobs page."""
+    from app import jobs
+
+    jobs.check_on(f"reminder-{name}")
+
+
 async def collect(hub: Hub, now: datetime) -> list[dict[str, Any]]:
     """Every notification that applies right now, sent or not."""
     out: list[dict[str, Any]] = []
     with _source("inbox"):
+        _on("inbox")
         items = (await attention.inbox(hub))["items"]
         out += inbox_messages(items)
         # 7.9: SirisAI sends its own wind-down alert; remember it so SirisOS's bedtime nudge doesn't say it again.
@@ -183,44 +193,54 @@ async def collect(hub: Hub, now: datetime) -> list[dict[str, Any]]:
                 push_store.mark_sent([f"sirisai-wind-down:{day}"])
     out += brief_message(now)
     with _source("jobs"):  # 12.7: a background job keeps failing, or data stopped coming in
+        _on("jobs")
         from app import jobs
 
         out += jobs.push_messages(now)
     with _source("standards"):  # 11.21: a standard in the library has a new version
+        _on("standards")
         from app.engineering import standards_updates
 
         out += standards_updates.push_messages(now)
     from app.brief.service import zone as _local_zone
 
     with _source("wrapup"):
+        _on("wrapup")
         from app.wrapup import service as wrapup
 
         out += wrapup.push_message(now)
     with _source("review"):
+        _on("review")
         from app.review import service as review
 
         out += review.push_message(now)
     with _source("work"):
+        _on("work")
         from app.work import service as work
 
         out += work.wrapup_push(now)
     with _source("tracker"):
+        _on("tracker")
         from app.work import tracker
 
         out += tracker.push_message(now.astimezone(_local_zone()))  # 12.38: "Still on X?", a focus block done
     with _source("cashflow"):
+        _on("cashflow")
         from app.budget import forecast
 
         out += forecast.push_message(now.astimezone(_local_zone()))  # 10.1: money tight before pay
     with _source("travel"):
+        _on("travel")
         from app.travel import service as travel
 
         out += travel.push_message(now.astimezone(_local_zone()))  # 10.2: out-of-office before a trip
     with _source("odometer"):  # 12.41.0: the km reading at each end of a work trip
+        _on("odometer")
         from app.tax import odometer
 
         out += odometer.push_message(now.astimezone(_local_zone()))
     with _source("goals"):
+        _on("goals")
         from app.goals import service as goals
 
         out += goals.push_message(now)
@@ -231,13 +251,16 @@ async def collect(hub: Hub, now: datetime) -> list[dict[str, Any]]:
 
     local = now.astimezone(_zone())
     with _source("bins"):
+        _on("bins")
         out += bins.push_message(local)
     for name, job in (("weekend", weekend.push_message), ("garden", garden.push_message), ("fuel", fuel.push_message),
                       ("bedroom", bedroom.push_message), ("internet", lab.push_message), ("catchups", catchups.push_message)):
         with _source(name):
+            _on(name)
             out += await job(hub, local)
     # 11.3: a repeating charge's price went up; a goal that's slipping (Monday evening); a pattern worth knowing (weekly)
     with _source("price-rises"):
+        _on("price-rises")
         from app.budget import forecast as _forecast
 
         out += _forecast.price_rise_messages(local)
@@ -245,52 +268,66 @@ async def collect(hub: Hub, now: datetime) -> list[dict[str, Any]]:
 
     for name, job in (("goals-steer", goals_steer.push_message), ("patterns", patterns.push_message)):
         with _source(name):
+            _on(name)
             out += await job(hub, local)
     with _source("recap"):  # 10.2: last month's recap, filed in Siris on the 1st
+        _on("recap")
         from app.recap import service as recap
 
         out += await recap.push_message(hub, now.astimezone(_zone()))
     with _source("tasks"):
+        _on("tasks")
         out += task_messages(now)
     with _source("maintenance"):
+        _on("maintenance")
         from app.maintenance import service as maintenance
 
         out += maintenance.push_messages(now)
     with _source("network"):
+        _on("network")
         from app.netwatch import service as netwatch
 
         out += await netwatch.check(hub)
     with _source("nudges"):
+        _on("nudges")
         from app.nudges import service as nudges
 
         out += await nudges.messages(hub, now)
     with _source("pay-reminders"):  # 9.5: SirisAI's pay day reminders roll on to the next pay day (it only calls SirisAI when one changes)
+        _on("pay-reminders")
         from app.budget import service as budget
 
         await budget.sync_pay_reminders(hub)
     with _source("renewals"):
+        _on("renewals")
         from app.renewals import service as renewals
 
         out += renewals.push_messages(now.astimezone(_zone()))
     with _source("car"):  # 12.66: a service or tyres coming up
+        _on("car")
         from app import car
 
         out += car.push_messages(now.astimezone(_zone()))
     with _source("year-review"):  # 12.66: last year's review, saved to Siris in January
+        _on("year-review")
         from app import yearbook
 
         out += await yearbook.push_message(hub, now.astimezone(_zone()))
     with _source("mind"):
+        _on("mind")
         from app.mind import service as mind
 
         if nudges_on():
             out += mind.push_message(now)
     with _source("gym"):
+        _on("gym")
         out += gym_measure_message(now)
     # 8.9: the gym week is part of the Sunday review's push and page now, so it isn't a push of its own.
     with _source("career"):
+        _on("career")
         out += career_messages(career_store.load(), now.date())
     with _source("extras"):  # 12.12: something not right at home, tasks that keep slipping, things that repeat
+        _on("extras")
         out += await extras(hub, now)
     return out
 
@@ -311,6 +348,7 @@ async def extras(hub: Hub, now: datetime) -> list[dict[str, Any]]:
                       ("read-later", readlater.push_messages), ("returns", returns.push_messages), ("appliance", appliances.push_messages),
                       ("gifts", gifts.push_messages), ("breach", breach.push_messages)):
         with _source(name):
+            _on(name)
             out += await job(hub, local)
     return out
 
@@ -458,6 +496,7 @@ async def loop() -> None:
             from app import jobs
 
             with jobs.track("push"):  # 12.7
+                jobs.check_on("push")
                 await run_once(get_hub())
         except Exception as exc:  # noqa: BLE001 - keep the loop alive
             logger.warning("Push loop failed: %s", exc)

@@ -28,23 +28,43 @@ const card = { minHeight: 0, marginTop: 14 } as const;
 export function NotWorkingCard() {
   const res = useResource("jobs:overview", () => jobsApi.overview(), { staleMs: 5 * 60_000 });
   const [more, setMore] = useState(false);
+  // 12.72: one you don't need any more goes off from here; what you'd miss is said first.
+  const [asking, setAsking] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [off, setOff] = useState<string | null>(null);
   const d = res.data;
-  if (!d || !d.problems) return null;
+  async function turnOff(id: string, label: string) {
+    setError(null);
+    try { res.mutate(await jobsApi.switch(id, false)); setOff(label); }
+    catch (e) { setError(e instanceof Error ? e.message : "That didn't work."); }
+    finally { setAsking(null); }
+  }
+  if (!d || (!d.problems && !off)) return null;
   const jobs = d.jobs.filter((j) => j.state === "failing" || j.state === "stale");
   const feeds = d.feeds.filter((f) => f.stale);
   const lines = [
-    ...jobs.map((j) => ({ id: j.id, text: j.label, why: j.state === "stale" ? `stopped ${ago(j.last_run)}` : j.last_error?.error ?? "failing" })),
-    ...feeds.map((f) => ({ id: f.id, text: f.label, why: `nothing new since ${ago(f.at)}` })),
+    ...jobs.map((j) => ({ id: j.id, text: j.label, job: j as typeof j | null, why: j.state === "stale" ? `stopped ${ago(j.last_run)}` : j.last_error?.error ?? "failing" })),
+    ...feeds.map((f) => ({ id: f.id, text: f.label, job: null, why: `nothing new since ${ago(f.at)}` })),
   ];
   return (
     <Glass as="section" className="widget smart-card" style={card} aria-label="Something's not working">
-      <header className="widget__head"><AlertTriangle aria-hidden="true" className="tone-critical" /><span>Something's not working</span></header>
+      <header className="widget__head"><AlertTriangle aria-hidden="true" className="tone-critical" /><span>{d.problems ? "Something's not working" : "Turned off"}</span></header>
       <ul className="items">
         {capped(lines, more, 4).shown.map((l) => (
-          <li key={l.id} className="item"><span className="item__text"><span className="item__title">{l.text}</span><span className="item__subtitle">{l.why}</span></span></li>
+          <li key={l.id} className="item">
+            <span className="item__text"><span className="item__title">{l.text}</span><span className="item__subtitle">{asking === l.id ? l.job?.warning ?? "Turn it off? You can turn it back on in Background jobs." : l.why}</span></span>
+            {l.job?.can_switch && (asking === l.id ? (
+              <span className="row" style={{ gap: 6, flex: "none" }}>
+                <button type="button" className="chip chip--button" onClick={() => turnOff(l.id, l.text)}>Turn off</button>
+                <button type="button" className="chip chip--button" onClick={() => setAsking(null)}>Keep</button>
+              </span>
+            ) : <button type="button" className="chip chip--button" style={{ flex: "none" }} aria-label={`Turn off ${l.text}`} onClick={() => setAsking(l.id)}>Turn off</button>)}
+          </li>
         ))}
       </ul>
       <ShowMoreToggle open={more} hidden={capped(lines, more, 4).hidden} onToggle={() => setMore(!more)} />
+      {off && <p role="status" style={{ margin: "6px 0 0" }}>{off} is off. Turn it back on in Background jobs.</p>}
+      {error && <p role="alert" className="tone-critical" style={{ margin: "6px 0 0" }}>{error}</p>}
       <p style={{ margin: "6px 0 0" }}><Link to="/jobs">See Background jobs</Link></p>
     </Glass>
   );

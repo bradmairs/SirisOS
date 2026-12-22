@@ -241,6 +241,7 @@ async def loop(every: float = 1800.0) -> None:
             from app import jobs
 
             with jobs.track("standards") as note:  # 12.7
+                jobs.check_on("standards")
                 if due(datetime.now(timezone.utc)):
                     await asyncio.to_thread(run)
                     note["detail"] = "Checked every standard's source"

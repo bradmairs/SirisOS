@@ -134,10 +134,20 @@ async def _forward(connector: SirisAIConnector, method: str, path: str, *, raw: 
     return response.json()
 
 
+class CardContext(BaseModel):
+    """The card a message was typed on (12.72). `id` is SirisAI's own number for one of its cards."""
+
+    id: int | None = Field(default=None, ge=1, le=2**53)
+    title: str = Field(default="", max_length=300)
+    body: str = Field(default="", max_length=2000)
+    app: str = Field(default="", max_length=80)
+
+
 class ChatRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=20000)
     conversation_id: str | None = None
     images: list[str] | None = None
+    card: CardContext | None = None
 
 
 class ConfirmRequest(BaseModel):

@@ -247,6 +247,7 @@ def _both() -> None:
     from app.trails import explore, immich, weather
 
     with jobs.track("trails"):
+        jobs.check_on("trails")
         for name, job in (("trails-naming", name_pending), ("trails-weather", weather.fill_pending),
                           ("trails-wishlist", lambda: explore.complete_pending() + explore.tick()), ("trails-streets", explore.fetch_pending),
                           ("trails-photos", immich.sync)):
@@ -254,6 +255,7 @@ def _both() -> None:
                 continue  # 12.10: off until Immich's address and key are set
             try:
                 with jobs.track(name) as note:
+                    jobs.check_on(name)
                     done = job()
                     note["detail"] = f"{done} done" if done else "Nothing to do"
             except Exception as exc:  # noqa: BLE001 - one job failing never stops the others

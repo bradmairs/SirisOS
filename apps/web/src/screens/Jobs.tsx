@@ -15,7 +15,7 @@ const STATE: Record<Job["state"], { label: string; Icon: typeof CheckCircle2; cl
   failing: { label: "Failing", Icon: AlertTriangle, cls: "job--bad" },
   stale: { label: "Stopped running", Icon: CirclePause, cls: "job--bad" },
   waiting: { label: "Not run yet", Icon: CircleDashed, cls: "job--idle" },
-  off: { label: "Off", Icon: CircleDashed, cls: "job--idle" },
+  off: { label: "Turned off", Icon: CircleDashed, cls: "job--idle" },
 };
 const every = (s: number) => (s < 120 ? `every ${s} s` : s < 7200 ? `every ${Math.round(s / 60)} min` : `every ${Math.round(s / 3600)} h`);
 
@@ -23,6 +23,16 @@ export function JobsScreen() {
   useEffect(() => { document.title = "Background jobs · SirisOS"; }, []);
   const res = useResource("jobs:overview", () => jobsApi.overview(), { staleMs: 30_000 });
   const [open, setOpen] = useState<string | null>(null);
+  const [asking, setAsking] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function turn(j: Job, on: boolean) {
+    setBusy(true);
+    setError(null);
+    try { res.mutate(await jobsApi.switch(j.id, on)); setAsking(null); }
+    catch (e) { setError(e instanceof Error ? e.message : "That didn't work."); }
+    finally { setBusy(false); }
+  }
   const d = res.data;
   useEffect(() => { const t = window.setInterval(() => void res.reload(true), 30_000); return () => window.clearInterval(t); }, []);  // eslint-disable-line react-hooks/exhaustive-deps
   const top = (d?.jobs ?? []).filter((j) => !j.parent);
@@ -52,6 +62,7 @@ export function JobsScreen() {
         {d && (
           <Glass as="section" className="widget" aria-label="Jobs">
             <header className="widget__head"><Timer aria-hidden="true" /><span>Jobs</span></header>
+            <p className="muted" style={{ margin: "0 0 6px", fontSize: 13 }}>Tap one for details, or to turn it off.</p>
             <List className="items">
               {top.map((j) => [j, ...d.jobs.filter((c) => c.parent === j.id)]).flat().map((j) => {
                 const s = STATE[j.state];
@@ -67,6 +78,25 @@ export function JobsScreen() {
                     </button>
                     {open === j.id && (
                       <div className="job-detail">
+                        {j.can_switch && !j.parent_off && (
+                          <div className="row row--between" style={{ gap: 12, alignItems: "center" }}>
+                            <span><b>{j.turned_off ? "Off" : "On"}</b>{j.turned_off ? `, since ${ago(j.turned_off)}` : ""}</span>
+                            <button type="button" role="switch" aria-checked={!j.turned_off} aria-label={`Run ${j.label}`} disabled={busy}
+                              className={`toggle ${j.turned_off ? "" : "toggle--on"}`}
+                              onClick={() => (j.turned_off || !j.warning ? void turn(j, !!j.turned_off) : setAsking(j.id))}><span className="toggle__knob" aria-hidden="true" /></button>
+                          </div>
+                        )}
+                        {j.parent_off && <p className="muted" style={{ margin: 0 }}>Off because {d.jobs.find((p) => p.id === j.parent)?.label ?? "the job it's part of"} is off.</p>}
+                        {asking === j.id && (
+                          <div role="group" aria-label={`Turn off ${j.label}?`}>
+                            <p style={{ margin: "0 0 6px" }}>{j.warning}</p>
+                            <span className="row" style={{ gap: 8 }}>
+                              <button type="button" className="button button--small button--danger" disabled={busy} onClick={() => turn(j, false)}>Turn it off</button>
+                              <button type="button" className="button button--small" disabled={busy} onClick={() => setAsking(null)}>Keep it on</button>
+                            </span>
+                          </div>
+                        )}
+                        {error && <p role="alert" className="tone-critical" style={{ margin: 0 }}>{error}</p>}
                         <p style={{ margin: 0 }}>{j.what}</p>
                         <p className="muted" style={{ margin: 0 }}><Clock size={12} aria-hidden="true" /> Runs {every(j.every_s)}.{j.runs ? ` ${j.runs} runs, ${j.failures ?? 0} failed.` : ""}{j.seconds != null ? ` Last took ${j.seconds} s.` : ""}</p>
                         {j.last_ok && <p className="muted" style={{ margin: 0 }}>Last worked {ago(j.last_ok)}.</p>}

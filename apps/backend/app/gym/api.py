@@ -863,6 +863,7 @@ async def resend_loop(get_hub: Any) -> None:
             from app import jobs
 
             with jobs.track("gym-resend"):  # 12.7
+                jobs.check_on("gym-resend")
                 if any(s.ai_pending for s in store.load().sessions):
                     await resend_pending(get_hub())
         except Exception as exc:  # noqa: BLE001 - keep trying

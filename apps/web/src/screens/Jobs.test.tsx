@@ -32,6 +32,37 @@ describe("Background jobs (12.7)", () => {
     expect(screen.getByText(/Runs every 10 min/)).toBeTruthy();
   });
 
+  it("turns one off, after saying what you'd miss, and back on (12.72)", async () => {
+    signIn();
+    const sent: [string, boolean][] = [];
+    let off: string[] = [];
+    const list = () => ({ problems: 0, feeds: [], jobs: [
+      { id: "backup", label: "Nightly backup", what: "Backs up.", every_s: 900, parent: null, warning: "Your data is no longer backed up." },
+      { id: "push", label: "Notifications", what: "Sends.", every_s: 60, parent: null, warning: null },
+      { id: "reminder-bins", label: "Reminder: Bin night", what: "Bins.", every_s: 60, parent: "push", warning: null },
+    ].map((j) => ({ ...j, can_switch: true, turned_off: off.includes(j.id) ? hoursAgo(0) : null, parent_off: !!j.parent && off.includes(j.parent), state: off.includes(j.id) || (j.parent && off.includes(j.parent)) ? "off" : "ok" })) });
+    const put = (id: string) => (_u: unknown, init: RequestInit) => {
+      const on = JSON.parse(String(init.body)).on as boolean;
+      sent.push([id, on]);
+      off = on ? off.filter((x) => x !== id) : [...off, id];
+      return jsonResponse(list());
+    };
+    mockFetch({ "/api/v1/jobs/backup": put("backup"), "/api/v1/jobs/push": put("push"), "/api/v1/jobs": () => jsonResponse(list()) });
+    render(<MemoryRouter><JobsScreen /></MemoryRouter>);
+    await userEvent.click(await screen.findByText("Nightly backup"));
+    await userEvent.click(screen.getByRole("switch", { name: "Run Nightly backup" }));
+    expect(sent).toEqual([]);
+    expect(screen.getByText("Your data is no longer backed up.")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Turn it off" }));
+    expect((await screen.findByRole("switch", { name: "Run Nightly backup" })).getAttribute("aria-checked")).toBe("false");
+    await userEvent.click(screen.getByRole("switch", { name: "Run Nightly backup" }));
+    await userEvent.click(screen.getByText("Notifications"));
+    await userEvent.click(screen.getByRole("switch", { name: "Run Notifications" }));
+    await userEvent.click(screen.getByText("Reminder: Bin night"));
+    expect(await screen.findByText("Off because Notifications is off.")).toBeTruthy();
+    expect(sent).toEqual([["backup", false], ["backup", true], ["push", false]]);
+  });
+
   it("puts the data's age on a card", async () => {
     signIn();
     mockFetch({ "/api/v1/jobs/feeds": () => jsonResponse([{ id: "bank", label: "Bank", at: hoursAgo(72), age_hours: 72, stale_after_hours: 240, stale: false, url: "/budget", what: "x" }]) });

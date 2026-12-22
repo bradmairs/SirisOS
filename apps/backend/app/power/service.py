@@ -199,6 +199,7 @@ async def loop(get_hub) -> None:
             from app import jobs
 
             with jobs.track("power"):  # 12.7
+                jobs.check_on("power")
                 u = await usage(get_hub())
                 if u and u.get("configured") and (u.get("meters") or u.get("power") or u.get("house_watts") is not None):
                     doc = load()

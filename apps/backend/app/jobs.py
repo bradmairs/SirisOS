@@ -9,6 +9,10 @@ doesn't forget a failure.
 Cards show it ("as of 2 days ago"), and a feed past its own limit is flagged.
 
 A job failing FAIL_ALERT times in a row, or a feed going stale, sends one notification (topic "apps").
+
+**Turning one off** (12.72): each job can be switched off on the Jobs page, and stays off through a restart and an update
+(jobs-off.json). Its loop keeps turning but does nothing: the first line inside `track` is `check_on(name)`. A job that's
+off is never failing or stale, and one with a parent is off when its parent is.
 """
 
 from __future__ import annotations
@@ -54,7 +58,7 @@ _last_save = 0.0
 # fails shows here with its error, and on Home, instead of the reminder quietly not coming.
 REMINDERS: dict[str, str] = {
     "inbox": "Inbox alerts", "jobs": "Job and feed alerts", "standards": "Standards updates", "wrapup": "Wrap up your day",
-    "review": "Weekly review", "work": "Wrap up work", "timesheet": "Timesheet reminder", "cashflow": "Money before pay",
+    "review": "Weekly review", "work": "Wrap up work", "cashflow": "Money before pay",
     "travel": "Trips", "goals": "Goals", "bins": "Bin night", "weekend": "Weekend outside", "garden": "Garden",
     "fuel": "Fuel on the way", "bedroom": "Bedroom before bed", "internet": "Slow internet", "catchups": "Catch-ups",
     "price-rises": "Price rises", "goals-steer": "Goals that slip", "patterns": "Patterns", "recap": "Monthly recap",
@@ -64,10 +68,36 @@ REMINDERS: dict[str, str] = {
     "stale-tasks": "Tasks that keep slipping", "repeats": "Things that repeat",
     "spending": "Did you mean to?", "together": "Usually comes next", "energy-story": "Your week's power", "picks": "This weekend's picks",
     "read-later": "Read later", "returns": "Return windows", "appliance": "Appliances finishing", "gifts": "Gift ideas",
-    "breach": "Data breach watch",
+    "breach": "Data breach watch", "tracker": "Still on this job?", "odometer": "Odometer on work trips", "car": "Car service and tyres",
+    "year-review": "Year in review",
 }
 for _name, _label in REMINDERS.items():
     JOBS[f"reminder-{_name}"] = (f"Reminder: {_label}", "Works out whether this notification is due.", 60, "push")
+
+# What you'd miss, said before one of these is turned off. The rest go straight off.
+WARN: dict[str, str] = {
+    "push": "Every notification from SirisOS stops, including SirisAI's alerts and every reminder below.",
+    "reminder-inbox": "SirisAI's alerts, security ones included, stop coming to your phone. They still show in the Inbox.",
+    "reminder-jobs": "You won't be told when a background job fails or data stops coming in.",
+    "reminder-network": "You won't be told when a new device joins your network.",
+    "reminder-home-watch": "You won't be told about a door left open, a warm fridge or a leak.",
+    "reminder-breach": "You won't be told when your email turns up in a data breach.",
+    "backup": "SirisOS's data is no longer backed up each night, here or off-site.",
+    "offsite": "There's no copy of your data outside the house from now on.",
+    "watchdog": "Nothing outside the house will notice if SirisOS or the internet goes down. Pause its check there too, or it will say SirisOS is down.",
+    "watch": "You won't be told when SirisAI stops answering.",
+    "selftest": "SirisOS stops checking its own screens and data each morning.",
+    "gym-resend": "Workouts SirisAI missed while it was down aren't sent again.",
+    "power": "Power use isn't recorded, so its history has a gap, and nothing is switched off overnight or when you're away.",
+    "status": "App history has a gap for as long as it's off.",
+}
+# Only holds the reminders that each have a switch of their own.
+NO_SWITCH = frozenset({"reminder-extras"})
+
+
+class TurnedOff(Exception):
+    """Raised inside `track` by a job that's off, and swallowed there: nothing ran, so there's nothing to record."""
+
 
 def _path():
     return json_store.data_path("SIRISOS_JOBS_PATH", "jobs.json")
@@ -93,6 +123,57 @@ def _save(force: bool = False) -> None:
             pass
 
 
+def _off_path():
+    return json_store.data_path("SIRISOS_JOBS_OFF_PATH", "jobs-off.json")
+
+
+def turned_off() -> dict[str, str]:
+    """{job: when you turned it off}. Can't be read: nothing is off, since a job that runs is the safer mistake."""
+    try:
+        raw = json_store.read(_off_path(), {})
+    except (OSError, ValueError):
+        return {}
+    return {k: str(v) for k, v in raw.items() if k in JOBS} if isinstance(raw, dict) else {}
+
+
+def is_off(name: str, off: dict[str, str] | None = None) -> bool:
+    off = turned_off() if off is None else off
+    parent = JOBS.get(name, (None, None, None, None))[3]
+    return name in off or (parent is not None and parent in off)
+
+
+def check_on(name: str) -> None:
+    """The first line of a job, inside `track`: goes no further when it's been turned off."""
+    if is_off(name):
+        raise TurnedOff(name)
+
+
+def switch(name: str, on: bool) -> None:
+    if name not in JOBS:
+        raise KeyError(name)
+    if name in NO_SWITCH:
+        raise ValueError("That one only holds other jobs. Turn those off one by one.")
+    if not _enabled().get(name, True) and on:
+        raise ValueError("That one is off in SirisOS's settings on the server, so it can't be turned on here.")
+    with _lock:
+        _load()
+        off = turned_off()
+        if on:
+            off.pop(name, None)
+            for n, (_, _, _, parent) in JOBS.items():   # it hasn't run while it was off: that isn't "stopped"
+                if name in (n, parent) and n in _mem:
+                    _mem[n].pop("last_run", None)
+                    _mem[n]["streak"] = 0
+        else:
+            off.setdefault(name, _now().isoformat(timespec="seconds"))
+        json_store.write(_off_path(), off)
+        _save(force=True)
+    if name == "watch" and not on:
+        from app.hub import watch
+
+        watch._silent_since = None  # noqa: SLF001 - its "isn't answering" card would never clear
+
+
 @contextmanager
 def track(name: str) -> Iterator[dict[str, Any]]:
     """Wrap one pass of a job. `note["detail"] = "60 walks"` says what it did. Errors are recorded and raised again."""
@@ -100,6 +181,8 @@ def track(name: str) -> Iterator[dict[str, Any]]:
     started = time.monotonic()
     try:
         yield note
+    except TurnedOff:
+        return
     except BaseException as exc:
         if type(exc).__name__ == "CancelledError":
             raise
@@ -174,8 +257,11 @@ def jobs(now: datetime | None = None) -> list[dict[str, Any]]:
     now = now or _now()
     with _lock:
         _load()
-        on = _enabled()
-        return [{"id": name, "label": label, "what": what, "every_s": every, "parent": parent, "state": state(name, now, on.get(name, True)),
+        on, off = _enabled(), turned_off()
+        return [{"id": name, "label": label, "what": what, "every_s": every, "parent": parent,
+                 "state": state(name, now, on.get(name, True) and not is_off(name, off)),
+                 # 12.72: turned off by you (`parent_off`: by its parent's switch), and what you'd miss
+                 "turned_off": off.get(name), "parent_off": parent in off, "can_switch": on.get(name, True) and name not in NO_SWITCH, "warning": WARN.get(name),
                  **{k: v for k, v in (_mem.get(name) or {}).items()}} for name, (label, what, every, parent) in JOBS.items()]
 
 
@@ -233,7 +319,7 @@ def feeds(now: datetime | None = None) -> list[dict[str, Any]]:
     def backup() -> dict[str, Any] | None:
         from app.backup import service as backups
 
-        if not backups.enabled():
+        if not backups.enabled() or is_off("backup"):
             return None
         return _feed("backup", "Backups", backups.status(now).get("newest"), 36, "/status", "The newest backup", now)
 

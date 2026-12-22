@@ -500,6 +500,13 @@ html, body { overflow-x: clip; }
 .inbox-row__meta { color: var(--ink-3); font-size: 12.5px; margin-top: 4px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .inbox-row__open { color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; gap: 2px; }
 .inbox-row__actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+.card-reply { margin-top: 10px; display: grid; gap: 6px; }
+.card-reply__form { display: flex; gap: 8px; align-items: center; }
+.card-reply__form .field { flex: 1; min-width: 0; }
+.card-reply__send { flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
+.card-reply__asked { margin: 0; color: var(--ink-3); font-size: 13px; overflow-wrap: anywhere; }
+.card-reply__answer { margin: 0; font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
+.card-reply__open { font-size: 13px; color: var(--accent); }
 .inbox-row__ask { font-size: 14px; font-weight: 600; }
 .inbox-row__error { color: var(--critical); font-size: 13px; margin-top: 6px; }
 
