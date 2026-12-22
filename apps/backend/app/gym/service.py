@@ -140,17 +140,23 @@ def history(doc: GymDoc, exercise: str, known: dict[str, dict[str, Any]] | None 
             ws = working(e.sets)
             if assisted:  # 9.6: records and the 1RM from what you lifted (bodyweight less the help), not the help
                 bw = bodyweight_for(doc, s)
-                sets = [{**x.model_dump(), "assisted": True, "load": load(x.weight, True, bw)} for x in ws]
+                sets = [{**_plain(x), "assisted": True, "load": load(x.weight, True, bw)} for x in ws]
                 best = max(sets, key=_strength)
                 est = [v for x in sets if (v := e1rm(x["load"], x.get("reps")))]
             else:
-                sets = [x.model_dump() for x in ws]
-                best = max(ws, key=lambda x: ((x.weight or 0), (x.reps or 0))).model_dump()
+                sets = [_plain(x) for x in ws]
+                best = _plain(max(ws, key=lambda x: ((x.weight or 0), (x.reps or 0))))
                 est = [v for x in ws if (v := e1rm(x.weight, x.reps))]
             out.append({"session": s.id, "date": _day(s.started_at), "sets": sets, "best": best,
                         "e1rm": max(est) if est else None, "volume": entry_volume(doc, s, e, info), "reps": sum(x.reps or 0 for x in ws),
                         "seconds": sum(x.seconds or 0 for x in ws), "km": round(sum(x.km or 0 for x in ws), 2)})
     return out
+
+
+def _plain(x: SetLog) -> dict[str, Any]:
+    """A set as a dict of its own. It has no models inside it, so this is `model_dump()`, several times quicker: a
+    history has thousands of sets (12.67.4)."""
+    return dict(x.__dict__)
 
 
 def _strength(x: dict[str, Any]) -> tuple[float, int]:

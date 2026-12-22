@@ -16,6 +16,7 @@ resting heart rate, time of day and caffeine, from your own history.
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections import defaultdict
 from datetime import date, timedelta
 from statistics import median
@@ -32,11 +33,15 @@ MIN_GAP = 2.0  # percentage points
 def scores(doc: GymDoc, since: date | None = None) -> dict[str, dict[str, Any]]:
     """{session id: {date, hour, score}} for the sessions that can be scored."""
     by_session: dict[str, list[float]] = defaultdict(list)
+    known = service.exercises(doc)
     for ex in {e.exercise for s in counted(doc) for e in s.entries}:
-        rows = [r for r in service.history(doc, ex) if r["e1rm"]]
-        for i, r in enumerate(rows):
+        rows = [r for r in service.history(doc, ex, known) if r["e1rm"]]
+        rows.sort(key=lambda r: r["date"])
+        dates = [r["date"] for r in rows]
+        for r in rows:
             start = (date.fromisoformat(r["date"]) - timedelta(days=WINDOW_DAYS)).isoformat()
-            before = [p["e1rm"] for p in rows[:i] if start <= p["date"] < r["date"]]
+            # Only the 90 days before are looked at (12.67.4), not every workout there's ever been
+            before = [p["e1rm"] for p in rows[bisect_left(dates, start):bisect_left(dates, r["date"])]]
             if before:
                 by_session[r["session"]].append(r["e1rm"] / max(before) * 100)
     out = {}
