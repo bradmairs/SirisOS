@@ -25,13 +25,17 @@ never brings the old exercise back.
 **And the rest (12.68).** Lift goals are one list (app/gym/liftgoals.py), and the sync also carries gyms, the settings
 that change the training, exercise notes, plateau changes, soreness, missed workouts, moved days, and what you've said
 isn't a duplicate or needs no fix. `setstra_sync` in the export says this SirisOS keeps them.
+
+**And what was left (12.71).** A weight and body fat typed in (with the measurements), how the app looks and works
+(`AppSettings`), and progress and exercise photos: the export lists them (`photos`, `images`), and the app sends and
+fetches each through the photo routes.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -42,7 +46,8 @@ ISO = r"^\d{4}-\d{2}-\d{2}$"
 
 # 12.68: which of My SETSTRA's lists are kept here, in the export. 2: everything in 12.43, and lift goals, gyms, training
 # settings, exercise notes, plateau changes, soreness, missed workouts, moved days, and "not the same" and "keep as it is".
-SYNC_LEVEL = 2
+# 3 (12.71): a typed weight and body fat, the app's own settings, and photos.
+SYNC_LEVEL = 3
 MAX_ROUTINE_DELETES = 3  # 12.43: routines deleted in SETSTRA at once; more is refused, as for workouts
 MAX_DELETES = 5  # a sync that wants to delete more than this is refused: it's far more likely a phone lost its store
 REMOVED_KEPT = 500
@@ -93,6 +98,7 @@ class SetstraSync(BaseModel):
     day_moves: dict[str, int | None] = Field(default_factory=dict, max_length=400)
     not_duplicates: list[list[str]] = Field(default_factory=list, max_length=500)
     fixes_kept: list[str] = Field(default_factory=list, max_length=500)
+    app: dict[str, Any] = Field(default_factory=dict, max_length=40)  # 12.71: by AppSettings' names
 
 
 class Applied(BaseModel):
@@ -262,7 +268,9 @@ def _everything_else(doc: store.GymDoc, body: SetstraSync, out: Applied) -> None
     mine = {m.id: i for i, m in enumerate(doc.measurements)}
     for raw in body.measurements:
         try:
-            m = store.Measurement.model_validate(raw)
+            was = doc.measurements[mine[raw["id"]]] if raw.get("id") in mine else None
+            # 12.71: an app from before it doesn't say, so what was typed here stays (a null takes it away).
+            m = store.Measurement.model_validate({**({"weight": was.weight, "body_fat": was.body_fat} if was else {}), **raw})
         except ValueError:
             out.skipped.append(f"measurement {str(raw.get('id'))[:40]}")
             continue
@@ -322,6 +330,37 @@ def _everything_else(doc: store.GymDoc, body: SetstraSync, out: Applied) -> None
 # My SETSTRA's settings that change the training, not how the app looks.
 TRAINING = ("increment", "rest_s", "rest_between_s", "warmups", "warmup_steps", "deload_until", "deload_snoozed_until",
             "weekly_goal", "current_gym")
+
+
+class AppSettings(BaseModel):
+    """12.71: how My SETSTRA looks and works on the iPhone. SirisOS keeps them, and some can be changed here. Its own
+    weights stay in kilograms (SI only, 6.62)."""
+    unit: Literal["kg", "lb"] = "kg"
+    distance: Literal["km", "mi"] | None = None  # None goes by the weights
+    today: list[Annotated[str, Field(min_length=1, max_length=40)]] = Field(default_factory=list, max_length=40)  # the cards on Today, in order
+    pictures: dict[Annotated[str, Field(max_length=60)], Annotated[str, Field(max_length=120)]] = Field(default_factory=dict, max_length=1000)
+    rest_mode: Literal["time", "heartTarget", "heartAuto"] = "time"
+    rest_heart_target: int = Field(default=120, ge=40, le=220)
+    warmup_sets: int | None = Field(default=None, ge=1, le=5)  # None works it out from the weight
+    suggest_deloads: bool = True
+    readiness_shapes: bool = True
+    ask_reps_left: bool = True
+    outside_recovery: bool = True
+    free_step: float = Field(default=2.5, gt=0, le=20)
+    free_switch: float = Field(default=0, ge=0, le=150)
+
+
+def take_app(doc: store.GymDoc, changes: dict[str, Any]) -> list[str]:
+    """Each setting checked on its own and kept; the names of those that couldn't be."""
+    bad = []
+    for name, value in changes.items():
+        try:
+            if name not in AppSettings.model_fields:
+                raise ValueError(name)
+            doc.app_settings[name] = getattr(AppSettings.model_validate({name: value}), name)
+        except ValueError:
+            bad.append(name[:40])
+    return bad
 
 
 class _Change(BaseModel):
@@ -470,6 +509,12 @@ def _training(doc: store.GymDoc, body: SetstraSync, out: Applied) -> None:
         take({"fixes_kept": [*doc.settings.fixes_kept, *dict.fromkeys(fixes)][:500]}, "fixes_kept ?")
 
 
+def _app(doc: store.GymDoc, body: SetstraSync, out: Applied) -> None:
+    before = dict(doc.app_settings)
+    out.skipped += [f"app {name}" for name in take_app(doc, body.app)]
+    out.training += sum(before.get(k, ...) != v for k, v in doc.app_settings.items())
+
+
 def body_routines(body: SetstraSync) -> list[store.Routine]:
     """The routines in a sync that can be read (for which one's on)."""
     out = []
@@ -513,6 +558,7 @@ def apply(doc: store.GymDoc, body: SetstraSync, now: datetime | None = None) -> 
             out.exercises += 1
     _everything_else(doc, body, out)
     _training(doc, body, out)
+    _app(doc, body, out)
     known = service.exercises(doc)
     for s in body.sessions:
         follow_merges(s, moved)  # 12.43

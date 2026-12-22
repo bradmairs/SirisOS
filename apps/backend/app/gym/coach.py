@@ -270,11 +270,22 @@ def adjust(plan: PlanExercise, sug: dict[str, Any], doc: GymDoc, readiness: dict
 
 
 def bodyweight(doc: GymDoc, weight_kg: float | None = None) -> float | None:
-    """The latest bodyweight: from Apple Health (via SirisAI) when given, else the last one logged with a session."""
+    """The latest bodyweight: from Apple Health (via SirisAI) when given, else the last one logged with a session or
+    typed in (12.71)."""
     if weight_kg:
         return weight_kg
-    logged = [s.bodyweight for s in doc.sessions if s.bodyweight]
-    return logged[-1] if logged else None
+    logged = [(s.started_at[:10], s.bodyweight) for s in doc.sessions if s.bodyweight]
+    logged += [(m.date, m.weight) for m in doc.measurements if m.weight]
+    return max(logged, key=lambda x: x[0])[1] if logged else None
+
+
+def weights(doc: GymDoc, health: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The weight series: Apple Health's, and what was typed in on the days it has none (12.71)."""
+    out = [{"date": w.get("date"), "kg": w.get("weight"), "trend": w.get("trend")} for w in health]
+    have = {w["date"] for w in out}
+    typed = {m.date: m.weight for m in doc.measurements if m.weight and m.date not in have}
+    out += [{"date": d, "kg": kg, "trend": None, "typed": True} for d, kg in typed.items()]
+    return sorted(out, key=lambda w: str(w["date"] or ""))
 
 
 def standards(doc: GymDoc, today: date, weight_kg: float | None = None) -> dict[str, Any]:

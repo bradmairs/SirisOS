@@ -9,7 +9,9 @@ retry from the offline outbox never doubles it.
 from __future__ import annotations
 
 import copy
+import os
 import re
+import time
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Literal
@@ -231,9 +233,11 @@ class Settings(BaseModel):
 
 
 class Measurement(BaseModel):
-    """Body measurements in cm (6.9); any can be left out."""
+    """Body measurements in cm (6.9), and a weight (kg) and body fat (%) typed in (12.71); any can be left out."""
     id: str = Field(default_factory=new_id, max_length=40)
     date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    weight: float | None = Field(default=None, gt=0, le=400)
+    body_fat: float | None = Field(default=None, gt=0, le=75)
     waist: float | None = Field(default=None, gt=0, le=300)
     chest: float | None = Field(default=None, gt=0, le=300)
     hips: float | None = Field(default=None, gt=0, le=300)
@@ -330,6 +334,11 @@ class GymDoc(BaseModel):
     # 12.37: SETSTRA (app/gym/setstra.py). Workouts deleted in SETSTRA are moved here, never thrown away; and when it last synced.
     removed: list[Session] = Field(default_factory=list, max_length=500)
     setstra: dict[str, Any] = Field(default_factory=dict)
+    # 12.71: how My SETSTRA looks and works on the iPhone (app/gym/setstra.py: AppSettings), the same in both.
+    app_settings: dict[str, Any] = Field(default_factory=dict)
+    # 12.71: the files of photos deleted or replaced here, newest last. My SETSTRA deletes its copy only when it's named
+    # here: one that's just missing (an older backup put back, say) is sent again instead.
+    photos_removed: list[str] = Field(default_factory=list, max_length=1000)
 
 
 HELD_SETS = 60
@@ -364,6 +373,39 @@ def photo_dir():
     d = _path().parent / "gym-photos"
     d.mkdir(parents=True, exist_ok=True)
     return d
+
+
+REMOVED_DAYS = 30
+
+
+def removed_photo_dir():
+    d = _path().parent / "gym-photos-removed"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def set_photo_aside(doc: "GymDoc", name: str) -> None:
+    """12.71: a photo deleted here or in My SETSTRA is kept for 30 days, so a delete that came across from the other
+    one, or one undone on Server > Changes, never loses it."""
+    path = photo_dir() / name
+    if path.is_file():
+        aside = removed_photo_dir() / name
+        path.replace(aside)
+        os.utime(aside)
+    doc.photos_removed = [*(n for n in doc.photos_removed if n != name), name][-1000:]
+    old = time.time() - REMOVED_DAYS * 86_400
+    for p in removed_photo_dir().iterdir():
+        if p.is_file() and p.stat().st_mtime < old:
+            p.unlink(missing_ok=True)
+
+
+def photo_file(name: str):
+    """A photo still on a list: its file, brought back if its delete was undone."""
+    path = photo_dir() / name
+    aside = removed_photo_dir() / name
+    if not path.is_file() and aside.is_file():
+        aside.replace(path)
+    return path
 
 
 LB = 0.45359237
