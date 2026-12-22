@@ -7,7 +7,7 @@ the first. Now each request or job remembers what it read (`scope`), and a write
 merges the two: its own changes go on top of the other's (app/services/json_merge.py). Pass `merge=False` where the
 newest copy must simply win.
 
-Workouts and transactions are kept in a database (app/services/row_store.py, 12.65) behind the same read and write.
+Workouts, transactions, tasks and habits are kept in a database (app/services/row_store.py, 12.65) behind the same read and write.
 """
 
 from __future__ import annotations
@@ -115,12 +115,11 @@ def snapshot(path: Path) -> row_store.State | None:
         return None
     with doc.lock:
         state = doc.current()
-    if state is not None:
-        _saw_rows(path, state)
+    _saw_rows(path, state if state is not None else {})  # nothing there yet is also what was read: two first saves at once merge
     return state
 
 
-def _saw_rows(path: Path, state: row_store.State) -> None:
+def _saw_rows(path: Path, state: row_store.State | dict[str, Any]) -> None:
     reads = _current()
     seen = reads.rows.get(str(path), [])
     if not seen or seen[-1] is not state:

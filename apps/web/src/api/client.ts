@@ -1,3 +1,4 @@
+import { batching, readTogether, setListSender } from "./batch";
 import { nativeSession } from "./nativeApp";
 import { clearResources } from "./resource";
 
@@ -48,11 +49,16 @@ export function onUnauthorised(fn: Listener): () => void {
   return () => unauthorisedListeners.delete(fn);
 }
 
+function said(body: { detail?: unknown } | null): string | null {
+  if (typeof body?.detail === "string") return body.detail;
+  if (Array.isArray(body?.detail)) return body.detail.map((d: { msg?: string }) => d.msg).join("; ");
+  return null;
+}
+
 async function detail(response: Response): Promise<string> {
   try {
-    const body = await response.clone().json();
-    if (typeof body?.detail === "string") return body.detail;
-    if (Array.isArray(body?.detail)) return body.detail.map((d: { msg?: string }) => d.msg).join("; ");
+    const text = said(await response.clone().json());
+    if (text !== null) return text;
   } catch {
     /* not JSON */
   }
@@ -149,7 +155,27 @@ async function send(path: string, init: RequestInit = {}, renewed = false): Prom
   return response;
 }
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+/** The list of reads asked for together (batch.ts). If it can't get through, that's a read failing, not a change. */
+setListSender(async (paths) => {
+  try {
+    return await send("/api/v1/batch", json({ paths }));
+  } catch (e) {
+    if (!(e instanceof ApiError)) throw e;
+    if (e.status === 0 || e.status === 401) throw new ApiError(e.status, e.message);
+    return new Response(null, { status: e.status }); // not this SirisOS, or not now: one by one
+  }
+});
+
+export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  if (!init && batching() && path.startsWith("/api/")) {
+    const got = await readTogether(path);
+    if (got) {
+      if (got.status === 204) return undefined as T;
+      // 401 for one read when the list itself got in: that read's own answer (a lock, not the sign-in).
+      if (got.status >= 400) throw new ApiError(got.status, said(got.body as { detail?: unknown } | null) ?? `HTTP ${got.status}`);
+      return got.body as T;
+    }
+  }
   const response = await request(path, init);
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;

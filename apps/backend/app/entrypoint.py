@@ -80,6 +80,7 @@ from app.smart.api2 import router as smart2_router
 from app.everyday.api import router as everyday_router
 from app.life_pages_api import router as life_pages_router
 from app.live import router as live_router
+from app.batch import router as batch_router
 from app.upkeep_api import router as upkeep_router
 
 # app.main owns health and sign-in. Every feature router is mounted here so
@@ -138,6 +139,7 @@ for router in (
     tax_router,
     jobs_router,  # 12.7
     cron_router,  # 12.58
+    batch_router,  # NEXT_VERSION
     upkeep_router,  # 12.64
     live_router,  # 12.65
     life_pages_router,  # 12.66

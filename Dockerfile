@@ -6,7 +6,7 @@ COPY apps/web/package.json apps/web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
 COPY apps/web/ ./
-RUN npm run build
+RUN npm run build && node scripts/compress.mjs dist
 
 FROM python:3.13-slim AS runtime
 
@@ -19,6 +19,7 @@ WORKDIR /app
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ghostscript \
+        libnginx-mod-http-brotli-static \
         nginx \
         ocrmypdf \
         supervisor \
