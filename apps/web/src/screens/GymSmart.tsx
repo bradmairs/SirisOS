@@ -4,6 +4,7 @@ import { Activity, CalendarX, Footprints, Goal, Scale, Snowflake, TrendingUp } f
 import { refreshResource, useResource } from "../api/resource";
 import { gym, type Exercise, type GymSmart } from "../api/gym";
 import { Glass } from "../components/Glass";
+import { fmtDay } from "./GymShared";
 
 /** SETSTRA 12.15 on the Today page: a missed workout, yesterday's soreness, plateaus, weak spots, lift goals and the
  * week with running. Each shows only when it has something. */
@@ -59,6 +60,8 @@ export function GymSmartCards({ exercises, onChange, part = "all" }: { exercises
           </div>
         </Glass>
       ))}
+      {/* 12.68: tried here or in My SETSTRA, it's the same one. */}
+      {insights && d.plateaus.trying.map((p) => <p key={p.exercise} className="muted" style={{ margin: 0 }}>Plateau breaker for {p.name ?? p.exercise}, until {fmtDay(p.until)}: {p.change.text}.</p>)}
       {insights && d.plateaus.finished.map((f) => <p key={f.exercise} className="muted" role="status" style={{ margin: 0 }}>{f.text}</p>)}
       {prompts && d.running && (d.running.clashes.length > 0 || d.running.heavy) && (
         <Glass as="section" className="widget smart-card" style={card} aria-label="Gym and running">
@@ -128,14 +131,17 @@ function LiftGoals({ goals, exercises, onSaved }: { goals: GymSmart["goals"]; ex
   const [ex, setEx] = useState("bench-press");
   const [target, setTarget] = useState("");
   const [by, setBy] = useState("");
+  const [measure, setMeasure] = useState("");  // 12.68: "" an estimated 1RM, else the reps it has to be lifted for
   const [error, setError] = useState<string | null>(null);
   const weighted = exercises.filter((e) => e.kind === "weight");
-  const plain = (gs: GymSmart["goals"]) => gs.map((g) => ({ exercise: g.exercise, target: g.target, by: g.by }));
+  const plain = (gs: GymSmart["goals"]) => gs.map((g) => ({ exercise: g.exercise, target: g.target, by: g.by, reps: g.reps ?? null }));
+  // The list is My SETSTRA's too (12.68), so a change is made to it as it is now, not as this page last saw it.
+  const latest = async () => plain((await gym.smart()).goals);
   async function add(e: FormEvent) {
     e.preventDefault();
     setError(null);
     try {
-      await gym.setLiftGoals([...plain(goals), { exercise: ex, target: Number(target), by }]);
+      await gym.setLiftGoals([...(await latest()).filter((g) => g.exercise !== ex), { exercise: ex, target: Number(target), by, reps: measure ? Number(measure) : null }]);
       setAdding(false);
       setTarget("");
       onSaved();
@@ -144,13 +150,18 @@ function LiftGoals({ goals, exercises, onSaved }: { goals: GymSmart["goals"]; ex
     }
   }
   async function remove(exercise: string) {
-    await gym.setLiftGoals(plain(goals.filter((g) => g.exercise !== exercise))).catch(() => undefined);
+    setError(null);
+    try {
+      await gym.setLiftGoals((await latest()).filter((g) => g.exercise !== exercise));
+    } catch (err) {
+      setError(message(err, "That didn't save."));
+    }
     onSaved();
   }
   return (
     <Glass as="section" className="widget smart-card" style={card} aria-label="Lift goals">
       <header className="widget__head"><Goal aria-hidden="true" /><span>Lift goals</span></header>
-      {goals.length === 0 && !adding && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Set a one-rep-max goal with a date, and SETSTRA tracks the pace.</p>}
+      {goals.length === 0 && !adding && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Set a goal with a date here or in My SETSTRA, and it shows in both, with the pace.</p>}
       <List className="items">
         {goals.map((g) => (
           <li key={g.exercise} className="item" style={{ alignItems: "flex-start" }}>
@@ -165,7 +176,11 @@ function LiftGoals({ goals, exercises, onSaved }: { goals: GymSmart["goals"]; ex
           <select className="field" value={ex} onChange={(e) => setEx(e.target.value)} aria-label="Lift">
             {weighted.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
-          <input className="field" type="number" min={1} step={0.5} placeholder="kg" value={target} onChange={(e) => setTarget(e.target.value)} aria-label="Goal (kg, one rep)" style={{ width: 90 }} />
+          <input className="field" type="number" min={1} step={0.5} placeholder="kg" value={target} onChange={(e) => setTarget(e.target.value)} aria-label="Goal (kg)" style={{ width: 90 }} />
+          <select className="field" value={measure} onChange={(e) => setMeasure(e.target.value)} aria-label="Measured by">
+            <option value="">Estimated 1RM</option><option value="1">True 1RM</option>
+            {[2, 3, 4, 5, 6, 8, 10, 12, 15].map((n) => <option key={n} value={n}>For {n} reps</option>)}
+          </select>
           <input className="field" type="date" value={by} onChange={(e) => setBy(e.target.value)} aria-label="By" />
           <button type="submit" className="button button--small button--primary" disabled={!target || !by}>Add</button>
           <button type="button" className="button button--small" onClick={() => setAdding(false)}>Cancel</button>

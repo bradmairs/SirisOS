@@ -284,6 +284,7 @@ export function ExerciseSheet({ id, unit, onClose, onChanged }: { id: string; un
           <ImagePanel id={id} name={d.exercise.name} image={d.image ?? null} onChanged={() => { void res.reload?.(true); onChanged?.(); }} />
           <LoadingSwitches id={id} assisted={!!d.exercise.assisted} perSide={!!d.exercise.per_side} onSaved={() => { void res.reload?.(true); onChanged?.(); }} />
           <CuesEditor key={d.cues ?? ""} id={id} cues={d.cues ?? ""} yours={!!d.cues_yours} onSaved={() => res.reload?.(true)} />
+          {d.note && <p style={{ margin: 0, fontSize: 14 }}><strong>Your note:</strong> {d.note}</p>}
           {editing && <EditExerciseSheet exercise={d.exercise} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); void res.reload?.(true); onChanged?.(); }} />}
           {!d.history.length && <p className="muted" style={{ margin: 0 }}>Not done yet.</p>}
           {d.history.length > 0 && (

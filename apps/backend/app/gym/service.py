@@ -602,7 +602,7 @@ def summary(doc: GymDoc, s: Session, known: dict[str, dict[str, Any]] | None = N
     sets = sum(len(working(e.sets)) for e in s.entries)
     return {"id": s.id, "title": s.title, "date": _day(s.started_at), "started_at": s.started_at, "minutes": minutes, "sets": sets,
             "exercises": len([e for e in s.entries if working(e.sets)]), "volume": round(sum(entry_volume(doc, s, e, known.get(e.exercise) or {}) for e in s.entries), 1),
-            "names": [known.get(e.exercise, {}).get("name", e.exercise) for e in s.entries][:8], "held": held(s), "feel": s.feel}
+            "names": [known.get(e.exercise, {}).get("name", e.exercise) for e in s.entries][:8], "held": held(s), "feel": s.feel, "rating": s.rating}
 
 
 def recent_max(doc: GymDoc, today: date, days: int = 365) -> dict[str, float]:

@@ -86,6 +86,7 @@ class Session(BaseModel):
     # Saved while SirisAI couldn't be reached (8.6): sent again, and analysed, once it answers.
     ai_pending: bool = False
     feel: int | None = Field(default=None, ge=1, le=5)  # how it felt, 1 (awful) to 5 (great), tapped after finishing (8.7)
+    rating: int | None = Field(default=None, ge=1, le=10)  # 12.68: "How hard was it?" in My SETSTRA, 1 (easy) to 10 (all out)
     _held: bool | None = PrivateAttr(default=None)
 
     @field_validator("started_at")
@@ -176,6 +177,7 @@ class GymProfile(BaseModel):
     stack_step: float | None = Field(default=None, gt=0, le=20)
     # 8.8: swaps this gym always needs (exercise id -> the one it has), remembered from a swap mid-workout.
     swaps: dict[str, str] = Field(default_factory=dict)
+    equipment: list[str] | None = Field(default=None, max_length=30)  # 12.68: what it has, from My SETSTRA; none: everything
 
 
 class WarmupStep(BaseModel):
@@ -205,6 +207,7 @@ class Settings(BaseModel):
     # Protein (6.93): grams per kg of bodyweight, on rest days and training days.
     learn_rest: bool = True  # rest timer set from how long your heart rate takes to settle (7.1)
     deload_snoozed_until: str | None = Field(default=None, max_length=10)  # "Not now" on the deload card (8.7)
+    weekly_goal: int | None = Field(default=None, ge=1, le=7)  # 12.68: workouts a week aimed for, set in My SETSTRA
     keep_awake: bool = True  # 8.8: keep the phone's screen on while a workout is open
     # 11.14: RPE, set types and "how it felt" on the workout screen; off, they're behind More (effort comes from the Watch)
     show_extras: bool = False
@@ -309,6 +312,7 @@ class GymDoc(BaseModel):
     loading: dict[str, dict[str, bool]] = Field(default_factory=dict)
     # 9.7: each exercise's picture when you've chosen one: a library id, "none", or "photo:<file>" (app/gym/images.py).
     images: dict[str, str] = Field(default_factory=dict)
+    exercise_notes: dict[str, str] = Field(default_factory=dict)  # 12.68: your note kept with an exercise, from My SETSTRA
     cues: dict[str, str] = Field(default_factory=dict)  # 8.8: your form cues per exercise (built-ins have defaults)
     # 11.14: what session notes asked for (app/gym/notes.py), and a step up or down an exercise takes once, next time.
     note_actions: list[dict[str, Any]] = Field(default_factory=list, max_length=200)
@@ -318,7 +322,8 @@ class GymDoc(BaseModel):
     # 12.15 (app/gym/smarter.py): plateau changes tried, lift goals, next-day soreness, missed-day decisions, and
     # days moved ("move the week back a day": date -> routine day index).
     plateaus: list[dict[str, Any]] = Field(default_factory=list, max_length=200)
-    lift_goals: list[dict[str, Any]] = Field(default_factory=list, max_length=20)
+    # 12.68: one list with My SETSTRA (app/gym/liftgoals.py), so as many as it can send. `reps` as there: none is an estimated 1RM.
+    lift_goals: list[dict[str, Any]] = Field(default_factory=list, max_length=100)
     soreness: list[dict[str, Any]] = Field(default_factory=list, max_length=2000)
     missed: dict[str, str] = Field(default_factory=dict)
     day_moves: dict[str, int] = Field(default_factory=dict)

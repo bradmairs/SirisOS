@@ -566,31 +566,86 @@ def sync_setstra(incoming: list[SetstraGoal], today: date) -> dict[str, list[str
     """12.39: make the yearly goals match My SETSTRA's lift goals. Each goes into the year of its day (`by`): added,
     or changed in place (keeping its id, category and notes). One taken off in SETSTRA is taken off here too, unless
     it was reached: then it stays for the year's review. Goals added by hand on Your year are never touched."""
-    out = _sync("setstra", incoming, today)
-    sync_gym(today)  # a gym-page goal SETSTRA now has too gives way to SETSTRA's
+    # 12.68: onto the SETSTRA page's list first (app/gym/liftgoals.py), then the year follows the list.
+    from app.gym import liftgoals, store as gym_store
+
+    doc = gym_store.load()
+    liftgoals.adopt(doc, _from_setstra(today))
+    liftgoals.take(doc, [g.model_dump() for g in incoming])
+    gym_store.save(doc)
+    _now_setstras(set(liftgoals.sent(doc)))
+    return _follow(doc, today)["setstra"]
+
+
+def _from_setstra(today: date) -> list[dict[str, Any]]:
+    """The yearly goals My SETSTRA sent (12.68: to put them on the SETSTRA page's list, once). One already reached may
+    have been taken off in the app and kept here for the review, so it isn't brought back."""
+    out = []
+    for y, items in _load().items():
+        if not y.isdigit():
+            continue
+        for g in goals(int(y)):
+            if g.from_app == "setstra" and g.by and g.target and (lift_best(g.exercise, int(y), g.reps) or 0) < g.target:
+                name = re.sub(r" [\d.]+ kg( × \d+)?$", "", g.title)
+                out.append({"exercise": g.exercise, "name": name, "target": g.target, "by": g.by, "reps": g.reps})
     return out
+
+
+def _now_setstras(exercises: set[str]) -> None:
+    """A goal set on the SETSTRA page that My SETSTRA has taken: the same yearly goal, keeping its id, category and
+    notes, now the app's."""
+    for y in [k for k in _load() if k.isdigit()]:
+        items = goals(int(y))
+        theirs = {g.exercise for g in items if g.from_app == "setstra"}
+        moved = [g for g in items if g.from_app == "gym" and g.exercise in exercises - theirs]
+        for g in moved:
+            g.from_app = "setstra"
+            if g.notes == NOTES["gym"]:
+                g.notes = NOTES["setstra"]
+        if moved:
+            _save(int(y), items)
+
+
+def adopt_setstra(doc: Any, today: date) -> bool:
+    """12.68: `doc`'s lift goals with those My SETSTRA sent before they were one list. True when it needs saving."""
+    from app.gym import liftgoals
+
+    return "goals" not in doc.setstra and liftgoals.adopt(doc, _from_setstra(today))
 
 
 def sync_gym(today: date) -> dict[str, list[str]]:
     """12.39.2: the same for the lift goals set on the gym page ("Barbell Squat 100 kg by 19 Dec"), which 12.39 left
     out: only the iPhone app's were sent. Run when they're saved and whenever Your year is opened (it writes only when
     something changed). An exercise SETSTRA already has a goal for in that year isn't doubled."""
-    from app.gym import service as gym, store as gym_store
+    from app.gym import store as gym_store
 
     doc = gym_store.load()
+    if adopt_setstra(doc, today):
+        gym_store.save(doc)
+    return _follow(doc, today)["gym"]
+
+
+def _follow(doc: Any, today: date) -> dict[str, dict[str, list[str]]]:
+    """12.68: Your year made to match the one list of lift goals: those My SETSTRA has as "setstra", the rest "gym"."""
+    from app.gym import liftgoals, service as gym
+
     names = gym.exercises(doc)
-    setstra = {(int(y), (x or {}).get("exercise")) for y, v in _load().items() if y.isdigit()
-               for x in v or [] if (x or {}).get("from_app") == "setstra"}
-    incoming = []
+    sent = liftgoals.sent(doc)
+    mine, page = [], []
     for raw in doc.lift_goals or []:
+        ex = raw.get("exercise") or ""
         try:
-            g = SetstraGoal(exercise=raw["exercise"], name=(names.get(raw["exercise"]) or {}).get("name", "")[:80],
-                            target=raw["target"], by=raw["by"])
+            name = (sent.get(ex) or {}).get("name") or (names.get(ex) or {}).get("name", "")
+            g = SetstraGoal(exercise=ex, name=name[:80], target=raw["target"], by=raw["by"], reps=raw.get("reps"))
         except (KeyError, TypeError, ValueError):
             continue
-        if (int(g.by[:4]), g.exercise) not in setstra:
-            incoming.append(g)
-    return _sync("gym", incoming, today)
+        (mine if ex in sent else page).append(g)
+    nothing: dict[str, list[str]] = {"added": [], "changed": [], "removed": [], "kept": []}
+    out = {"setstra": _sync("setstra", mine, today) if "goals" in doc.setstra else nothing}
+    setstra = {(int(y), (x or {}).get("exercise")) for y, v in _load().items() if y.isdigit()
+               for x in v or [] if (x or {}).get("from_app") == "setstra"}
+    out["gym"] = _sync("gym", [g for g in page if (int(g.by[:4]), g.exercise) not in setstra], today)
+    return out
 
 
 def _sync(app: str, incoming: list[SetstraGoal], today: date) -> dict[str, list[str]]:
