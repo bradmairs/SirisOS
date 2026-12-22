@@ -32,7 +32,8 @@ describe("<NotificationSettings /> (12.55: the iPhone app's)", () => {
     render(<NotificationSettings />);
     const file = new File(["-----BEGIN PRIVATE KEY-----"], "AuthKey_ABC1234567.p8");
     if (!file.text) Object.defineProperty(file, "text", { value: async () => "-----BEGIN PRIVATE KEY-----" });
-    await userEvent.upload(await screen.findByLabelText("The .p8 file"), file, { applyAccept: false });
+    expect(await screen.findByLabelText("The .p8 file")).not.toHaveAttribute("accept");  // a filter greys .p8 out
+    await userEvent.upload(screen.getByLabelText("The .p8 file"), file);
     expect(await screen.findByDisplayValue("ABC1234567")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save the key" })).toBeDisabled();
     await userEvent.type(screen.getByLabelText("Team ID"), "TEAM123456");
@@ -40,6 +41,22 @@ describe("<NotificationSettings /> (12.55: the iPhone app's)", () => {
     expect(await screen.findByText(/Send a test to check it/)).toBeInTheDocument();
     expect(JSON.parse(String(calls.find((c) => c.url.endsWith("/key"))!.init.body))).toEqual({ p8: "-----BEGIN PRIVATE KEY-----", key_id: "ABC1234567", team_id: "TEAM123456" });
     expect(screen.queryByLabelText("The .p8 file")).not.toBeInTheDocument();
+  });
+
+  it("says when the file chosen isn't a key, or couldn't be read", async () => {
+    signIn();
+    mockFetch({ "/api/v1/push/phones": () => jsonResponse(off) });
+    render(<NotificationSettings />);
+    const pick = async (name: string, text: string) => {
+      const file = new File([text], name);
+      Object.defineProperty(file, "text", { value: async () => text });
+      await userEvent.upload(await screen.findByLabelText("The .p8 file"), file);
+    };
+    await pick("notes.txt", "hello");
+    expect(await screen.findByRole("alert")).toHaveTextContent("notes.txt isn't an Apple .p8 key file");
+    await pick("AuthKey_ABC1234567.p8", "");
+    expect(await screen.findByText(/download it first/)).toBeInTheDocument();
+    expect(screen.getByText("Choose the .p8 file")).toBeInTheDocument();
   });
 
   it("says where to turn them on when no iPhone has", async () => {
