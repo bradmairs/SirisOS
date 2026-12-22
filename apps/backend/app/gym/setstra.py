@@ -21,17 +21,28 @@ form cues, and assisted and per-side. SETSTRA brings SirisOS's changes to all of
 `GET /api/v1/gym/export.json`, compared three ways against what the two last agreed on, as workouts are. A workout
 that arrives still using an exercise merged away here is moved onto the one it went into, so a merge on either side
 never brings the old exercise back.
+
+**And the rest (12.68).** Lift goals are one list (app/gym/liftgoals.py), and the sync also carries gyms, the settings
+that change the training, exercise notes, plateau changes, soreness, missed workouts, moved days, and what you've said
+isn't a duplicate or needs no fix. `setstra_sync` in the export says this SirisOS keeps them.
 """
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from collections.abc import Callable
+from datetime import date, datetime, timedelta
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
 from app.gym import library, service, store
+from app.services.inputs import IsoDay
 
+ISO = r"^\d{4}-\d{2}-\d{2}$"
+
+# 12.68: which of My SETSTRA's lists are kept here, in the export. 2: everything in 12.43, and lift goals, gyms, training
+# settings, exercise notes, plateau changes, soreness, missed workouts, moved days, and "not the same" and "keep as it is".
+SYNC_LEVEL = 2
 MAX_ROUTINE_DELETES = 3  # 12.43: routines deleted in SETSTRA at once; more is refused, as for workouts
 MAX_DELETES = 5  # a sync that wants to delete more than this is refused: it's far more likely a phone lost its store
 REMOVED_KEPT = 500
@@ -71,6 +82,17 @@ class SetstraSync(BaseModel):
     niggles_deleted: list[str] = Field(default_factory=list, max_length=50)
     cues: dict[str, str] = Field(default_factory=dict, max_length=1000)  # "" takes a cue away
     loading: dict[str, dict[str, bool | None]] = Field(default_factory=dict, max_length=1000)
+    # 12.68: the rest, each item checked on its own in the same way. A null takes one away.
+    gyms: list[dict[str, Any]] = Field(default_factory=list, max_length=20)
+    gyms_deleted: list[str] = Field(default_factory=list, max_length=20)
+    training: dict[str, Any] = Field(default_factory=dict, max_length=40)  # settings, by TRAINING's names
+    exercise_notes: dict[str, str] = Field(default_factory=dict, max_length=1000)  # "" takes a note away
+    plateaus: list[dict[str, Any]] = Field(default_factory=list, max_length=200)
+    soreness: list[dict[str, Any]] = Field(default_factory=list, max_length=2000)
+    missed: dict[str, str | None] = Field(default_factory=dict, max_length=400)
+    day_moves: dict[str, int | None] = Field(default_factory=dict, max_length=400)
+    not_duplicates: list[list[str]] = Field(default_factory=list, max_length=500)
+    fixes_kept: list[str] = Field(default_factory=list, max_length=500)
 
 
 class Applied(BaseModel):
@@ -87,6 +109,7 @@ class Applied(BaseModel):
     measurements: int = 0
     niggles: int = 0
     cues: int = 0
+    training: int = 0  # 12.68: gyms, training settings, notes, plateaus, soreness, missed and moved days
     skipped: list[str] = Field(default_factory=list)  # what couldn't be read, by id: the rest still went in
     notes: list[str] = Field(default_factory=list)  # workouts whose note is new or changed: read by the note rules and model
     efforts: list[str] = Field(default_factory=list)  # 12.61: workouts whose effort SETSTRA scored again, nothing else changed
@@ -296,6 +319,157 @@ def _everything_else(doc: store.GymDoc, body: SetstraSync, out: Applied) -> None
             out.cues += 1
 
 
+# My SETSTRA's settings that change the training, not how the app looks.
+TRAINING = ("increment", "rest_s", "rest_between_s", "warmups", "warmup_steps", "deload_until", "deload_snoozed_until",
+            "weekly_goal", "current_gym")
+
+
+class _Change(BaseModel):
+    kind: Literal["reps", "set", "variation"]
+    reps: str | None = Field(default=None, max_length=12, pattern=r"^\d{1,3}(-\d{1,3})?$")
+    exercise: str | None = Field(default=None, max_length=60)
+    text: str = Field(max_length=200)
+
+
+class _Plateau(BaseModel):
+    exercise: str = Field(min_length=1, max_length=60)
+    change: _Change
+    start: IsoDay = Field(pattern=ISO)
+    until: IsoDay = Field(pattern=ISO)
+    base: float = Field(ge=0, le=2000)
+    status: Literal["trying", "declined", "done"]
+    outcome: Literal["worked", "didn't"] | None = None
+    result: float | None = Field(default=None, ge=0, le=2000)
+
+
+class _Sore(BaseModel):
+    date: IsoDay = Field(pattern=ISO)
+    session: str = Field(max_length=60)
+    muscle: str = Field(min_length=1, max_length=30)
+    level: int = Field(ge=0, le=2)
+
+
+def _is_day(v: str) -> bool:
+    try:
+        return len(v) == 10 and date.fromisoformat(v).isoformat() == v
+    except ValueError:
+        return False
+
+
+def _upsert(kept: list[dict[str, Any]], new: list[dict[str, Any]], keys: tuple[str, ...]) -> tuple[list[dict[str, Any]], int]:
+    """`kept` with each of `new` in place of the one with the same `keys`, or added."""
+    at = {tuple(x.get(k) for k in keys): i for i, x in enumerate(kept)}
+    out, n = list(kept), 0
+    for x in new:
+        key = tuple(x.get(k) for k in keys)
+        if key in at:
+            if out[at[key]] == x:
+                continue
+            out[at[key]] = x
+        else:
+            at[key] = len(out)
+            out.append(x)
+        n += 1
+    return out, n
+
+
+def _settings_with(doc: store.GymDoc, changes: dict[str, Any]) -> store.Settings:
+    """The settings with `changes`, checked. The bar and plates follow the current gym's."""
+    return store.Settings.model_validate({**doc.settings.model_dump(), **changes})
+
+
+def _training(doc: store.GymDoc, body: SetstraSync, out: Applied) -> None:
+    """12.68: what else My SETSTRA keeps that SirisOS has a place for."""
+    moved = merged_into(doc)
+
+    def take(changes: dict[str, Any], what: str) -> None:
+        try:
+            new = _settings_with(doc, changes)
+        except ValueError:
+            out.skipped.append(what)
+            return
+        if new.model_dump() != doc.settings.model_dump():
+            doc.settings = new
+            out.training += 1
+
+    for raw in body.gyms:
+        gid = str(raw.get("id") or "")[:40]
+        gyms = [g.model_dump() for g in doc.settings.gyms]
+        i = next((i for i, g in enumerate(gyms) if g["id"] == gid), None)
+        gyms = [*gyms, raw] if i is None else [*gyms[:i], {**gyms[i], **raw}, *gyms[i + 1:]]
+        take({"gyms": gyms}, f"gym {gid or '?'}")
+    left = [g.model_dump() for g in doc.settings.gyms if g.id not in set(body.gyms_deleted)]
+    if left and len(left) < len(doc.settings.gyms):  # there's always one
+        take({"gyms": left}, "gyms_deleted ?")
+    for name, value in body.training.items():
+        if name not in TRAINING:
+            continue
+        if name == "current_gym" and value not in {g.id for g in doc.settings.gyms}:
+            out.skipped.append("training current_gym")
+            continue
+        if name in ("deload_until", "deload_snoozed_until") and value is not None and not _is_day(str(value)):
+            out.skipped.append(f"training {name}")
+            continue
+        take({name: value}, f"training {name}")
+
+    for ex, text in body.exercise_notes.items():
+        ex, text = moved.get(ex, ex)[:60], (text or "").strip()[:1000]
+        if (doc.exercise_notes.get(ex) or "") != text:
+            if text:
+                doc.exercise_notes[ex] = text
+            else:
+                doc.exercise_notes.pop(ex, None)
+            out.training += 1
+
+    def read(kind: type[BaseModel], items: list[dict[str, Any]], what: str, name: Callable[[dict[str, Any]], str]) -> list[dict[str, Any]]:
+        good = []
+        for raw in items:
+            try:
+                good.append(kind.model_validate(raw).model_dump(exclude_none=True))
+            except ValueError:
+                out.skipped.append(f"{what} {name(raw)}"[:120])
+        return good
+
+    tried = read(_Plateau, body.plateaus, "plateau", lambda r: f"{r.get('exercise')}|{r.get('start')}")
+    for p in tried:
+        p["exercise"] = moved.get(p["exercise"], p["exercise"])
+    doc.plateaus, n = _upsert(doc.plateaus, tried, ("exercise", "start"))
+    doc.plateaus = sorted(doc.plateaus, key=lambda p: str(p.get("start") or ""))[-200:]
+    sore = read(_Sore, body.soreness, "sore", lambda r: f"{r.get('date')}|{r.get('session')}|{r.get('muscle')}")
+    doc.soreness, m = _upsert(doc.soreness, sore, ("date", "session", "muscle"))
+    doc.soreness = sorted(doc.soreness, key=lambda r: str(r.get("date") or ""))[-2000:]
+    out.training += n + m
+
+    for day, choice in body.missed.items():
+        if not _is_day(day) or choice not in (None, "today", "shift", "skip"):
+            out.skipped.append(f"missed {day[:20]}")
+        elif doc.missed.get(day) != choice:
+            if choice is None:
+                doc.missed.pop(day, None)
+            else:
+                doc.missed[day] = choice
+            out.training += 1
+    for day, to in body.day_moves.items():
+        if not _is_day(day) or (to is not None and not -1 <= to <= 13):
+            out.skipped.append(f"move {day[:20]}")
+        elif doc.day_moves.get(day) != to:
+            if to is None:
+                doc.day_moves.pop(day, None)
+            else:
+                doc.day_moves[day] = to
+            out.training += 1
+
+    pairs = {tuple(sorted(p)) for p in doc.not_duplicates}
+    for pair in body.not_duplicates:  # only ever added to, on both sides
+        if len(pair) == 2 and tuple(sorted(pair)) not in pairs and len(doc.not_duplicates) < 500:
+            doc.not_duplicates.append([x[:60] for x in pair])
+            pairs.add(tuple(sorted(pair)))
+            out.training += 1
+    fixes = [x[:60] for x in body.fixes_kept if x[:60] not in doc.settings.fixes_kept]
+    if fixes:
+        take({"fixes_kept": [*doc.settings.fixes_kept, *dict.fromkeys(fixes)][:500]}, "fixes_kept ?")
+
+
 def body_routines(body: SetstraSync) -> list[store.Routine]:
     """The routines in a sync that can be read (for which one's on)."""
     out = []
@@ -338,6 +512,7 @@ def apply(doc: store.GymDoc, body: SetstraSync, now: datetime | None = None) -> 
             mine[e.id] = len(doc.exercises) - 1
             out.exercises += 1
     _everything_else(doc, body, out)
+    _training(doc, body, out)
     known = service.exercises(doc)
     for s in body.sessions:
         follow_merges(s, moved)  # 12.43
@@ -365,6 +540,8 @@ def apply(doc: store.GymDoc, body: SetstraSync, now: datetime | None = None) -> 
         if was is not None:
             if s.feel is None:
                 s.feel = was.feel
+            if s.rating is None:  # 12.68
+                s.rating = was.rating
             if was.effort and not scored_by_setstra(s.effort):
                 s.effort = was.effort  # SirisAI's verdict stays with the workout, unless SETSTRA scored it (12.61)
             s.review = was.review

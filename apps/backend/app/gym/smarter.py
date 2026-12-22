@@ -26,7 +26,7 @@ from datetime import date, timedelta
 from statistics import median
 from typing import Any
 
-from app.gym import service
+from app.gym import liftgoals, service
 from app.gym.store import GymDoc, counted
 
 ASK_PER_SESSION = 3
@@ -236,17 +236,28 @@ def weak_spots(doc: GymDoc, today: date) -> list[dict[str, Any]]:
 
 # -- lift goals ------------------------------------------------------------------------------------------------------------------
 
+def _goal_value(row: dict[str, Any], reps: int | None) -> float | None:
+    """A workout's number for a goal, as My SETSTRA has it (12.68): its best estimated 1RM, or with `reps` the heaviest
+    set lifted for at least that many."""
+    if reps is None:
+        return row["e1rm"]
+    loads = [(x.get("load") if x.get("assisted") else x.get("weight")) for x in row["sets"] if (x.get("reps") or 0) >= reps]
+    return max((w for w in loads if w), default=None)
+
+
 def goal_view(doc: GymDoc, today: date) -> list[dict[str, Any]]:
     names = service.exercises(doc)
     out = []
     for g in doc.lift_goals:
-        rows = [r for r in service.history(doc, g["exercise"]) if r["e1rm"] and r["date"] >= (today - timedelta(weeks=12)).isoformat()]
+        reps = g.get("reps")
+        since = (today - timedelta(weeks=12)).isoformat()
+        rows = [(r["date"], v) for r in service.history(doc, g["exercise"]) if r["date"] >= since and (v := _goal_value(r, reps))]
         by = date.fromisoformat(g["by"])
-        now = max((r["e1rm"] for r in rows[-3:]), default=None)
+        now = max((v for _, v in rows[-3:]), default=None)
         slope = None
         if len(rows) >= 3:
-            xs = [(date.fromisoformat(r["date"]) - today).days / 7 for r in rows]
-            ys = [r["e1rm"] for r in rows]
+            xs = [(date.fromisoformat(d) - today).days / 7 for d, _ in rows]
+            ys = [v for _, v in rows]
             mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
             den = sum((x - mx) ** 2 for x in xs)
             slope = sum((x - mx) * (y - my) for x, y in zip(xs, ys, strict=False)) / den if den else None
@@ -255,8 +266,9 @@ def goal_view(doc: GymDoc, today: date) -> list[dict[str, Any]]:
         need = round((g["target"] - now) / weeks, 2) if now is not None else None
         done = now is not None and now >= g["target"]
         state = "done" if done else "no data" if now is None else "on pace" if projected is not None and projected >= g["target"] else "behind"
-        name = names.get(g["exercise"], {}).get("name", g["exercise"])
-        text = (f"{name}: {g['target']:g} kg by {by:%-d %b}." + (f" Now about {now:g}." if now else "")
+        name = names.get(g["exercise"], {}).get("name") or (liftgoals.sent(doc).get(g["exercise"]) or {}).get("name") or g["exercise"]
+        what = "" if reps is None else " one-rep max" if reps == 1 else f" for {reps} reps"
+        text = (f"{name}: {g['target']:g} kg{what} by {by:%-d %b}." + (f" Now about {now:g}." if now else "")
                 + (" Done!" if done else f" On pace for {projected:g}." if state == "on pace" else
                    f" At this rate {projected:g}: it needs {need:g} kg a week." if projected is not None and need else ""))
         out.append({**g, "name": name, "now": now, "projected": projected, "per_week_needed": need, "state": state, "text": text})
@@ -267,7 +279,7 @@ def goal_note(doc: GymDoc, exercise: str, today: date) -> str | None:
     g = next((x for x in goal_view(doc, today) if x["exercise"] == exercise and x["state"] in ("on pace", "behind")), None)
     if not g:
         return None
-    return f"Goal {g['target']:g} by {date.fromisoformat(g['by']):%-d %b}: " + ("on pace." if g["state"] == "on pace" else f"behind, so push the top set when it moves well.")
+    return f"Goal {g['target']:g}{' × ' + str(g['reps']) if g.get('reps') else ''} by {date.fromisoformat(g['by']):%-d %b}: " + ("on pace." if g["state"] == "on pace" else f"behind, so push the top set when it moves well.")
 
 
 # -- gym and running ----------------------------------------------------------------------------------------------------------------
@@ -429,7 +441,10 @@ def recovery_factor(doc: GymDoc, muscle: str) -> float:
 
 def overview(doc: GymDoc, today: date) -> dict[str, Any]:
     """What Gym's Today page shows from all of this."""
-    return {"plateaus": plateaus(doc, today), "weak_spots": weak_spots(doc, today), "goals": goal_view(doc, today),
+    names = service.exercises(doc)
+    tried = plateaus(doc, today)
+    tried["trying"] = [{**p, "name": names.get(p["exercise"], {}).get("name", p["exercise"])} for p in tried["trying"]]
+    return {"plateaus": tried, "weak_spots": weak_spots(doc, today), "goals": goal_view(doc, today),
             "running": with_running(doc, today), "missed": missed(doc, today), "soreness": soreness_due(doc, today),
             "sore_prone": prone(doc)}
 

@@ -74,7 +74,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from app.auth import require_user
-from app.gym import active, builder, coach, good, images, importer, notes, service, setstra, smarter, store, templates, tidy, watch
+from app.gym import active, builder, coach, good, images, importer, liftgoals, notes, service, setstra, smarter, store, templates, tidy, watch
 from app.hub import sirisai_api
 from app.hub.service import Hub, get_hub
 from app.tasks import service as tasks
@@ -617,6 +617,7 @@ def exercise(exercise_id: str) -> dict[str, Any]:
             "history": list(reversed(rows[-30:])), "fitness": watch.fitness(doc, exercise_id),
             "videos": [v.model_dump(exclude={"file"}) for v in sorted(doc.videos, key=lambda v: v.date, reverse=True) if v.exercise == exercise_id],
             "cues": doc.cues.get(exercise_id) or _library_cues(exercise_id), "cues_yours": exercise_id in doc.cues,
+            "note": doc.exercise_notes.get(exercise_id, ""),  # 12.68: from My SETSTRA
             "percents": service.percent_chart(doc, exercise_id),
             "image": images.choice(doc, exercise_id, ex.get("name", exercise_id), ex.get("equipment", ""))}
 
@@ -911,6 +912,8 @@ async def save_session(body: store.Session, hub: Hub = Depends(get_hub)) -> dict
     was = next((s for s in doc.sessions if s.id == body.id), None)
     if body.feel is None and was is not None:
         body.feel = was.feel
+    if body.rating is None and was is not None:
+        body.rating = was.rating  # 12.68: correcting a workout here keeps how hard it was
     if was and was.effort and not body.effort:
         body.effort = was.effort  # the Watch's verdict is kept on the server; the phone doesn't send it back
     doc.sessions = [s for s in doc.sessions if s.id != body.id]
@@ -1648,8 +1651,14 @@ def export_csv() -> Response:
 
 @router.get("/export.json")
 def export_json() -> Response:
+    from app.goals import service as year_goals
+
     doc = store.load()
-    return Response(doc.model_dump_json(indent=1), media_type="application/json",
+    if year_goals.adopt_setstra(doc, tasks.today()):
+        store.save(doc)
+    # 12.68: which of My SETSTRA's lists this SirisOS keeps, so the app never reads one it doesn't know as emptied.
+    body = {"setstra_sync": setstra.SYNC_LEVEL, **doc.model_dump(mode="json")}
+    return Response(json.dumps(body, indent=1, ensure_ascii=False), media_type="application/json",
                     headers={"Content-Disposition": f'attachment; filename="sirisgym-{tasks.today().isoformat()}.json"'})
 
 
@@ -1685,6 +1694,7 @@ class LiftGoal(BaseModel):
     exercise: str = Field(min_length=1, max_length=60)
     target: float = Field(gt=0, le=1000)
     by: IsoDay = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    reps: int | None = Field(default=None, ge=1, le=100)  # 12.68: as in My SETSTRA; none is an estimated 1RM
 
 
 class MissedRequest(BaseModel):
@@ -1704,7 +1714,10 @@ class MoveRequest(BaseModel):
 @router.get("/smart")
 def smart_overview() -> dict[str, Any]:
     """Plateaus, weak spots, lift goals, the week with running, a missed workout and yesterday's soreness."""
+    from app.goals import service as year_goals
+
     doc = store.load()
+    year_goals.adopt_setstra(doc, tasks.today())  # 12.68: My SETSTRA's goals show here (saved below)
     out = smarter.overview(doc, tasks.today())
     store.save(doc)  # a finished plateau change gets its outcome
     return out
@@ -1723,13 +1736,15 @@ def plateau_breaker(exercise_id: str, body: BreakerRequest) -> dict[str, Any]:
 
 @router.put("/lift-goals")
 def lift_goals(goals: list[LiftGoal]) -> dict[str, Any]:
+    from app.goals import service as year_goals
+
     doc = store.load()
-    names = service.exercises(doc)
+    year_goals.adopt_setstra(doc, tasks.today())
+    names = set(service.exercises(doc)) | {g.get("exercise") for g in doc.lift_goals}
     if any(g.exercise not in names for g in goals):
         raise HTTPException(status_code=422, detail="An exercise in a goal isn't one SETSTRA knows.")
-    doc.lift_goals = [g.model_dump() for g in goals][:20]
+    liftgoals.put(doc, [g.model_dump(exclude_unset=True) for g in goals])
     store.save(doc)
-    from app.goals import service as year_goals
 
     year_goals.sync_gym(tasks.today())  # 12.39.2: onto Your year too
     return {"goals": smarter.goal_view(doc, tasks.today())}

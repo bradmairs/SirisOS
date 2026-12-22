@@ -178,7 +178,7 @@ export function TodayView({ g, onChange }: { g: Gym; onChange: () => void }) {
       <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="This week">
         <header className="widget__head"><Flame aria-hidden="true" /><span>This week</span></header>
         <div className="metrics">
-          <div><div className="metric__value">{g.week.sessions}</div><div className="metric__label">Workouts</div></div>
+          <div><div className="metric__value">{g.week.sessions}{g.settings.weekly_goal ? ` of ${g.settings.weekly_goal}` : ""}</div><div className="metric__label">Workouts</div></div>
           <div><div className="metric__value">{Math.round(g.week.volume).toLocaleString()}</div><div className="metric__label">Volume ({g.settings.unit})</div></div>
           <div><div className="metric__value">{g.streak_weeks}</div><div className="metric__label">Weeks in a row</div></div>
           {(g.week.cardio_min ?? 0) > 0 && <div><div className="metric__value">{g.week.cardio_min}</div><div className="metric__label">Cardio min{g.week.cardio_km ? ` · ${g.week.cardio_km} km` : ""}</div></div>}
@@ -287,7 +287,7 @@ export function RecentList({ g, items }: { g: Gym; items?: Gym["recent"] }) {
           <li key={s.id} className="item">
             <button type="button" className="item__text house__pick" onClick={() => setOpen(s.id)}>
               <span className="item__title">{s.title}</span>
-              <span className="item__subtitle">{fmtDay(s.date)}{s.minutes ? ` · ${s.minutes} min` : ""} · {setsOf(s.sets)} · {Math.round(s.volume).toLocaleString()} {g.settings.unit}{s.held ? " · left out of your stats" : ""}</span>
+              <span className="item__subtitle">{fmtDay(s.date)}{s.minutes ? ` · ${s.minutes} min` : ""} · {setsOf(s.sets)} · {Math.round(s.volume).toLocaleString()} {g.settings.unit}{s.rating ? ` · ${s.rating}/10 hard` : ""}{s.held ? " · left out of your stats" : ""}</span>
             </button>
             <ChevronRight size={16} className="muted" aria-hidden="true" />
           </li>
@@ -327,6 +327,7 @@ export function SessionSheet({ id, unit, onClose }: { id: string; unit: string; 
               {[s.watch.avg_hr && `${Math.round(s.watch.avg_hr)} bpm average`, s.watch.max_hr && `${Math.round(s.watch.max_hr)} max`, kcal(s.watch.kj), s.watch.minutes && `${s.watch.minutes} min on the Watch`].filter(Boolean).join(" · ")}
             </p>
           )}
+          {s.rating && <p className="muted" style={{ margin: 0 }}>You rated it {s.rating} out of 10 for how hard it was.</p>}
           {s.deload && <p className="muted" style={{ margin: 0 }}>A deload session.</p>}
           {s.id.startsWith("import-") && (s.summary.held || s.review === "real") && (
             <div className="row" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>

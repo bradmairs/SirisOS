@@ -36,7 +36,9 @@ export interface Session { id: string; title: string; started_at: string; ended_
   /** On the phone only (7.8): a saved workout reopened to correct it. Finishing re-saves it (same id) with its own times. */
   editing?: boolean;
   /** How it felt, 1 (awful) to 5 (great), tapped after finishing (8.7). */
-  feel?: number | null }
+  feel?: number | null;
+  /** 12.68: "How hard was it?" in My SETSTRA, 1 to 10. */
+  rating?: number | null }
 export type Progression = "double" | "linear" | "percent";
 export interface PlanExercise { exercise: string; sets: number; reps: string; rest_s: number; note?: string; group?: string | null; progression?: Progression; percents?: number[] }
 /** `weekdays`: 0 = Monday … 6 = Sunday (6.94); empty: in turn. */
@@ -54,6 +56,8 @@ export interface GymSettings {
   /** 8.6: rest after an exercise's last set, and a Shortcut given each rest's seconds (e.g. a Clock timer, for a Live Activity). */
   rest_between_s?: number; shortcut_rest?: string;
   /** 8.8: keep the screen on in a workout; whether Siri has a key for logging sets (the key itself is never sent back). */
+  /** 12.68: workouts a week aimed for, set in My SETSTRA. */
+  weekly_goal?: number | null;
   keep_awake?: boolean; voice_key?: boolean; bodyweight_kg?: number | null;
   /** 11.14: RPE, set types and "how it felt" on the workout screen; off, they're behind More. */
   show_extras?: boolean;
@@ -69,7 +73,9 @@ export interface Fitness { weight: number; first: string; latest: string; times:
 export interface HeatDay { date: string; volume: number; sets: number; muscles: string[] }
 export interface Summary { id: string; title: string; date: string; started_at: string; minutes: number | null; sets: number; exercises: number; volume: number; names: string[];
   /** Imported, and too big to be one workout (7.0): left out of records and stats until you say it's real. */
-  held?: boolean; feel?: number | null }
+  held?: boolean; feel?: number | null;
+  /** 12.68: "How hard was it?" in My SETSTRA, 1 to 10. */
+  rating?: number | null }
 /** 11.14: something a session note asked for: spare a sore area, swap at this gym, or a step up or down next time. */
 export interface NoteAction { id: string; session: string; date: string; kind: "spare" | "swap" | "up" | "down"; area?: string; exercise?: string;
   name?: string; quote: string; text: string; status: string }
@@ -129,6 +135,8 @@ export interface ExerciseDetail {
   series: { date: string; e1rm: number | null; best: number | null; volume: number; reps: number }[];
   history: { session: string; date: string; sets: SetLog[]; e1rm: number | null; volume: number }[];
   fitness?: Fitness | null; videos?: Video[]; cues?: string; cues_yours?: boolean;
+  /** 12.68: your note kept with it in My SETSTRA. */
+  note?: string;
   /** 9.65: 50-95% of your best estimated 1RM, loadable at the current gym (assisted: the help for that share). */
   /** 9.7: its picture: the library's (start and end of the movement) or yours; null for none. */
   image?: ExerciseImageInfo | null;
@@ -173,9 +181,10 @@ async function importFile<T>(file: File, unit: ImportUnit, choices?: Record<stri
 /** 12.15: SETSTRA gets smarter. */
 export interface GymSmart {
   plateaus: { offers: { exercise: string; name: string; best: number; recent: number; change: { kind: string; text: string }; text: string }[];
-    trying: { exercise: string; until: string; change: { text: string } }[]; finished: { exercise: string; text: string }[] };
+    trying: { exercise: string; name?: string; until: string; change: { text: string } }[]; finished: { exercise: string; text: string }[] };
   weak_spots: { id: string; text: string; fix: string | null; why: string }[];
-  goals: { exercise: string; name: string; target: number; by: string; now: number | null; projected: number | null; per_week_needed: number | null; state: string; text: string }[];
+  /** `reps` (12.68): none is an estimated 1RM, else the reps the target has to be lifted for. */
+  goals: { exercise: string; name: string; target: number; by: string; reps?: number | null; now: number | null; projected: number | null; per_week_needed: number | null; state: string; text: string }[];
   running: { clashes: { date: string; day: string; run: string; text: string; move_to: string | null; day_index: number }[]; run_km: number; gym_days: number; heavy: boolean; text: string } | null;
   missed: { date: string; day_index: number; name: string; text: string; impact: string } | null;
   soreness: { date: string; session: string; muscles: string[] } | null;
@@ -185,7 +194,7 @@ export interface GymSmart {
 export const gym = {
   smart: () => api<GymSmart>(`${G}/smart`),
   breaker: (exercise: string, decline = false) => api<unknown>(`${G}/plateaus/${encodeURIComponent(exercise)}`, json({ decline })),
-  setLiftGoals: (goals: { exercise: string; target: number; by: string }[]) => api<{ goals: GymSmart["goals"] }>(`${G}/lift-goals`, { ...json(goals), method: "PUT" }),
+  setLiftGoals: (goals: { exercise: string; target: number; by: string; reps: number | null }[]) => api<{ goals: GymSmart["goals"] }>(`${G}/lift-goals`, { ...json(goals), method: "PUT" }),
   missed: (action: "today" | "shift" | "skip") => api<{ text: string }>(`${G}/missed`, json({ action })),
   soreness: (levels: Record<string, "none" | "bit" | "very">) => api<unknown>(`${G}/soreness`, json({ levels })),
   moveForRun: (date: string, to: string, day_index: number) => api<unknown>(`${G}/running/move`, json({ date, to, day_index })),
