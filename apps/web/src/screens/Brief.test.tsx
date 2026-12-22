@@ -75,6 +75,24 @@ describe("<BriefView />", () => {
     expect(screen.queryByRole("button", { name: /start my day/i })).not.toBeInTheDocument();
   });
 
+  it("shows the year's goals, the most behind first, with this week's step (12.70)", async () => {
+    signIn();
+    const year_goals: Brief["year_goals"] = {
+      year: 2026, through_year: 77, total: 7, behind: 1, on_track: 5, done: 1, more: 5,
+      goals: [
+        { id: "a", title: "Run 1,000 km", kind: "running_km", target: 1000, unit: "km", value: 612.5, percent: 61, state: "behind", done: false, step: "Run 32 km this week: 4 runs of about 8 km." },
+        { id: "b", title: "Bench 100 kg", kind: "lift", target: 100, unit: "kg", value: 97.5, percent: 98, state: "on_track", done: false, step: null },
+      ],
+    };
+    mockFetch({ "/api/v1/brief": () => jsonResponse({ ...BRIEF, year_goals }) });
+    render(<MemoryRouter><BriefView /></MemoryRouter>);
+    const card = await screen.findByRole("region", { name: "2026 goals" });
+    expect(within(card).getByText("1 behind, 5 on track, 1 done · 77% of the year gone")).toBeInTheDocument();
+    expect(within(card).getByText("612.5 of 1,000 km · Run 32 km this week: 4 runs of about 8 km.")).toBeInTheDocument();
+    expect(within(card).getByText("97.5 of 100 kg")).toBeInTheDocument();
+    expect(within(card).getByRole("link", { name: "5 more on Your year" })).toHaveAttribute("href", "/year");
+  });
+
   it("refreshes on demand", async () => {
     signIn();
     const calls = mockFetch({ "/api/v1/brief": () => jsonResponse(BRIEF) });

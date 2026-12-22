@@ -410,6 +410,7 @@ def compose(at: datetime, user: str, parts: dict[str, Any], failed: list[str]) -
         "energy": parts.get("energy"),
         "training": parts.get("training"),
         "gym": parts.get("gym"),
+        "year_goals": parts.get("year_goals"),
         "home": home,
         "apps_attention": attention,
         "brain": brain,
@@ -483,6 +484,7 @@ class BriefService:
                 return None
 
             parts["career"] = _career()
+            from app.assist import goals_steer
             from app.health import service as health_service
 
             if not parts.get("guest_mode"):  # personal, like the rest of health
@@ -490,6 +492,7 @@ class BriefService:
                 parts["readiness"], parts["energy"] = now_health.get("readiness"), now_health.get("energy")
                 parts["training"] = await _safe("training", _training_today(hub), failed)
                 parts["gym"] = _gym_today(at.date(), parts.get("readiness"))
+                parts["year_goals"] = await _safe("goals", goals_steer.for_brief(hub, at.date()), failed)  # 12.70
                 parts["sleep_debt"] = await _safe("sleep", _sleep_debt(hub), failed)  # 12.14
             parts["news"] = await _safe(
                 "news",
