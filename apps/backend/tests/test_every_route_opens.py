@@ -4,11 +4,13 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api import engineering_standards, sirishydro
 from app.entrypoint import app
 from app.gym import store
 from tests.test_hub import AUTH
@@ -33,6 +35,10 @@ def plain_gets() -> list[str]:
 @pytest.fixture
 def client(monkeypatch, tmp_path):
     monkeypatch.setenv("SIRISOS_GYM_PATH", str(tmp_path / "gym.json"))
+
+    # A folder that isn't there and can't be made: looking at the standards must not need to make it.
+    for module in (engineering_standards, sirishydro):
+        monkeypatch.setattr(module, "LIBRARY_ROOT", Path("/proc/no-such-folder/standards"))
 
     async def offline(self, request):  # no test goes out to the internet
         raise httpx.ConnectError("offline", request=request)
