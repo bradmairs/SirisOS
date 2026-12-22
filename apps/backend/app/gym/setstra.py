@@ -39,7 +39,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
 
-from app.gym import library, service, store
+from app.gym import library, service, smarter, store
 from app.services.inputs import IsoDay
 
 ISO = r"^\d{4}-\d{2}-\d{2}$"
@@ -474,6 +474,7 @@ def _training(doc: store.GymDoc, body: SetstraSync, out: Applied) -> None:
         p["exercise"] = moved.get(p["exercise"], p["exercise"])
     doc.plateaus, n = _upsert(doc.plateaus, tried, ("exercise", "start"))
     doc.plateaus = sorted(doc.plateaus, key=lambda p: str(p.get("start") or ""))[-200:]
+    smarter.drop_extra(doc)  # 12.72.3: however many the phone holds, only a few are being tried
     sore = read(_Sore, body.soreness, "sore", lambda r: f"{r.get('date')}|{r.get('session')}|{r.get('muscle')}")
     doc.soreness, m = _upsert(doc.soreness, sore, ("date", "session", "muscle"))
     doc.soreness = sorted(doc.soreness, key=lambda r: str(r.get("date") or ""))[-2000:]

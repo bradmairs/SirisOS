@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.entrypoint import app
-from app.gym import service, smarter, store, tidy
+from app.gym import library, service, smarter, store, tidy
 from app.tasks import service as tasks
 from tests.test_hub import AUTH
 
@@ -95,6 +95,31 @@ def test_no_more_than_three_breakers_are_offered_or_tried_at_once():
     assert smarter.plateaus(doc, TODAY)["offers"] == []
     with pytest.raises(KeyError):
         smarter.start_breaker(doc, "deadlift", TODAY)
+
+
+def test_a_long_list_of_breakers_is_cut_to_three_and_none_come_back(client):
+    """12.72.3: 20 started the same day all showed, and would all have reported a result on the day they ended."""
+    lifts = sorted(library.BUILTIN)[:20]
+    change = {"kind": "reps", "reps": "4-6", "text": "5s"}
+    one = {"change": change, "start": TODAY.isoformat(), "base": 100, "until": (TODAY + timedelta(days=21)).isoformat(), "status": "trying"}
+    doc = store.GymDoc(routines=[routine([("All", lifts[:6], [])])], plateaus=[{**one, "exercise": ex} for ex in lifts])
+    doc.plateaus.append({**one, "exercise": "my-gone"})
+    store.save(doc)
+    assert [p["exercise"] for p in client.get("/api/v1/gym/smart", headers=AUTH).json()["plateaus"]["trying"]] == lifts[:3]
+    plan = client.get(f"/api/v1/gym/plan?routine={doc.routines[0].id}", headers=AUTH).json()["exercises"]
+    assert sum(1 for e in plan if e.get("breaker")) == 3
+    kept = store.load()
+    assert len(kept.plateaus) == 21 and sum(p["status"] == "declined" for p in kept.plateaus) == 17
+    later = smarter.plateaus(kept, TODAY + timedelta(days=22))
+    assert len(later["finished"]) == 3 and later["trying"] == []
+
+
+def test_a_breaker_after_others_ended_has_room():
+    lifts = sorted(library.BUILTIN)[:4]
+    one = {"change": {"kind": "set", "text": "one more working set"}, "base": 100, "status": "trying"}
+    doc = store.GymDoc(plateaus=[{**one, "exercise": ex, "start": "2026-11-01", "until": "2026-11-22"} for ex in lifts[:3]])
+    doc.plateaus.append({**one, "exercise": lifts[3], "start": TODAY.isoformat(), "until": (TODAY + timedelta(days=21)).isoformat()})
+    assert smarter.plateaus(doc, TODAY)["trying"] == [doc.plateaus[3]]
 
 
 def test_a_merge_takes_the_plateau_breaker_with_it():
