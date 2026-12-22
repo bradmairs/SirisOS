@@ -167,6 +167,14 @@ def test_gyms_settings_notes_and_decisions_are_kept(client):
     assert out["settings"]["weekly_goal"] is None and out["exercise_notes"] == {} and out["missed"] == {} and out["day_moves"] == {"2026-12-24": -1}
 
 
+def test_breakers_past_three_from_the_phone_go_back_turned_down(client):
+    lifts = ["bench-press", "back-squat", "deadlift", "leg-press", "overhead-press"]
+    client.post(SYNC, headers=AUTH, json={"plateaus": [
+        {"exercise": ex, "change": {"kind": "reps", "reps": "4-6", "text": "5s"}, "start": "2026-12-20", "until": "2027-01-10", "base": 100,
+         "status": "trying"} for ex in lifts]})
+    assert sorted(p["status"] for p in exported(client)["plateaus"]) == ["declined"] * 2 + ["trying"] * 3
+
+
 def test_one_that_cant_be_read_is_named_and_the_rest_go_in(client):
     r = client.post(SYNC, headers=AUTH, json={
         "gyms": [{"id": "bad", "name": "Bad", "bar": 900}, {"id": "ok", "name": "OK"}], "training": {"rest_s": 5000, "warmups": False, "deload_until": "soon"},

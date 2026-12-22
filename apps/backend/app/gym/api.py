@@ -707,6 +707,7 @@ async def plan(routine: str, day: int | None = Query(default=None, ge=0, le=13),
     warmed: set[str] = set()
     todays = d.exercises[:coach.short_day(len(d.exercises))] if mode == "short" else d.exercises
     ask = smarter.ask_rir(doc, [x.exercise for x in todays], tasks.today())  # 12.15: "how many more could you have done?"
+    smarter.drop_extra(doc)
     for p in todays:
         p, breaker = smarter.apply_breaker(doc, p)  # 12.15: a plateau change being tried
         spared = coach.spare(doc, p.exercise, gym)  # a sore spot (7.1): swap to something that spares it

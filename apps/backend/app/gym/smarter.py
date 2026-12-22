@@ -114,11 +114,29 @@ def _changes(doc: GymDoc, exercise: str, reps: str) -> list[dict[str, Any]]:
     return sorted(out, key=lambda c: -worked[c["kind"]])
 
 
+def drop_extra(doc: GymDoc) -> int:
+    """Breakers started while MOST_BREAKERS others were on count as turned down (12.72.3), so they don't show, change a
+    workout or report a result. The first started count, and finished ones held their place while they ran. Nothing is
+    deleted. One for an exercise that's gone takes no place. How many were dropped."""
+    names = service.exercises(doc)
+    known = [p for p in doc.plateaus if p.get("exercise") in names]
+    held = [p for p in known if p.get("status") == "done"]
+    dropped = 0
+    for p in sorted((p for p in known if p.get("status") == "trying"), key=lambda p: (p["start"], p["exercise"])):
+        if sum(1 for h in held if h["start"] <= p["start"] <= h.get("until", "")) < MOST_BREAKERS:
+            held.append(p)
+        else:
+            p["status"] = "declined"
+            dropped += 1
+    return dropped
+
+
 def plateaus(doc: GymDoc, today: date) -> dict[str, Any]:
     """Stalled lifts in the active routine with the change to try, what's being tried, and how finished ones went."""
+    drop_extra(doc)
     active = next((r for r in doc.routines if r.active), None)
     names = service.exercises(doc)
-    trying = {p["exercise"]: p for p in doc.plateaus if p.get("status") == "trying"}
+    trying = {p["exercise"]: p for p in doc.plateaus if p.get("status") == "trying" and p["exercise"] in names}
     offers = []
     # At most MOST_BREAKERS lifts at once (12.72.1): more filled SETSTRA's Today and changed every lift.
     room = MOST_BREAKERS - sum(1 for p in trying.values() if p.get("until", "") >= today.isoformat())
@@ -149,11 +167,12 @@ def plateaus(doc: GymDoc, today: date) -> dict[str, Any]:
             p["status"] = "done"
             p["outcome"] = "worked" if best and best > p["base"] else "didn't"
             p["result"] = round(best, 1) if best else None
-        if p.get("status") == "done" and p.get("until", "") >= (today - timedelta(days=14)).isoformat():
-            name = names.get(p["exercise"], {}).get("name", p["exercise"])
+        if p.get("status") == "done" and p["exercise"] in names and p.get("until", "") >= (today - timedelta(days=14)).isoformat():
+            name = names[p["exercise"]].get("name", p["exercise"])
             finished.append({**p, "text": f"{p['change']['text'].capitalize()} for {name}: "
                              + (f"it worked, from {p['base']:g} to {p['result']:g}." if p["outcome"] == "worked" else "it didn't move it. Next time, something else.")})
-    return {"offers": offers, "trying": list(trying.values()), "finished": finished}
+    finished = sorted(finished, key=lambda f: (f["until"], f["exercise"]))[-MOST_BREAKERS:]  # 12.72.3: Today never fills with results
+    return {"offers": offers, "trying": [p for p in trying.values() if p["status"] == "trying"], "finished": finished}
 
 
 def start_breaker(doc: GymDoc, exercise: str, today: date, decline: bool = False) -> dict[str, Any]:
