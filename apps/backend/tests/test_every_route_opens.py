@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from app.api import engineering_standards, sirishydro
 from app.entrypoint import app
 from app.gym import store
+from app.hub import service as hub_service
 from tests.test_hub import AUTH
 
 # These never finish: they're streams, kept open for changes.
@@ -35,6 +36,7 @@ def plain_gets() -> list[str]:
 @pytest.fixture
 def client(monkeypatch, tmp_path):
     monkeypatch.setenv("SIRISOS_GYM_PATH", str(tmp_path / "gym.json"))
+    monkeypatch.setattr(hub_service, "_hub", hub_service.Hub({}))  # nothing set up: not a SirisAI an earlier test made
 
     # A folder that isn't there and can't be made: looking at the standards must not need to make it.
     for module in (engineering_standards, sirishydro):
