@@ -1,14 +1,19 @@
 name: Release
 
-# Merging a version bump (VERSION) to main tags it vX.Y.Z and publishes a
-# GitHub release from docs/releases/X.YY.md. See docs/releases.md.
+# Every merge to main: each release note waiting in docs/releases/next gets the next version number, and each new
+# version is tagged vX.Y.Z and published from its notes. See docs/releases.md.
 on:
   push:
     branches: [main]
-    paths: [VERSION]
+  workflow_dispatch: {}
 
 permissions:
   contents: write
+
+# One at a time, so two merges can't be given the same number. A later run picks up whatever an earlier one left.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -16,22 +21,43 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
-      - name: Tag and release
+      - name: Number, tag and release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version="$(tr -d '[:space:]' < VERSION)"
-          tag="v$version"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            # 11.11: the same number from another change is a clash, not something to skip quietly
-            at="$(git rev-list -n 1 "refs/tags/$tag" 2>/dev/null || true)"
-            if [ -n "$at" ] && [ "$at" != "$GITHUB_SHA" ] && ! git merge-base --is-ancestor "$GITHUB_SHA" "$at"; then
-              echo "::error::$version was already released from another change ($at). Renumber with scripts/bump-version.sh rebase."
-              exit 1
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          publish() {  # publish <version> <commit>
+            local tag="v$1" notes="docs/releases/$1.md" at
+            if gh release view "$tag" >/dev/null 2>&1; then
+              # 11.11: the same number from another change is a clash, not something to skip quietly
+              at="$(git rev-list -n 1 "refs/tags/$tag" 2>/dev/null || true)"
+              if [ -n "$at" ] && ! git merge-base --is-ancestor "$at" "$2"; then
+                echo "::error::$1 was already released from another change ($at)."; exit 1
+              fi
+              echo "$tag already released"; return 0
             fi
-            echo "$tag already released"; exit 0
-          fi
-          notes="docs/releases/$version.md"
-          [ -f "$notes" ] || { echo "missing $notes"; exit 1; }
-          gh release create "$tag" --target "$GITHUB_SHA" --title "SirisOS $version" --notes-file "$notes" --latest
+            [ -f "$notes" ] || { echo "::error::missing $notes"; exit 1; }
+            gh release create "$tag" --target "$2" --title "SirisOS $1" --notes-file "$notes" --latest
+          }
+
+          # A branch from before this may still bring its own number.
+          publish "$(tr -d '[:space:]' < VERSION)" "$(git rev-parse HEAD)"
+
+          misses=0
+          while true; do
+            version="$(python3 scripts/number_release.py)"  # on its own line, so a note it can't read fails the run
+            [ -n "$version" ] || break
+            git add -A
+            git commit -q -m "SirisOS $version"
+            if git push -q origin HEAD:main; then
+              publish "$version" "$(git rev-parse HEAD)"
+            else  # another merge landed meanwhile: start again from it
+              misses=$((misses + 1)); [ "$misses" -lt 6 ] || { echo "::error::couldn't push the version"; exit 1; }
+              git fetch -q origin main && git reset -q --hard origin/main
+            fi
+          done

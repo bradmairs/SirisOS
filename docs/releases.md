@@ -4,17 +4,23 @@ SirisOS has one version, in [`/VERSION`](../VERSION): **Section.Feature.Fix**, e
 The API (`app/main.py`), the web app (`apps/web/src/version.ts`, shown in the
 side menu) and a test (`tests/test_version.py`) all follow it.
 
-## Every change bumps it
+## Every change brings a note; main gives it a number
 
-Each change merged to main moves the version up by one of:
+A pull request doesn't touch `VERSION`. It adds a note, `docs/releases/next/<name>.md`, saying how big the change is
+and what changed. Start one with:
 
-- **Fix** (`scripts/bump-version.sh fix`): a fix or a minor change, e.g. 11.2.1 → 11.2.2.
-- **Feature** (`scripts/bump-version.sh feature`): a new feature or a bigger upgrade, e.g. 11.2.1 → 11.3.0.
-- **Section** (`scripts/bump-version.sh section`): a significant new section, like Health or SirisGym, e.g. 11.2.1 → 12.0.0.
+- **Fix** (`scripts/bump-version.sh fix <name>`): a fix or a minor change, e.g. 11.2.1 → 11.2.2.
+- **Feature** (`scripts/bump-version.sh feature <name>`): a new feature or a bigger upgrade, e.g. 11.2.1 → 11.3.0.
+- **Section** (`scripts/bump-version.sh section <name>`): a significant new section, like Health or SirisGym, e.g. 11.2.1 → 12.0.0.
+
+Where the change mentions its own version (`docs/apple-app.md`, the roadmap, a comment), write `NEXT_VERSION`.
+
+Once it's merged, the Release workflow gives the note the next number (`scripts/number_release.py`), updates `VERSION`,
+the API, the web app and the README, fills in `NEXT_VERSION`, commits that to main and publishes the release. It runs
+one at a time, so two sessions can't claim the same number, which they kept doing when each branch picked its own.
 
 Each part counts on its own and never rolls over into the next (11.9.0 plus a feature is 11.10.0), so a change in
-the whole number always means a new section. The script writes all three version spots and starts
-`docs/releases/<version>.md`; fill in what changed. Bump in the same pull request as the change.
+the whole number always means a new section.
 
 ### The renumbering (2026-11-22)
 
@@ -27,8 +33,8 @@ GitHub releases and tags were recreated under the new numbers on the same commit
 ## Shipping
 
 Changes go to main by pull request and are merged as soon as CI is green, with
-no separate sign-off. When a merge changes `VERSION`, the
-[Release workflow](../.github/workflows/release.yml) tags it `v<version>` and
+no separate sign-off. The
+[Release workflow](../.github/workflows/release.yml) then numbers it, tags it `v<version>` and
 publishes a GitHub release from its notes.
 
 Older notes from before the hub (0.4.x) are kept in `docs/releases/`.
