@@ -24,6 +24,10 @@ export interface Energy {
   summary: string;
   /** No hourly data (Health Auto Export aggregated by day): worked out from the day's totals. */
   estimated: boolean;
+  /** 12.69: it's My SETSTRA's charge, with the app's band and what each workout took. */
+  source?: string;
+  band?: "Charged" | "Steady" | "Low" | "Drained";
+  workouts?: { label: string; time: string; points: number }[];
 }
 /** Strain 0-21 (6.4, SirisAI 4.03): today against a target from readiness. */
 export interface Strain {

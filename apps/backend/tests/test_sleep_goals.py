@@ -44,6 +44,9 @@ def handler(request: httpx.Request) -> httpx.Response:
         tags = [{"key": "late_caffeine", "label": "Late caffeine", "on": body.get("tags", {}).get("late_caffeine", True),
                  "source": "you" if "late_caffeine" in body.get("tags", {}) else "apple_health"}]
         return httpx.Response(200, json={"guest_mode": False, "date": body.get("date", "2027-01-04"), "tags": tags})
+    if path == "/siris/hub/v1/health/charge/app":  # 12.69
+        SEEN.append((request.method, path, json.loads(request.content)))
+        return httpx.Response(200, json={"guest_mode": False, "kept": True, "day": "2027-01-04"})
     if path in ("/siris/hub/v1/health/sleep-plan", "/siris/hub/v1/health/rested"):
         body = json.loads(request.content or b"{}")
         SEEN.append((request.method, path, body))
@@ -164,3 +167,15 @@ def test_yesterdays_tags_and_my_setstras_readiness_go_to_sirisai(setup):
         assert kept == {"guest_mode": False, "kept": 1, "days": 1, "used": True}
     assert [s[:2] for s in SEEN] == [("GET", "/siris/hub/v1/health/tags"), ("PUT", "/siris/hub/v1/health/tags"),
                                      ("GET", "/siris/hub/v1/health/tags?date=2027-01-03"), ("PUT", "/siris/hub/v1/health/readiness/app")]
+
+
+def test_my_setstras_charge_goes_to_sirisai_as_the_app_sent_it(setup):
+    """12.69: Energy and My SETSTRA's charge are one number (Brad, 2026-12-22)."""
+    SEEN.clear()
+    charge = {"day": "2027-01-04", "start": 82, "woke": "2027-01-03T19:30:00Z", "app_version": "0.86.0",
+              "workouts": [{"label": "Push", "at": "2027-01-03T20:00:00Z", "points": 24}]}
+    with TestClient(app) as client:
+        assert client.put("/api/v1/health/charge/app", headers=AUTH, json=charge).json() == {"guest_mode": False, "kept": True, "day": "2027-01-04"}
+        assert client.put("/api/v1/health/charge/app", headers=AUTH, json={**charge, "start": 140}).status_code == 422
+        assert client.put("/api/v1/health/charge/app", json=charge).status_code == 401
+    assert SEEN == [("PUT", "/siris/hub/v1/health/charge/app", charge)]
