@@ -222,7 +222,7 @@ html, body { overflow-x: clip; }
   .chat__log { padding-bottom: 24px; }
 }
 .composer__mic { width: 38px; height: 38px; align-self: center; color: var(--accent); }
-.composer__mic--on { color: var(--accent-2); text-shadow: 0 0 10px var(--accent-2); animation: beat 1.2s ease-in-out infinite; }
+.composer__mic--on { color: var(--good); text-shadow: 0 0 10px var(--good); animation: beat 1.2s ease-in-out infinite; }
 
 .siris__stage { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 4vh 0 8px; transition: padding 0.4s var(--ease); }
 .siris__stage--compact { flex-direction: row; justify-content: center; gap: 18px; padding: 0 0 16px; }
@@ -420,7 +420,7 @@ html, body { overflow-x: clip; }
 .item__text > span.item__title, .item__text > span.item__subtitle { display: block; }
 .career-bar { display: block; height: 7px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 9%, transparent); overflow: hidden; }
 .career-bar__fill { display: block; height: 100%; border-radius: inherit; background: var(--accent); box-shadow: 0 0 10px var(--accent-glow); transition: width 0.6s var(--ease); }
-.career-bar__fill--good { background: var(--good); box-shadow: none; }
+.career-bar__fill--good { background: var(--good-fill); box-shadow: 0 0 10px var(--good-glow); }
 .career-mins { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
 .career-mins li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 10px; row-gap: 4px; align-items: center; }
 .career-mins__label { font-size: 13px; color: var(--ink-2); grid-column: 1; }
@@ -894,7 +894,7 @@ h3.note__heading { font-size: 17px; }
 .training__week { display: grid; gap: 4px; font-size: 14px; }
 .training__week--now { padding: 8px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .training__week--taper .career-bar__fill, .training__week--easier .career-bar__fill { opacity: 0.6; }
-.training__week--race .career-bar__fill { background: var(--good, #6fe39a); }
+.training__week--race .career-bar__fill { background: var(--good-fill); box-shadow: 0 0 10px var(--good-glow); }
 .training__sessions { font-size: 12px; }
 .training__steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
 .training__steps code, .training__key code { overflow-wrap: anywhere; font-size: 12px; }
@@ -913,6 +913,8 @@ h3.note__heading { font-size: 17px; }
 .rring { position: relative; flex: none; }
 .rring__track { fill: none; stroke: color-mix(in srgb, var(--ink) 10%, transparent); }
 .rring__arc { fill: none; stroke: currentColor; stroke-linecap: round; transition: stroke-dasharray 0.6s ease; }
+.rring svg { overflow: visible; }
+.rring__arc.tone-good { filter: drop-shadow(0 0 4px var(--good-glow)); }
 .rring__label { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
 .rring__score { font-size: 34px; font-weight: 700; line-height: 1; color: var(--text, inherit); }
 .rring__band { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
@@ -930,6 +932,7 @@ h3.note__heading { font-size: 17px; }
 .energy__of { font-size: 13px; }
 .energy__bar { height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--ink-3) 25%, transparent); overflow: hidden; }
 .energy__fill { display: block; height: 100%; border-radius: inherit; background: currentColor; transition: width 0.6s ease; }
+.energy__fill.tone-good { background: var(--good-fill); }
 .energy__label { margin-top: 6px; }
 .contributor .item__text { display: grid; gap: 4px; }
 .contributor__score { font-variant-numeric: tabular-nums; font-size: 13px; }
@@ -961,7 +964,7 @@ h3.note__heading { font-size: 17px; }
 .gym-sets__prev { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gym-sets__in { padding: 8px 6px; text-align: center; min-width: 0; width: 100%; }
 .gym-sets__done { height: 34px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--ink-3) 35%, transparent); background: transparent; color: var(--ink-3); display: grid; place-items: center; }
-.gym-sets__done--on { background: var(--good); border-color: var(--good); color: #04110a; }
+.gym-sets__done--on { background: linear-gradient(135deg, var(--good-light), var(--good-deep)); border-color: var(--good); color: #04110a; box-shadow: 0 0 10px var(--good-glow); }
 /* 12.67.1: My SETSTRA's recovery colours (its mint, its cyan and iOS's orange), so a muscle looks the same in both. */
 :root { --muscle-ready: #34e09c; --muscle-nearly: #5fd3ff; --muscle-tired: #ff9230; }
 .gym-recovery { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
@@ -1171,10 +1174,10 @@ h3.note__heading { font-size: 17px; }
 .work-chartership__weak { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
 .work-chartership__weak .chip { min-width: 46px; justify-content: center; margin-right: 6px; }
 .work-ring { position: relative; flex: none; display: grid; place-items: center; }
-.work-ring svg { position: absolute; inset: 0; }
+.work-ring svg { position: absolute; inset: 0; overflow: visible; }
 .work-ring__track { fill: none; stroke: color-mix(in srgb, var(--ink) 10%, transparent); }
 .work-ring__fill { fill: none; stroke-linecap: round; transition: stroke-dasharray 0.6s ease; }
-.work-ring__fill--accent { stroke: var(--accent); } .work-ring__fill--good { stroke: var(--good); } .work-ring__fill--warning { stroke: var(--warning); }
+.work-ring__fill--accent { stroke: var(--accent); } .work-ring__fill--good { stroke: var(--good); filter: drop-shadow(0 0 4px var(--good-glow)); } .work-ring__fill--warning { stroke: var(--warning); }
 .work-ring__middle { position: relative; display: grid; justify-items: center; text-align: center; line-height: 1.15; font-size: 12px; }
 .work-ring__big { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); }
 .work-day { display: flex !important; flex-direction: row !important; align-items: center; gap: 20px; flex-wrap: wrap; }
@@ -1245,7 +1248,7 @@ section:has(> .widget-grid:empty) { display: none; }
   /* Budget sections: categorical slots 1-3 (validated all-pairs on #05090d), slot 4 for income, a neutral for left over. */
   --b-expenses: #3987e5;
   --b-spending: #d95926;
-  --b-savings: #199e70;
+  --b-savings: var(--good);
   --b-income: #c98500;
   --b-left: #5d6b77;
 }
@@ -1474,7 +1477,7 @@ section:has(> .widget-grid:empty) { display: none; }
 
 /* 9.9: spending against the plan, and balances */
 .budget-goal__track { position: relative; }
-.budget-actual--good { background: var(--good); }
+.budget-actual--good { background: var(--good-fill); }
 .budget-actual--warning { background: var(--warning); }
 .budget-actual--critical { background: var(--critical); }
 .budget-actual__now { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--ink-2, currentColor); opacity: .6; }
@@ -1547,7 +1550,7 @@ section:has(> .widget-grid:empty) { display: none; }
 .gym-focus__step--done .gym-focus__num { background: var(--good); color: #04110a; }
 .gym-focus__label { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gym-focus__bar { grid-column: 1 / -1; height: 3px; border-radius: 3px; background: color-mix(in srgb, var(--ink-3) 20%, transparent); overflow: hidden; }
-.gym-focus__bar > span { display: block; height: 100%; background: var(--good); border-radius: inherit; transition: width 0.3s ease; }
+.gym-focus__bar > span { display: block; height: 100%; background: var(--good-fill); border-radius: inherit; transition: width 0.3s ease; }
 .gym-focus__count { margin: -4px 4px 0; font-size: 12px; }
 /* The card fills most of the screen, above the dock and the rest timer. */
 .gym-focus__card { gap: 12px; padding: 16px; min-height: calc(100dvh - var(--dock-h, 64px) - var(--safe-bottom, 0px) - 330px);
@@ -1681,7 +1684,7 @@ code.handbook-cmd { padding: 6px 8px; border-radius: 8px; background: color-mix(
 .trail-splits { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .trail-splits th { text-align: left; font-weight: 500; font-size: 12px; opacity: 0.6; padding: 4px 6px; }
 .trail-splits td { padding: 6px; border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
-.trail-splits__best { color: #22c55e; font-weight: 600; }
+.trail-splits__best { color: var(--good); font-weight: 600; }
 .trail-km { box-sizing: border-box; display: flex !important; align-items: center; justify-content: center; border-radius: 50%; background: #0f172a; color: #fff; font-size: 11px; font-weight: 700; line-height: 1; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
 .trail-km span { display: block; transform: translateY(0.5px); }
 
@@ -1716,7 +1719,7 @@ section[aria-label="Map of walks"] { scroll-margin-top: 84px; }  /* below the st
 .trail-times button[aria-current="true"] { font-weight: 600; }
 .trail-times__bar { height: 6px; border-radius: 3px; background: color-mix(in srgb, currentColor 10%, transparent); overflow: hidden; }
 .trail-times__bar span { display: block; height: 100%; border-radius: 3px; background: #38bdf8; }
-.trail-times__bar span.is-best { background: #22c55e; }
+.trail-times__bar span.is-best { background: var(--good); }
 .trail-trip__link { display: block; font-size: 12px; padding: 0 4px 8px 44px; color: var(--accent, #38bdf8); text-decoration: none; }
 .trail-weather { flex-basis: 100%; }
 .trail-times button { width: 100%; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; padding: 6px 4px; border-radius: 8px; }
@@ -1739,7 +1742,7 @@ section[aria-label="Map of walks"] { scroll-margin-top: 84px; }  /* below the st
 .trail-map__modes .chip { font-size: 12px; padding: 2px 8px; display: inline-flex; gap: 4px; align-items: center; }
 .trail-wish-pin span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #a855f7; color: #fff; font-size: 13px; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
 /* 12.7: background jobs, "as of" */
-.job--ok { color: #22c55e; }
+.job--ok { color: var(--good); }
 .job--bad { color: #f59e0b; }
 .job--idle { color: color-mix(in srgb, currentColor 45%, transparent); }
 .job-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: currentColor; }
@@ -1767,7 +1770,7 @@ section[aria-label="Map of walks"] { scroll-margin-top: 84px; }  /* below the st
 
 /* 12.12: a Siris note's changes (What changed?) */
 .diff { display: block; font-size: 12px; white-space: pre-wrap; word-break: break-word; padding: 2px 6px; border-radius: 6px; }
-.diff--add { background: color-mix(in srgb, #22c55e 14%, transparent); }
+.diff--add { background: color-mix(in srgb, var(--good) 14%, transparent); }
 .diff--del { background: color-mix(in srgb, #ef4444 14%, transparent); text-decoration: line-through; opacity: 0.85; }
 .smart-card .item__subtitle, .smart-card .item__title { white-space: normal; overflow: visible; text-overflow: clip; }
 
@@ -1784,7 +1787,7 @@ section[aria-label="Map of walks"] { scroll-margin-top: 84px; }  /* below the st
 .links-strip__links { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
 .links-strip__link { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: inherit; }
 .links-strip__dot { width: 7px; height: 7px; border-radius: 50%; }
-.links-strip__dot--up { background: #22c55e; }
+.links-strip__dot--up { background: var(--good); }
 .links-strip__dot--down { background: #ef4444; }
 .gym-cheer { margin: 8px 0 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, #facc15 18%, transparent); font-weight: 600; }
 .gym-rir { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, #60a5fa 14%, transparent); display: grid; gap: 8px; }
@@ -1900,7 +1903,7 @@ html { overscroll-behavior-y: none; }
 .goal-ring svg { position: absolute; inset: 0; overflow: visible; }
 .goal-ring__track { fill: none; stroke: var(--hairline); }
 .goal-ring__fill { fill: none; stroke-linecap: round; transition: stroke-dasharray 0.6s var(--ease); }
-.goal-ring--good .goal-ring__fill { stroke: var(--good); filter: drop-shadow(0 0 4px rgba(138, 245, 200, 0.7)); }
+.goal-ring--good .goal-ring__fill { stroke: var(--good); filter: drop-shadow(0 0 4px var(--good-glow)); }
 .goal-ring--warning .goal-ring__fill { stroke: var(--warning); filter: drop-shadow(0 0 4px rgba(255, 181, 71, 0.7)); }
 .goal-ring--open .goal-ring__fill { stroke: var(--accent); filter: drop-shadow(0 0 4px var(--accent-glow)); }
 .goal-ring__inner { position: relative; display: grid; place-items: center; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -1910,7 +1913,7 @@ html { overscroll-behavior-y: none; }
 .goals__overview { display: flex; align-items: center; gap: 18px; padding: 12px; border-radius: var(--r-md); background: var(--glass-fill); border: 1px solid var(--hairline); }
 .goals__overview .goal-ring__inner strong { font-size: 24px; }
 .goal-seg { stroke-linecap: butt; }
-.goal-seg--good { stroke: var(--good); filter: drop-shadow(0 0 4px rgba(138, 245, 200, 0.6)); }
+.goal-seg--good { stroke: var(--good); filter: drop-shadow(0 0 4px var(--good-glow)); }
 .goal-seg--accent { stroke: var(--accent); filter: drop-shadow(0 0 4px var(--accent-glow)); }
 .goal-seg--warning { stroke: var(--warning); filter: drop-shadow(0 0 4px rgba(255, 181, 71, 0.6)); }
 .goal-seg--open { stroke: var(--ink-3); opacity: 0.6; }
@@ -2032,7 +2035,7 @@ textarea.field.cron-mono { height: auto; padding: 10px 12px; resize: vertical; l
 .habit-month__head { text-align: center; font-size: 11px; color: var(--ink-3); }
 .habit-month__day { min-height: 36px; padding: 0; border: 1px solid transparent; border-radius: 10px; background: color-mix(in srgb, var(--ink-3) 18%, transparent);
   color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer; }
-.habit-month__day--done { background: var(--good); color: var(--accent-ink); font-weight: 700; }
+.habit-month__day--done { background: linear-gradient(135deg, var(--good-light), var(--good-deep)); color: var(--accent-ink); font-weight: 700; }
 .habit-month__day--off { background: none; border-color: color-mix(in srgb, var(--ink-3) 25%, transparent); }
 /* Keyboard shortcuts (shortcuts.tsx) */
 .kbd { display: inline-block; min-width: 26px; padding: 2px 7px; border: 1px solid var(--hairline, color-mix(in srgb, var(--ink-3) 35%, transparent)); border-radius: 7px;

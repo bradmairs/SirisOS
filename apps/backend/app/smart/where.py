@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import os
 import re
+from datetime import datetime, timedelta
 from typing import Any
 
 GYM = re.compile(r"gym|fitness|anytime|crossfit", re.I)
@@ -93,3 +94,24 @@ LEAD: dict[str, list[str]] = {
     "home": [],
     "out": [],
 }
+
+
+def workout_done(now: datetime) -> bool:
+    """NEXT_VERSION: today's workout is finished, in My SETSTRA or here, so Home stops saying it's ready. One that started
+    before midnight counts for a few hours after it ended."""
+    from app.gym import service, store
+
+    for s in store.load().sessions:
+        if not s.ended_at:
+            continue  # still going
+        if service.day_of(s.started_at) == now.date().isoformat():
+            return True
+        try:
+            ended = store.parse_when(s.ended_at)
+        except ValueError:  # an old one with an end that isn't a time
+            continue
+        if ended.tzinfo is None:
+            ended = ended.replace(tzinfo=now.tzinfo)
+        if timedelta(0) <= now - ended < timedelta(hours=3):
+            return True
+    return False

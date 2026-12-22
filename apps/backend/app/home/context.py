@@ -81,7 +81,8 @@ async def current(hub: Hub, now: datetime | None = None) -> dict[str, Any]:
         "weather_tomorrow": days[1] if len(days) > 1 else None,
         # 12.12: where you are (gym, work, driving, home, out; null when Home Assistant can't say), and the cards that lead there.
         "where": {"place": place, "zone": (whereabouts or {}).get("zone"), "since": (whereabouts or {}).get("since"),
-                  "lead": where_.LEAD.get(place or "", [])} if place else None,
+                  "lead": where_.LEAD.get(place or "", []),
+                  "workout_done": place == "gym" and where_.workout_done(at)} if place else None,
     }
 
 

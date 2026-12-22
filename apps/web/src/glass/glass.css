@@ -41,7 +41,12 @@
   --glass-solid: #05090d;
   --hairline: rgba(96, 200, 255, 0.14);
 
-  --good: #8af5c8;
+  /* NEXT_VERSION: SETSTRA's done green (its Shared/Theme.swift): mint, with the light and deep ends of its gradient. */
+  --good: #34e09c;
+  --good-light: #9bffd4;
+  --good-deep: #16c784;
+  --good-glow: rgba(52, 224, 156, 0.55);
+  --good-fill: linear-gradient(90deg, var(--good-deep), var(--good), var(--good-light));
   --warning: #ffb547;
   --critical: #ff6b6b;
   --neutral: rgba(124, 147, 166, 0.85);
@@ -90,6 +95,9 @@
   --glass-solid: #f7fbfd;
   --hairline: rgba(6, 18, 28, 0.1);
   --good: #047857;
+  --good-light: #34d399;
+  --good-deep: #047857;
+  --good-glow: rgba(4, 120, 87, 0.25);
   --warning: #b45309;
   --critical: #c81e2c;
   --neutral: rgba(6, 18, 28, 0.5);

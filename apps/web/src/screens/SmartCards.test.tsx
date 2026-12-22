@@ -82,6 +82,16 @@ describe("SirisOS 12.12 cards", () => {
     expect(ids).toEqual(["fuel", "coming-up", "clock", "weather"]);
   });
 
+  it("stops saying the workout's ready once it's finished in My SETSTRA", () => {
+    const at = { place: "gym" as const, zone: "Anytime Fitness", since: null, lead: [] };
+    const { rerender } = render(<MemoryRouter><HereCard where={{ ...at, workout_done: false }} /></MemoryRouter>);
+    expect(screen.getByText(/Your workout is ready/)).toBeInTheDocument();
+    rerender(<MemoryRouter><HereCard where={{ ...at, workout_done: true }} /></MemoryRouter>);
+    expect(screen.queryByText(/Your workout is ready/)).not.toBeInTheDocument();
+    rerender(<MemoryRouter><HereCard where={{ ...at, place: "work", workout_done: true }} /></MemoryRouter>);
+    expect(screen.getByText(/At work/)).toBeInTheDocument();
+  });
+
   it("triages a task that keeps slipping: a smaller first step", async () => {
     signIn();
     const sent: unknown[] = [];

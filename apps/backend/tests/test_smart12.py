@@ -260,6 +260,41 @@ def test_where_you_are_becomes_a_place(client, monkeypatch):
     assert c.get("/api/v1/home/context", headers=AUTH).json()["where"] is None   # an older SirisAI: by the time of day
 
 
+def test_the_workout_ready_card_goes_once_its_finished_in_setstra(client, monkeypatch, tmp_path):
+    """Brad, 2026-12-23: "Once a workout has been completed in My SETSTRA, remove that workout ready card"."""
+    from tests.test_gym_setstra import SYNC, workout
+
+    monkeypatch.setenv("SIRISOS_GYM_PATH", str(tmp_path / "gym.json"))
+    c, state = client
+    state["where"] = {"zone": "Gym", "driving": False, "since": None}
+
+    def done() -> bool:
+        return c.get("/api/v1/home/context", headers=AUTH).json()["where"]["workout_done"]
+
+    now = datetime.now(zone())
+    old = workout("w0", (now.date() - timedelta(days=2)).isoformat())
+    assert c.post(SYNC, headers=AUTH, json={"sessions": [old]}).status_code == 200
+    assert done() is False  # the last workout doesn't count for today's
+    today = {**workout("w1", now.date().isoformat()), "started_at": now.isoformat(), "ended_at": now.isoformat()}
+    assert c.post(SYNC, headers=AUTH, json={"sessions": [today]}).status_code == 200
+    assert done() is True
+    state["where"] = {"zone": "home", "driving": False}
+    assert done() is False  # only asked of the gym
+
+
+def test_a_workout_over_midnight_still_counts_when_its_finished(monkeypatch, tmp_path):
+    from app.gym import store
+    from app.smart import where
+
+    monkeypatch.setenv("SIRISOS_GYM_PATH", str(tmp_path / "gym.json"))
+    doc = store.load()
+    doc.sessions = [store.Session(id="late", started_at="2026-12-02T23:10:00+11:00", ended_at="2026-12-03T00:20:00+11:00")]
+    store.save(doc)
+    at = lambda h, m: datetime(2026, 12, 3, h, m, tzinfo=zone())  # noqa: E731
+    assert where.workout_done(at(0, 40)) is True
+    assert where.workout_done(at(17, 0)) is False  # that evening's is another workout
+
+
 def test_the_zones_you_pick_are_the_gym_and_work(client, monkeypatch, tmp_path):
     """12.31: Brad's Home Assistant zones didn't match the name rules, so he picks them (SirisAI 4.45 lists them)."""
     from app.smart import where
