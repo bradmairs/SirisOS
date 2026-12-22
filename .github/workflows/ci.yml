@@ -112,7 +112,7 @@ jobs:
             echo "$path -> $type"
             case "$type" in application/json*) ;; *) docker logs sirisos-ci | tail -40; exit 1 ;; esac
           done
-      # NEXT_VERSION: the app's files go out compressed when it was built, and come back the same.
+      # The app's files go out compressed when it was built, and come back the same.
       - name: The app's files are sent compressed
         run: |
           js="$(curl -s http://127.0.0.1:6464/ | grep -o '/assets/index-[^"]*\.js' | head -1)"

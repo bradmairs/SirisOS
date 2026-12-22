@@ -69,3 +69,30 @@ def test_a_note_without_a_kind_or_words_is_refused(tmp_path: Path, text: str) ->
 def test_every_waiting_note_in_the_repo_is_readable() -> None:
     for note in nr.waiting(ROOT):
         nr.read(note)
+
+
+def test_two_changes_waiting_each_write_their_own_number(tmp_path: Path) -> None:
+    """The first number used to be written over the second change's lines too, when both merged before either was numbered."""
+    repo = _repo(tmp_path, {"one.md": "kind: feature\n\n**The first change**\n"}, {"docs/apple-app.md": "- (NEXT_VERSION) first\n"})
+    (repo / "docs/apple-app.md").write_text("- (NEXT_VERSION) first\n- (NEXT_VERSION) second\n")
+    (repo / "docs/releases/next/two.md").write_text("kind: fix\n\n**The second change**\n")
+    env = {"GIT_COMMITTER_DATE": "1700000009 +0000", "GIT_AUTHOR_DATE": "1700000009 +0000", "PATH": "/usr/bin:/bin:/usr/local/bin"}
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run([*git, "add", "-A"], cwd=repo, check=True)
+    subprocess.run([*git, "commit", "-qm", "two"], cwd=repo, check=True, env=env)
+    assert nr.number(repo) == "12.10.0"
+    assert (repo / "docs/apple-app.md").read_text() == "- (12.10.0) first\n- (NEXT_VERSION) second\n"
+    subprocess.run([*git, "add", "-A"], cwd=repo, check=True)
+    subprocess.run([*git, "commit", "-qm", "SirisOS 12.10.0"], cwd=repo, check=True, env=env)
+    assert nr.number(repo) == "12.10.1"
+    assert (repo / "docs/apple-app.md").read_text() == "- (12.10.0) first\n- (12.10.1) second\n"
+
+
+def test_a_workflow_file_is_left_alone_and_refused_before_merging(tmp_path: Path) -> None:
+    """GitHub refused the push that numbered 12.74.0: the bot may not change a workflow file, and ci.yml had the token."""
+    ci = ".github/workflows/ci.yml"
+    repo = _repo(tmp_path, {"one.md": "kind: fix\n\n**Something changed**\n"}, {ci: "# NEXT_VERSION: a check\n"})
+    assert nr.in_workflows(repo) == [ci]
+    assert nr.number(repo) == "12.9.4"
+    assert (repo / ci).read_text() == "# NEXT_VERSION: a check\n"
+    assert nr.in_workflows(ROOT) == []

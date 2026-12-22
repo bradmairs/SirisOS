@@ -18,3 +18,5 @@ kind: feature
   what you last saw is in `whats-new.json`.
 - The rested notification is `rested:<date>`, with actions `rested-5` to `rested-1` on the usual signed token. SirisAI needs
   no change.
+- Numbering on main: a change with the version placeholder in a workflow file couldn't be numbered (GitHub doesn't let the bot
+  change those). It's left alone now, and CI refuses it. Two changes waiting together each write only their own number.
