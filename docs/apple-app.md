@@ -41,7 +41,7 @@ The iPhone app shows this web app in a web view, so every screen is in the app f
   rate, activity rings). It goes the same way as an export, kept as source `sirisos`. Health Auto Export's setup is
   hidden on the web (`SHOW_HEALTH_AUTO_EXPORT` in `apps/web/src/features.ts`), not removed.
 - **The tab bar (12.47):** with `window.sirisosApp = {tabs: true}` set by the app, the page draws no tab bar and posts
-  `{type: "tabs", tabs, active, hidden}`; the app draws it natively and calls `window.sirisosTab(to)` on a tap. NEXT_VERSION: `path` is the page you're
+  `{type: "tabs", tabs, active, hidden}`; the app draws it natively and calls `window.sirisosTab(to)` on a tap. 12.76.0: `path` is the page you're
   on; on exactly `/tasks` the app (0.21) shows its own Tasks screen over the page. Without
   the flag (Safari, older apps, iOS before 26) the web bar stays.
 

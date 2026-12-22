@@ -59,7 +59,7 @@ export function nativeTabBar(): boolean {
 export type NativeTab = { to: string; label: string; symbol: string; badge?: string };
 
 /** The tabs, which one you're on (-1 for none) and whether the bar should be out of the way (a workout, a sheet).
- *  NEXT_VERSION: and the page you're on (`path`), so the app can show its own screen in its place (Tasks, app 0.21). */
+ *  12.76.0: and the page you're on (`path`), so the app can show its own screen in its place (Tasks, app 0.21). */
 export function sendTabs(tabs: NativeTab[], active: number, hidden: boolean, path?: string): void {
   const b = bridge();
   if (!b) return;
