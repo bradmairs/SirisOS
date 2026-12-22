@@ -32,6 +32,31 @@ describe("12.62: yesterday's tags and what your mornings say", () => {
     expect(JSON.parse(String(put.init.body))).toEqual({ tags: { late_screen: true }, date: "2027-01-04" });
   });
 
+  it("12.73: shows the first ones, opens the rest, puts one back and takes a suggestion or not", async () => {
+    const t = (key: string, label: string, front: boolean, on = false) => ({ key, label, on, front, auto: true, source: on ? "apple_health" as const : null });
+    const sent: unknown[] = [];
+    let page: SleepTags = { date: "2027-01-04", tags: [t("nap", "Nap", true), t("hard_day", "Hard day", false, true), t("low_mood", "Low mood", false)],
+      suggest: { key: "steps_10k", label: "10,000 steps", auto: true }, removed: [{ key: "travel", label: "Travel", on: "2027-01-02" }] };
+    mockFetch({
+      "/api/v1/health/tags/list": (_u, init) => { const b = JSON.parse(String(init!.body)); sent.push(b); page = { ...page, suggest: null, removed: b.key === "travel" ? [] : page.removed }; return jsonResponse(page); },
+      "/api/v1/health/tags": () => jsonResponse(page),
+    });
+    const user = userEvent.setup();
+    render(<YesterdayTags />);
+    await screen.findByRole("button", { name: "Nap" });
+    expect(screen.queryByRole("button", { name: /Hard day/ })).toBeNull();
+    expect(screen.getByText(/Apple Health fills it in/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Never suggest 10,000 steps" }));
+    await waitFor(() => expect(screen.queryByText(/Try 10,000 steps/)).toBeNull());
+    await user.click(screen.getByRole("button", { name: "Show 2 more (1 ticked)" }));
+    expect(screen.getByRole("button", { name: /Hard day/ }).getAttribute("aria-pressed")).toBe("true");
+    await user.click(screen.getByRole("button", { name: "Put back Travel" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Put back Travel" })).toBeNull());
+    expect(sent).toEqual([{ key: "steps_10k", action: "decline" }, { key: "travel", action: "add" }]);
+    await user.click(screen.getByRole("button", { name: "Show fewer" }));
+    expect(screen.queryByRole("button", { name: /Hard day/ })).toBeNull();
+  });
+
   it("says how readiness and sleep line up with how rested you feel", () => {
     const l: RestedLearning = { mornings: 20, readiness_match: 0.42, sleep_match: 0.71, rested_sleep_h: 7.8, tired_sleep_h: 6.4,
       rested_readiness: 80, tired_readiness: 61, target_h: 7.5, suggested_target_h: 7.75, better_guide: "sleep", text: "Over 20 rated mornings, readiness follows how rested you feel fairly well." };

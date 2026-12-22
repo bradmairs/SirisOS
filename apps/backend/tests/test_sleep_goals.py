@@ -36,7 +36,7 @@ def handler(request: httpx.Request) -> httpx.Response:
             return httpx.Response(422, json={"detail": "The sleep target is between 6 and 10 hours."})
         return httpx.Response(200, json={"guest_mode": False, "target_h": body.get("target_h", 7.5), "in_readiness": body.get("in_readiness", True),
                                          "updated_at": body.get("updated_at", "2026-12-20T09:00:00Z"), "changed": request.method == "PUT", "rescored": 3})
-    if path in ("/siris/hub/v1/health/tags", "/siris/hub/v1/health/readiness/app"):  # 12.62
+    if path in ("/siris/hub/v1/health/tags", "/siris/hub/v1/health/tags/list", "/siris/hub/v1/health/readiness/app"):  # 12.62
         body = json.loads(request.content or b"{}")
         SEEN.append((request.method, path + (f"?{request.url.query.decode()}" if request.url.query else ""), body))
         if path.endswith("app"):
@@ -179,3 +179,12 @@ def test_my_setstras_charge_goes_to_sirisai_as_the_app_sent_it(setup):
         assert client.put("/api/v1/health/charge/app", headers=AUTH, json={**charge, "start": 140}).status_code == 422
         assert client.put("/api/v1/health/charge/app", json=charge).status_code == 401
     assert SEEN == [("PUT", "/siris/hub/v1/health/charge/app", charge)]
+
+
+def test_a_suggested_tag_can_be_added_or_turned_down(setup):
+    """12.73: the list of tags looks after itself, and you have the last word."""
+    client = TestClient(app)
+    SEEN.clear()
+    assert client.put("/api/v1/health/tags/list", headers=AUTH, json={"key": "worked_late", "action": "add"}).status_code == 200
+    assert client.put("/api/v1/health/tags/list", headers=AUTH, json={"key": "worked_late", "action": "eat"}).status_code == 422
+    assert [s[:2] for s in SEEN] == [("PUT", "/siris/hub/v1/health/tags/list")]

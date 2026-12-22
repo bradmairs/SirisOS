@@ -79,8 +79,17 @@ export interface SleepPlan {
   gp: string | null; text: string;
 }
 /** 12.62 (SirisAI 4.63): one of yesterday's tags. `source` is "you", "apple_health" (ticked from what the iPhone sent) or null. */
-export interface SleepTag { key: string; label: string; on: boolean; source: "you" | "apple_health" | null }
-export interface SleepTags { guest_mode?: boolean; date: string; tags: SleepTag[] }
+export interface SleepTag {
+  key: string; label: string; on: boolean; source: "you" | "apple_health" | null;
+  /** 12.73 (SirisAI 4.72): shown before you open the rest, and whether Apple Health can fill it in. */
+  front?: boolean; auto?: boolean;
+}
+export interface SleepTags {
+  guest_mode?: boolean; date: string; tags: SleepTag[];
+  /** 12.73: a tag to try now there's room, and the ones taken off as never used. */
+  suggest?: { key: string; label: string; auto: boolean } | null;
+  removed?: { key: string; label: string; on: string }[] | null;
+}
 /** 12.62 (SirisAI 4.63): what SirisAI learns from How rested you feel. Matches are correlations, -1 to 1. */
 export interface RestedLearning {
   mornings: number; readiness_match: number | null; sleep_match: number | null; rested_sleep_h: number | null; tired_sleep_h: number | null;
@@ -177,6 +186,8 @@ export const health = {
     api<SleepDebtSettings & { changed?: boolean; rescored?: number }>("/api/v1/health/sleep-debt", { ...json(change), method: "PUT" }),
   /** 12.62: yesterday's tags (or `date`'s), ticked from Apple Health where it knows. */
   tags: (date?: string) => api<SleepTags>(`/api/v1/health/tags${date ? `?date=${date}` : ""}`),
+  /** 12.73: add a tag to the list (a suggestion, or one that went), or turn a suggestion down for good. */
+  changeTagList: (key: string, action: "add" | "decline") => api<SleepTags>("/api/v1/health/tags/list", { ...json({ key, action }), method: "PUT" }),
   /** 12.62: set some of an evening's tags. */
   setTags: (tags: Record<string, boolean>, date?: string) => api<SleepTags>("/api/v1/health/tags", { ...json({ tags, ...(date ? { date } : {}) }), method: "PUT" }),
   /** 12.51: whether this morning's "how rested?" is answered: a quick read, so Home's question doesn't wait on the overview. */
