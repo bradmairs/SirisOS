@@ -6,7 +6,7 @@ import { dueLabel, tasks } from "../api/tasks";
 import { work, type TrackerState } from "../api/work";
 import { Sheet } from "./Sheet";
 
-/** Keyboard shortcuts on a computer (NEXT_VERSION): G then a letter jumps to a section, N adds a task, W is the work
+/** Keyboard shortcuts on a computer (12.75.0): G then a letter jumps to a section, N adds a task, W is the work
  * timer, ? lists them. Search keeps ⌘K and / (searchShortcut.ts). None of them fire while you're typing, with a sheet
  * open, or with a modifier held, so the browser's own shortcuts are left alone. */
 

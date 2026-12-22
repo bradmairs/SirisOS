@@ -1,4 +1,4 @@
-"""What's new after an update (NEXT_VERSION): a short card on Home for the versions that arrived since you last looked.
+"""What's new after an update (12.75.0): a short card on Home for the versions that arrived since you last looked.
 
 The release notes travel inside the app (docs/releases, copied into the image), so it needs no internet. The version you
 last pressed "Got it" on is kept in whats-new.json, for every device. The first time, only the running version shows.

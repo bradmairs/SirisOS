@@ -138,7 +138,7 @@ async def perform(hub, payload: dict[str, Any], action: str, now: datetime | Non
                 return f"Moved to {job.snoozed_until}."
         except LookupError as exc:
             raise LookupError(ref) from exc
-    if kind == "rested":  # NEXT_VERSION: the morning question, answered from the notification
+    if kind == "rested":  # 12.75.0: the morning question, answered from the notification
         from app.health import morning
 
         return await morning.answer(hub, ref, action)

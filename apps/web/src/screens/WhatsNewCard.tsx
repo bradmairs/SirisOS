@@ -10,7 +10,7 @@ export function useWhatsNew() {
 
 export const hasNews = (n: WhatsNew | undefined | null) => Array.isArray(n?.items) && n.items.length > 0;
 
-/** Home, after an update (NEXT_VERSION): what arrived since you last looked, in a few lines, until "Got it". */
+/** Home, after an update (12.75.0): what arrived since you last looked, in a few lines, until "Got it". */
 export function WhatsNewCard() {
   const res = useWhatsNew();
   const n = res.data;

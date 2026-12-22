@@ -278,7 +278,7 @@ export function Home() {
   const [showAll, setShowAll] = useState(false);
   const usageRes = useResource<Usage>("home:usage", () => homeUsage.get(), { staleMs: 30 * 60_000, persist: true });
   const restedRes = useRestedToday();
-  const newsRes = useWhatsNew();  // NEXT_VERSION
+  const newsRes = useWhatsNew();  // 12.75.0
   useHomeUsage(phase);
   // Tasks and Coming up follow the part of the day (4.9): work tasks in work hours, yours after.
   const taskArea = phase === "work" ? "work" : phase === "morning" ? undefined : "personal";

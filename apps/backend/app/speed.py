@@ -177,7 +177,7 @@ def _rows(now: dict[str, dict[str, Any]], was: dict[str, dict[str, Any]]) -> lis
     return sorted(out, key=lambda r: r["average_ms"], reverse=True)
 
 
-# NEXT_VERSION: a screen that takes clearly longer than the week before gets one notification.
+# 12.75.0: a screen that takes clearly longer than the week before gets one notification.
 SLOWER_BY = 1.4       # 40% longer
 SLOWER_MS = 300       # and enough to notice
 SLOWER_VISITS = 8     # each week, so one bad moment on the train isn't a trend

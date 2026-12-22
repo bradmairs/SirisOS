@@ -1,4 +1,4 @@
-"""How rested do you feel, from a notification (NEXT_VERSION).
+"""How rested do you feel, from a notification (12.75.0).
 
 Home asks it each morning; this asks on the phone, once, with the five answers as buttons, so there's nothing to open.
 It waits until last night's sleep has come in (you're up), or 9 am when no sleep was recorded, and isn't sent once

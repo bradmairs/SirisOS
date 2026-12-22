@@ -313,12 +313,12 @@ async def collect(hub: Hub, now: datetime) -> list[dict[str, Any]]:
         from app import yearbook
 
         out += await yearbook.push_message(hub, now.astimezone(_zone()))
-    with _source("rested"):  # NEXT_VERSION: how rested do you feel?, with the answers as buttons
+    with _source("rested"):  # 12.75.0: how rested do you feel?, with the answers as buttons
         _on("rested")
         from app.health import morning
 
         out += await morning.push_message(hub, now.astimezone(_zone()))
-    with _source("speed"):  # NEXT_VERSION: a screen slower than the week before
+    with _source("speed"):  # 12.75.0: a screen slower than the week before
         _on("speed")
         from app import speed
 
