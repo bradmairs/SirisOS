@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.entrypoint import app
-from app.gym import service, smarter, store
+from app.gym import service, smarter, store, tidy
 from app.tasks import service as tasks
 from tests.test_hub import AUTH
 
@@ -81,6 +81,29 @@ def test_a_stalled_lift_gets_one_change_and_hears_how_it_went(client):
     assert later["finished"][0]["outcome"] == "worked" and "it worked" in later["finished"][0]["text"]
     # What worked goes first next time.
     assert smarter._changes(doc, "bench-press", "6-8")[0]["kind"] == "reps"  # noqa: SLF001
+
+
+def test_no_more_than_three_breakers_are_offered_or_tried_at_once():
+    lifts = ["bench-press", "barbell-row", "back-squat", "deadlift", "overhead-press"]
+    doc = store.GymDoc(routines=[routine([("All", lifts, [])])])
+    for i in range(6):
+        for ex in lifts:
+            doc.sessions.append(sess(f"{ex}{i}", TODAY - timedelta(days=40 - i * 5), [(80, 6)] * 3, ex))
+    assert len(smarter.plateaus(doc, TODAY)["offers"]) == 3
+    for ex in lifts[:3]:
+        smarter.start_breaker(doc, ex, TODAY)
+    assert smarter.plateaus(doc, TODAY)["offers"] == []
+    with pytest.raises(KeyError):
+        smarter.start_breaker(doc, "deadlift", TODAY)
+
+
+def test_a_merge_takes_the_plateau_breaker_with_it():
+    mine = store.CustomExercise(id="my-fly", name="Machine Fly", primary="chest", equipment="machine", kind="weight")
+    doc = store.GymDoc(exercises=[mine])
+    doc.plateaus = [{"exercise": "my-fly", "change": {"kind": "reps", "reps": "4-6", "text": "5s"}, "start": "2026-12-05", "base": 90,
+                     "until": "2026-12-26", "status": "trying"}]
+    tidy.merge(doc, "my-fly", "pec-deck")
+    assert [p["exercise"] for p in doc.plateaus] == ["pec-deck"]
 
 
 # -- 3. weak spots ----------------------------------------------------------------------------------------------------------

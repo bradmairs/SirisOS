@@ -34,6 +34,7 @@ RATE_EVERY_DAYS = 14
 STALL_SESSIONS = 3
 STALL_MIN_SESSIONS = 6
 BREAKER_WEEKS = 3
+MOST_BREAKERS = 3
 LEGS = {"quads", "hamstrings", "glutes"}
 PUSH = {"chest", "shoulders", "triceps"}
 PULL = {"back", "biceps"}
@@ -119,7 +120,9 @@ def plateaus(doc: GymDoc, today: date) -> dict[str, Any]:
     names = service.exercises(doc)
     trying = {p["exercise"]: p for p in doc.plateaus if p.get("status") == "trying"}
     offers = []
-    if active:
+    # At most MOST_BREAKERS lifts at once (12.72.1): more filled SETSTRA's Today and changed every lift.
+    room = MOST_BREAKERS - sum(1 for p in trying.values() if p.get("until", "") >= today.isoformat())
+    if active and room > 0:
         seen: set[str] = set()
         for d in active.days:
             for pe in d.exercises:
@@ -134,6 +137,10 @@ def plateaus(doc: GymDoc, today: date) -> dict[str, Any]:
                     offers.append({"exercise": pe.exercise, "name": names.get(pe.exercise, {}).get("name", pe.exercise), **st, "change": change,
                                    "text": f"{names.get(pe.exercise, {}).get('name', pe.exercise)} hasn't moved in {STALL_SESSIONS} workouts "
                                            f"(best estimated 1RM {st['recent']:g} against {st['best']:g} before). For {BREAKER_WEEKS} weeks: {change['text']}."})
+                    if len(offers) >= room:
+                        break
+            if len(offers) >= room:
+                break
     finished = []
     for p in doc.plateaus:
         if p.get("status") == "trying" and p["until"] < today.isoformat():
