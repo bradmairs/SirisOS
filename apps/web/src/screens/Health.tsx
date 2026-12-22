@@ -1,3 +1,4 @@
+import { useDoneRing } from "../components/DoneRing";
 import { List, Rows } from "../components/List";
 import { useEffect, useState } from "react";
 import { AsOf } from "../components/AsOf";
@@ -32,11 +33,12 @@ const clock = (stamp: string | null) => {
 /** The readiness score as a ring: the arc is the score out of 100. */
 export function ReadinessRing({ r, size = 132 }: { r: Readiness; size?: number }) {
   const stroke = size / 11, radius = (size - stroke) / 2, length = 2 * Math.PI * radius;
+  const done = useDoneRing(BAND_TONE[r.band] === "tone-good");
   return (
     <div className="rring" style={{ width: size, height: size }} role="img" aria-label={`Readiness ${r.score} out of 100, ${r.band}`}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={radius} className="rring__track" strokeWidth={stroke} />
-        <circle cx={size / 2} cy={size / 2} r={radius} className={`rring__arc ${BAND_TONE[r.band]}`} strokeWidth={stroke}
+        <circle cx={size / 2} cy={size / 2} r={radius} className="rring__track" strokeWidth={stroke} />{done.gradient}
+        <circle cx={size / 2} cy={size / 2} r={radius} className={`rring__arc ${BAND_TONE[r.band]}`} strokeWidth={stroke} style={done.stroke}
           strokeDasharray={`${(r.score / 100) * length} ${length}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       </svg>
       <div className="rring__label"><span className="rring__score">{r.score}</span><span className={`rring__band ${BAND_TONE[r.band]}`}>{r.band}</span></div>
@@ -94,12 +96,13 @@ export function EnergyMeter({ e, compact = false }: { e: Energy; compact?: boole
 function MiniRing({ value, max, shown, label, sub, tone }: { value: number; max: number; shown: string; label: string; sub: string; tone: string }) {
   const size = 76, stroke = 8, radius = (size - stroke) / 2, length = 2 * Math.PI * radius;
   const v = Math.max(0, Math.min(1, value / max));
+  const done = useDoneRing(tone === "tone-good");
   return (
     <Link to="/health" className="mini-ring" aria-label={`${label}: ${shown}, ${sub}`}>
       <span className="rring" style={{ width: size, height: size }}>
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-          <circle cx={size / 2} cy={size / 2} r={radius} className="rring__track" strokeWidth={stroke} />
-          {v > 0 && <circle cx={size / 2} cy={size / 2} r={radius} className={`rring__arc ${tone}`} strokeWidth={stroke}
+          <circle cx={size / 2} cy={size / 2} r={radius} className="rring__track" strokeWidth={stroke} />{done.gradient}
+          {v > 0 && <circle cx={size / 2} cy={size / 2} r={radius} className={`rring__arc ${tone}`} strokeWidth={stroke} style={done.stroke}
             strokeDasharray={`${v * length} ${length}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />}
         </svg>
         <span className="rring__label"><span className="mini-ring__value">{shown}</span></span>

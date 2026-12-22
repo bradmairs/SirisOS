@@ -1,3 +1,4 @@
+import { useDoneRing } from "../components/DoneRing";
 import { useState } from "react";
 import { BarChart3, CircleDot, List } from "lucide-react";
 import type { CategorySummary, YearGoal } from "../api/goals";
@@ -44,11 +45,12 @@ export function figure(g: Pick<YearGoal, "kind" | "target" | "unit" | "value" | 
 function Ring({ value, tone, size = 64, stroke = 7, children }: { value: number; tone: string; size?: number; stroke?: number; children?: React.ReactNode }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
+  const done = useDoneRing(tone === "good");
   return (
     <span className={`goal-ring goal-ring--${tone}`} style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={r} className="goal-ring__track" strokeWidth={stroke} />
-        <circle cx={size / 2} cy={size / 2} r={r} className="goal-ring__fill" strokeWidth={stroke}
+        <circle cx={size / 2} cy={size / 2} r={r} className="goal-ring__track" strokeWidth={stroke} />{done.gradient}
+        <circle cx={size / 2} cy={size / 2} r={r} className="goal-ring__fill" strokeWidth={stroke} style={done.stroke}
           strokeDasharray={`${(c * value) / 100} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       </svg>
       <span className="goal-ring__inner">{children}</span>
@@ -66,17 +68,18 @@ function Overview({ list, through }: { list: YearGoal[]; through: number }) {
     { label: "Not yet", n: count(["open", "unknown"]), tone: "open" },
   ];
   const size = 92, stroke = 11, r = (size - stroke) / 2, c = 2 * Math.PI * r;
+  const done = useDoneRing(true);
   let at = 0;
   return (
     <div className="goals__overview">
       <span className="goal-ring" style={{ width: size, height: size }}>
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img"
           aria-label={parts.map((p) => `${p.n} ${p.label.toLowerCase()}`).join(", ")}>
-          <circle cx={size / 2} cy={size / 2} r={r} className="goal-ring__track" strokeWidth={stroke} />
+          <circle cx={size / 2} cy={size / 2} r={r} className="goal-ring__track" strokeWidth={stroke} />{done.gradient}
           {parts.filter((p) => p.n > 0).map((p) => {
             const len = (c * p.n) / list.length;
             const seg = <circle key={p.label} cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} fill="none"
-              className={`goal-seg goal-seg--${p.tone}`} strokeDasharray={`${Math.max(len - 2, 1)} ${c}`} strokeDashoffset={-at}
+              className={`goal-seg goal-seg--${p.tone}`} style={p.tone === "good" ? done.stroke : undefined} strokeDasharray={`${Math.max(len - 2, 1)} ${c}`} strokeDashoffset={-at}
               transform={`rotate(-90 ${size / 2} ${size / 2})`} />;
             at += len;
             return seg;

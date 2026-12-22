@@ -1,3 +1,4 @@
+import { useDoneRing } from "../components/DoneRing";
 import { List } from "../components/List";
 import { useEffect, useState } from "react";
 import { SeenMark, today as seenToday } from "../components/Smart";
@@ -99,11 +100,12 @@ function Ring({ value, size = 132, stroke = 12, label, children, tone = "accent"
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const v = Math.min(1, Math.max(0, value));
+  const done = useDoneRing(tone === "good");
   return (
     <div className="work-ring" style={{ width: size, height: size }} role="img" aria-label={label}>
       <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={r} className="work-ring__track" strokeWidth={stroke} />
-        {v > 0 && <circle cx={size / 2} cy={size / 2} r={r} className={`work-ring__fill work-ring__fill--${tone}`} strokeWidth={stroke}
+        <circle cx={size / 2} cy={size / 2} r={r} className="work-ring__track" strokeWidth={stroke} />{done.gradient}
+        {v > 0 && <circle cx={size / 2} cy={size / 2} r={r} className={`work-ring__fill work-ring__fill--${tone}`} strokeWidth={stroke} style={done.stroke}
           strokeDasharray={`${c * v} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />}
       </svg>
       <div className="work-ring__middle">{children}</div>

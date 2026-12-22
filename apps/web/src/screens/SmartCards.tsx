@@ -166,7 +166,8 @@ const HERE: Record<string, { title: string; text: string; to: string; go: string
 
 export function HereCard({ where }: { where: HomeContext["where"] }) {
   const h = where && HERE[where.place];
-  if (!h) return null;
+  // NEXT_VERSION: once the workout's finished in My SETSTRA, "Your workout is ready" has nothing left to say.
+  if (!h || (where?.place === "gym" && where.workout_done)) return null;
   return (
     <Glass as="section" className="widget smart-card" style={card} aria-label={h.title}>
       <header className="widget__head"><h.Icon aria-hidden="true" /><span>{h.title}{where?.zone ? ` · ${where.zone}` : ""}</span></header>
