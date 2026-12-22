@@ -58,12 +58,13 @@ export function nativeTabBar(): boolean {
 /** One tab for the app's bar: where it goes, its label, an SF Symbol and, when something's waiting, why. */
 export type NativeTab = { to: string; label: string; symbol: string; badge?: string };
 
-/** The tabs, which one you're on (-1 for none) and whether the bar should be out of the way (a workout, a sheet). */
-export function sendTabs(tabs: NativeTab[], active: number, hidden: boolean): void {
+/** The tabs, which one you're on (-1 for none) and whether the bar should be out of the way (a workout, a sheet).
+ *  NEXT_VERSION: and the page you're on (`path`), so the app can show its own screen in its place (Tasks, app 0.21). */
+export function sendTabs(tabs: NativeTab[], active: number, hidden: boolean, path?: string): void {
   const b = bridge();
   if (!b) return;
   try {
-    const sent = b.postMessage({ type: "tabs", tabs, active, hidden });
+    const sent = b.postMessage({ type: "tabs", tabs, active, hidden, ...(path ? { path } : {}) });
     if (sent && typeof (sent as Promise<unknown>).catch === "function") (sent as Promise<unknown>).catch(() => undefined);
   } catch {
     /* the app went away */

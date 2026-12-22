@@ -50,6 +50,13 @@ APP_ROUTES = [
     ("POST", "/api/v1/work/tracker/resume"),
     ("POST", "/api/v1/work/tracker/stop"),
     ("POST", "/api/v1/work/tracker/keep"),
+    ("GET", "/api/v1/tasks"),  # app 0.21: its own Tasks screen
+    ("POST", "/api/v1/tasks"),
+    ("POST", "/api/v1/tasks/many"),
+    ("PATCH", "/api/v1/tasks/{task_id}"),
+    ("POST", "/api/v1/changes/{change_id}/undo"),
+    ("GET", "/api/v1/car"),  # app 0.21: a fill-up from the widget or Siri
+    ("POST", "/api/v1/car/fills"),
     ("GET", "/api/v1/glance/app"),  # 12.49: the Home Screen and Lock Screen widgets
 ]
 
@@ -277,3 +284,49 @@ def test_a_work_trip_from_the_home_screen(client, monkeypatch, tmp_path):
 
 async def _nothing():
     return [], None
+
+
+def test_the_apps_own_tasks_screen(client, monkeypatch, tmp_path):
+    """App 0.21.0 (Tasks.swift): the list by group, one added as it's said, several changed at once, and undone."""
+    monkeypatch.setenv("SIRISOS_TASKS_PATH", str(tmp_path / "tasks.json"))
+    monkeypatch.setenv("SIRISOS_CHANGES_PATH", str(tmp_path / "changes.db"))
+    monkeypatch.setenv("SIRISOS_CHANGES", "1")
+    for text in ("call the vet", "bins out"):
+        assert client.post("/api/v1/tasks", headers=AUTH, json={"text": text}).status_code == 200
+    board = client.get("/api/v1/tasks?all=true", headers=AUTH).json()
+    _keys(board, "date", "groups", "hidden_work")
+    assert set(board["groups"]) == {"overdue", "today", "week", "later", "someday"}
+    today = board["groups"]["today"]
+    _keys(today[0], "id", "title", "detail", "due", "time", "repeat", "every_days", "area")
+    ids = [t["id"] for t in today]
+    assert len(ids) == 2
+
+    # TaskEdit: a null date takes it off
+    edit = {"title": "Call the vet", "due": None, "time": None, "notes": "", "repeat": "none"}
+    vet = next(t["id"] for t in today if "vet" in t["title"].lower())
+    assert client.patch(f"/api/v1/tasks/{vet}", headers=AUTH, json=edit).status_code == 200
+    assert [t["id"] for t in client.get("/api/v1/tasks", headers=AUTH).json()["groups"]["someday"]] == [vet]
+
+    # A day as well as "tomorrow", and `until` left out for no date
+    assert client.post("/api/v1/tasks/many", headers=AUTH, json={"ids": [vet], "action": "move", "until": "2026-12-01"}).json()["changed"] == 1
+    assert client.post("/api/v1/tasks/many", headers=AUTH, json={"ids": [vet], "action": "move"}).json()["changed"] == 1
+    done = client.post("/api/v1/tasks/many", headers=AUTH, json={"ids": ids, "action": "done"}).json()
+    _keys(done, "changed", "undo")
+    assert done["changed"] == 2 and done["undo"]
+    assert client.post(f"/api/v1/changes/{done['undo']}/undo", headers=AUTH).status_code == 200
+    back = client.get("/api/v1/tasks?all=true", headers=AUTH).json()["groups"]
+    assert sorted(t["id"] for g in back.values() for t in g) == sorted(ids)
+
+
+def test_a_fill_up_at_the_pump(client, monkeypatch, tmp_path):
+    """App 0.21.0 (FuelFill.swift): the widget and "Log fuel in SirisOS"."""
+    monkeypatch.setenv("SIRISOS_TAX_CAR_PATH", str(tmp_path / "tax-car.json"))
+    monkeypatch.setenv("SIRISOS_CAR_PATH", str(tmp_path / "car.json"))
+    monkeypatch.setenv("SIRISOS_RENEWALS_PATH", str(tmp_path / "renewals.json"))
+    fill = {"date": "2026-11-30", "litres": 42.1, "amount": 84.2, "km": 81090, "full": True, "where": ""}
+    assert client.post("/api/v1/car/fills", headers=AUTH, json=fill).status_code == 200
+    without = {k: v for k, v in fill.items() if k != "km"}  # the odometer can be left out
+    assert client.post("/api/v1/car/fills", headers=AUTH, json=without).status_code == 200
+    car = client.get("/api/v1/car", headers=AUTH).json()
+    assert car["odometer"] == {"km": 81090, "date": "2026-11-30"}
+    assert "recent_per_100" in car["fuel"]

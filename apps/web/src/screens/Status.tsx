@@ -152,11 +152,11 @@ function UpkeepCard() {
               <div className="item__title">SirisAI {u.current}</div>
               <div className="item__subtitle">
                 {u.waiting ? `Updating to ${u.waiting}: the updater rebuilds both apps in a minute or two`
-                  : u.available ? `${u.latest} is out` : "Up to date"}
+                  : u.available ? `${u.latest} is out${u.mode === "auto" ? ". It installs itself tonight" : ""}` : "Up to date"}
                 {u.last?.state ? ` · last update: ${u.last.state}${u.last.version ? ` (${u.last.version})` : ""}` : ""}
               </div>
               {u.mode === "off" ? (
-                <div className="item__subtitle">Updates are deployed by hand, so SirisAI doesn't check for them itself.</div>
+                <div className="item__subtitle">Updates are deployed by hand. To have both apps update overnight, and go back if a new version doesn't start: <code>make auto-update</code> in SirisAI's deploy folder.</div>
               ) : u.updater_running === false && (
                 <div className="item__subtitle tone-warning">The updater isn't running on the server, so updates can't install themselves. Once, in SirisAI's deploy folder: <code>make update</code> (it installs the updater too, from SirisAI 4.5)</div>
               )}
