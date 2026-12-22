@@ -18,8 +18,9 @@ const SCREENS = ["/", "/brief", "/health", "/health?view=mind", "/health?view=ha
 // 7.5: an iPad too (the Work page is meant to stay open on one at work).
 const SIZES = [{ name: "phone", width: 390, height: 844, mobile: true }, { name: "tablet", width: 820, height: 1180, mobile: true },
   { name: "desktop", width: 1280, height: 900, mobile: false },
-  // 12.67.2: the narrowest iPhone, and any iPhone SE or mini with Display Zoom on.
-  { name: "narrow", width: 320, height: 640, mobile: true }];
+  // 12.67.2: the narrowest iPhone, and any iPhone SE or mini with Display Zoom on, in a wider font (as larger text would
+  // be), the same one here and in CI.
+  { name: "narrow", width: 320, height: 640, mobile: true, font: '"DejaVu Sans", Verdana, sans-serif' }];
 const health = JSON.parse(readFileSync("src/screens/__health_fixture.json", "utf8"));
 const hud = { system: { cpu_percent: 7, memory: { percent_used: 41, used_gb: 13.1, total_gb: 32 }, disk: { "/": { percent_used: 63, used_gb: 590, total_gb: 937 } }, temperatures_celsius: {} } };
 const LONG = "https://web.push.apple.com/QGZ2Yd0ab1cdEfGhIjKlMnOpQrStUvWxYz0123456789abcdefghijklmnopqrstuvwxyz0123456789";
@@ -312,6 +313,11 @@ try {
   // 12.67.2: the widths side by side, so more pages don't mean a longer wait.
   await Promise.all(SIZES.map(async (size) => {
     const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height }, isMobile: size.mobile, hasTouch: size.mobile, colorScheme: "dark" });
+    if (size.font) await ctx.addInitScript((font) => addEventListener("DOMContentLoaded", () => {
+      const style = document.createElement("style");
+      style.textContent = `:root { --font: ${font} !important }`;
+      document.head.append(style);
+    }), size.font);
     await ctx.addInitScript(() => {
       localStorage.setItem("sirisos.token", "t"); localStorage.setItem("sirisos.user", "brad");
       // 11.7: the workout one exercise at a time.
@@ -350,9 +356,16 @@ try {
           }
           return false;
         };
+        // 12.67.2: part of a line cut short with "…" on purpose; the line itself is still checked.
+        const cutShort = (el) => {
+          for (let p = el.parentElement; p && p !== shell; p = p.parentElement) {
+            if (getComputedStyle(p).textOverflow === "ellipsis" && getComputedStyle(p).overflowX === "hidden") return true;
+          }
+          return false;
+        };
         const wide = [...document.querySelectorAll(".shell *, .dock")]
           .map((el) => ({ el, r: el.getBoundingClientRect() }))
-          .filter(({ el, r }) => r.width > 0 && r.height > 0 && (r.right > width + 1 || r.left < -1) && !scrolls(el))
+          .filter(({ el, r }) => r.width > 0 && r.height > 0 && (r.right > width + 1 || r.left < -1) && !scrolls(el) && !cutShort(el))
           .map(({ el, r }) => `${(typeof el.className === "string" && el.className) || el.tagName.toLowerCase()} (${Math.round(r.left)}–${Math.round(r.right)})`);
         // 12.52: anything sticking out past the side of its own card (a goal's line once ran past the card and off the
         // screen, with its buttons out of reach), unless something between clips it or scrolls it sideways.

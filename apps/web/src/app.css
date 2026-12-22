@@ -2006,4 +2006,9 @@ textarea.field.cron-mono { height: auto; padding: 10px 12px; resize: vertical; l
   .widget__head > svg + span { flex: 0 1 auto; min-width: 0; max-width: calc(100% - 64px); white-space: normal; }  /* room for a count beside it */
   .page-head { flex-wrap: wrap; row-gap: 8px; }
   .goal > .item__text { flex: 1 1 calc(100% - 48px); }
+  /* Rows of buttons wrap, for larger text too, and long words or lists never set a card's width. */
+  .row:has(> .button) { flex-wrap: wrap; }
+  .widget li, .widget .item__text { min-width: 0; }
+  .budget-line__goal { flex-wrap: wrap; }
+  .button { max-width: 100%; }
 }
