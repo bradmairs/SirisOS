@@ -13,6 +13,8 @@ import { ReturnsCard } from "../components/ReturnsCard";
 import { SaveButton } from "../components/SaveButton";
 import { RenewalsCard } from "./RenewalsCard";
 import { RowDelete, without } from "../components/RowDelete";
+import { Cards } from "../components/WidgetBoundary";
+import { NotLoaded } from "../components/NotLoaded";
 
 function day(iso: string) {
   return new Date(iso.length <= 10 ? `${iso}T00:00:00` : iso).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
@@ -23,7 +25,7 @@ const money = (n: number | null | undefined) => (n == null ? "" : `$${n.toFixed(
 /** Letters and bills (7.3): add a photo or PDF, and SirisAI reads it, files it in Siris and reminds you of what's due. */
 export function DocumentsCard() {
   const [q, setQ] = useState("");
-  const { data, reload } = useResource(`life:documents:${q}`, () => life.documents(q), { staleMs: 30_000 });
+  const { data, error, reload } = useResource(`life:documents:${q}`, () => life.documents(q), { staleMs: 30_000 });
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ tone: "good" | "critical"; text: string } | null>(null);
   const [open, setOpen] = useState<Doc | null>(null);
@@ -75,6 +77,7 @@ export function DocumentsCard() {
       <p className="muted" style={{ margin: 0, fontSize: 14 }}>A photo or PDF of a letter, bill or form. It's read on your own server, filed in Siris, and you're reminded before anything's due.</p>
       {note && <p className={`tone-${note.tone}`} role={note.tone === "critical" ? "alert" : "status"} style={{ margin: 0 }}>{note.text}</p>}
       <input className="field" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a letter" aria-label="Find a letter" />
+      <NotLoaded res={{ data, error, reload }} what="your letters" />
       {data && data.length === 0 ? (
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>{q ? "Nothing matches." : "None yet."}</p>
       ) : (
@@ -180,6 +183,7 @@ export function ReceiptsCard() {
       </header>
       <div className="add-receipt"><AddReceipt label="Add a receipt" onAdded={() => void list.reload(true).catch(() => undefined)} /></div>
       <p className="muted" style={{ margin: 0, fontSize: 13 }}>Take a photo of a paper receipt or choose a PDF. What you bought goes in <Link to="/things">Things</Link> with its warranty; food and consumables are left out.</p>
+      <NotLoaded res={list} what="your receipts" />
       {data && !data.connected && (
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>Email isn't connected yet. Once it is, your receipts are kept here and what you buy shows up in Things, with its warranty. Connecting is done on the server: run scripts/setup_gmail.sh in SirisAI's folder.</p>
       )}
@@ -220,7 +224,7 @@ const BILL_KIND: Record<Bill["kind"], string> = { renewal: "Renews", trial_endin
 
 /** Renewals, trials ending, price rises and bills due, found in email (7.3). */
 export function BillsCard() {
-  const { data, reload } = useResource("life:bills", () => life.bills(), { staleMs: 60_000 });
+  const { data, error, reload } = useResource("life:bills", () => life.bills(), { staleMs: 60_000 });
   const [gone, setGone] = useState<Set<string | number>>(new Set());  // 12.60: deleted, waiting on Undo
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -249,6 +253,7 @@ export function BillsCard() {
         <button type="button" className="button button--small" style={{ marginLeft: "auto" }} disabled={busy} onClick={scan}>{busy ? "Checking…" : "Check email"}</button>
       </header>
       {note && <p className="muted" role="status" style={{ margin: 0, fontSize: 14 }}>{note}</p>}
+      <NotLoaded res={{ data, error, reload }} what="your bills" />
       {data && data.length === 0 ? (
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>Nothing renewing or due in your email.</p>
       ) : (
@@ -295,7 +300,7 @@ function TripRow({ trip, onAway, remove }: { trip: Trip; onAway: (on: boolean) =
 
 /** Trips in the calendar, with the weather there and what to pack (7.3). */
 export function TravelCard() {
-  const { data, reload } = useResource("life:travel", () => life.travel(), { staleMs: 10 * 60_000 });
+  const { data, error, reload } = useResource("life:travel", () => life.travel(), { staleMs: 10 * 60_000 });
   const [gone, setGone] = useState<Set<string | number>>(new Set());  // 12.60: deleted, waiting on Undo
   async function away(on: boolean) {
     await life.away(on);
@@ -304,6 +309,7 @@ export function TravelCard() {
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Trips">
       <header className="widget__head"><Plane aria-hidden="true" /><span>Trips</span></header>
+      <NotLoaded res={{ data, error, reload }} what="your trips" />
       {data && data.length === 0 ? (
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>No trips in the calendar for the next three weeks.</p>
       ) : (
@@ -327,14 +333,14 @@ export function LifeScreen() {
           <h1 className="page-head__title">Life Admin</h1>
         </div>
       </header>
-      <div className="stack" style={{ marginTop: 16 }}>
+      <div className="stack" style={{ marginTop: 16 }}><Cards>
         <DocumentsCard />
         <BillsCard />
         <RenewalsCard />
         <ReturnsCard />
         <ReceiptsCard />
         <TravelCard />
-      </div>
+      </Cards></div>
     </>
   );
 }

@@ -6,6 +6,7 @@ import { gym, type Measurement, type Photo } from "../api/gym";
 import { DecimalInput } from "../components/DecimalInput";
 import { Glass } from "../components/Glass";
 import { fmtDay } from "./GymShared";
+import { Cards } from "../components/WidgetBoundary";
 
 /** SETSTRA's Progress tab (split out of Gym.tsx in 8.9). */
 
@@ -194,7 +195,7 @@ export function ProgressView() {
   const maxVol = Math.max(1, ...(r?.months ?? []).map((m) => m.volume));
   const delta = (a: number, b: number) => (b ? `${a >= b ? "+" : ""}${Math.round(((a - b) / b) * 100)}%` : "");
   return (
-    <>
+    <Cards>
       <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Strength">
         <header className="widget__head"><TrendingUp aria-hidden="true" /><span>Strength</span>{st.data?.bodyweight && <span className="widget__source">at {st.data.bodyweight} kg</span>}</header>
         {!st.data?.lifts.length && <p className="muted" style={{ margin: 0 }}>Log a squat, bench, deadlift, overhead press, row or pull-up to see where you stand.</p>}
@@ -238,6 +239,6 @@ export function ProgressView() {
           </>
         )}
       </Glass>
-    </>
+    </Cards>
   );
 }

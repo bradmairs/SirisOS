@@ -75,7 +75,7 @@ describe("SirisGym 11.7: One at a time", () => {
     mockFetch({ "/api/v1/gym": () => jsonResponse(GYM) });
     render(<MemoryRouter><GymWorkoutScreen /></MemoryRouter>);
     const bench = await screen.findByRole("region", { name: "Bench Press" });
-    const sets = within(bench).getByRole("table", { name: "Sets" });
+    const sets = within(bench).getByRole("group", { name: "Sets" });
     fireEvent.touchStart(sets, { touches: [{ clientX: 300, clientY: 400 }] });
     fireEvent.touchEnd(sets, { changedTouches: [{ clientX: 100, clientY: 405 }] });
     expect(screen.getByRole("region", { name: "Bench Press" })).toBeInTheDocument();

@@ -8,6 +8,8 @@ import { categoryOf, LatestThenGrouped } from "../components/Grouped";
 import { Sheet } from "../components/Sheet";
 import { ReceiptView } from "./ReceiptView";
 import { AddReceipt } from "../components/AddReceipt";
+import { Cards } from "../components/WidgetBoundary";
+import { NotLoaded } from "../components/NotLoaded";
 
 const day = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
@@ -75,7 +77,7 @@ function GiveReceipt({ thing, onDone }: { thing: Thing; onDone: () => void }) {
  *  with none can be given it. */
 export function ThingsCard() {
   const [q, setQ] = useState("");
-  const { data, reload } = useResource(`things:${q}`, () => things.list(q), { staleMs: 30_000 });
+  const { data, error: missing, reload } = useResource(`things:${q}`, () => things.list(q), { staleMs: 30_000 });
   const [adding, setAdding] = useState(false);
   const [receipt, setReceipt] = useState<number | null>(null);
   const [giving, setGiving] = useState<Thing | null>(null);  // 12.54: the thing being given its receipt
@@ -118,6 +120,7 @@ export function ThingsCard() {
           <button type="submit" className="button button--small button--primary" disabled={!form.name.trim()}>Save</button>
         </form>
       )}
+      <NotLoaded res={{ data, error: missing, reload }} what="your things" />
       <input className="field" type="search" placeholder="Find (e.g. dishwasher)" aria-label="Find a thing" value={q} onChange={(e) => setQ(e.target.value)} />
       {data && data.length === 0 ? (
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>{q ? "Nothing matches." : "Nothing yet. Receipts from your email or added under Life Admin show up here."}</p>
@@ -176,7 +179,7 @@ function when(p: Person): string {
 
 /** Birthdays, anniversaries, gift ideas and catching up (7.7, SirisAI 5.0). */
 export function PeopleCard() {
-  const { data, reload } = useResource("people", () => people.list(), { staleMs: 60_000 });
+  const { data, error, reload } = useResource("people", () => people.list(), { staleMs: 60_000 });
   const [form, setForm] = useState({ name: "", birthday: "", relation: "" });
   const [open, setOpen] = useState<{ id: number; ideas: string[]; seen: string } | null>(null);
 
@@ -190,6 +193,7 @@ export function PeopleCard() {
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="People">
       <header className="widget__head"><Cake aria-hidden="true" /><span>People</span></header>
+      <NotLoaded res={{ data, error, reload }} what="your people" />
       <List className="items">
         {(data ?? []).map((p) => (
           <li key={p.id}>
@@ -239,10 +243,10 @@ export function ThingsScreen() {
           <h1 className="page-head__title">Things &amp; People</h1>
         </div>
       </header>
-      <div className="stack" style={{ marginTop: 16 }}>
+      <div className="stack" style={{ marginTop: 16 }}><Cards>
         <ThingsCard />
         <PeopleCard />
-      </div>
+      </Cards></div>
     </>
   );
 }

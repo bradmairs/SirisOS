@@ -10,6 +10,7 @@ import type { InboxAction, InboxCounts, InboxEvent, InboxItem } from "../api/typ
 import { Glass } from "./Glass";
 import { NotificationSettings } from "./NotificationSettings";
 import { ShowMoreToggle, capped } from "./ShowMore";
+import { NotLoaded } from "./NotLoaded";
 
 /**
  * The inbox (ADR 110): everything that needs Brad, from SirisAI's attention
@@ -24,6 +25,8 @@ interface State {
   counts: InboxCounts;
   connected: boolean;
   loaded: boolean;
+  /** 12.67.5: why the list couldn't be read, when it has never been read. */
+  error?: string | null;
   /** 12.13: what the last Fix it did, said for a few seconds after its card goes. */
   fixed?: string | null;
 }
@@ -61,16 +64,17 @@ async function run(signal: AbortSignal) {
       for await (const event of inbox.stream(signal)) {
         delay = 5_000;
         const items = applyEvent(state.items, event);
-        set({ items, counts: countsOf(items), connected: true, loaded: true });
+        set({ items, counts: countsOf(items), connected: true, loaded: true, error: null });
       }
     } catch {
       if (signal.aborted) return;
       // Fall back to one plain read so the list isn't empty while reconnecting.
       try {
         const now = await inbox.list();
-        set({ items: sorted(now.items), counts: now.counts, loaded: true });
-      } catch {
-        set({ loaded: true });
+        set({ items: sorted(now.items), counts: now.counts, loaded: true, error: null });
+      } catch (e) {
+        // Nothing read yet: that's not the same as nothing in it.
+        set({ loaded: true, error: state.loaded && !state.error ? null : e instanceof Error ? e.message : "SirisOS can't be reached." });
       }
     }
     set({ connected: false });
@@ -106,7 +110,7 @@ function subscribe(fn: () => void): () => void {
 export function resetInbox() {
   controller?.abort();
   controller = null;
-  state = { items: [], counts: { open: 0, urgent: 0 }, connected: false, loaded: false };
+  state = { items: [], counts: { open: 0, urgent: 0 }, connected: false, loaded: false, error: null };
 }
 
 export function useInbox() {
@@ -366,7 +370,7 @@ export function InboxBadge() {
 }
 
 export function InboxScreen() {
-  const { items, act, loaded, connected, fixed } = useInbox();
+  const { items, act, loaded, connected, fixed, error } = useInbox();
   const [params] = useSearchParams();
   const focus = params.get("focus");
   useEffect(() => {
@@ -381,7 +385,7 @@ export function InboxScreen() {
         </div>
       </header>
       {fixed && <p className="tone-good inbox-fixed" role="status" style={{ marginTop: 12 }}>{fixed}</p>}
-      {loaded && items.length === 0 ? (
+      {error && items.length === 0 ? <NotLoaded res={{ error }} what="your inbox (it keeps trying)" /> : loaded && items.length === 0 ? (
         <Glass className="widget empty-state">
           <CheckCircle2 aria-hidden="true" />
           <p>Nothing needs you right now.</p>

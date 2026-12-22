@@ -9,6 +9,7 @@ import { ago } from "../api/jobs";
 import { smart2, type CheckResult, type DecisionDue, type LifeAnswer, type SmartHome } from "../api/smart2";
 import { Glass } from "../components/Glass";
 import { RankBars } from "../components/Charts";
+import { NotLoaded } from "../components/NotLoaded";
 
 /** SirisOS 12.14's cards and screens. */
 
@@ -387,12 +388,13 @@ export function DoneForYouScreen() {
     <>
       <header className="page-head">
         <div>
-          <p className="page-head__eyebrow">{d ? d.summary : "Loading…"}</p>
+          <p className="page-head__eyebrow">{d ? d.summary : res.error ? "The last 7 days" : "Loading…"}</p>
           <h1 className="page-head__title">Done for you</h1>
         </div>
       </header>
       {note && <p className="tone-good" role="status">{note}</p>}
       {error && <div className="error-banner" role="alert">{error}</div>}
+      <NotLoaded res={res} what="what was done for you" />
       {d && !d.sirisai && <p className="muted">SirisAI's part isn't here: it couldn't be reached, or it's older than 4.38.</p>}
       {d && d.learned.length > 0 && (
         <Glass as="section" className="widget smart-card" style={card} aria-label="Fixes SirisAI has learned">

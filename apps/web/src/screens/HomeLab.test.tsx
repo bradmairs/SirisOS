@@ -31,7 +31,7 @@ describe("Home Lab (8.5)", () => {
     });
     const user = userEvent.setup();
     render(<HomeLabScreen />);
-    const diagram = await screen.findByRole("img", { name: /Home Lab: Internet; UDM Pro into Internet/ });
+    const diagram = await screen.findByRole("group", { name: /Home Lab: Internet; UDM Pro into Internet/ });
     expect(diagram).toBeInTheDocument();
     expect(screen.getByText("Plus 3 other devices on the network (2 online now).")).toBeInTheDocument();
     const list = screen.getByRole("region", { name: "Hardware list" });

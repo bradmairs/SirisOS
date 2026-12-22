@@ -89,7 +89,7 @@ describe("<BudgetScreen />", () => {
     expect(within(tiles).getByText("$6,500")).toBeInTheDocument();
     expect(within(tiles).getByText("$3,058")).toBeInTheDocument();
     expect(within(tiles).getByText("8% saved")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "left over: $3,058" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "left over: $3,058" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Against the 50/30/20 guide" })).toHaveTextContent("Needs32% of 50%");
     const savings = screen.getByRole("region", { name: "Savings over the next year" });
     expect(within(savings).getByRole("progressbar", { name: "Holiday progress" })).toBeInTheDocument();

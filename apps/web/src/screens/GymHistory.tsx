@@ -6,6 +6,7 @@ import { gym, type Gym, type ImportPreview, type ImportUnit } from "../api/gym";
 import { Glass } from "../components/Glass";
 import { fmtDay, setsOf } from "./GymShared";
 import { RecentList } from "./GymToday";
+import { Cards } from "../components/WidgetBoundary";
 
 /** SETSTRA's History tab and the importer (split out of Gym.tsx in 8.9). */
 
@@ -18,23 +19,23 @@ export function HistoryView({ g, onChange }: { g: Gym; onChange: () => void }) {
   const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
   const shift = (n: number) => { const d = new Date(first); d.setMonth(d.getMonth() + n); setMonth(d.toISOString().slice(0, 7)); };
   return (
-    <>
+    <Cards>
       <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Calendar">
         <header className="widget__head"><CalendarDays aria-hidden="true" /><span>{first.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</span>
           <span className="widget__source row" style={{ gap: 6 }}><button type="button" className="chip chip--button" onClick={() => shift(-1)}>‹</button><button type="button" className="chip chip--button" onClick={() => shift(1)}>›</button></span></header>
-        <div className="gym-cal" role="grid">
-          {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={`h${i}`} className="gym-cal__head">{d}</span>)}
-          {Array.from({ length: lead }, (_, i) => <span key={`b${i}`} />)}
+        <div className="gym-cal" role="list" aria-label="Days this month">
+          {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={`h${i}`} className="gym-cal__head" aria-hidden="true">{d}</span>)}
+          {Array.from({ length: lead }, (_, i) => <span key={`b${i}`} aria-hidden="true" />)}
           {Array.from({ length: count }, (_, i) => {
             const iso = `${month}-${String(i + 1).padStart(2, "0")}`;
-            return <span key={iso} className={`gym-cal__day ${days.has(iso) ? "gym-cal__day--on" : ""}`} aria-label={`${iso}${days.has(iso) ? ": worked out" : ""}`}>{i + 1}</span>;
+            return <span key={iso} role="listitem" className={`gym-cal__day ${days.has(iso) ? "gym-cal__day--on" : ""}`} aria-label={`${iso}${days.has(iso) ? ": worked out" : ""}`}>{i + 1}</span>;
           })}
         </div>
       </Glass>
       <RecentList g={g} items={res.data?.sessions ?? []} />
       <HeatmapCard />
       <ImportCard g={g} onDone={() => { onChange(); res.reload?.(true); }} />
-    </>
+    </Cards>
   );
 }
 

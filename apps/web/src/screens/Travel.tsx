@@ -6,6 +6,7 @@ import { Glass } from "../components/Glass";
 import { useResource } from "../api/resource";
 import { travel, type TripView } from "../api/travel";
 import { assistant } from "../api/hub";
+import { NotLoaded } from "../components/NotLoaded";
 
 /**
  * Trips (10.2): the weather there, a packing list, bills while you're away, the out-of-office and away mode, on one
@@ -146,6 +147,7 @@ export function TravelScreen() {
           <h1 className="page-head__title">Trips</h1>
         </div>
       </header>
+      <NotLoaded res={res} what="your trips" />
       {data?.next && <TripCard trip={data.next} onChange={() => void res.reload(true)} />}
       <Glass as="section" className="widget" aria-label="Add a trip">
         <header className="widget__head"><Plus aria-hidden="true" /><span>Add a trip</span></header>

@@ -20,7 +20,7 @@ from app.secrets_config import jwt_secret
 from app.services import json_store
 from app.services.responses import SafeJSONResponse, invalid, too_far
 
-API_VERSION = "12.67.4"
+API_VERSION = "12.67.5"
 AUTH_USERNAME = os.getenv("SIRISOS_ADMIN_USERNAME", "brad")
 
 JWT_EXPIRY_HOURS = int(os.getenv("SIRISOS_JWT_EXPIRY_HOURS", "24"))
@@ -114,7 +114,7 @@ async def login(credentials: LoginRequest, request: Request) -> TokenResponse:
     if allowed is None:  # 9.5: no password, or a published default one, never signs in
         security.failed(client)
         raise HTTPException(status_code=403, detail="Password sign-in is off until SIRISOS_ADMIN_PASSWORD is set (scripts/reset-password.sh). Use your passkey.")
-    if not secrets.compare_digest(credentials.username, AUTH_USERNAME) or not secrets.compare_digest(
+    if not secrets.compare_digest(credentials.username.encode(), AUTH_USERNAME.encode()) or not secrets.compare_digest(
         credentials.password.encode(), allowed.encode()
     ):
         security.failed(client)

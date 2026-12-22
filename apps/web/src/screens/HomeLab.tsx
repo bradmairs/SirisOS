@@ -78,7 +78,7 @@ function Diagram({ d, onPick }: { d: HomeLab; onPick: (n: LabNode) => void }) {
   return (
     <div className="lab__scroll">
       <svg className="lab__svg" width={width + pad * 2} height={height + pad * 2} viewBox={`${-pad} ${-pad} ${width + pad * 2} ${height + pad * 2}`}
-        role="img" aria-label={`Home Lab: ${placed.map((p) => `${p.label}${p.parent && at.get(p.parent) ? ` into ${at.get(p.parent)!.label}` : ""}`).join("; ")}`}>
+        role="group" aria-label={`Home Lab: ${placed.map((p) => `${p.label}${p.parent && at.get(p.parent) ? ` into ${at.get(p.parent)!.label}` : ""}`).join("; ")}`}>
         {placed.filter((p) => p.parent && at.has(p.parent)).map((p) => {
           const q = at.get(p.parent!)!;
           const x1 = q.x + W / 2, y1 = q.y + H, x2 = p.x + W / 2, y2 = p.y;

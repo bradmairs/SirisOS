@@ -6,6 +6,7 @@ import { Activity, BatteryMedium, BedDouble, Database, Dumbbell, Gauge, HeartPul
 import { BAND_TONE, health, kcalOf, type Energy, type Goal, type SleepWeek, type Strain, type Health, type LogKind, type Point, type Readiness, type Trend, type Vital } from "../api/health";
 import { useResource } from "../api/resource";
 import { GpReportCard } from "./GpReportCard";
+import { Cards } from "../components/WidgetBoundary";
 import { Glass } from "../components/Glass";
 import { LineChart } from "../components/Charts";
 import { PageHead } from "../components/PageHead";
@@ -255,7 +256,7 @@ function TodayView({ h }: { h: Health }) {
       {h.strain && <StrainCard s={h.strain} />}
       {h.trends && h.trends.length > 0 && <TrendsCard trends={h.trends} />}
       <div className="widget-grid">
-        <Tile title="Sleep" Icon={BedDouble} to="/health?view=sleep" big={hm(h.sleep.last_night?.hours)} sub={h.sleep.score != null ? `Sleep score ${h.sleep.score} · need ${hm(h.sleep.need)}` : `You need about ${hm(h.sleep.need)}`} />
+        <Tile title="Sleep" Icon={BedDouble} to="/health?view=sleep" big={hm(h.sleep.last_night?.hours)} sub={h.sleep.score != null ? `Sleep score ${h.sleep.score} · target ${hm(h.sleep.need)}` : `You need about ${hm(h.sleep.need)}`} />
         <Tile title="Training load" Icon={Dumbbell} to="/fitness?view=activity" big={h.activity.load.ratio != null ? h.activity.load.ratio.toFixed(2) : "–"} sub={h.activity.load.zone ? `This week against the last four: ${h.activity.load.zone}` : "Needs a few weeks of exercise data"} />
         <Tile title="Today" Icon={Activity} to="/fitness?view=activity" big={h.activity.steps != null ? Math.round(h.activity.steps).toLocaleString() : "–"} sub={`steps · ${Math.round(h.activity.exercise_minutes ?? 0)} min exercise · ${kcalOf(h.activity.active_energy_kcal).toLocaleString()} kcal`} />
         {h.bedtime && <Tile title="Tonight" Icon={Moon} to="/health?view=sleep" big={h.bedtime.bedtime} sub={h.bedtime.text} />}
@@ -361,7 +362,7 @@ export function SleepWeekCard({ w }: { w: SleepWeek }) {
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Your week of sleep">
       <header className="widget__head"><Moon aria-hidden="true" /><span>Your week of sleep</span></header>
       <div className="metrics">
-        <div><div className="metric__value">{hm(w.average)}</div><div className="metric__label">Average (need {hm(w.need)})</div></div>
+        <div><div className="metric__value">{hm(w.average)}</div><div className="metric__label">Average (target {hm(w.need)})</div></div>
         <div><div className="metric__value">{w.debt.toFixed(1)} h</div><div className="metric__label">Short this week</div></div>
         <div><div className="metric__value">{w.bedtime_spread_min != null ? `±${w.bedtime_spread_min} min` : "–"}</div><div className="metric__label">Bedtime varied</div></div>
       </div>
@@ -432,7 +433,7 @@ function SleepView({ h }: { h: Health }) {
   const s = h.sleep, n = s.last_night;
   const stages = n && [["Deep", n.deep], ["REM", n.rem], ["Core", n.core], ["Awake", n.awake]].filter(([, v]) => v != null) as [string, number][];
   return (
-    <>
+    <Cards>
       <SleepPlanCard h={h} />
       <RestedCard h={h} />
       {h.sleep_week && <SleepWeekCard w={h.sleep_week} />}
@@ -443,7 +444,7 @@ function SleepView({ h }: { h: Health }) {
             <div className="metrics">
               <div><div className="metric__value">{hm(n.hours)}</div><div className="metric__label">Asleep</div></div>
               <div><div className="metric__value">{s.score ?? "–"}</div><div className="metric__label">Sleep score</div></div>
-              <div><div className="metric__value">{hm(s.need)}</div><div className="metric__label">You need</div></div>
+              <div><div className="metric__value">{hm(s.need)}</div><div className="metric__label">Your target</div></div>
             </div>
             {stages && stages.length > 0 && <p className="muted" style={{ margin: 0, fontSize: 14 }}>{stages.map(([k, v]) => `${k} ${hm(v)}`).join(" · ")}</p>}
             {(n.start || n.end) && <p className="muted" style={{ margin: 0, fontSize: 14 }}>Asleep {clock(n.start) ?? "?"} to {clock(n.end) ?? "?"}{n.in_bed ? ` · ${hm(n.in_bed)} in bed` : ""}</p>}
@@ -452,7 +453,7 @@ function SleepView({ h }: { h: Health }) {
       </Glass>
       <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Two weeks of sleep">
         <header className="widget__head"><BedDouble aria-hidden="true" /><span>Two weeks</span></header>
-        <Bars points={s.nights.map((x) => ({ date: x.date, value: x.hours }))} label="Hours asleep each night" unit=" h" format={hm} line={s.need} lineLabel="need" />
+        <Bars points={s.nights.map((x) => ({ date: x.date, value: x.hours }))} label="Hours asleep each night" unit=" h" format={hm} line={s.need} lineLabel="target" />
         <div className="metrics metrics--compact">
           <div><div className="metric__value">{hm(s.average_7d)}</div><div className="metric__label">7-night average</div></div>
           {s.debt_h !== undefined
@@ -464,7 +465,7 @@ function SleepView({ h }: { h: Health }) {
       <SleepDebtCard h={h} />
       <RestedLearningCard h={h} />
       <SleepFactorsCard h={h} />
-    </>
+    </Cards>
   );
 }
 
@@ -472,7 +473,7 @@ function SleepView({ h }: { h: Health }) {
 export function FitnessView({ h }: { h: Health }) {
   const a = h.activity;
   return (
-    <>
+    <Cards>
       <GoalsCard />
       <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Training load">
         <header className="widget__head"><Dumbbell aria-hidden="true" /><span>Training load</span></header>
@@ -502,7 +503,7 @@ export function FitnessView({ h }: { h: Health }) {
           </List>
         ) : <p className="muted" style={{ margin: 0, fontSize: 14 }}>No workouts yet: {SHOW_HEALTH_AUTO_EXPORT ? "include Workouts in Health Auto Export." : `they come from Apple Health, through ${HEALTH_SENDER}.`}</p>}
       </Glass>
-    </>
+    </Cards>
   );
 }
 

@@ -62,7 +62,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, Response
@@ -1292,7 +1292,7 @@ MAX_PHOTO = 20 * 1024 * 1024
 
 
 @router.post("/photos")
-async def add_photo(file: UploadFile = File(...), date: IsoDay = Form(..., pattern=r"^\d{4}-\d{2}-\d{2}$"), pose: str = Form("front"),
+async def add_photo(date: Annotated[IsoDay, Form(pattern=r"^\d{4}-\d{2}-\d{2}$")], file: UploadFile = File(...), pose: str = Form("front"),
                     note: str = Form("", max_length=200)) -> dict[str, Any]:
     ext = PHOTO_TYPES.get((file.content_type or "").lower())
     if not ext:

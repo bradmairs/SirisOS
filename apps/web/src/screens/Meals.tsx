@@ -6,6 +6,7 @@ import { Glass } from "../components/Glass";
 import { useResource } from "../api/resource";
 import { meals, type MealWeek, type Recipe, type Shopping } from "../api/meals";
 import { SuggestWeek } from "./SmartCards";
+import { NotLoaded } from "../components/NotLoaded";
 
 /**
  * Meals (10.2): the week's dinners, from your Mealie recipes when Mealie is set up (and in Mealie's own meal plan),
@@ -181,7 +182,8 @@ export function MealsScreen() {
         <header className="widget__head"><UtensilsCrossed aria-hidden="true" /><span>Dinners</span>
           {w?.mealie.configured && !w.mealie.error && <span className="widget__source"><ChefHat size={14} aria-hidden="true" /> Mealie</span>}
         </header>
-        {!w ? <div aria-busy="true" style={{ minHeight: 120 }} /> : (
+        <NotLoaded res={res} what="the week's dinners" />
+        {!w ? !res.error && <div aria-busy="true" style={{ minHeight: 120 }} /> : (
           <List className="stack" style={{ gap: 10, padding: 0, listStyle: "none" }}>
             {w.days.map((d) => (
               <li key={d.date} className="meal-day">

@@ -27,7 +27,8 @@ def _real_day(value: str) -> str:
     return value
 
 
-# Use with Field(pattern=...) on what a route takes in, not on saved documents: those must still load.
+# Use with Field(pattern=...) on what a route takes in, not on saved documents: those must still load. For one in the
+# address or a form write `day: Annotated[IsoDay, Query(pattern=...)]`: `day: IsoDay = Query(...)` drops the check (12.67.5).
 IsoDay = Annotated[str, AfterValidator(_real_day)]
 
 

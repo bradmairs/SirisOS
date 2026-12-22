@@ -8,6 +8,8 @@ import { SeenMark, today as seenToday } from "../components/Smart";
 import { PageHead } from "../components/PageHead";
 import { useResource } from "../api/resource";
 import { assistant } from "../api/hub";
+import { NotLoaded } from "../components/NotLoaded";
+import { Cards } from "../components/WidgetBoundary";
 import {
   routines, type Bin, type BinKind, type Bins, type Bedroom, type Catchups, type Containers, type Fuel, type Garden, type Internet,
   type RouteKind, type Tonight, type Weekend, type WeekendRoute, type WeekendWindow, type ContainerEvent, type ContainerHistory } from "../api/routines";
@@ -380,13 +382,13 @@ export function WeekScreen() {
   return (
     <>
       <PageHead eyebrow="Set up the week's routines" title="Around the week" />
-      <div className="stack" style={{ marginTop: 16 }}>
+      <div className="stack" style={{ marginTop: 16 }}><Cards>
         <RoutesSetup />
         <FuelSetup />
         <BinsSetup />
         <BedroomSetup />
         <GardenSetup />
-      </div>
+      </Cards></div>
     </>
   );
 }
@@ -411,7 +413,9 @@ function RoutesSetup() {
             <button type="button" className="button button--small" aria-label={`Remove ${r.name}`} onClick={() => save(routes.filter((x) => x.id !== r.id))}>Remove</button></li>
         ))}
       </List>
-      <form style={{ display: "flex", gap: 8, flexWrap: "wrap" }} onSubmit={async (e) => {
+      {/* 12.67.5: adding saves the whole list, so only once it has loaded. */}
+      <NotLoaded res={res} what="your routes" />
+      {res.data && <form style={{ display: "flex", gap: 8, flexWrap: "wrap" }} onSubmit={async (e) => {
         e.preventDefault();
         if (!name.trim()) return;
         const ok = await save([...routes, { name: name.trim(), kind, hours: Number(hours) || 1, link: link.trim() || null }]);
@@ -424,7 +428,7 @@ function RoutesSetup() {
         <input className="field" aria-label="Hours" inputMode="decimal" value={hours} onChange={(e) => setHours(e.target.value)} style={{ width: 64 }} />
         <input className="field" aria-label="Link (optional)" placeholder="Link (optional)" value={link} onChange={(e) => setLink(e.target.value)} style={{ flex: "1 1 160px" }} />
         <button type="submit" className="button button--small"><Plus size={13} aria-hidden="true" /> Add</button>
-      </form>
+      </form>}
       {err && <p className="tone-warning" role="alert" style={{ margin: 0, fontSize: 13 }}>{err}</p>}
     </Glass>
   );
@@ -433,7 +437,7 @@ function RoutesSetup() {
 function FuelSetup() {
   const res = useResource<Fuel>("routines:fuel", () => routines.fuel(), { staleMs: 60 * 60_000, persist: true });
   const f = res.data;
-  if (!f) return null;
+  if (!f) return <NotLoaded res={res} what="fuel on the way" />;
   const s = f.settings;
   const set = async (body: Parameters<typeof routines.setFuel>[0]) => res.mutate(await routines.setFuel(body));
   return (
@@ -479,7 +483,8 @@ function BinsSetup() {
             <button type="button" className="button button--small" aria-label={`Remove ${BIN_LABEL[b.kind]}`} onClick={() => save(bins.filter((_, j) => j !== i))}>Remove</button></li>
         ))}
       </List>
-      <form style={{ display: "flex", gap: 8, flexWrap: "wrap" }} onSubmit={async (e) => { e.preventDefault(); if (first) await save([...bins, { kind, every_weeks: Number(every), first }]); }}>
+      <NotLoaded res={res} what="your bins" />
+      {res.data && <form style={{ display: "flex", gap: 8, flexWrap: "wrap" }} onSubmit={async (e) => { e.preventDefault(); if (first) await save([...bins, { kind, every_weeks: Number(every), first }]); }}>
         <select className="field" aria-label="Bin" value={kind} onChange={(e) => setKind(e.target.value as BinKind)} style={{ width: "auto" }}>
           {(Object.keys(BIN_LABEL) as BinKind[]).map((k) => <option key={k} value={k}>{BIN_LABEL[k]}</option>)}
         </select>
@@ -488,7 +493,7 @@ function BinsSetup() {
         </select>
         <input className="field" type="date" aria-label="A collection day" value={first} onChange={(e) => setFirst(e.target.value)} style={{ width: "auto" }} />
         <button type="submit" className="button button--small" disabled={!first}><Plus size={13} aria-hidden="true" /> Add</button>
-      </form>
+      </form>}
       {err && <p className="tone-critical" style={{ margin: 0, fontSize: 12 }}>{err}</p>}
     </Glass>
   );
@@ -499,7 +504,7 @@ function BedroomSetup() {
   const b = res.data;
   const [temp, setTemp] = useState(""); const [hum, setHum] = useState(""); const [err, setErr] = useState<string | null>(null);
   useEffect(() => { if (b) { setTemp(b.temp_entity ?? ""); setHum(b.humidity_entity ?? ""); } }, [b?.temp_entity, b?.humidity_entity]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!b) return null;
+  if (!b) return <NotLoaded res={res} what="the bedroom" />;
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Bedroom">
       <header className="widget__head"><Thermometer aria-hidden="true" /><span>Bedroom before bed</span></header>
@@ -526,7 +531,7 @@ function GardenSetup() {
   const [protocol, setProtocol] = useState("");
   const g = res.data;
   useEffect(() => { setProtocol(g?.protocol ?? ""); }, [g?.protocol]);
-  if (!g) return null;
+  if (!g) return <NotLoaded res={res} what="the garden" />;
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Garden">
       <header className="widget__head"><Droplets aria-hidden="true" /><span>Garden and rain</span></header>

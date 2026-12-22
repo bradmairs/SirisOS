@@ -10,6 +10,7 @@ import { AskCard } from "./AskCard";
 import { PhoneWidgetCard } from "./PhoneWidgetCard";
 import { DevicesCard } from "./DevicesCard";
 import { BreachCard } from "../components/BreachCard";
+import { NotLoaded } from "../components/NotLoaded";
 
 const ICON = { critical: AlertTriangle, warning: AlertTriangle, info: Info } as const;
 const TONE = { critical: "tone-critical", warning: "tone-warning", info: "muted" } as const;
@@ -18,6 +19,7 @@ const TONE = { critical: "tone-critical", warning: "tone-warning", info: "muted"
 export function SecurityScreen() {
   const [items, setItems] = useState<PasskeyInfo[] | null>(null);
   const [checks, setChecks] = useState<SecurityCheck[] | null>(null);
+  const [missing, setMissing] = useState<string | null>(null);  // 12.67.5: a check that didn't load isn't a pass
   const [pwOn, setPwOn] = useState<boolean | null>(null);
   const [label, setLabel] = useState(deviceLabel());
   const [busy, setBusy] = useState(false);
@@ -25,8 +27,8 @@ export function SecurityScreen() {
   const problem = passkeyProblem();
 
   const refresh = () => {
-    passkeys.list().then((r) => setItems(r.passkeys)).catch(() => setItems([]));
-    passkeys.checks().then((r) => { setChecks(r.checks); setPwOn(r.password_signin ?? true); }).catch(() => setChecks([]));
+    passkeys.list().then((r) => setItems(r.passkeys)).catch(() => setNote({ ok: false, text: "Couldn't load your passkeys. Open this page again in a moment." }));
+    passkeys.checks().then((r) => { setChecks(r.checks); setPwOn(r.password_signin ?? true); }).catch((e) => setMissing(e instanceof Error ? e.message : "SirisOS can't be reached."));
   };
   async function passkeyOnly(on: boolean) {
     if (on && !window.confirm("Only your passkeys will sign in to SirisOS; the password stops working. Keep a passkey on more than one device (iCloud Keychain does this). Turn on Passkey only?")) return;
@@ -67,7 +69,7 @@ export function SecurityScreen() {
     <>
       <header className="page-head">
         <div>
-          <p className="page-head__eyebrow">{checks ? (checks.some((c) => c.level === "critical") ? "Needs attention" : "Looks good") : "Checking…"}</p>
+          <p className="page-head__eyebrow">{checks ? (checks.some((c) => c.level === "critical") ? "Needs attention" : "Looks good") : missing ? "Not checked" : "Checking…"}</p>
           <h1 className="page-head__title">Security</h1>
         </div>
       </header>
@@ -112,6 +114,7 @@ export function SecurityScreen() {
         <WallKeyCard />
         <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Settings check">
           <header className="widget__head"><ShieldCheck aria-hidden="true" /><span>Settings check</span></header>
+          {!checks && <NotLoaded res={{ error: missing, reload: async () => { setMissing(null); refresh(); } }} what="the checks" />}
           {checks?.length === 0 && <p className="tone-good" style={{ margin: 0 }}>Nothing to fix.</p>}
           <List className="items">
             {checks?.map((c) => {

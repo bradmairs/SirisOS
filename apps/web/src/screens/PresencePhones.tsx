@@ -6,6 +6,7 @@ import { presence } from "../api/hub";
 import { netwatch } from "../api/netwatch";
 import { useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
+import { NotLoaded } from "../components/NotLoaded";
 
 /** Phones that count as someone home (7.2): the away protocol is only offered once all of them have left
  *  the Wi-Fi, so it waits for Dom's iPhone too. Names are UniFi's, matched ignoring case and punctuation. */
@@ -24,7 +25,7 @@ export function PresencePhonesCard() {
   const have = new Set(phones.map((p) => p.name.toLowerCase().replace(/[^a-z0-9]/g, "")));
   const suggestions = (net.data?.devices ?? []).filter((d) => d.kind === "client" && /phone|pixel|galaxy/i.test(`${d.name} ${d.type ?? ""}`)
     && !have.has(d.name.toLowerCase().replace(/[^a-z0-9]/g, ""))).slice(0, 6);
-  if (!res.data && !res.error) return null;
+  if (!res.data) return <NotLoaded res={res} what="who counts as home" />;  // 12.67.5: adding saves the whole list
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Phones that count as home">
       <header className="widget__head"><House aria-hidden="true" /><span>Who counts as home</span>

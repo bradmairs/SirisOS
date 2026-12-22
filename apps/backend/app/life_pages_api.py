@@ -24,7 +24,7 @@ from __future__ import annotations
 import asyncio
 import re
 from datetime import date, datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from pydantic import BaseModel, Field
@@ -221,7 +221,7 @@ async def _gp(hub: Hub, start: str, end: str) -> dict[str, Any]:
 
 
 @router.get("/health/gp-report")
-async def gp_preview(start: IsoDay = Query(pattern=DAY), end: IsoDay = Query(pattern=DAY), hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+async def gp_preview(start: Annotated[IsoDay, Query(pattern=DAY)], end: Annotated[IsoDay, Query(pattern=DAY)], hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     return await _gp(hub, start, end)
 
 

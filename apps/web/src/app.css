@@ -819,7 +819,8 @@ html, body { overflow-x: clip; }
 .career-app__element { display: grid; gap: 6px; }
 .career-app__tools { gap: 8px; align-items: center; font-size: 13px; flex-wrap: wrap; }
 .career-app__check { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
-.career-app__check input { margin-top: 3px; }
+.career-app__check { min-height: 24px; }
+.career-app__check input { margin: 0; width: 20px; height: 20px; flex: none; }
 .career-app__file { gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
 .career-app__prepare { margin: 0; padding-left: 18px; font-size: 13px; display: grid; gap: 4px; }
 
@@ -1525,7 +1526,7 @@ section:has(> .widget-grid:empty) { display: none; }
   background: color-mix(in srgb, var(--ink-3) 14%, transparent); }
 .gym-view__btn { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 7px 14px; font: inherit;
   font-size: 13px; font-weight: 600; color: var(--ink-2); background: transparent; cursor: pointer; }
-.gym-view__btn--on { background: var(--accent); color: #fff; box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 35%, transparent); }
+.gym-view__btn--on { background: var(--accent); color: var(--accent-ink); box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 35%, transparent); }
 .gym-focus { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .gym-focus__strip { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; padding: 2px 2px 6px; scrollbar-width: none; }
 .gym-focus__strip::-webkit-scrollbar { display: none; }
@@ -1535,7 +1536,7 @@ section:has(> .widget-grid:empty) { display: none; }
 .gym-focus__step--on { border-color: var(--accent); color: var(--ink); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .gym-focus__num { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700;
   background: color-mix(in srgb, var(--ink-3) 22%, transparent); }
-.gym-focus__step--on .gym-focus__num { background: var(--accent); color: #fff; }
+.gym-focus__step--on .gym-focus__num { background: var(--accent); color: var(--accent-ink); }
 .gym-focus__step--done .gym-focus__num { background: var(--good); color: #04110a; }
 .gym-focus__label { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gym-focus__bar { grid-column: 1 / -1; height: 3px; border-radius: 3px; background: color-mix(in srgb, var(--ink-3) 20%, transparent); overflow: hidden; }
@@ -1641,7 +1642,7 @@ code.handbook-cmd { padding: 6px 8px; border-radius: 8px; background: color-mix(
   background: color-mix(in srgb, var(--bg-2, #111) 92%, transparent); color: var(--ink-1, #fff); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
   backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); font-size: 14px; }
 .undo-banner__btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px;
-  background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
 @media (min-width: 960px) { .undo-banner { bottom: 24px; } }
 
 /* SirisTrail (11.22) */
@@ -2012,3 +2013,17 @@ textarea.field.cron-mono { height: auto; padding: 10px 12px; resize: vertical; l
   .budget-line__goal { flex-wrap: wrap; }
   .button { max-width: 100%; }
 }
+
+/* 12.67.5: what couldn't be loaded, with Try again; and a habit's past days, each big enough to tap. */
+.not-loaded { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-radius: 14px;
+  background: color-mix(in srgb, var(--critical) 14%, transparent); color: var(--ink); font-size: 14px; }
+.not-loaded > span { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+.habit-strip { display: block; width: 100%; padding: 8px 0; border: 0; background: none; cursor: pointer; }
+.habit-strip .mind-month--small { margin-top: 0; }
+.habit-strip .mind-month__day { cursor: inherit; }
+.habit-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; max-width: 360px; margin-top: 4px; }
+.habit-month__head { text-align: center; font-size: 11px; color: var(--ink-3); }
+.habit-month__day { min-height: 36px; padding: 0; border: 1px solid transparent; border-radius: 10px; background: color-mix(in srgb, var(--ink-3) 18%, transparent);
+  color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer; }
+.habit-month__day--done { background: var(--good); color: var(--accent-ink); font-weight: 700; }
+.habit-month__day--off { background: none; border-color: color-mix(in srgb, var(--ink-3) 25%, transparent); }

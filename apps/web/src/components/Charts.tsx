@@ -63,7 +63,7 @@ export function Donut({ data, format, center, centerLabel, size = 200 }: {
   let at = 0;
   return (
     <div className="chart" ref={tip.box}>
-      <svg viewBox={`0 0 ${size} ${size}`} width="100%" style={{ maxWidth: size }} role="img" aria-label={`${centerLabel}: ${center}`}>
+      <svg viewBox={`0 0 ${size} ${size}`} width="100%" style={{ maxWidth: size }} role="group" aria-label={`${centerLabel}: ${center}`}>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--chart-grid)" strokeWidth={18} />
         {total > 0 && data.map((d) => {
           if (d.value <= 0) return null;
@@ -74,7 +74,7 @@ export function Donut({ data, format, center, centerLabel, size = 200 }: {
           const lines = [<strong key="l">{d.label}</strong>, `${format(d.value)} · ${share}%`];
           return (
             <path key={d.key} d={end - start >= Math.PI * 2 - 0.01 ? arc(size / 2, size / 2, r, 0, Math.PI * 1.9999) : arc(size / 2, size / 2, r, start, end)}
-              fill="none" stroke={d.color} strokeWidth={18} strokeLinecap="butt" tabIndex={0} aria-label={`${d.label}: ${format(d.value)}, ${share}%`}
+              fill="none" stroke={d.color} strokeWidth={18} strokeLinecap="butt" tabIndex={0} role="img" aria-label={`${d.label}: ${format(d.value)}, ${share}%`}
               onPointerMove={(e) => tip.show(e, lines)} onPointerLeave={tip.hide} onFocus={(e) => tip.showAt(e.currentTarget, lines)} onBlur={tip.hide}
               className="chart-mark" />
           );
@@ -95,7 +95,7 @@ export function ShareBar({ data, whole, format }: { data: Datum[]; whole: number
   let x = 0;
   return (
     <div className="chart" ref={tip.box}>
-      <svg viewBox="0 0 400 36" width="100%" preserveAspectRatio="none" role="img" aria-label="Where income goes">
+      <svg viewBox="0 0 400 36" width="100%" preserveAspectRatio="none" role="group" aria-label="Where income goes">
         {data.map((d, i) => {
           if (d.value <= 0) return null;
           const w = (d.value / scale) * 400;
@@ -104,7 +104,7 @@ export function ShareBar({ data, whole, format }: { data: Datum[]; whole: number
           const lines = [<strong key="l">{d.label}</strong>, `${format(d.value)} · ${Math.round((100 * d.value) / (whole || 1))}% of income`];
           const last = i === data.length - 1 || data.slice(i + 1).every((n) => n.value <= 0);
           return (
-            <rect key={d.key} x={left} y={6} width={Math.max(1, w - (last ? 0 : 2))} height={24} rx={last ? 4 : 0} fill={d.color} tabIndex={0}
+            <rect key={d.key} x={left} y={6} width={Math.max(1, w - (last ? 0 : 2))} height={24} rx={last ? 4 : 0} fill={d.color} tabIndex={0} role="img"
               aria-label={`${d.label}: ${format(d.value)}`} className="chart-mark"
               onPointerMove={(e) => tip.show(e, lines)} onPointerLeave={tip.hide} onFocus={(e) => tip.showAt(e.currentTarget, lines)} onBlur={tip.hide} />
           );
@@ -128,7 +128,7 @@ export function TargetBars({ rows, format }: { rows: { key: string; label: strin
         return (
           <div key={r.key} className="target-row">
             <div className="target-row__label"><span>{r.label}</span><span>{Math.round(r.share * 100)}% <span className="muted">of {Math.round(r.target * 100)}%</span></span></div>
-            <div className="target-row__track" tabIndex={0} aria-label={`${r.label}: ${Math.round(r.share * 100)}% of income; guide ${Math.round(r.target * 100)}%`}
+            <div className="target-row__track" tabIndex={0} role="img" aria-label={`${r.label}: ${Math.round(r.share * 100)}% of income; guide ${Math.round(r.target * 100)}%`}
               onPointerMove={(e) => tip.show(e, lines)} onPointerLeave={tip.hide} onFocus={(e) => tip.showAt(e.currentTarget, lines)} onBlur={tip.hide}>
               <div className="target-row__bar" style={{ width: pct(r.share), background: r.color }} />
               <div className="target-row__target" style={{ left: pct(r.target) }} aria-hidden="true" />
