@@ -122,4 +122,5 @@ A change that's server-only (jobs, integrations, the engineering tools) doesn't 
 - [ ] (12.67.5) When something fails to load, say so with Try again rather than showing an empty list, and never save a whole list (budget, routes, bins, times of day) that did not load first. Habits: past days as a tappable calendar. Sleep "need" is now called "target".
 - [x] (12.68.0) Lift goals are one list with My SETSTRA (`reps` on `PUT /api/v1/gym/lift-goals`, optional), and workouts have `rating`. In the web view; nothing to build. My SETSTRA has its own side in setstra-siris.
 - [x] (12.69.0) Energy is My SETSTRA's charge (`PUT /api/v1/health/charge/app`, sent by My SETSTRA). `energy` can also have `source`, `band` and `workouts`; every field it had is still there. In the web view; nothing to build.
+- [x] (12.70.0) The daily brief shows the year's goals (`year_goals` on `GET /api/v1/brief`). In the web view; nothing to build.
 - [ ] (12.71.0) Reply to SirisAI on a card, and a switch for each background job. Both are web screens, so the app has them already. A native card or notification could reply with `POST /api/v1/assistant/chat/stream` and `card`

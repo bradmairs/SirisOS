@@ -103,3 +103,26 @@ async def push_message(hub: Hub, local_now: datetime) -> list[dict[str, Any]]:
     g = min(slipping, key=lambda x: x.get("projected_percent") or 0)
     pace = f"On pace for {g['projected']:,.0f} of {g['target']:,.0f}{(' ' + g['unit']) if g['unit'] else ''}. " if g.get("projected") is not None else ""
     return [{"key": key, "topic": "brief", "title": f"{g['title']}: a step this week", "body": pace + g["step"]["text"], "url": "/year", "urgency": "normal"}]
+
+
+BRIEF_GOALS = 5
+_ORDER = {"behind": 0, "on_track": 1, "open": 2, "unknown": 2, "done": 3}
+
+
+async def for_brief(hub: Hub, today: date) -> dict[str, Any] | None:
+    """12.70: the year's goals for the morning brief: the most behind first, each with this week's step, then those on
+    track, not started and done. None when no goals are set."""
+    from app.goals import service as goals
+
+    ov = await goals.overview(hub, today.year, today)
+    if not ov["goals"]:
+        return None
+    rows = []
+    for g in ov["goals"]:
+        s = step(g, project({**g, "year": ov["year"]}, today))
+        rows.append({k: g.get(k) for k in ("id", "title", "kind", "target", "unit", "value", "percent", "state", "done")}
+                    | {"step": s["text"] if s else None})
+    rows.sort(key=lambda r: (_ORDER.get(r["state"], 2), (r["percent"] or 0) * (1 if r["state"] == "behind" else -1)))
+    count = {s: sum(r["state"] == s for r in rows) for s in ("behind", "on_track", "done")}
+    return {"year": ov["year"], "through_year": ov["through_year"], "total": len(rows), **count,
+            "goals": rows[:BRIEF_GOALS], "more": max(0, len(rows) - BRIEF_GOALS)}

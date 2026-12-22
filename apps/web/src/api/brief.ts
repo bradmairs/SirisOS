@@ -1,3 +1,4 @@
+import type { YearGoal } from "./goals";
 import { api, json } from "./client";
 import type { Tone } from "./types";
 
@@ -47,6 +48,8 @@ export interface Brief {
   training?: { title: string; kind: string; km: number | null; changed: boolean; why: string | null; level: string | null } | null;
   /** SETSTRA's day (6.93): the next routine day with what to lift. */
   gym?: { done: boolean; title: string; lifts?: { name: string; sets: number; reps: string; weight: number | null }[]; more?: number; note?: string | null; days_since?: number | null } | null;
+  /** 12.70: the year's goals, the most behind first, each with this week's step. Not in guest mode or older briefs. */
+  year_goals?: BriefGoals | null;
   home: string[];
   apps_attention: { name: string; state: string; detail: string }[];
   brain: { inbox: number; auto_linked: number; pending_links: number; unsure_links: number; highlights: string[] };
@@ -64,6 +67,11 @@ export interface Brief {
   status: BriefStatus;
   /** What's different from the last kept brief; null when there's none. */
   changes?: { since: string; label: string; lines: string[] } | null;
+}
+
+export interface BriefGoals {
+  year: number; through_year: number; total: number; behind: number; on_track: number; done: number; more: number;
+  goals: (Pick<YearGoal, "id" | "title" | "kind" | "target" | "unit" | "value" | "percent" | "state" | "done"> & { step: string | null })[];
 }
 
 export interface PastBrief {
