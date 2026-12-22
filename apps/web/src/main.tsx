@@ -13,7 +13,7 @@ import { watchForFailedActions } from "./components/Undo";
 import "./glass/glass.css";
 import "./app.css";
 
-batchReads(true); // NEXT_VERSION: what a screen asks for at once goes as one request
+batchReads(true); // 12.74.0: what a screen asks for at once goes as one request
 
 // 11.4: what's kept on this phone (IndexedDB) is read in before the first render, so offline screens have it at once.
 loadStore().finally(() => {

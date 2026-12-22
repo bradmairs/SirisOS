@@ -1,5 +1,5 @@
 /**
- * Many reads in one request (NEXT_VERSION). Opening Home asked for about 50 things, and a browser only sends a handful at
+ * Many reads in one request (12.74.0). Opening Home asked for about 50 things, and a browser only sends a handful at
  * a time. Reads asked for within a moment of each other now go as one list (POST /api/v1/batch), and each answer is used
  * the moment its line arrives, so a slow card never holds up a quick one.
  *

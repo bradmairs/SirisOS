@@ -268,7 +268,7 @@ def test_several_tasks_move_finish_and_delete_together_and_undo(client):
     assert client.post("/api/v1/tasks/many", json={"ids": [ids["a"]], "action": "move", "until": "2027-02-31"}).status_code == 422
 
 
-# -- tasks and habits (NEXT_VERSION): kept in the list's own order ---------------------------------------------------
+# -- tasks and habits (12.74.0): kept in the list's own order ---------------------------------------------------
 
 
 def habit(i, **more):

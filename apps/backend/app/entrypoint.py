@@ -139,7 +139,7 @@ for router in (
     tax_router,
     jobs_router,  # 12.7
     cron_router,  # 12.58
-    batch_router,  # NEXT_VERSION
+    batch_router,  # 12.74.0
     upkeep_router,  # 12.64
     live_router,  # 12.65
     life_pages_router,  # 12.66

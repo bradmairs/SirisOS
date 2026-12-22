@@ -1,4 +1,4 @@
-"""NEXT_VERSION: many reads in one request, each as if it had come by itself."""
+"""12.74.0: many reads in one request, each as if it had come by itself."""
 
 import asyncio
 import json

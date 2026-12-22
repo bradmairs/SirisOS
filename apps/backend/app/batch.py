@@ -1,4 +1,4 @@
-"""Many reads in one request (NEXT_VERSION).
+"""Many reads in one request (12.74.0).
 
 Opening Home asked for about 50 things, each its own request, and a browser only sends a handful at a time: away from
 home most of the wait was the queue. Now the web app sends the list once (POST /api/v1/batch), and each answer comes

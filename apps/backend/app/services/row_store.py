@@ -1,4 +1,4 @@
-"""Workouts, transactions, tasks and habits in a database (12.65, NEXT_VERSION), underneath json_store.
+"""Workouts, transactions, tasks and habits in a database (12.65, 12.74.0), underneath json_store.
 
 They were one JSON file each, rewritten whole for every set logged or purchase sorted, so each save got slower as the
 years went on. Now each of them is a row in a small SQLite database next to the file (gym.db, budget-actuals.db,

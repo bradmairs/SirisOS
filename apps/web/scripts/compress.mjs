@@ -1,4 +1,4 @@
-// Squeeze the built app once, as far as it goes (NEXT_VERSION). nginx sends the ready-made .br or .gz file, so opening
+// Squeeze the built app once, as far as it goes (12.74.0). nginx sends the ready-made .br or .gz file, so opening
 // SirisOS downloads about a fifth less and the server never compresses these again.
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
