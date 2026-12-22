@@ -259,7 +259,7 @@ class AppChargeRequest(BaseModel):
 async def charge_from_app(body: AppChargeRequest, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     """12.69: My SETSTRA's charge today: where it started, when you woke and what each workout took. SirisAI counts
     Energy down from it by the app's own rule, so the two show the same number."""
-    return await _send(hub, "PUT", "/siris/hub/v1/health/charge/app", body.model_dump(mode="json"), "SirisAI needs 4.70 or later to take My SETSTRA's charge.")
+    return await _send(hub, "PUT", "/siris/hub/v1/health/charge/app", body.model_dump(mode="json"), "SirisAI needs 4.71 or later to take My SETSTRA's charge.")
 
 
 @router.get("/rested")
