@@ -4,9 +4,15 @@ Read [README.md](README.md) (the handover) and [docs/roadmap.md](docs/roadmap.md
 
 ## Versions and shipping (Brad's standing instructions)
 
-- **Bump the version in every pull request.** Versions are **Section.Feature.Fix** (e.g. 11.2.1), Brad's rule since 2026-11-22: `scripts/bump-version.sh fix` (+0.0.1) for a fix or minor change; `scripts/bump-version.sh feature` (+0.1.0) for a new feature or a bigger upgrade; `scripts/bump-version.sh section` (+1.0.0) only for a significant new section, like Health or SirisGym. Fill in the `docs/releases/<version>.md` it starts. See [docs/releases.md](docs/releases.md).
+- **Bring a release note in every pull request; don't pick a version number.** Versions are **Section.Feature.Fix**
+  (e.g. 11.2.1), Brad's rule since 2026-11-22: `scripts/bump-version.sh fix <name>` for a fix or minor change;
+  `scripts/bump-version.sh feature <name>` for a new feature or a bigger upgrade; `scripts/bump-version.sh section <name>`
+  only for a significant new section, like Health or SirisGym. Fill in the `docs/releases/next/<name>.md` it starts, and
+  write `NEXT_VERSION` where the change mentions its own version. The number is given on main after the merge (Brad's
+  choice, 2026-12-23), so sessions can't clash. See [docs/releases.md](docs/releases.md).
 - **Merge to main automatically**: open the pull request, wait for CI to go green, then mark it ready and merge it (squash) without asking. Fix red CI first; never merge red.
-- Merging a `VERSION` change tags `v<version>` and publishes the GitHub release by itself (`.github/workflows/release.yml`).
+- After the merge, `.github/workflows/release.yml` numbers the change, tags `v<version>` and publishes the GitHub release by
+  itself. Pull main before starting the next branch.
 
 ## Suggestions: don't offer one again once Brad has passed it over (his rule since 2026-12-04)
 
@@ -28,6 +34,7 @@ close to them, unless he brings it up himself. Add each round's declined ones he
   from the day's tracking.
 - 2026-12-22: trying one change for two weeks to see its effect on sleep or recovery; dinners that suit training days;
   keeping blood test results; dinners that use up food; a super tracker; an emergency page.
+- 2026-12-23: loading Home's lower cards only as he scrolls ("load them at once"); a text size setting ("keep it how it is").
 
 ## The iPhone and Watch apps (Brad's rule since 2026-12-06)
 
