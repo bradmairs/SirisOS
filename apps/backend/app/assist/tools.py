@@ -68,7 +68,7 @@ TOOLS: tuple[Tool, ...] = (
     Tool("clarity", "Clarity", "Health", "/health", ("POST mind/clarity/(check|start|urge)",), 7, ("/health#Clarity",)),
     Tool("health-log", "Logging symptoms, medicines and feelings", "Health", "/health", ("POST health/(log|meal)",), 7, ("/health?tab=Log",)),
     Tool("rested", "How rested you feel", "Health", "/health", ("POST health/rested",), 1, ("*#How rested do you feel?", "/health#How rested you feel")),
-    Tool("evening-tags", "Tags for your evenings", "Health", "/health", ("PUT health/tags",), 7),
+    Tool("evening-tags", "Tags for your evenings", "Health", "/health", ("PUT health/tags(/list)?",), 7),
     Tool("gp-report", "Report for your GP", "Health", "/health", ("POST health/gp-report",), 365, ("/health#Report for your GP",)),
     # Training
     Tool("workouts", "Logging a workout in SirisOS", "SETSTRA", "/gym", ("POST gym/sessions",), 7, ("/gym#Today's workout",)),

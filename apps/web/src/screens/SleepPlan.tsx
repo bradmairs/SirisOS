@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { BedDouble, Coffee, Lightbulb, Moon, Smile, Sunrise } from "lucide-react";
+import { ShowMoreToggle } from "../components/ShowMore";
 import { health, type Health, type RestedToday, type SleepPlan, type SleepTags } from "../api/health";
 import { refreshResource, useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
@@ -176,32 +177,60 @@ export function RestedCard({ h }: { h: Health }) {
 }
 
 /** 12.62: yesterday's tags, as Oura asks each morning. Ticked from Apple Health where it knows (marked), and a tap sets
- * one: SirisAI weighs each against the next night's sleep, readiness and how rested you felt. */
+ * one: SirisAI weighs each against the next night's sleep, readiness and how rested you felt.
+ * 12.73: the ones you use most show, and the rest open below. A tag never used goes by itself, and one is offered instead. */
 export function YesterdayTags() {
   const res = useResource<SleepTags>("health:tags", () => health.tags(), { staleMs: 60_000 });
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   const d = res.data;
   if (!d || d.guest_mode || !d.tags?.length) return null;
-  async function flip(key: string, on: boolean) {
+  async function run(key: string, change: () => Promise<unknown>, failed: string) {
     setBusy(key); setError(null);
-    try { await health.setTags({ [key]: on }, d!.date); await res.reload(true); refreshResource("health"); }
-    catch (e) { setError(e instanceof Error ? e.message : "Couldn't save that."); }
+    try { await change(); await res.reload(true); refreshResource("health"); }
+    catch (e) { setError(e instanceof Error ? e.message : failed); }
     finally { setBusy(null); }
   }
-  const auto = d.tags.some((t) => t.on && t.source === "apple_health");
+  const flip = (key: string, on: boolean) => run(key, () => health.setTags({ [key]: on }, d!.date), "Couldn't save that.");
+  const change = (key: string, action: "add" | "decline") => run(key, () => health.changeTagList(key, action), "Couldn't change your tags.");
+  const front = d.tags.filter((t) => t.front !== false);
+  const rest = d.tags.filter((t) => t.front === false);
+  const shown = open ? [...front, ...rest] : front;
+  const ticked = rest.filter((t) => t.on).length;
+  const removed = d.removed ?? [];
+  const more = rest.length ? `Show ${rest.length} more${ticked ? ` (${ticked} ticked)` : ""}` : "Show removed tags";
   return (
     <div className="stack" data-tool="evening-tags" style={{ gap: 6 }}>
-      <p className="muted" style={{ margin: 0, fontSize: 14 }}>Yesterday evening:</p>
+      <p className="muted" style={{ margin: 0, fontSize: 14 }}>Yesterday:</p>
       <div className="row" role="group" aria-label="Yesterday's tags" style={{ gap: 6, flexWrap: "wrap" }}>
-        {d.tags.map((t) => (
+        {shown.map((t) => (
           <button key={t.key} type="button" className={`chip chip--button ${t.on ? "chip--active" : ""}`} aria-pressed={t.on} disabled={busy != null}
             title={t.source === "apple_health" ? "From Apple Health: tap to change" : undefined} onClick={() => void flip(t.key, !t.on)}>
             {t.label}{t.source === "apple_health" ? " ·" : ""}
           </button>
         ))}
       </div>
-      {auto && <p className="muted" style={{ margin: 0, fontSize: 12 }}>· ticked from Apple Health. Tap any to change it.</p>}
+      {open && removed.length > 0 && (
+        <>
+          <p className="muted" style={{ margin: 0, fontSize: 14 }}>Removed, as you never use them. Tap to put one back:</p>
+          <div className="row" role="group" aria-label="Removed tags" style={{ gap: 6, flexWrap: "wrap" }}>
+            {removed.map((t) => (
+              <button key={t.key} type="button" className="chip chip--button" aria-label={`Put back ${t.label}`} disabled={busy != null}
+                onClick={() => void change(t.key, "add")}>+ {t.label}</button>
+            ))}
+          </div>
+        </>
+      )}
+      <ShowMoreToggle open={open} hidden={rest.length || removed.length} onToggle={() => setOpen((o) => !o)} more={more} />
+      {d.suggest && (
+        <div className="row" role="group" aria-label="A tag to try" style={{ gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+          <span style={{ fontSize: 14 }}>Try {d.suggest.label}?{d.suggest.auto ? " Apple Health fills it in." : ""}</span>
+          <button type="button" className="chip chip--button" disabled={busy != null} aria-label={`Add ${d.suggest.label}`} onClick={() => void change(d.suggest!.key, "add")}>Add</button>
+          <button type="button" className="chip chip--button" disabled={busy != null} aria-label={`Never suggest ${d.suggest.label}`} onClick={() => void change(d.suggest!.key, "decline")}>No thanks</button>
+        </div>
+      )}
+      {shown.some((t) => t.on && t.source === "apple_health") && <p className="muted" style={{ margin: 0, fontSize: 12 }}>· ticked from Apple Health. Tap any to change it.</p>}
       {error && <p className="error-banner" role="alert" style={{ margin: 0 }}>{error}</p>}
     </div>
   );

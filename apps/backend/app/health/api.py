@@ -18,13 +18,14 @@
     GET    /api/v1/health/rested            12.51: whether it's rated today, a quick read for Home's question
     GET    /api/v1/health/tags              12.62: yesterday's tags (late caffeine, alcohol, ...), ?date= for another evening
     PUT    /api/v1/health/tags              set them: {"date", "tags": {"late_screen": true}}
+    PUT    /api/v1/health/tags/list         12.73: {"key", "action": "add" | "decline"}: add a tag, or turn one down
     PUT    /api/v1/health/readiness/app     12.62: My SETSTRA's kept mornings, which SirisOS then shows as they are
     PUT    /api/v1/health/charge/app        12.69: My SETSTRA's charge today, which Energy then shows
 """
 
 from __future__ import annotations
 
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, UploadFile
 from fastapi.responses import HTMLResponse, Response
@@ -217,7 +218,8 @@ class TagsRequest(BaseModel):
 @router.get("/tags")
 async def tags(date: Annotated[IsoDay | None, Query(pattern=r"^\d{4}-\d{2}-\d{2}$")] = None, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     """12.62: an evening's tags, yesterday's by default: each {key, label, on, source}, where source is "you",
-    "apple_health" (ticked from what the iPhone sent) or null."""
+    "apple_health" (ticked from what the iPhone sent) or null. 12.73: `front` tags show before you open the rest,
+    `suggest` is one to try and `removed` the ones that went."""
     return await _send(hub, "GET", "/siris/hub/v1/health/tags" + (f"?date={date}" if date else ""), None, TAGS_NEEDS)
 
 
@@ -225,6 +227,17 @@ async def tags(date: Annotated[IsoDay | None, Query(pattern=r"^\d{4}-\d{2}-\d{2}
 async def tags_set(body: TagsRequest, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     """12.62: set an evening's tags. SirisAI weighs them against the next night's sleep, readiness and How rested."""
     return await _send(hub, "PUT", "/siris/hub/v1/health/tags", body.model_dump(exclude_none=True), TAGS_NEEDS)
+
+
+class TagsListRequest(BaseModel):
+    key: str = Field(max_length=40)
+    action: Literal["add", "decline"]
+
+
+@router.put("/tags/list")
+async def tags_list(body: TagsListRequest, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """12.73: add a tag to the ones you're asked about, or turn a suggested one down so it's never offered again."""
+    return await _send(hub, "PUT", "/siris/hub/v1/health/tags/list", body.model_dump(), "SirisAI needs 4.72 or later to change your tags.")
 
 
 class AppReadinessRequest(BaseModel):

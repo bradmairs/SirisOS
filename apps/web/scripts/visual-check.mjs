@@ -289,6 +289,10 @@ const FIXTURES = [
   ["/api/v1/gym/sessions", { sessions: gymFixture.recent }],
   ["/api/v1/gym/templates", { templates: [] }],
   ["/api/v1/gym", gymFixture],
+  ["/api/v1/health/tags", { date: "2027-01-04", tags: [
+    ...["Late caffeine", "Little daylight", "Nap", "Hard day", "Enough water", "Alcohol", "Late meal", "Late screen time", "Late workout", "Stressed", "Feeling sick", "Travel", "Low mood"]
+      .map((label, i) => ({ key: `t${i}`, label, on: i < 3 || i === 11, source: i < 4 ? "apple_health" : null, front: i < 10, auto: i < 6 }))],
+    suggest: { key: "steps_10k", label: "10,000 steps", auto: true }, removed: [{ key: "wind_down", label: "Wound down first", on: "2027-01-02" }] }],
   ["/api/v1/health/today", { readiness: health.readiness, energy: health.energy, strain: health.strain ?? { today: 8.4, target: [10, 14], status: "under", advice: "", max_hr: 190, workouts: [], week: [] } }],
   ["/api/v1/health", health],
   ["/api/v1/assistant/hud", hud],
