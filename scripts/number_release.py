@@ -77,7 +77,7 @@ def number(root: Path = ROOT) -> str | None:
     version = bump((root / "VERSION").read_text(), kind)
     while (root / f"docs/releases/{version}.md").exists():  # never write over another release's notes
         version = bump(version, "fix")
-    found = subprocess.run(["git", "grep", "-lz", TOKEN], cwd=root, capture_output=True, text=True).stdout
+    found = subprocess.run(["git", "grep", "-lIz", TOKEN], cwd=root, capture_output=True, text=True).stdout
     # Another change still waiting for its number keeps the token in its own note.
     for rel in (f for f in found.split("\0") if f and f not in KEEP | others):
         p = root / rel
