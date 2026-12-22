@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import APIRouter, Depends
 
 from app.auth import require_user
-from app.updates import service
+from app.updates import news, service
 
 router = APIRouter(prefix="/api/v1/updates", tags=["updates"], dependencies=[Depends(require_user)])
 
@@ -17,3 +17,15 @@ router = APIRouter(prefix="/api/v1/updates", tags=["updates"], dependencies=[Dep
 def get_updates(fresh: bool = False) -> dict[str, Any]:
     """The running version against main's on GitHub, and the last update's log."""
     return service.status(force=fresh)
+
+
+@router.get("/new")
+def get_whats_new() -> dict[str, Any]:
+    """What arrived since you last pressed "Got it": each version's headline and points (Home's What's new card)."""
+    return news.whats_new()
+
+
+@router.post("/new/seen")
+def seen_whats_new() -> dict[str, Any]:
+    """Got it: the card goes, on every device, until the next update."""
+    return news.mark_seen()

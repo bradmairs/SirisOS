@@ -8,3 +8,11 @@ export const updates = {
   /** The Terminal shortcut that runs make update on the server (behind a fresh 2FA code). */
   command: "builtin:update-sirisos",
 };
+
+/** What arrived since "Got it" was last pressed, for Home's What's new card. */
+export interface WhatsNew { version: string; since: string | null; items: { version: string; headline: string; points: string[] }[] }
+
+export const whatsNew = {
+  get: () => api<WhatsNew>("/api/v1/updates/new"),
+  seen: () => api<WhatsNew>("/api/v1/updates/new/seen", { method: "POST" }),
+};

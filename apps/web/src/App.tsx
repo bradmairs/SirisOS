@@ -18,6 +18,7 @@ import { LogoMark } from "./components/Logo";
 import { useMorningBrief } from "./components/MorningBrief";
 import { useEdgeSwipe } from "./components/EdgeSwipe";
 import { useSearchShortcut } from "./components/searchShortcut";
+import { Shortcuts } from "./components/shortcuts";
 import { AppSheet } from "./screens/AppSheet";
 import { Sidebar } from "./components/Sidebar";
 import { Wallpaper } from "./components/Wallpaper";
@@ -308,6 +309,7 @@ function Shell({ user, onSignOut }: { user: string; onSignOut: () => void }) {
         </PullToRefresh>
       </main>
       <Dock hidden={inWorkout} />
+      {!inWorkout && <Shortcuts />}
       {talking && (
         <Suspense fallback={null}>
           <Talk onClose={closeTalk} />

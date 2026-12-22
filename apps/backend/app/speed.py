@@ -177,14 +177,81 @@ def _rows(now: dict[str, dict[str, Any]], was: dict[str, dict[str, Any]]) -> lis
     return sorted(out, key=lambda r: r["average_ms"], reverse=True)
 
 
-def overview() -> dict[str, Any]:
+# NEXT_VERSION: a screen that takes clearly longer than the week before gets one notification.
+SLOWER_BY = 1.4       # 40% longer
+SLOWER_MS = 300       # and enough to notice
+SLOWER_VISITS = 8     # each week, so one bad moment on the train isn't a trend
+TELL_AGAIN_DAYS = 14
+_NAMES = {"/": "Home", "/gym": "SETSTRA", "/house": "Smart Home", "/brain": "Siris", "/assistant": "SirisAI", "/life": "Life Admin",
+          "/wrapup": "Tonight", "/review": "This week", "/year": "This year", "/week": "Around the week", "/trails": "SirisTrail", "/tax": "Tax"}
+
+
+def screen_name(path: str) -> str:
+    plain = path.replace("/:id", "")
+    return _NAMES.get(plain) or plain.strip("/").replace("-", " ").replace("/", ": ").capitalize()
+
+
+def _split() -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, dict[str, Any]], str]:
+    """The last 7 days, the days before them, every day kept, and where the week starts."""
     with _lock:
         _day()
         import copy
 
         days = copy.deepcopy(_days or {})
     start = (datetime.fromisoformat(_today()) - timedelta(days=6)).date().isoformat()
-    week, before = [d for k, d in days.items() if k >= start], [d for k, d in days.items() if k < start]
+    return [d for k, d in days.items() if k >= start], [d for k, d in days.items() if k < start], days, start
+
+
+def _usual(r: dict[str, Any]) -> float:
+    """The average without the single slowest time, so one stuck load doesn't count as a trend."""
+    return (r["ms"] - r["max"]) / (r["n"] - 1)
+
+
+def slower() -> list[dict[str, Any]]:
+    """Screens clearly slower this week than the week before, the biggest change first."""
+    week, before, _, _ = _split()
+    now, was = _together(week, "screens"), _together(before, "screens")
+    out = []
+    for name, r in now.items():
+        old = was.get(name)
+        if not old or min(r["n"], old["n"]) < SLOWER_VISITS:
+            continue
+        ms, before_ms = _usual(r), _usual(old)
+        if ms >= before_ms * SLOWER_BY and ms - before_ms >= SLOWER_MS:
+            out.append({"name": name, "ms": round(ms), "before_ms": round(before_ms)})
+    return sorted(out, key=lambda x: x["ms"] - x["before_ms"], reverse=True)
+
+
+def push_messages(now: datetime) -> list[dict[str, Any]]:
+    """One notification for the screens that got slower; each screen at most once in TELL_AGAIN_DAYS."""
+    from app.push import store
+    from app.push.notifier import message
+
+    since = (now.date() - timedelta(days=TELL_AGAIN_DAYS)).isoformat()
+    told = set()
+    for key in store.sent():
+        if key.startswith("slow-screen:") and key[12:22] > since:
+            told.update(key[23:].split(","))
+    fresh = [s for s in slower() if s["name"] not in told]
+    if not fresh:
+        return []
+
+    def took(ms: int) -> str:
+        return f"{ms / 1000:.1f} s"
+
+    names = ",".join(s["name"] for s in fresh)
+    if len(fresh) == 1:
+        s = fresh[0]
+        title = f"{screen_name(s['name'])} is getting slower"
+        body = f"It takes {took(s['ms'])} to open this week, up from {took(s['before_ms'])} the week before."
+    else:
+        title = f"{len(fresh)} screens are getting slower"
+        body = "; ".join(f"{screen_name(s['name'])} {took(s['before_ms'])} to {took(s['ms'])}" for s in fresh[:3]) + ("." if len(fresh) <= 3 else f" and {len(fresh) - 3} more.")
+    return [message(f"slow-screen:{now.date().isoformat()}:{names}", "apps", title, body, "/speed")]
+
+
+def overview() -> dict[str, Any]:
+    week, before, days, start = _split()
     routes, screens = _rows(_together(week, "routes"), _together(before, "routes")), _rows(_together(week, "screens"), _together(before, "screens"))
     errors: dict[str, dict[str, Any]] = {}
     for d in week:

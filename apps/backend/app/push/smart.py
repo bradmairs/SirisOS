@@ -38,7 +38,7 @@ IGNORED_AFTER_HOURS = 12
 IGNORED_STREAK = 5
 LATER_HOURS = 18
 # At a time you chose: never held for sleep, meetings or the cap, never moved to the roundup by being ignored.
-EXPLICIT = ("task", "fuel", "nudge", "sirisai-wind-down", "sirisai-bedtime", "travel", "push-check", "timesheet", "cashflow", "bedroom")
+EXPLICIT = ("task", "fuel", "nudge", "sirisai-wind-down", "sirisai-bedtime", "travel", "push-check", "timesheet", "cashflow", "bedroom", "rested")
 # 11.8.0: a reminder at a time you chose is only "seen already" if you saw it in the app this close to it. The fuel card
 # is on Home from 6pm the evening before with the same key as the 5:30am push, so seeing it on Tuesday evening dropped
 # Wednesday morning's reminder.
@@ -57,7 +57,7 @@ LABELS = {
     "home-watch": "Something's not right at home", "stale-tasks": "Tasks that keep slipping", "repeats": "Things that repeat",
     "spending": "Did you mean to?", "together": "Usually comes next", "energy-story": "Your week's power", "picks": "This weekend's picks",
     "read-later": "Read later digest", "returns": "Return windows closing", "appliance": "Appliances finishing", "gifts": "Birthdays and gift ideas",
-    "breach": "Data breaches",
+    "breach": "Data breaches", "rested": "How rested do you feel?", "slow-screen": "A screen getting slower",
 }
 _HHMM = re.compile(r"(?:T|\b)([01]\d|2[0-3]):([0-5]\d)")
 
@@ -195,7 +195,7 @@ async def context(hub: Any, now: datetime) -> dict[str, Any]:
     wake = _hhmm((((health.get("sleep") or {}).get("last_night") or {}).get("end")) if isinstance(health.get("sleep"), dict) else None)
     events = [{"start": e["start"], "end": e["end"]} for e in (cal.get("events") or [])
               if isinstance(e, dict) and e.get("start") and e.get("end") and not e.get("all_day") and "T" in str(e["start"])]
-    ctx = {"at": _iso(now), "bed": bed or "22:30", "wake": wake or "06:30", "events": events,
+    ctx = {"at": _iso(now), "bed": bed or "22:30", "wake": wake or "06:30", "slept": bool(wake), "events": events,
            "home": (presence or {}).get("home") if isinstance(presence, dict) else None}
     doc["context"] = ctx
     save(doc)

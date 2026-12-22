@@ -5,6 +5,7 @@ import { ShowMoreToggle } from "../components/ShowMore";
 import { health, type Health, type RestedToday, type SleepPlan, type SleepTags } from "../api/health";
 import { refreshResource, useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
+import { SeenMark } from "../components/Smart";
 
 // 12.44: the 8-hour sleep plan (SirisAI 4.49). Lights out moves earlier 15 minutes a week once 5 nights are made, a
 // caffeine cut-off 8 hours before, the morning "how rested?" tap, and what's costing you sleep. Guidance, not diagnosis.
@@ -314,7 +315,7 @@ export function SleepHomeCard({ now = new Date() }: { now?: Date }) {
   if (restedDue(rested.data, now)) {
     return (
       <Glass as="section" className="widget" style={{ ...card, marginTop: 14 }} aria-label="How rested do you feel?">
-        <header className="widget__head"><Sunrise aria-hidden="true" /><span>How rested do you feel?</span></header>
+        <header className="widget__head"><Sunrise aria-hidden="true" /><span>How rested do you feel?</span><SeenMark k={rested.data ? `rested:${rested.data.date}` : null} /></header>
         <RestedButtons today={null} onDone={setThanks} />
         <YesterdayTags />
       </Glass>
