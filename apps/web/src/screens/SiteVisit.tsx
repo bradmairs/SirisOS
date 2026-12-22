@@ -7,6 +7,7 @@ import { projects } from "../api/projects";
 import { refreshResource, useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
 import { shrinkPhoto } from "../components/QuickCapture";
+import { NotLoaded } from "../components/NotLoaded";
 
 function clock(iso: string): string {
   return new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
@@ -168,7 +169,8 @@ export function SiteVisitScreen() {
     <>
       <header className="page-head"><div><p className="page-head__eyebrow">Work</p><h1 className="page-head__title">Site visit</h1></div></header>
       <div className="stack" style={{ marginTop: 16 }}>
-        {!s ? <div className="skeleton" style={{ height: 160 }} /> : s.active ? <Active v={s.active} onChange={reload} /> : <Start suggest={s.suggest} onStarted={reload} />}
+        <NotLoaded res={state} what="your site visits" />
+        {!s ? !state.error && <div className="skeleton" style={{ height: 160 }} /> : s.active ? <Active v={s.active} onChange={reload} /> : <Start suggest={s.suggest} onStarted={reload} />}
         {s && s.recent.length > 0 && (
           <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Recent site visits">
             <header className="widget__head"><HardHat aria-hidden="true" /><span>Recent visits</span></header>

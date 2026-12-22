@@ -4,6 +4,7 @@ import { BarChart3, Eye, EyeOff, Wrench } from "lucide-react";
 import { useResource } from "../api/resource";
 import { usage as homeUsage, type Usage } from "../api/assist";
 import { SECTIONS } from "../components/Sections";
+import { NotLoaded } from "../components/NotLoaded";
 import { Glass } from "../components/Glass";
 import { PageHead } from "../components/PageHead";
 import { Archive, Undo2 } from "lucide-react";
@@ -120,10 +121,17 @@ export function SectionsUseScreen() {
   const young = !since || (Date.now() - new Date(`${since}T12:00:00`).getTime()) / 86_400_000 < 21;
   const counted = since ? Math.max(1, Math.round((Date.now() - new Date(`${since}T12:00:00`).getTime()) / 86_400_000)) : 0;
   const toggle = async (id: string) => {
+    if (!u) { setMsg(`Your sections haven't loaded${res.error ? `: ${res.error}` : " yet"}`); return; }  // 12.67.5: it saves the whole list
     setMsg(null);
     const next = hidden.has(id) ? [...hidden].filter((x) => x !== id) : [...hidden, id];
     try { res.mutate?.(await homeUsage.setMenuHidden(next)); } catch (e) { setMsg(e instanceof Error ? e.message : "Couldn't save that."); }
   };
+  if (!u && res.error) return (  // 12.67.5: not "not opened" when it's only not loaded
+    <>
+      <PageHead eyebrow="Last four weeks" title="Sections you use" />
+      <div className="stack" style={{ marginTop: 16 }}><NotLoaded res={res} what="how much you use each section" /></div>
+    </>
+  );
   return (
     <>
       <PageHead eyebrow={since ? `Counting since ${day(since)}` : "Counting from now"} title="Sections you use" />

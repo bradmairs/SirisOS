@@ -11,7 +11,7 @@ export function DevicesCard() {
   const [now, setNow] = useState(Date.now());
   const [msg, setMsg] = useState<string | null>(null);
 
-  const refresh = () => devices.list().then((r) => setItems(r.devices)).catch(() => setItems([]));
+  const refresh = () => devices.list().then((r) => setItems(r.devices)).catch(() => setMsg("Couldn't load your paired devices. Open this page again in a moment."));
   useEffect(() => { refresh(); }, []);
   useEffect(() => {
     if (!code) return;

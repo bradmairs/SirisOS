@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, BookHeart, Brain, Check, ChevronDown, Flower2, Life
 import { lockNow, mind, useUnlocked, type Clarity, type HabitList, type JournalEntry, type Mind, type MindDay } from "../api/mind";
 import { useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
+import { Cards } from "../components/WidgetBoundary";
 
 /** Health's Mental health tab (9.1): mood and mindful minutes from Apple Health, what goes with a better mood, calming
  * tools, a journal, and Clarity, a private streak that stays closed until you open it. */
@@ -13,7 +14,7 @@ export function MindView() {
   const m = res.data;
   const reload = () => res.reload?.(true);
   return (
-    <>
+    <Cards>
       {!m && res.error && <div className="error-banner" role="alert">{res.error}</div>}
       {!m && !res.error && <div className="skeleton" style={{ height: 220 }} aria-busy="true" />}
       {m && <MoodCard m={m} />}
@@ -23,7 +24,7 @@ export function MindView() {
       {m && <JournalCard m={m} onChange={reload} />}
       <ClarityCard locking={m?.locking ?? true} />
       <SupportCard />
-    </>
+    </Cards>
   );
 }
 
@@ -497,6 +498,7 @@ export function HabitsView() {
   const res = useResource<HabitList>("mind:habits", () => mind.habits(), { staleMs: 30_000, persist: true });
   const [name, setName] = useState("");
   const [newDays, setNewDays] = useState<number[]>([]);
+  const [fixing, setFixing] = useState<string | null>(null);  // 12.67.5: the habit whose past days are open
   const [daysOf, setDaysOf] = useState<string | null>(null);  // the habit whose days are being changed
   const [editing, setEditing] = useState<{ id: string; name: string; days: number[]; goal: number } | null>(null);  // 11.10
   const [newGoal, setNewGoal] = useState(30);
@@ -552,12 +554,21 @@ export function HabitsView() {
                 {daysOf === h.id && (
                   <DayPicker label={`Days for ${h.name}`} days={h.days ?? []} onChange={(days) => run(() => mind.changeHabit(h.id, { days }))} />
                 )}
-                <span className="mind-month mind-month--small" role="group" aria-label={`${h.name}, the last 30 days`}>
+                {/* 12.67.5: the strip opens the days, each big enough to tap; its own squares were 6 px, so a miss changed the wrong day. */}
+                <button type="button" className="habit-strip" aria-expanded={fixing === h.id} aria-label={`${h.name}, the last 30 days: ${h.month.filter((d) => d.done).length} done. Change a day`}
+                  onClick={() => setFixing(fixing === h.id ? null : h.id)}>
+                  <span className="mind-month mind-month--small" aria-hidden="true">
+                    {h.month.map((d) => <span key={d.date} className={`mind-month__day ${d.done ? "mind-month__day--clear" : ""} ${d.due === false && !d.done ? "mind-month__day--off" : ""}`} />)}
+                  </span>
+                </button>
+                {fixing === h.id && <span className="habit-month" role="group" aria-label={`${h.name}: change a day`}>
+                  {WEEK.map((d, i) => <span key={`w${i}`} className="habit-month__head" aria-hidden="true">{d}</span>)}
                   {h.month.map((d) => (
-                    <button key={d.date} type="button" className={`mind-month__day ${d.done ? "mind-month__day--clear" : ""} ${d.due === false && !d.done ? "mind-month__day--off" : ""}`} aria-pressed={d.done}
-                      aria-label={`${shortDay(d.date)}: ${d.done ? "done" : d.due === false ? "not one of its days" : "not done"}`} title={shortDay(d.date)} onClick={() => run(() => mind.markHabit(h.id, !d.done, d.date))} />
+                    <button key={d.date} type="button" className={`habit-month__day ${d.done ? "habit-month__day--done" : ""} ${d.due === false && !d.done ? "habit-month__day--off" : ""}`} aria-pressed={d.done}
+                      style={d === h.month[0] ? { gridColumnStart: (new Date(`${d.date}T12:00:00`).getDay() + 6) % 7 + 1 } : undefined}
+                      aria-label={`${shortDay(d.date)}: ${d.done ? "done" : d.due === false ? "not one of its days" : "not done"}`} onClick={() => run(() => mind.markHabit(h.id, !d.done, d.date))}>{Number(d.date.slice(8))}</button>
                   ))}
-                </span>
+                </span>}
               </span>
               {editing?.id !== h.id && (
                 <button type="button" className="icon-link" aria-label={`Edit ${h.name}`}

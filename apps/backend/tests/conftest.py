@@ -6,6 +6,11 @@ import tempfile
 # point them elsewhere out of the real data directory.
 os.environ.setdefault("SIRISOS_PROJECTS_PATH", f"{tempfile.mkdtemp()}/projects.json")
 os.environ.setdefault("SIRISOS_DATA_DIR", tempfile.mkdtemp())
+# 12.67.5: the files with a place of their own, which SIRISOS_DATA_DIR doesn't move.
+for _name, _file in {"CAREER_PATH": "career.json", "LINKS_PATH": "links.json", "BRIEF_STATE_PATH": "brief-state.json", "ATTENTION_STATE_PATH": "attention-state.json",
+                     "PROJECT_CONTEXT_PATH": "project-context.json", "ENGINEERING_CALCULATIONS_PATH": "engineering-calculations.json",
+                     "SIRISHYDRO_HISTORY_PATH": "sirishydro-history.json", "STANDARDS_PATH": "standards"}.items():
+    os.environ.setdefault(f"SIRISOS_{_name}", f"{os.environ['SIRISOS_DATA_DIR']}/{_file}")
 os.environ.setdefault("SIRISOS_ALLOW_DEV_SECRETS", "1")  # 9.5: the fixed development secret and password, for tests only
 os.environ.setdefault("SIRISOS_PUSH_ENABLED", "0")
 os.environ.setdefault("SIRISOS_STATUS_SAMPLER", "0")

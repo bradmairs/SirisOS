@@ -13,6 +13,7 @@ import { dayFraction, span, work, type Chartership, type CpdCategory, type WorkD
 import { Glass } from "../components/Glass";
 import { HoursCard, NowCard, TodayTimelineCard } from "./WorkTracker";
 import { PageHead } from "../components/PageHead";
+import { Cards } from "../components/WidgetBoundary";
 
 type Group = "overdue" | "today" | "week";
 const GROUPS: [Group, string][] = [["overdue", "Overdue"], ["today", "Today"], ["week", "This week"]];
@@ -68,7 +69,7 @@ export function WorkScreen() {
       {!w && res.error && <div className="error-banner" role="alert">{res.error}</div>}
       {!w && !res.error && <div className="skeleton" style={{ height: 220, marginTop: 16 }} aria-busy="true" />}
       {w && (
-        <div className="work-grid">
+        <div className="work-grid"><Cards>
           {showWrap && <WrapUpCard w={w} onSaved={reload} />}
           {/* 12.38: the Now tracker first, then Today, This week, and career and tools lower down. */}
           <NowCard settings={w.settings} onChange={reload} />
@@ -85,7 +86,7 @@ export function WorkScreen() {
           <CpdCard w={w} onChange={reload} />
           {w.chartership && <ChartershipCard c={w.chartership} />}
           <WorkNotesCard w={w} />
-        </div>
+        </Cards></div>
       )}
     </>
   );

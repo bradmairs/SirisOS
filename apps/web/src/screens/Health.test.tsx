@@ -35,7 +35,7 @@ describe("<HealthScreen />", () => {
     expect(within(last).getByText(/Asleep 10:38 pm to 6:41 am/)).toBeInTheDocument();
     const nights = screen.getByRole("list", { name: "Hours asleep each night" });
     await user.hover(within(nights).getAllByRole("listitem")[0]);
-    expect(screen.getByText(/· need 7h 30m/)).toBeInTheDocument();
+    expect(screen.getByText(/· target 7h 30m/)).toBeInTheDocument();
 
     expect(screen.queryByRole("tab", { name: "Fitness" })).not.toBeInTheDocument();  // 8.5: on the Fitness page now
     await user.click(screen.getByRole("tab", { name: "Vitals" }));

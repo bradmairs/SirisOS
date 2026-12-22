@@ -8,6 +8,7 @@ import { ahead } from "../api/budget";
 import { Glass } from "../components/Glass";
 import { FOLD } from "../components/List";
 import { ShowMoreToggle } from "../components/ShowMore";
+import { NotLoaded } from "../components/NotLoaded";
 
 export interface Entry { key: string; time: string | null; text: string; kind: "event" | "task" | "bill" | "birthday" | "trip" | "renewal"; sub?: string }
 
@@ -82,10 +83,12 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function TodayTimeline({ events }: { events?: { summary: string; start: string }[] }) {
-  const { data } = useResource("home:today", async () => {
+  const { data, error, reload } = useResource("home:today", async () => {
     const [t, b, p, tr, rn, ch] = await Promise.allSettled([tasks.list(), life.bills(), people.list(), life.travel(), renewals.list(), ahead.recurring()]);
     const ok = <T,>(r: PromiseSettledResult<T>) => (r.status === "fulfilled" ? r.value : undefined);
     const list = ok(t);
+    // 12.67.5: when none of it answers, say so, rather than call it an empty day.
+    if ([t, b, p, tr, rn, ch].every((r) => r.status === "rejected")) throw (t as PromiseRejectedResult).reason;
     return {
       tasks: list ? [...list.groups.overdue, ...list.groups.today] : [],
       bills: ok(b) ?? [], people: ok(p) ?? [], trips: ok(tr) ?? [], renewals: ok(rn)?.renewals ?? [], charges: ok(ch)?.items ?? [],
@@ -105,7 +108,8 @@ export function TodayTimeline({ events }: { events?: { summary: string; start: s
       <header className="widget__head"><CalendarClock aria-hidden="true" /><span>Today</span>
         <span className="widget__source">{now.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}</span>
       </header>
-      {empty ? <p className="muted" style={{ margin: 0 }}>{data ? "Nothing in the calendar or on your list today." : "Loading…"}</p> : (
+      <NotLoaded res={{ data, error, reload }} what="your day" />
+      {empty ? (data || !error) && <p className="muted" style={{ margin: 0 }}>{data ? "Nothing in the calendar or on your list today." : "Loading…"}</p> : (
         <>
         <ul className="timeline__list">
           {timed.map((e) => <Row key={e.key} entry={e} past={(e.time ?? "") < nowHm} />)}

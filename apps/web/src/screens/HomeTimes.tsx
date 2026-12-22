@@ -5,6 +5,7 @@ import { AUTO_DOCK, DAY_HIDDEN, DAY_WIDGETS, DOCK_CHOICES, SECTION_ORDER, move, 
 import { refreshResource } from "../api/resource";
 import { Link } from "react-router-dom";
 import { Sheet } from "../components/Sheet";
+import { NotLoaded } from "../components/NotLoaded";
 
 const DEFAULT: HomeSchedule = {
   weekday: { morning: "05:00", day: "08:30", evening: "16:30", winddown: "20:00", night: "23:00" },
@@ -38,14 +39,19 @@ export function HomeTimes({ onClose, onSaved }: { onClose: () => void; onSaved: 
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
+  const [missing, setMissing] = useState<string | null>(null);
+
+  // 12.67.5: if it can't load, it says so; saving the defaults would replace the times you set.
+  const load = () => {
+    setMissing(null);
     // A schedule from before wind down (4.8) fills in what it doesn't have.
-    schedule.get().then((p) => setPlan({
+    return schedule.get().then((p) => setPlan({
       ...DEFAULT, ...p,
       weekday: { ...DEFAULT.weekday, ...p.weekday }, weekend: { ...DEFAULT.weekend, ...p.weekend },
       sections: { ...DEFAULT.sections, ...p.sections }, hidden: { ...DEFAULT.hidden, ...p.hidden }, dock: { ...DEFAULT.dock, ...p.dock },
-    })).catch(() => setPlan(DEFAULT));
-  }, []);
+    })).catch((e) => setMissing(e instanceof Error ? e.message : "SirisOS can't be reached."));
+  };
+  useEffect(() => { void load(); }, []);
 
   function setTime(kind: "weekday" | "weekend", key: keyof DayTimes, value: string) {
     if (!plan || !/^\d{2}:\d{2}$/.test(value)) return;
@@ -88,7 +94,7 @@ export function HomeTimes({ onClose, onSaved }: { onClose: () => void; onSaved: 
         <h2 className="sheet__title">Times of day</h2>
         <p className="muted" style={{ margin: 0 }}>When each part of the day starts, and what Home shows in it. Every device follows these.</p>
       </header>
-      {!plan ? <div className="skeleton" style={{ height: 120 }} /> : (
+      {!plan ? (missing ? <NotLoaded res={{ error: missing, reload: load }} what="your times of day" /> : <div className="skeleton" style={{ height: 120 }} />) : (
         <>
           <div className="times__grid" role="group" aria-label="Start times">
             <span />

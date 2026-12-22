@@ -709,11 +709,11 @@ function SetTable({ ex, sets, last, unit, settings, guard, best, bodyweight, onC
 
   let n = 0, working = 0;
   return (
-    <div className="gym-sets" role="table" aria-label="Sets">
-      <div className="gym-sets__row gym-sets__head" role="row">
+    <div className="gym-sets" role="group" aria-label="Sets">
+      <div className="gym-sets__row gym-sets__head" aria-hidden="true">
         <span>Set</span><span>Last</span>
         {kind === "weight" || kind === "bodyweight" ? <><span>{ex?.assisted ? `Help ${unit}` : kind === "bodyweight" ? `+${unit}` : unit}</span><span>Reps</span></> : kind === "time" ? <><span /><span>Secs</span></> : <><span>Min</span><span>km</span></>}
-        <span aria-label="Done" />
+        <span />
       </div>
       {sets.map((x, i) => {
         const label = x.type === "warmup" ? "W" : x.type === "drop" ? "D" : x.type === "amrap" ? `${++n}A` : x.type === "restpause" ? `${++n}R` : String(++n);
@@ -743,11 +743,11 @@ function SetTable({ ex, sets, last, unit, settings, guard, best, bodyweight, onC
               if (dx < 0) setSwiped(i);
               else { setSwiped(null); if (!x.done) tick(i, prev); }
             }}>
-            <div className={`gym-sets__row ${x.done ? "gym-sets__row--done" : ""}`} role="row">
+            <div className={`gym-sets__row ${x.done ? "gym-sets__row--done" : ""}`} role="group" aria-label={`Set ${label}`}>
               {extras ? (
                 <button type="button" className="gym-sets__type" title={`${TYPE_NAME[x.type] ?? "Normal"}: tap for warm-up, drop, as many reps as possible (A) or rest-pause (R)`} aria-label={`Set ${label}, ${TYPE_NAME[x.type] ?? "normal"}: change type`}
                   onClick={() => onChange(i, { type: NEXT_TYPE[x.type] ?? "normal" })}>{label}</button>
-              ) : <span className="gym-sets__type gym-sets__type--plain" aria-label={`Set ${label}`}>{label}</span>}
+              ) : <span className="gym-sets__type gym-sets__type--plain">{label}</span>}
               <span className="muted gym-sets__prev">{prev ? (prev.weight ? `${prev.weight}×${prev.reps ?? "–"}` : prev.seconds ? `${prev.seconds}s` : `${prev.reps ?? "–"}`) : "–"}</span>
               {kind === "weight" || kind === "bodyweight" ? (
                 <>

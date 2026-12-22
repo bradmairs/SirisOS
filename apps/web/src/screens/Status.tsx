@@ -14,6 +14,7 @@ import { SpeedCard } from "./SpeedCard";
 import { WatchedCard } from "./WatchedCard";
 import { LiveCheckCard } from "./SmartCards2";
 import { hueFor, iconFor } from "../components/icons";
+import { Cards } from "../components/WidgetBoundary";
 
 function when(epoch: number) {
   const d = new Date(epoch * 1000);
@@ -48,7 +49,7 @@ export function StatusScreen() {
       </header>
       {error && !data && <div className="error-banner" role="alert">{error}</div>}
       {data && apps.length === 0 && <p className="muted">No apps are set up yet.</p>}
-      <div className="stack" style={{ marginTop: 16 }}>
+      <div className="stack" style={{ marginTop: 16 }}><Cards>
         <SetupCard />
         <LiveCheckCard />
         <AccessCheckCard />
@@ -59,7 +60,7 @@ export function StatusScreen() {
         <BackupsCard />
         <SpeedCard />
         {apps.map((a) => <AppCard key={a.id} app={a} />)}
-      </div>
+      </Cards></div>
       {data && (
         <p className="muted" style={{ margin: "14px 6px 0", fontSize: 13 }}>
           Checked every {data.sample_every_minutes} minutes, and whenever SirisOS is open. Seven days are kept.

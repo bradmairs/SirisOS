@@ -14,6 +14,7 @@ import { SpendingChecksBudget } from "./SmartCards2";
 import { BalancesCard, SpendingCard } from "./BudgetActuals";
 import { CashFlowCard, RecurringCard, SuggestionsCard } from "./BudgetAhead";
 import { Donut, Legend, LineChart, RankBars, ShareBar, TargetBars, type Datum } from "../components/Charts";
+import { NotLoaded } from "../components/NotLoaded";
 
 const COLOR: Record<Section | "left", string> = {
   expenses: "var(--b-expenses)", savings: "var(--b-savings)", spending: "var(--b-spending)", left: "var(--b-left)",
@@ -124,23 +125,29 @@ export function BudgetScreen() {
   const dirty = useRef(false);
   const [savedAt, setSavedAt] = useState(0);  // 11.12: the split looks again after each save
 
-  useEffect(() => {
-    document.title = "Budget · SirisOS";
+  const [missing, setMissing] = useState<string | null>(null);  // 12.67.5
+
+  const load = () => {
     let live = true;
-    budget.get().then((b) => {
+    setMissing(null);
+    void budget.get().then((b) => {
       if (!live) return;
       const draft = budget.draft.read();
       setPlan(draft ?? { currency: b.currency, income: b.income, sections: b.sections });
       setHistory(b.history);
       if (draft) { dirty.current = true; setStatus("Unsaved changes from this device"); }
-    }).catch(() => {
+    }).catch((e) => {
       if (!live) return;
       const draft = budget.draft.read();
-      setPlan(draft ?? { currency: EMPTY.currency, income: [], sections: EMPTY.sections });
+      // 12.67.5: never an empty budget in its place: the next change would save that over the real one.
+      if (!draft) { setMissing(e instanceof Error ? e.message : "SirisOS can't be reached."); return; }
+      dirty.current = true;
+      setPlan(draft);
       setStatus("Offline: changes stay on this device until SirisOS is back");
     });
     return () => { live = false; };
-  }, []);
+  };
+  useEffect(() => { document.title = "Budget · SirisOS"; return load(); }, []);
 
   // Save a moment after the last change; keep a copy here if SirisOS can't be reached.
   useEffect(() => {
@@ -165,6 +172,12 @@ export function BudgetScreen() {
 
   const change = (next: Plan) => { dirty.current = true; setPlan(next); };
   const t = useMemo(() => (plan ? totals(plan) : EMPTY.totals), [plan]);
+  if (!plan && missing) return (
+    <div className="budget">
+      <header className="page-head"><div><p className="page-head__eyebrow">Your plan</p><h1 className="page-head__title">Budget</h1></div></header>
+      <NotLoaded res={{ error: missing, reload: async () => { load(); } }} what="your budget" />
+    </div>
+  );
   if (!plan) return <div className="screen-fallback" aria-busy="true" aria-label="Loading" />;
 
   const c = plan.currency;

@@ -101,6 +101,7 @@ export function HouseScreen() {
 
   function save(next: Placements) {
     setPlacements(next);
+    if (!saved.data) return;  // 12.67.5: never over places that haven't loaded
     house.place(next).catch(() => undefined);
   }
 

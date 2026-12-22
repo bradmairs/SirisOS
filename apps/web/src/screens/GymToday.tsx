@@ -11,7 +11,7 @@ import { ShareWorkout } from "../components/WorkoutCard";
 import { Glass } from "../components/Glass";
 import { Sheet } from "../components/Sheet";
 import { GymCoachCard, NigglesCard, WaitingForSirisAICard } from "./GymCards";
-import { WidgetBoundary } from "../components/WidgetBoundary";
+import { Cards, WidgetBoundary } from "../components/WidgetBoundary";
 import { LinkHistoryCard, RecoveryCard, repeatWorkout } from "./GymReview";
 import { EffortCard } from "./GymExercises";
 import { GymSmartCards } from "./GymSmart";
@@ -94,7 +94,7 @@ export function TodayView({ g, onChange }: { g: Gym; onChange: () => void }) {
   const most = Math.max(1, ...muscles.map(([, n]) => n));
   const setstra = inSetstra(g);  // 12.37: SETSTRA logs the workouts; this is the overview
   return (
-    <>
+    <Cards>
       {setstra && <SetstraCard g={g} />}
       {!setstra && active && (
         <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Workout in progress">
@@ -224,7 +224,7 @@ export function TodayView({ g, onChange }: { g: Gym; onChange: () => void }) {
       {!setstra && !(g.niggles ?? []).length && <NigglesCard niggles={[]} onChange={onChange} />}
       {(g.held ?? []).length > 0 && <WidgetBoundary name="held"><HeldCard g={g} onChange={onChange} /></WidgetBoundary>}
       {g.recent.length > 0 && <WidgetBoundary name="recent"><RecentList g={g} /></WidgetBoundary>}
-    </>
+    </Cards>
   );
 }
 

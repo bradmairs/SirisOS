@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useMemo, useState, type ComponentType, type 
 import { WorkTripCard } from "./WorkTrip";
 import { PicksWidget } from "./SmartCards2";
 import { sectionFor } from "../components/Sections";
-import { WidgetBoundary } from "../components/WidgetBoundary";
+import { Cards, WidgetBoundary } from "../components/WidgetBoundary";
 import { Link, useNavigate } from "react-router-dom";
 import { Activity, CalendarClock, Clock3, CloudSun, Cpu, House, RefreshCw, ShieldCheck, SlidersHorizontal, Sparkles, Sunrise, WifiOff } from "lucide-react";
 import { hub } from "../api/hub";
@@ -110,6 +110,7 @@ export function useHomeLayout(device: "phone" | "desktop") {
   const { data, mutate, reload } = useResource<HomeLayout>("home:layout", () => home.layout(), { staleMs: 60_000, persist: true });
   const layout = data ?? EMPTY_LAYOUT;
   const save = (next: DeviceLayout) => {
+    if (!data) { reload(true).catch(() => undefined); return; }  // 12.67.5: never over a layout that hasn't loaded
     const doc = { ...layout, [device]: next };
     mutate(doc);
     home.saveLayout(doc).catch(() => reload(true).catch(() => undefined));
@@ -433,7 +434,7 @@ export function Home() {
         </p>
       )}
 
-      <div className="home__alerts">
+      <div className="home__alerts"><Cards>
       {!hideMine && <GoalsPromptCard />}
       {!hideMine && <DebriefCard />}
       {!hideMine && <NotWorkingCard />}
@@ -448,11 +449,11 @@ export function Home() {
       {adapt && !hideMine && <MorningGymCard />}
       {adapt && phase === "work" && !hideMine && <WorkHomeCard />}
       {adapt && ctx && !hideMine && <FocusCard ctx={ctx} events={hud?.next_events} parcels={siris?.parcels?.length ?? 0} inbox={siris?.attention?.open ?? 0} />}
-      </div>
+      </Cards></div>
 
       {sections.map(({ title, slots }) =>
         slots.shown.length > 0 && (
-          <section key={title} aria-label={title}>
+          <section key={title} aria-label={title === "Today" ? "Today's cards" : title}>
             <h2 className="section-title">{title}</h2>
             <div className="widget-grid">
               {slots.shown.map((slot) => (

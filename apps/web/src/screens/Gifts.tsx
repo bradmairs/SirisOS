@@ -4,6 +4,7 @@ import { Cake, Gift, Trash2, X } from "lucide-react";
 import { gifts, type GiftPerson } from "../api/everyday";
 import { refreshResource, useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
+import { NotLoaded } from "../components/NotLoaded";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -84,6 +85,7 @@ export function GiftsScreen() {
           </form>
           <p className="muted" style={{ margin: 0, fontSize: 12 }}>Also from quick capture or chat ("gift idea for Mum: a pasta maker"), and Siris notes that say "gift idea". Birthdays come from the calendar too. Two weeks before one, a notification with the ideas.</p>
         </Glass>
+        <NotLoaded res={list} what="your gift ideas" />
         {list.data && !people.length && <p className="muted" style={{ margin: "0 6px" }}>No one yet.</p>}
         {people.map((p) => <Person key={p.name} p={p} />)}
       </div>
