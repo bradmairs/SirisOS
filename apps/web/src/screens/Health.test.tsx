@@ -42,6 +42,20 @@ describe("<HealthScreen />", () => {
     expect(await screen.findByRole("region", { name: "VO₂ max" })).toBeInTheDocument();
   });
 
+  it("12.69: with My SETSTRA's charge, Energy is that number and says what it went on", async () => {
+    signIn();
+    clearResources();
+    const energy = { now: 42, start: 82, wake: "06:30", timeline: [{ time: "06:30", value: 82 }, { time: "13:00", value: 42 }], spent: { awake: 16, activity: 24, stress: 0 },
+      regained: 0, summary: "Running low: a lighter session or fewer sets would suit.", estimated: false, source: "My SETSTRA", band: "Low" as const,
+      workouts: [{ label: "Push", time: "07:00", points: 24 }] };
+    mockFetch({ "/api/v1/health": () => jsonResponse({ ...data, energy }) });
+    render(<MemoryRouter><HealthScreen /></MemoryRouter>);
+    expect(await screen.findByRole("meter", { name: "Energy 42 out of 100" })).toBeInTheDocument();
+    expect(screen.getByText("42")).toHaveClass("tone-warning");
+    expect(screen.getByText("Spent 16 being awake and 24 on Push. The same as the charge in My SETSTRA.")).toBeInTheDocument();
+    expect(screen.queryByText(/on stress/)).not.toBeInTheDocument();
+  });
+
   it("5.8: warns of illness, shows bedtime, weight, insights and goals, and logs and exports through SirisAI", async () => {
     signIn();
     clearResources();

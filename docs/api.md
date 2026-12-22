@@ -630,6 +630,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | --- | --- |
 | `GET /api/v1/health` |  |
 | `POST /api/v1/health/apple-export` |  |
+| `PUT /api/v1/health/charge/app` | 12.69: My SETSTRA's charge today: where it started, when you woke and what each workout took. SirisAI counts Energy down from it by the app's own rule, so the two show the same number. |
 | `DELETE /api/v1/health/data` |  |
 | `GET /api/v1/health/export.csv` |  |
 | `GET /api/v1/health/goals` |  |
