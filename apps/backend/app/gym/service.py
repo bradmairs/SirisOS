@@ -128,10 +128,10 @@ def day_of(stamp: str) -> str:
     return _day(stamp)
 
 
-def history(doc: GymDoc, exercise: str) -> list[dict[str, Any]]:
-    """Each session the exercise was in, oldest first."""
+def history(doc: GymDoc, exercise: str, known: dict[str, dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """Each session the exercise was in, oldest first. `known` as for `summary`."""
     out = []
-    info = exercises(doc).get(exercise) or {}
+    info = (known if known is not None else exercises(doc)).get(exercise) or {}
     assisted = bool(info.get("assisted"))
     for s in counted(doc):
         for e in s.entries:
@@ -213,7 +213,7 @@ class RecordBook:
             starts: list[str] = []
             sofar: list[dict[str, Any]] = []
             started = {s.id: s.started_at for s in self.doc.sessions}
-            rows = [(started[r["session"]], r) for r in history(self.doc, exercise)]
+            rows = [(started[r["session"]], r) for r in history(self.doc, exercise, self.names)]
             best: dict[str, Any] = {}
             for start, row in sorted(rows, key=lambda x: x[0]):
                 best = _better(best, _bests([row]))
@@ -237,7 +237,7 @@ class RecordBook:
             old = self._before(e.exercise, session)
             if old is None:
                 continue  # a first time isn't a record
-            rows = history(alone, e.exercise)
+            rows = history(alone, e.exercise, self.names)
             new, best = _records(rows), _bests(rows)
             name = self.names.get(e.exercise, {}).get("name", e.exercise)
 
@@ -514,7 +514,7 @@ def heatmap(doc: GymDoc, today: date, days: int = 371) -> list[dict[str, Any]]:
         cell = out.setdefault(d, {"date": d, "volume": 0.0, "sets": 0, "muscles": defaultdict(int)})
         for e in s.entries:
             n = len(working(e.sets))
-            cell["volume"] += entry_volume(doc, s, e)
+            cell["volume"] += entry_volume(doc, s, e, names.get(e.exercise) or {})
             cell["sets"] += n
             if (m := (names.get(e.exercise) or {}).get("primary")) and n:
                 cell["muscles"][m] += n
@@ -552,7 +552,7 @@ def week(doc: GymDoc, today: date) -> dict[str, Any]:
                 by_muscle[m] += n * 0.5
     c = cardio(doc, sessions)
     return {"week_of": start, "sessions": len(sessions), "sets_by_muscle": {m: round(v, 1) for m, v in sorted(by_muscle.items(), key=lambda t: -t[1])},
-            "volume": round(sum(entry_volume(doc, s, e) for s in sessions for e in s.entries), 1), **c}
+            "volume": round(sum(entry_volume(doc, s, e, names.get(e.exercise) or {}) for s in sessions for e in s.entries), 1), **c}
 
 
 def cardio(doc: GymDoc, sessions: list[Session]) -> dict[str, Any]:
@@ -587,14 +587,16 @@ def streak(doc: GymDoc, today: date) -> int:
     return n
 
 
-def summary(doc: GymDoc, s: Session) -> dict[str, Any]:
+def summary(doc: GymDoc, s: Session, known: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
+    """`known`: `exercises(doc)`, worked out once by whoever sums up many workouts (12.67.3)."""
+    known = known if known is not None else exercises(doc)
     minutes = None
     if s.ended_at:
         minutes = round((datetime.fromisoformat(s.ended_at) - datetime.fromisoformat(s.started_at)).total_seconds() / 60)
     sets = sum(len(working(e.sets)) for e in s.entries)
     return {"id": s.id, "title": s.title, "date": _day(s.started_at), "started_at": s.started_at, "minutes": minutes, "sets": sets,
-            "exercises": len([e for e in s.entries if working(e.sets)]), "volume": round(sum(entry_volume(doc, s, e) for e in s.entries), 1),
-            "names": [exercises(doc).get(e.exercise, {}).get("name", e.exercise) for e in s.entries][:8], "held": held(s), "feel": s.feel}
+            "exercises": len([e for e in s.entries if working(e.sets)]), "volume": round(sum(entry_volume(doc, s, e, known.get(e.exercise) or {}) for e in s.entries), 1),
+            "names": [known.get(e.exercise, {}).get("name", e.exercise) for e in s.entries][:8], "held": held(s), "feel": s.feel}
 
 
 def recent_max(doc: GymDoc, today: date, days: int = 365) -> dict[str, float]:

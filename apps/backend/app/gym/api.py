@@ -1081,7 +1081,8 @@ async def fix_sets(session_id: str, body: FixSets, hub: Hub = Depends(get_hub)) 
 def sessions(month: str | None = Query(default=None, pattern=r"^\d{4}-\d{2}$")) -> dict[str, Any]:
     doc = store.load()
     picked = [s for s in doc.sessions if not month or service.day_of(s.started_at).startswith(month)]
-    return {"sessions": [service.summary(doc, s) for s in reversed(picked)]}
+    known = service.exercises(doc)
+    return {"sessions": [service.summary(doc, s, known) for s in reversed(picked)]}
 
 
 @router.get("/sessions/{session_id}")
