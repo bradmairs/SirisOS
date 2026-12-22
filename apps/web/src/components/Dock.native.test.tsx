@@ -57,6 +57,14 @@ describe("the iPhone app's own Liquid Glass tab bar (12.47)", () => {
     expect(document.documentElement.classList.contains("native-tabs")).toBe(false);
   });
 
+  it("says which page it's on, so the app can show its own Tasks there", async () => {
+    const post = inApp(true);
+    show("/tasks?new=1");
+    await waitFor(() => expect((last(post) as Sent & { path?: string }).path).toBe("/tasks?new=1"));
+    act(() => w().sirisosTab!("/tasks"));
+    await waitFor(() => expect((last(post) as Sent & { path?: string }).path).toBe("/tasks"));
+  });
+
   it("is only on when the app says it draws the bar", () => {
     expect(nativeTabBar()).toBe(false);
     inApp(false);

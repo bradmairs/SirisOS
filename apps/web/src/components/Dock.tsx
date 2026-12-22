@@ -143,10 +143,10 @@ function NativeDock({ hidden }: { hidden: boolean }) {
     document.documentElement.classList.add("native-tabs");
     return () => document.documentElement.classList.remove("native-tabs");
   }, []);
-  const payload = JSON.stringify([nativeTabs(tabs, badges), active, hidden || covered]);
+  const payload = JSON.stringify([nativeTabs(tabs, badges), active, hidden || covered, location.pathname + location.search]);
   useEffect(() => {
-    const [t, a, h] = JSON.parse(payload) as [NativeTab[], number, boolean];
-    sendTabs(t, a, h);
+    const [t, a, h, path] = JSON.parse(payload) as [NativeTab[], number, boolean, string];
+    sendTabs(t, a, h, path);
   }, [payload]);
   // Gone when the page goes (signed out): the app takes its bar away.
   useEffect(() => () => sendTabs([], -1, true), []);

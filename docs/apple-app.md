@@ -41,7 +41,8 @@ The iPhone app shows this web app in a web view, so every screen is in the app f
   rate, activity rings). It goes the same way as an export, kept as source `sirisos`. Health Auto Export's setup is
   hidden on the web (`SHOW_HEALTH_AUTO_EXPORT` in `apps/web/src/features.ts`), not removed.
 - **The tab bar (12.47):** with `window.sirisosApp = {tabs: true}` set by the app, the page draws no tab bar and posts
-  `{type: "tabs", tabs, active, hidden}`; the app draws it natively and calls `window.sirisosTab(to)` on a tap. Without
+  `{type: "tabs", tabs, active, hidden}`; the app draws it natively and calls `window.sirisosTab(to)` on a tap. NEXT_VERSION: `path` is the page you're
+  on; on exactly `/tasks` the app (0.21) shows its own Tasks screen over the page. Without
   the flag (Safari, older apps, iOS before 26) the web bar stays.
 
 ## For the app
@@ -110,8 +111,8 @@ A change that's server-only (jobs, integrations, the engineering tools) doesn't 
 - [x] (12.63.0) Failed changes say why at the bottom of the screen, buttons and small forms are restyled, two devices saving at once both keep their changes, and impossible dates get a 422. In the web view; the app's routes and fields are unchanged, so nothing to build.
 - [ ] (12.64.0) Changes: 30 days of changes to every list, with undo (`GET /api/v1/changes`, `POST /api/v1/changes/{id}/undo`). It works in the app's web view now; a "shake to undo" could use the newest one.
 - [ ] (12.65.0) Live updates: `GET /api/v1/live?since=<at>` (Server-Sent Events) says which lists changed: `{"lists": ["tasks"], "by": ["<client>"], "at": "…"}`, `["*"]` for everything. Native screens can hold it open while in front and fetch what they show again; send `X-Sirisos-Client` with writes to leave out your own.
-- [ ] (12.65.0) Several tasks at once: `POST /api/v1/tasks/many` `{ids, action: done|delete|move|area, until?, area?}` returns `undo`, an id for `POST /api/v1/changes/{id}/undo`. For an Edit mode on the native Tasks list.
-- [ ] (12.66.0) Car: `GET /api/v1/car` (what's due, rego, fuel use, costs), `POST /api/v1/car/fills` `{date, litres, amount, km?, full, where?}` and `POST /api/v1/car/work`. A quick "Fill-up" action (or App Intent) at the pump suits the phone best.
+- [x] (12.65.0) Several tasks at once: `POST /api/v1/tasks/many` `{ids, action: done|delete|move|area, until?, area?}` returns `undo`, an id for `POST /api/v1/changes/{id}/undo`. For an Edit mode on the native Tasks list.: app 0.21.0
+- [x] (12.66.0) Car: `GET /api/v1/car` (what's due, rego, fuel use, costs), `POST /api/v1/car/fills` `{date, litres, amount, km?, full, where?}` and `POST /api/v1/car/work`. A quick "Fill-up" action (or App Intent) at the pump suits the phone best.: app 0.21.0 (a widget, and "Log fuel in SirisOS")
 - [ ] (12.66.0) Report for the GP: `GET /api/v1/health/gp-report?start&end` to choose from, `POST` the same path for the PDF, to hand to the share sheet.
 - [ ] (12.66.0) Year in review (`GET /api/v1/year-review?year=`) and running costs (`GET /api/v1/costs?year=`). Both work in the web view now.
 - [ ] (12.67.0) Use of tools: anything saved through the API is counted by the server already. For native screens, send `POST /api/v1/features/seen` `{present: [], used: [ids]}` when one opens (`/health`, `/health?tab=Sleep`), and leave out whatever is in `removed_ids` from `GET /api/v1/features`.
@@ -126,5 +127,5 @@ A change that's server-only (jobs, integrations, the engineering tools) doesn't 
 - [x] (12.71.0) Photos, a typed weight and body fat, and My SETSTRA's own settings go both ways with My SETSTRA (`id` on `POST /api/v1/gym/photos`, `weight` and `body_fat` on measurements, both optional; `/api/v1/gym/setstra/app` is new). `trend` in `GET /api/v1/gym/body`'s `weight` is null for a typed one. In the web view; nothing to build.
 - [ ] (12.72.0) Reply to SirisAI on a card, and a switch for each background job. Both are web screens, so the app has them already. A native card or notification could reply with `POST /api/v1/assistant/chat/stream` and `card`
 - [ ] (12.73.0) The morning tags open and close, change by themselves, and offer one to try (`front`, `auto`, `suggest` and `removed` on `GET /api/v1/health/tags`; `PUT /api/v1/health/tags/list`). In the web view. The native How rested tags, if built, should show only `front` ones first. Nothing new to read from Apple Health.
-- [ ] (12.75.0) "How rested do you feel?" arrives as a notification with five buttons (`rested:<date>`, actions `rested-5` to `rested-1`), through the usual token and category. The app learns a category from the queue, so know this one from the start (`sirisos.rested-5.rested-4.rested-3.rested-2.rested-1`) or the first morning has no buttons.
+- [x] (12.75.0) "How rested do you feel?" arrives as a notification with five buttons (`rested:<date>`, actions `rested-5` to `rested-1`), through the usual token and category. The app learns a category from the queue, so know this one from the start (`sirisos.rested-5.rested-4.rested-3.rested-2.rested-1`) or the first morning has no buttons.: app 0.21.0
 - [ ] (12.75.0) What's new after an update (`GET /api/v1/updates/new`, `POST /api/v1/updates/new/seen`). On Home in the web view already.
