@@ -26,6 +26,7 @@ import { DebriefCard } from "./DebriefCard";
 import { ReviewCard } from "./ReviewCard";
 import { HereCard, HomeWatchCard, NotWorkingCard, TakeItEasyCard, leadFirst } from "./SmartCards";
 import { EarlyNightCard, SmartHomeCards } from "./SmartCards2";
+import { WhatsNewCard, hasNews, useWhatsNew } from "./WhatsNewCard";
 import { SleepHomeCard, restedDue, useRestedToday } from "./SleepPlan";
 import { SiteVisitHomeCard } from "./SiteVisit";
 import { UnusedCard } from "../components/UnusedCard";
@@ -277,6 +278,7 @@ export function Home() {
   const [showAll, setShowAll] = useState(false);
   const usageRes = useResource<Usage>("home:usage", () => homeUsage.get(), { staleMs: 30 * 60_000, persist: true });
   const restedRes = useRestedToday();
+  const newsRes = useWhatsNew();  // NEXT_VERSION
   useHomeUsage(phase);
   // Tasks and Coming up follow the part of the day (4.9): work tasks in work hours, yours after.
   const taskArea = phase === "work" ? "work" : phase === "morning" ? undefined : "personal";
@@ -291,6 +293,7 @@ export function Home() {
     { id: "app-health", label: "Siris apps", node: apps ? <AppHealthWidget apps={apps} delay={120} /> : appsLoading && <LoadingWidget title="Siris apps" Icon={ShieldCheck} delay={120} /> },
   ];
   const today: Slot[] = [
+    { id: "whats-new", label: "What's new after an update", node: hasNews(newsRes.data) && <WhatsNewCard /> },
     { id: "work-trip", label: "Work trip odometer", node: !hideMine && <WorkTripCard /> },
     { id: "plan", label: "Your plan for today", node: !hideMine && <PlanCard /> },
     { id: "sleep-plan", label: "How rested, and the caffeine cut-off", node: !hideMine && <SleepHomeCard /> },
@@ -362,7 +365,7 @@ export function Home() {
   // 12.12: where you are leads: at the gym, at work or driving, those cards come first and aren't tucked away.
   // 12.46.1: so does the morning's "how rested?" until you answer it: as a new card it sank below the ones you tap,
   // under Smart Home on a weekend morning, and was easy to miss.
-  const lead = [...(!hideMine && restedDue(restedRes.data) ? ["sleep-plan"] : []), ...(adapt ? ctx?.where?.lead ?? [] : [])];
+  const lead = [...(!hideMine && restedDue(restedRes.data) ? ["sleep-plan"] : []), ...(hasNews(newsRes.data) ? ["whats-new"] : []), ...(adapt ? ctx?.where?.lead ?? [] : [])];
   const leftOut = (id: string) => adapt && !showAll && !id.startsWith("loading-") && !pins.has(id) && !lead.includes(id) && (hiddenNow(id, dayHidden) || quiet(id) || tucked(id));
   const byUse = (a: Slot, b: Slot) => (learned[b.id]?.score ?? 0) - (learned[a.id]?.score ?? 0);
   const daySections = sectionList.map((sec) => ({ ...sec, slots: { ...sec.slots, shown: leadFirst(keepPinned(sec.slots.shown.filter((slot) => !leftOut(slot.id)), adapt ? byUse : null, pins), lead) } }));

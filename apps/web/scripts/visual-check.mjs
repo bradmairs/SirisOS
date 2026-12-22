@@ -196,6 +196,9 @@ const FIXTURES = [
     days_to_go: 8, nights: 3, away: false, ooo_day: "2026-11-26", packed: 1, to_pack: 3,
     weather: { note: null, days: ["2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30"].map((date) => ({ date, conditions: "Showers", high_c: 15, low_c: 7, rain_chance: 60, uv: 4 })) },
     bills: [{ date: "2026-11-28", name: "NETFLIX.COM MELBOURNE AUS CARD XX1234", amount: 25.99, kind: "charge" }] }, upcoming: [], past: [] }],
+  ["/api/v1/updates/new", { version: "13.1.0", since: "13.0.0", items: [
+    { version: "13.1.0", headline: "What's new after an update, How rested from a notification, and keyboard shortcuts", points: ["What's new", "How rested, without opening anything", "Keyboard shortcuts on the computer", "A screen getting slower"] },
+    { version: "13.0.1", headline: "Home opens sooner, with everything in a few requests", points: [] }] }],
   ["/api/v1/recap", { month: "2026-10", title: "October 2026 recap", text: "- Slept 7.2 h a night (from 6.8).", filed_as: null, seen: false, show: false,
     money: null, health: null, work: { timesheet_hours: 0, cpd_hours: 0 }, habits: [] }],
   ["/api/v1/push/digest", { on: true, times: ["07:30", "18:00"], waiting: 0, titles: [] }],

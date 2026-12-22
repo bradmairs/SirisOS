@@ -32,6 +32,7 @@ RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir -r /app/requirements.txt
 
 COPY apps/backend/app /app/app
+COPY docs/releases /app/app/releases
 COPY --from=web-build /src/apps/web/dist /usr/share/nginx/html
 COPY deploy/nginx.conf /etc/nginx/sites-available/default
 COPY deploy/nginx-security.conf /etc/nginx/snippets/sirisos-security.conf

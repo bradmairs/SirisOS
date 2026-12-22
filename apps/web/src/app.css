@@ -2034,3 +2034,10 @@ textarea.field.cron-mono { height: auto; padding: 10px 12px; resize: vertical; l
   color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer; }
 .habit-month__day--done { background: var(--good); color: var(--accent-ink); font-weight: 700; }
 .habit-month__day--off { background: none; border-color: color-mix(in srgb, var(--ink-3) 25%, transparent); }
+/* Keyboard shortcuts (shortcuts.tsx) */
+.kbd { display: inline-block; min-width: 26px; padding: 2px 7px; border: 1px solid var(--hairline, color-mix(in srgb, var(--ink-3) 35%, transparent)); border-radius: 7px;
+  font: 600 12px/1.5 inherit; font-family: inherit; text-align: center; color: var(--ink-2); }
+.shortcuts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 16px; margin: 0; }
+.shortcuts > div { display: flex; align-items: center; gap: 10px; }
+.shortcuts dt, .shortcuts dd { margin: 0; }
+.shortcuts__head { margin: 18px 0 10px; font-size: 15px; }

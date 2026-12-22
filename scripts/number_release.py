@@ -27,6 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 KINDS = ("fix", "feature", "section")
 TOKEN = "NEXT_VERSION"
+WORKFLOWS = ".github/workflows/"  # GitHub never lets the workflow's own token change these, so the number can't go there
 # These explain the token, so it stays in them.
 KEEP = {"scripts/number_release.py", "scripts/bump-version.sh", "docs/releases.md", "CLAUDE.md",
         "apps/backend/tests/test_number_release.py"}
@@ -67,6 +68,20 @@ def _sub(path: Path, pattern: str, repl: str) -> None:
     path.write_text(text)
 
 
+def _commit(root: Path, rel: str) -> str:
+    return subprocess.run(["git", "log", "-1", "--format=%H", "--diff-filter=A", "--", rel], cwd=root, capture_output=True, text=True).stdout.strip()
+
+
+def _fill(root: Path, rel: str, version: str, not_ours: set[str]) -> None:
+    """Write the number over the token, except on lines that came with a change still waiting for its own number."""
+    path = root / rel
+    blame = subprocess.run(["git", "blame", "--line-porcelain", "HEAD", "--", rel], cwd=root, capture_output=True, text=True).stdout
+    commits = re.findall(r"^([0-9a-f]{40}) \d+ \d+", blame, re.M) if not_ours else []
+    lines = path.read_text().splitlines(keepends=True)
+    known = len(commits) == len(lines)
+    path.write_text("".join(line if known and commits[i] in not_ours else line.replace(TOKEN, version) for i, line in enumerate(lines)))
+
+
 def number(root: Path = ROOT) -> str | None:
     notes = waiting(root)
     if not notes:
@@ -79,9 +94,9 @@ def number(root: Path = ROOT) -> str | None:
         version = bump(version, "fix")
     found = subprocess.run(["git", "grep", "-lIz", TOKEN], cwd=root, capture_output=True, text=True).stdout
     # Another change still waiting for its number keeps the token in its own note.
-    for rel in (f for f in found.split("\0") if f and f not in KEEP | others):
-        p = root / rel
-        p.write_text(p.read_text().replace(TOKEN, version))
+    not_ours = {_commit(root, r) for r in others} - {_commit(root, str(note.relative_to(root))), ""}
+    for rel in (f for f in found.split("\0") if f and f not in KEEP | others and not f.startswith(WORKFLOWS)):
+        _fill(root, rel, version, not_ours)
     _, body = read(note)
     (root / f"docs/releases/{version}.md").write_text(f"# SirisOS {version}\n\n{body}\n")
     note.unlink()
@@ -93,6 +108,11 @@ def number(root: Path = ROOT) -> str | None:
     return version
 
 
+def in_workflows(root: Path) -> list[str]:
+    out = subprocess.run(["git", "grep", "-lI", TOKEN, "--", WORKFLOWS], cwd=root, capture_output=True, text=True).stdout
+    return out.split()
+
+
 def main(args: list[str]) -> int:
     if args == ["check"]:
         bad = []
@@ -101,6 +121,7 @@ def main(args: list[str]) -> int:
                 read(note)
             except ValueError as exc:
                 bad.append(str(exc))
+        bad += [f"{f}: GitHub won't let the number be written in a workflow file, so leave {TOKEN} out of it" for f in in_workflows(ROOT)]
         print("\n".join(f"::error::{b}" for b in bad) or "Release notes are fine.")
         return 1 if bad else 0
     version = number()

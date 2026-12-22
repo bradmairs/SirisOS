@@ -69,7 +69,7 @@ REMINDERS: dict[str, str] = {
     "spending": "Did you mean to?", "together": "Usually comes next", "energy-story": "Your week's power", "picks": "This weekend's picks",
     "read-later": "Read later", "returns": "Return windows", "appliance": "Appliances finishing", "gifts": "Gift ideas",
     "breach": "Data breach watch", "tracker": "Still on this job?", "odometer": "Odometer on work trips", "car": "Car service and tyres",
-    "year-review": "Year in review",
+    "year-review": "Year in review", "rested": "How rested do you feel?", "speed": "Screens getting slower",
 }
 for _name, _label in REMINDERS.items():
     JOBS[f"reminder-{_name}"] = (f"Reminder: {_label}", "Works out whether this notification is due.", 60, "push")
