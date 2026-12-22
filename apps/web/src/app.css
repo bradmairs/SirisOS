@@ -1297,6 +1297,7 @@ section:has(> .widget-grid:empty) { display: none; }
 .budget-donut .chart-legend { flex-direction: column; gap: 8px; font-size: 14px; }
 .budget-chart-title { margin: 10px 0 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .budget-goals { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; font-size: 14px; }
+.budget-goals > li { min-width: 0; }  /* 12.67.2: a long shop name is cut short, not the card's edge */
 .budget-goal__track { height: 10px; border-radius: 4px; background: var(--chart-grid); margin-top: 4px; }
 .budget-goal__bar { height: 100%; border-radius: 0 4px 4px 0; background: var(--b-savings); }
 .budget-lines { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 6px; }
@@ -1997,3 +1998,12 @@ textarea.field.cron-mono { height: auto; padding: 10px 12px; resize: vertical; l
 .form-field { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); min-width: 0; }
 .form-field .field { width: 100%; min-width: 0; }
 .year-review { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
+
+/* 12.67.2: the narrowest iPhones (320 points: an SE, or Display Zoom). Card titles wrap and buttons go under, rather than
+   run off the card; a goal keeps its words readable with its buttons below. */
+@media (max-width: 350px) {
+  .widget__head { flex-wrap: wrap; row-gap: 4px; }
+  .widget__head > svg + span { flex: 0 1 auto; min-width: 0; max-width: calc(100% - 64px); white-space: normal; }  /* room for a count beside it */
+  .page-head { flex-wrap: wrap; row-gap: 8px; }
+  .goal > .item__text { flex: 1 1 calc(100% - 48px); }
+}

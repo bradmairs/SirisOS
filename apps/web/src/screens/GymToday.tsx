@@ -11,6 +11,7 @@ import { ShareWorkout } from "../components/WorkoutCard";
 import { Glass } from "../components/Glass";
 import { Sheet } from "../components/Sheet";
 import { GymCoachCard, NigglesCard, WaitingForSirisAICard } from "./GymCards";
+import { WidgetBoundary } from "../components/WidgetBoundary";
 import { LinkHistoryCard, RecoveryCard, repeatWorkout } from "./GymReview";
 import { EffortCard } from "./GymExercises";
 import { GymSmartCards } from "./GymSmart";
@@ -218,11 +219,11 @@ export function TodayView({ g, onChange }: { g: Gym; onChange: () => void }) {
           </List>
         )}
       </Glass>
-      {(g.recovery ?? []).length > 0 && <RecoveryCard recovery={g.recovery!} sets={g.week.sets_by_muscle} />}
-      <GymCoachCard />
+      {(g.recovery ?? []).length > 0 && <WidgetBoundary name="recovery"><RecoveryCard recovery={g.recovery!} sets={g.week.sets_by_muscle} /></WidgetBoundary>}
+      <WidgetBoundary name="gym-coach"><GymCoachCard /></WidgetBoundary>
       {!setstra && !(g.niggles ?? []).length && <NigglesCard niggles={[]} onChange={onChange} />}
-      {(g.held ?? []).length > 0 && <HeldCard g={g} onChange={onChange} />}
-      {g.recent.length > 0 && <RecentList g={g} />}
+      {(g.held ?? []).length > 0 && <WidgetBoundary name="held"><HeldCard g={g} onChange={onChange} /></WidgetBoundary>}
+      {g.recent.length > 0 && <WidgetBoundary name="recent"><RecentList g={g} /></WidgetBoundary>}
     </>
   );
 }

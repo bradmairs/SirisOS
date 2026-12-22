@@ -12,10 +12,14 @@ const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright")
 const PORT = 4199;
 const OUT = "visual-check";
 const PICTURE = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAkADADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDGooorgPrQooooAKKKKALvkRf3f1NHkRf3f1NS0VFzxPa1P5n95F5EX939TR5EX939TUtFFw9rU/mf3kXkRf3f1NHkRf3f1NS0UXD2tT+Z/eFFFFBmFFFFABRRRQB//9k=";
-const SCREENS = ["/", "/brief", "/health", "/health?view=mind", "/health?view=habits", "/inbox", "/tasks", "/career", "/fitness", "/fitness?view=activity", "/gym", "/gym?view=routines", "/gym?view=history", "/gym?view=progress", "/gym?view=settings", "/gym/workout", "/gym/workout#one", "/status", "/assistant", "/wrapup", "/year", "/work", "/work?wrapup=1", "/budget", "/meals", "/travel", "/things", "/life", "/homelab", "/week", "/ask", "/done-for-you", "/site-visit", "/gifts", "/places", "/security", "/sections"];
+const SCREENS = ["/", "/brief", "/health", "/health?view=mind", "/health?view=habits", "/inbox", "/tasks", "/career", "/fitness", "/fitness?view=activity", "/gym", "/gym?view=routines", "/gym?view=history", "/gym?view=progress", "/gym?view=settings", "/gym/workout", "/gym/workout#one", "/status", "/assistant", "/wrapup", "/year", "/work", "/work?wrapup=1", "/budget", "/meals", "/travel", "/things", "/life", "/homelab", "/week", "/ask", "/done-for-you", "/site-visit", "/gifts", "/places", "/security", "/sections",
+  "/act", "/wall", "/brain", "/capture", "/talk", "/car", "/changes", "/costs", "/cron", "/engineering", "/handbook", "/house", "/jobs", "/links", "/projects", "/projects/Kitchen", "/review", "/speed", "/tax", "/tax/car",
+  "/terminal", "/timeline", "/trails", "/training", "/year/review"];
 // 7.5: an iPad too (the Work page is meant to stay open on one at work).
 const SIZES = [{ name: "phone", width: 390, height: 844, mobile: true }, { name: "tablet", width: 820, height: 1180, mobile: true },
-  { name: "desktop", width: 1280, height: 900, mobile: false }];
+  { name: "desktop", width: 1280, height: 900, mobile: false },
+  // 12.67.2: the narrowest iPhone, and any iPhone SE or mini with Display Zoom on.
+  { name: "narrow", width: 320, height: 640, mobile: true }];
 const health = JSON.parse(readFileSync("src/screens/__health_fixture.json", "utf8"));
 const hud = { system: { cpu_percent: 7, memory: { percent_used: 41, used_gb: 13.1, total_gb: 32 }, disk: { "/": { percent_used: 63, used_gb: 590, total_gb: 937 } }, temperatures_celsius: {} } };
 const LONG = "https://web.push.apple.com/QGZ2Yd0ab1cdEfGhIjKlMnOpQrStUvWxYz0123456789abcdefghijklmnopqrstuvwxyz0123456789";
@@ -24,6 +28,9 @@ const attention = { items: [
   { id: "2", source: "devices", kind: "alert", title: "New device: Espressif on IoT", body: "MAC: aa:bb:cc:dd:ee:ff", severity: "attention", actions: [{ id: "name", label: "Name it", style: "primary" }], created_at: "2026-10-31T05:00:00Z", updated_at: "2026-10-31T05:00:00Z", app: "sirisai", origin: "sirisai", url: null, link: null },
 ], counts: { open: 2, urgent: 0 } };
 const gymFixture = {
+  // 12.67.2: with these the Recovery card shows, so it's checked too.
+  recovery: [["quads", 30], ["hamstrings", 45], ["glutes", 72], ["calves", 100], ["chest", 66], ["back", 85], ["shoulders", 100], ["biceps", 100], ["triceps", 55]]
+    .map(([muscle, ready]) => ({ muscle, last: "2026-11-05T07:00:00Z", hours: 40, ready, via: "main", from: "setstra", outside: muscle === "quads" ? "Running, 90 min, 16 km, hard" : null })),
   settings: { unit: "kg", bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], increment: 2.5, rest_s: 90, current_gym: "home", warmups: true,
     warmup_steps: [{ percent: 0.4, reps: 5 }, { percent: 0.6, reps: 3 }, { percent: 0.8, reps: 2 }],
     gyms: [{ id: "home", name: "Home", bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], dumbbells: [], stack_step: null },
@@ -291,11 +298,19 @@ const FIXTURES = [
 
 const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort"], { stdio: "ignore" });
 const failures = [];
+// 12.67.2: every page in App.tsx is checked, so a new one can't be left out.
+const visited = new Set(SCREENS.map((s) => s.split(/[?#]/)[0]));
+for (const [, route] of readFileSync("src/App.tsx", "utf8").matchAll(/<Route path="([^"]+)"/g)) {
+  if (route === "*") continue;
+  const like = new RegExp(`^${route.replace(/\/\*$/, "(/.*)?").replace(/:[^/]+/g, "[^/]+")}$`);
+  if (![...visited].some((v) => like.test(v))) failures.push(`${route}: not in SCREENS, so nothing checks how it looks`);
+}
 try {
   await waitFor(`http://localhost:${PORT}/`);
   mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
-  for (const size of SIZES) {
+  // 12.67.2: the widths side by side, so more pages don't mean a longer wait.
+  await Promise.all(SIZES.map(async (size) => {
     const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height }, isMobile: size.mobile, hasTouch: size.mobile, colorScheme: "dark" });
     await ctx.addInitScript(() => {
       localStorage.setItem("sirisos.token", "t"); localStorage.setItem("sirisos.user", "brad");
@@ -316,10 +331,12 @@ try {
       const page = await ctx.newPage();
       const errors = [];
       page.on("pageerror", (e) => errors.push(e.message));
+      // 12.67.2: a card that fails is left out quietly (WidgetBoundary), so the page looks fine without it.
+      page.on("console", (m) => { if (/^A card \(.*\) failed and was left out/.test(m.text())) errors.push(m.text().split("\n")[0]); });
       await page.goto(`http://localhost:${PORT}${screen}`);
       await page.waitForTimeout(1200);
       const more = page.getByText(/^Show everything/);
-      if (await more.count()) { await more.first().click(); await page.waitForTimeout(600); }  // Home hides some widgets by time of day
+      if (await more.count() && !(await page.locator(".scrim").count())) { await more.first().click(); await page.waitForTimeout(600); }  // Home hides some widgets by time of day
       const where = `${screen} (${size.name})`;
       const layout = await page.evaluate(() => {
         const width = document.documentElement.clientWidth;
@@ -376,12 +393,15 @@ try {
       for (const w of layout.spill) failures.push(`${where}: pokes out of its card: ${w}`);
       for (const w of layout.squashed) failures.push(`${where}: drawn out of shape: ${w}`);
       if (layout.dockBottom != null && (layout.dockBottom < 0 || layout.dockBottom > 60)) failures.push(`${where}: the dock is ${layout.dockBottom}px off the bottom`);
+      // 12.67.2: a screen that broke shows its own message (StaleCodeBoundary) and throws nothing here.
+      const broke = page.getByRole("alert").filter({ hasText: "This screen didn't load." });
+      if (await broke.count()) failures.push(`${where}: broke: ${(await broke.first().innerText()).replace(/\s+/g, " ").slice(0, 160)}`);
       for (const e of errors) failures.push(`${where}: threw ${e}`);
       await page.screenshot({ path: `${OUT}/${size.name}${screen === "/" ? "-home" : screen.replace(/[/?=]/g, "-")}.png`, fullPage: true });
       await page.close();
     }
     await ctx.close();
-  }
+  }));
   await browser.close();
 } finally {
   server.kill();
