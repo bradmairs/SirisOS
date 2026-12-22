@@ -116,3 +116,4 @@ A change that's server-only (jobs, integrations, the engineering tools) doesn't 
 - [ ] (12.66.0) Year in review (`GET /api/v1/year-review?year=`) and running costs (`GET /api/v1/costs?year=`). Both work in the web view now.
 - [ ] (12.67.0) Use of tools: anything saved through the API is counted by the server already. For native screens, send `POST /api/v1/features/seen` `{present: [], used: [ids]}` when one opens (`/health`, `/health?tab=Sleep`), and leave out whatever is in `removed_ids` from `GET /api/v1/features`.
 - [x] (12.67.1) The Recovery card uses My SETSTRA's colours (mint, cyan, orange). In the web view; nothing to build.
+- [x] (12.67.2) Pages fit a 320-point iPhone, and a broken card on the SETSTRA page is left out rather than the whole page. In the web view; nothing to build.

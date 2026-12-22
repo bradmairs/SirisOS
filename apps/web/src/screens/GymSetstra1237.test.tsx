@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { clearResources } from "../api/resource";
@@ -43,5 +43,19 @@ describe("SETSTRA 12.37", () => {
     expect(screen.getByRole("tab", { name: "Progress" })).toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: "Routines" })).not.toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: "Settings" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the rest of the page when one card's data is broken (12.67.2)", async () => {
+    signIn();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const broken = [null] as unknown as Gym["recovery"];
+    mockFetch({ "/api/v1/gym": () => jsonResponse({ ...GYM, recovery: broken, setstra: { last_sync: "2026-12-16T07:45:00", app_version: "0.66.2", removed: 0 } }) });
+    render(<MemoryRouter><GymScreen /></MemoryRouter>);
+    expect(await screen.findByRole("region", { name: "SETSTRA" })).toHaveTextContent("Train in SETSTRA");
+    expect(screen.getByRole("list", { name: "Sets by muscle this week" })).toBeInTheDocument();
+    expect(screen.queryByText("This screen didn't load.")).not.toBeInTheDocument();
+    warn.mockRestore();
+    error.mockRestore();
   });
 });
