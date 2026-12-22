@@ -1,8 +1,8 @@
-"""Workouts and transactions in a database (12.65), underneath json_store.
+"""Workouts, transactions, tasks and habits in a database (12.65, NEXT_VERSION), underneath json_store.
 
 They were one JSON file each, rewritten whole for every set logged or purchase sorted, so each save got slower as the
-years went on. Now each workout and each transaction is a row in a small SQLite database next to the file (gym.db,
-budget-actuals.db), and a save writes only the rows that changed. Nothing else had to change: json_store.read and write
+years went on. Now each of them is a row in a small SQLite database next to the file (gym.db, budget-actuals.db,
+tasks.db, mind.db), and a save writes only the rows that changed. Nothing else had to change: json_store.read and write
 take and give the same documents as before.
 
 **Nothing is lost.**
@@ -32,9 +32,12 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 # (setting, file): {list kept as rows: what it's in order of}. The rest of the document is one row of its own.
+# () is the order the list itself is in: habits can be moved up and down.
 SPECS: dict[tuple[str, str], dict[str, tuple[str, ...]]] = {
     ("SIRISOS_GYM_PATH", "gym.json"): {"sessions": ("started_at",)},
     ("SIRISOS_BUDGET_ACTUALS_PATH", "budget-actuals.json"): {"transactions": ("date", "id")},
+    ("SIRISOS_TASKS_PATH", "tasks.json"): {"tasks": ()},
+    ("SIRISOS_MIND_PATH", "mind.json"): {"habits": ()},
 }
 Mark = tuple[int, int, int]
 
@@ -127,6 +130,18 @@ class RowDoc:
                 del rest[name]
         return rest, lists
 
+    @staticmethod
+    def _keep_order(name: str, rows: dict[str, Row], put: list[tuple[str, str, int, str]]) -> bool:
+        """The list was put in another order (`rows` is in it): number again the rows that moved."""
+        seqs = [r.seq for r in rows.values()]
+        if all(a < b for a, b in zip(seqs, seqs[1:])):
+            return False
+        for (key, r), seq in zip(list(rows.items()), sorted(seqs)):
+            if r.seq != seq:
+                rows[key] = Row(r.value, r.text, seq)  # a new Row: earlier versions of the document share the old one
+                put[:] = [p for p in put if p[:2] != (name, key)] + [(name, key, seq, r.text)]
+        return True
+
     def _save(self, doc: dict[str, Any], was: State | None, sha: str | None = None) -> tuple[State, dict[str, Any], dict[str, Any]]:
         """Write what differs from `was`. The new state, and only the changed parts of each version."""
         rest, lists = self._split(doc)
@@ -160,6 +175,10 @@ class RowDoc:
                 if key not in rows:
                     gone.append((name, key))
                     before.setdefault(name, []).append(r.value)
+            if not self.spec[name] and (self._keep_order(name, rows, put) or name in before or name in after):
+                # Where each one stood matters here (undoing a delete puts it back in its place): both lists in full.
+                before[name] = [r.value for r in was.rows(name)] if was and name in was.lists else []
+                after[name] = [r.value for r in rows.values()]
             new_lists[name] = rows
         for name in (was.lists if was else {}):
             if name not in new_lists:

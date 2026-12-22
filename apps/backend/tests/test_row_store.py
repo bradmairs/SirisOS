@@ -266,3 +266,102 @@ def test_several_tasks_move_finish_and_delete_together_and_undo(client):
     assert client.post("/api/v1/tasks/many", json={"ids": ["sirisos:zzz"], "action": "done"}).status_code == 404
     assert client.post("/api/v1/tasks/many", json={"ids": [ids["a"]], "action": "area"}).status_code == 422
     assert client.post("/api/v1/tasks/many", json={"ids": [ids["a"]], "action": "move", "until": "2027-02-31"}).status_code == 422
+
+
+# -- tasks and habits (NEXT_VERSION): kept in the list's own order ---------------------------------------------------
+
+
+def habit(i, **more):
+    return {"id": f"h{i}", "name": f"Habit {i}", "done": [], "archived": False, **more}
+
+
+@pytest.fixture
+def mind(path, monkeypatch):
+    monkeypatch.delenv("SIRISOS_MIND_PATH", raising=False)
+    monkeypatch.setenv("SIRISOS_CHANGES", "1")
+    if changes.saved not in json_store.watchers:
+        monkeypatch.setattr(json_store, "watchers", [*json_store.watchers, changes.saved])
+    p = path.parent / "mind.json"
+    p.write_text(json.dumps({"journal": [{"id": "j1", "text": "Mine"}], "habits": [habit(i) for i in range(5)], "clarity": {}}))
+    return p
+
+
+def order(p):
+    return [h["id"] for h in json_store.read(p, None)["habits"]]
+
+
+def test_habits_stay_in_the_order_you_put_them(mind):
+    d = json_store.read(mind, None)
+    d["habits"][0], d["habits"][3] = d["habits"][3], d["habits"][0]
+    d["habits"].insert(2, habit(9))
+    json_store.write(mind, d)
+    want = ["h3", "h1", "h9", "h2", "h0", "h4"]
+    assert order(mind) == want
+    fresh()
+    assert order(mind) == want
+    row_store.settle_all()
+    kept = json.loads(mind.read_text())
+    assert [h["id"] for h in kept["habits"]] == want and kept["journal"] == [{"id": "j1", "text": "Mine"}]
+
+
+def test_ticking_a_habit_writes_only_that_habit(mind, monkeypatch):
+    d = json_store.read(mind, None)
+    seen = []
+    real = sqlite3.connect
+
+    def watch(*a, **k):
+        db = real(*a, **k)
+        db.set_trace_callback(lambda q: seen.append(q) if q.startswith(("INSERT INTO rows", "DELETE FROM rows")) else None)
+        return db
+
+    monkeypatch.setattr(row_store.sqlite3, "connect", watch)
+    d["habits"][2]["done"].append("2026-12-23")
+    json_store.write(mind, d)
+    assert len(seen) == 1 and "h2" in seen[0]
+
+
+def test_undoing_a_deleted_habit_puts_it_back_in_its_place(mind):
+    d = json_store.read(mind, None)
+    del d["habits"][2]
+    json_store.write(mind, d)
+    assert order(mind) == ["h0", "h1", "h3", "h4"]
+    changes.undo(changes.latest("mind.json"))
+    assert order(mind) == ["h0", "h1", "h2", "h3", "h4"]
+    fresh()
+    assert order(mind) == ["h0", "h1", "h2", "h3", "h4"]
+
+
+def test_a_new_order_isnt_listed_as_a_change_to_each_habit(mind):
+    d = json_store.read(mind, None)
+    d["habits"].reverse()
+    json_store.write(mind, d)
+    changes.settle()
+    assert changes.latest("mind.json") is None and order(mind) == ["h4", "h3", "h2", "h1", "h0"]
+
+
+def test_tasks_are_rows_too(path, monkeypatch):
+    from app.tasks import store
+
+    monkeypatch.delenv("SIRISOS_TASKS_PATH", raising=False)
+    store.save(store.TasksDocument(tasks=[store.Task(title="Bins"), store.Task(title="Call Mum")], overlays={"x": store.Overlay(snoozed_until="2026-12-30")}))
+    fresh()
+    got = store.load()
+    assert [t.title for t in got.tasks] == ["Bins", "Call Mum"] and got.overlays["x"].snoozed_until == "2026-12-30"
+    assert (path.parent / "tasks.db").exists()
+
+
+def test_the_first_saves_of_all_made_together_all_stay(path):
+    """Before there's any file, both read "nothing": the second must not replace the first."""
+    ready = threading.Barrier(4)
+
+    def add(n):
+        with json_store.scope():
+            d = json_store.read(path, None) or {"transactions": []}
+            ready.wait()
+            d["transactions"].append(tx(n))
+            json_store.write(path, d)
+
+    threads = [threading.Thread(target=add, args=(n,)) for n in range(4)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert [t["id"] for t in json_store.read(path, None)["transactions"]] == [f"t{n:04}" for n in range(4)]

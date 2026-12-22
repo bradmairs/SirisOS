@@ -2,6 +2,7 @@ import { installViewportFix } from "./api/viewport";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { batchReads } from "./api/batch";
 import { registerServiceWorker } from "./api/push";
 import { startOutbox } from "./api/outbox";
 import { keepStorage, loadStore } from "./api/store";
@@ -11,6 +12,8 @@ import { startSpeedReport } from "./api/speedReport";
 import { watchForFailedActions } from "./components/Undo";
 import "./glass/glass.css";
 import "./app.css";
+
+batchReads(true); // NEXT_VERSION: what a screen asks for at once goes as one request
 
 // 11.4: what's kept on this phone (IndexedDB) is read in before the first render, so offline screens have it at once.
 loadStore().finally(() => {

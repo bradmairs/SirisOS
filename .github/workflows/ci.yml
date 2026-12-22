@@ -112,3 +112,14 @@ jobs:
             echo "$path -> $type"
             case "$type" in application/json*) ;; *) docker logs sirisos-ci | tail -40; exit 1 ;; esac
           done
+      # NEXT_VERSION: the app's files go out compressed when it was built, and come back the same.
+      - name: The app's files are sent compressed
+        run: |
+          js="$(curl -s http://127.0.0.1:6464/ | grep -o '/assets/index-[^"]*\.js' | head -1)"
+          curl -s "http://127.0.0.1:6464$js" -o plain.js
+          for how in br gzip; do
+            curl -s -H "Accept-Encoding: $how" -D head.txt -o squeezed "http://127.0.0.1:6464$js"
+            echo "$js as $how: $(wc -c < squeezed) of $(wc -c < plain.js) bytes"
+            grep -qi "^content-encoding: $how" head.txt && grep -qi "^vary: .*accept-encoding" head.txt && grep -qi "^content-type: .*javascript" head.txt || { cat head.txt; exit 1; }
+            curl -s --compressed -H "Accept-Encoding: $how" "http://127.0.0.1:6464$js" | cmp - plain.js
+          done

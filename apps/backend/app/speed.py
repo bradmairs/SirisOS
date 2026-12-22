@@ -121,7 +121,7 @@ class SpeedMiddleware:
             nonlocal status, stream
             if message["type"] == "http.response.start":
                 status = message["status"]
-                stream = any(k.lower() == b"content-type" and v.startswith(b"text/event-stream") for k, v in message.get("headers") or [])
+                stream = any(k.lower() == b"content-type" and v.startswith((b"text/event-stream", b"application/x-ndjson")) for k, v in message.get("headers") or [])
             await send(message)
 
         crash: str | None = None

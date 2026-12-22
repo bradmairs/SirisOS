@@ -176,6 +176,12 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/backups/{name}` |  |
 | `POST /api/v1/backups/{name}/restore` |  |
 
+### `/api/v1/batch`
+
+| Route | What it does |
+| --- | --- |
+| `POST /api/v1/batch` | Several GETs at once: {"paths": [...]}. Each answer is a line, {"i", "status", "body"}, as it's ready. |
+
 ### `/api/v1/bedroom`
 
 | Route | What it does |
