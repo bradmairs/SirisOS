@@ -88,7 +88,8 @@ export function BodyCard() {
   const [m, setM] = useState<Measurement>({ date: today });
   const [adding, setAdding] = useState(false);
   const b = res.data;
-  const keys: [keyof Measurement, string][] = [["waist", "Waist"], ["chest", "Chest"], ["hips", "Hips"], ["arm", "Arm"], ["thigh", "Thigh"], ["calf", "Calf"], ["neck", "Neck"]];
+  const keys: [keyof Measurement, string][] = [["weight", "Weight"], ["body_fat", "Body fat"], ["waist", "Waist"], ["chest", "Chest"], ["hips", "Hips"], ["arm", "Arm"], ["thigh", "Thigh"], ["calf", "Calf"], ["neck", "Neck"]];
+  const unit = (k: keyof Measurement) => (k === "weight" ? "kg" : k === "body_fat" ? "%" : "cm");
   const ms = b?.measurements ?? [];
   const first = ms[0], last = ms[ms.length - 1];
   const w = b?.weight ?? [];
@@ -104,7 +105,7 @@ export function BodyCard() {
         <button type="button" className="widget__source icon-link" onClick={() => setAdding(!adding)}><Plus size={14} aria-hidden="true" /> Measure</button></header>
       {w.length > 0 && (
         <div className="gym-weight">
-          <span><strong>{w[w.length - 1].kg.toFixed(1)} kg</strong> <span className="muted">from Apple Health{w.length > 1 && w[w.length - 1].trend ? `, trend ${w[w.length - 1].trend.toFixed(1)} kg` : ""}</span></span>
+          <span><strong>{w[w.length - 1].kg.toFixed(1)} kg</strong> <span className="muted">{w[w.length - 1].typed ? `typed in, ${fmtDay(w[w.length - 1].date)}` : "from Apple Health"}{w.length > 1 && w[w.length - 1].trend ? `, trend ${w[w.length - 1].trend!.toFixed(1)} kg` : ""}</span></span>
           {spark && <svg viewBox="0 0 100 32" preserveAspectRatio="none" className="gym-weight__line" role="img" aria-label="Weight trend"><polyline points={spark} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" /></svg>}
         </div>
       )}
@@ -112,7 +113,7 @@ export function BodyCard() {
         <div className="gym-measure">
           <label className="gym-setting">Date<input className="field" type="date" value={m.date} onChange={(e) => setM({ ...m, date: e.target.value })} /></label>
           {keys.map(([k, label]) => (
-            <label key={k} className="gym-setting">{label} (cm)<DecimalInput className="field" aria-label={`${label} (cm)`} value={m[k] as number | null | undefined}
+            <label key={k} className="gym-setting">{label} ({unit(k)})<DecimalInput className="field" aria-label={`${label} (${unit(k)})`} value={m[k] as number | null | undefined}
               onValue={(v) => setM({ ...m, [k]: v })} /></label>
           ))}
           <button type="button" className="button button--primary" onClick={save}>Save measurements</button>
@@ -123,8 +124,8 @@ export function BodyCard() {
           {keys.filter(([k]) => last[k] != null).map(([k, label]) => {
             const from = ms.find((x) => x[k] != null)?.[k] as number | undefined;
             const d = from != null && first !== last ? Math.round(((last[k] as number) - from) * 10) / 10 : null;
-            return <li key={k} className="item"><span className="item__text"><span className="item__title">{label}: {last[k] as number} cm</span>
-              {d ? <span className="item__subtitle">{d > 0 ? "+" : ""}{d} cm since {fmtDay(ms.find((x) => x[k] != null)!.date)}</span> : null}</span></li>;
+            return <li key={k} className="item"><span className="item__text"><span className="item__title">{label}: {last[k] as number} {unit(k)}</span>
+              {d ? <span className="item__subtitle">{d > 0 ? "+" : ""}{d} {unit(k)} since {fmtDay(ms.find((x) => x[k] != null)!.date)}</span> : null}</span></li>;
           })}
         </List>
       ) : !adding && <p className="muted" style={{ margin: 0 }}>No measurements yet. Waist, chest and arms once a month is plenty.</p>}
@@ -132,7 +133,7 @@ export function BodyCard() {
   );
 }
 
-/** Progress photos (6.9): kept on your server only; compare two dates side by side. */
+/** Progress photos (6.9): kept on your server, and on the iPhone in My SETSTRA (12.71); compare two dates side by side. */
 export function PhotosCard() {
   const res = useResource("gym:body", () => gym.body(), { staleMs: 60_000 });
   const photos = res.data?.photos ?? [];
@@ -154,7 +155,7 @@ export function PhotosCard() {
   };
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Progress photos">
-      <header className="widget__head"><Camera aria-hidden="true" /><span>Progress photos</span><span className="widget__source">only on your server</span></header>
+      <header className="widget__head"><Camera aria-hidden="true" /><span>Progress photos</span><span className="widget__source">your server and My SETSTRA</span></header>
       <div className="row gym-chips" role="radiogroup" aria-label="Pose">
         {(["front", "side", "back"] as const).map((p) => <button key={p} type="button" role="radio" aria-checked={pose === p} className={`chip chip--button ${pose === p ? "chip--active" : ""}`} onClick={() => { setPose(p); setPair([null, null]); }}>{p}</button>)}
       </div>
@@ -180,7 +181,7 @@ export function PhotosCard() {
         <input type="file" accept="image/*" capture="user" hidden onChange={(e) => up(e.target.files?.[0])} aria-label={`Add a ${pose} photo`} />
       </label>
       {shown.length > 0 && (
-        <button type="button" className="icon-link" style={{ alignSelf: "flex-start" }} onClick={async () => { if (b && window.confirm("Delete this photo?")) { await gym.deletePhoto(b); setPair([null, null]); res.reload?.(true); } }}>
+        <button type="button" className="icon-link" style={{ alignSelf: "flex-start" }} onClick={async () => { if (b && window.confirm("Delete this photo? It goes from My SETSTRA too.")) { await gym.deletePhoto(b); setPair([null, null]); res.reload?.(true); } }}>
           <Trash2 size={14} aria-hidden="true" /> {shown.length >= 2 ? "Delete the right-hand photo" : "Delete the photo"}</button>
       )}
     </Glass>

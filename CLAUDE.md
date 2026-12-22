@@ -26,6 +26,8 @@ close to them, unless he brings it up himself. Add each round's declined ones he
   long weekends and leave (planning leave around public holidays).
 - 2026-12-16, Work: notes while you work filed by SirisAI onto the project's notes in Siris; the wrap-up pre-filled
   from the day's tracking.
+- 2026-12-22: trying one change for two weeks to see its effect on sleep or recovery; dinners that suit training days;
+  keeping blood test results; dinners that use up food; a super tracker; an emergency page.
 
 ## The iPhone and Watch apps (Brad's rule since 2026-12-06)
 
