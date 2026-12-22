@@ -117,6 +117,11 @@ def merge(doc: store.GymDoc, source: str, into: str, merge_id: str | None = None
                 if p.exercise == source:
                     p.exercise = into
                     record.routines.append((r.id or "", di, pi))
+    # Its plateau breakers go with its sets (12.72.1): left behind, SETSTRA showed them by the gone id. One being tried
+    # on the exercise kept wins.
+    kept_trying = any(p.get("exercise") == into and p.get("status") == "trying" for p in doc.plateaus)
+    doc.plateaus = [{**p, "exercise": into} if p.get("exercise") == source else p for p in doc.plateaus
+                    if not (p.get("exercise") == source and kept_trying and p.get("status") == "trying")]
     doc.exercises = [e for e in doc.exercises if e.id != source]
     record.sets_moved = moved
     doc.merges = [*doc.merges, record][-200:]
