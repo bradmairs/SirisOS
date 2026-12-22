@@ -32,7 +32,7 @@ describe("Background jobs (12.7)", () => {
     expect(screen.getByText(/Runs every 10 min/)).toBeTruthy();
   });
 
-  it("turns one off, after saying what you'd miss, and back on (12.69)", async () => {
+  it("turns one off, after saying what you'd miss, and back on (12.71)", async () => {
     signIn();
     const sent: [string, boolean][] = [];
     let off: string[] = [];

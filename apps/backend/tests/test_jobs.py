@@ -102,7 +102,7 @@ def test_what_cant_be_switched_says_so():
 
 
 def test_every_reminder_listed_is_one_that_runs():
-    """12.69: the timesheet reminder was removed in 12.39.1 and left on the list, so it showed as "stopped" on Home."""
+    """12.71: the timesheet reminder was removed in 12.39.1 and left on the list, so it showed as "stopped" on Home."""
     import asyncio
     from app.hub.service import Hub
     from app.push import notifier

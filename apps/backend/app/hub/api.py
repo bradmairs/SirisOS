@@ -135,7 +135,7 @@ async def _forward(connector: SirisAIConnector, method: str, path: str, *, raw: 
 
 
 class CardContext(BaseModel):
-    """The card a message was typed on (12.69). `id` is SirisAI's own number for one of its cards."""
+    """The card a message was typed on (12.71). `id` is SirisAI's own number for one of its cards."""
 
     id: int | None = Field(default=None, ge=1, le=2**53)
     title: str = Field(default="", max_length=300)

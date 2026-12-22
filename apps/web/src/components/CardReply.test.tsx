@@ -21,7 +21,7 @@ const show = () => render(<MemoryRouter><InboxPanel /></MemoryRouter>);
 
 afterEach(() => resetInbox());
 
-describe("Replying to SirisAI on a card (12.69)", () => {
+describe("Replying to SirisAI on a card (12.71)", () => {
   it("has the box open on a question from Siris, and sends the card with the reply", async () => {
     signIn();
     const sent: unknown[] = [];

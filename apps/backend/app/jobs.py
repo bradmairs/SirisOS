@@ -10,7 +10,7 @@ Cards show it ("as of 2 days ago"), and a feed past its own limit is flagged.
 
 A job failing FAIL_ALERT times in a row, or a feed going stale, sends one notification (topic "apps").
 
-**Turning one off** (12.69): each job can be switched off on the Jobs page, and stays off through a restart and an update
+**Turning one off** (12.71): each job can be switched off on the Jobs page, and stays off through a restart and an update
 (jobs-off.json). Its loop keeps turning but does nothing: the first line inside `track` is `check_on(name)`. A job that's
 off is never failing or stale, and one with a parent is off when its parent is.
 """
@@ -260,7 +260,7 @@ def jobs(now: datetime | None = None) -> list[dict[str, Any]]:
         on, off = _enabled(), turned_off()
         return [{"id": name, "label": label, "what": what, "every_s": every, "parent": parent,
                  "state": state(name, now, on.get(name, True) and not is_off(name, off)),
-                 # 12.69: turned off by you (`parent_off`: by its parent's switch), and what you'd miss
+                 # 12.71: turned off by you (`parent_off`: by its parent's switch), and what you'd miss
                  "turned_off": off.get(name), "parent_off": parent in off, "can_switch": on.get(name, True) and name not in NO_SWITCH, "warning": WARN.get(name),
                  **{k: v for k, v in (_mem.get(name) or {}).items()}} for name, (label, what, every, parent) in JOBS.items()]
 

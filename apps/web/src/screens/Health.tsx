@@ -45,6 +45,15 @@ export function ReadinessRing({ r, size = 132 }: { r: Readiness; size?: number }
 }
 
 const energyTone = (v: number) => (v >= 60 ? "tone-good" : v >= 30 ? "tone-warning" : "tone-critical");
+/** 12.69: with My SETSTRA's charge, coloured by the app's bands too. */
+const ENERGY_BAND = { Charged: "tone-good", Steady: "tone-good", Low: "tone-warning", Drained: "tone-critical" } as const;
+const toneOf = (e: Energy) => (e.band ? ENERGY_BAND[e.band] : energyTone(e.now));
+/** What the app's charge went on: "Spent 16 being awake and 24 on Push." */
+function appSpent(e: Energy): string {
+  const on = [`${e.spent.awake} being awake`, ...(e.workouts ?? []).map((w) => `${w.points} on ${w.label}`)];
+  return `Spent ${on.length > 1 ? `${on.slice(0, -1).join(", ")} and ${on[on.length - 1]}` : on[0]}.`
+    + (e.estimated ? " Estimated until My SETSTRA sends today's charge." : " The same as the charge in My SETSTRA.");
+}
 const lockedNote = (r: Readiness) => (r.locked ? "Kept from this morning" : "Settles once last night's data is in");
 
 /** The day's energy (5.9): where it is now, and the line since waking. */
@@ -56,11 +65,11 @@ export function EnergyMeter({ e, compact = false }: { e: Energy; compact?: boole
   return (
     <div className="energy">
       <div className="energy__head">
-        <span className={`hud-big ${energyTone(e.now)}`}>{e.now}</span>
+        <span className={`hud-big ${toneOf(e)}`}>{e.now}</span>
         <span className="muted energy__of">/ 100 · started at {e.start} ({e.wake})</span>
       </div>
       <div className="energy__bar" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={e.now} aria-label={`Energy ${e.now} out of 100`}>
-        <span className={`energy__fill ${energyTone(e.now)}`} style={{ width: `${e.now}%` }} />
+        <span className={`energy__fill ${toneOf(e)}`} style={{ width: `${e.now}%` }} />
       </div>
       {!compact && pts.length > 1 && (
         <svg className="spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Energy since waking">
@@ -69,7 +78,8 @@ export function EnergyMeter({ e, compact = false }: { e: Energy; compact?: boole
         </svg>
       )}
       <p style={{ margin: 0, fontSize: 14 }}>{e.summary}</p>
-      {!compact && (
+      {!compact && e.source && <p className="muted" style={{ margin: 0, fontSize: 13 }}>{appSpent(e)}</p>}
+      {!compact && !e.source && (
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>
           Spent {e.spent.activity} on activity, {e.spent.stress} on stress and {e.spent.awake} just being awake; got {e.regained} back resting.
           {e.estimated ? (SHOW_HEALTH_AUTO_EXPORT ? " Estimated from the day's totals: set Health Auto Export to aggregate by hour for a live line." : " Estimated from the day's totals: open the SirisOS app on your iPhone for a live line.") : ""}
@@ -113,7 +123,7 @@ export function BodyRingsWidget() {
       <div className="body-rings__row">
         {r && <MiniRing value={r.score} max={100} shown={String(r.score)} label="Readiness" sub={r.band} tone={BAND_TONE[r.band]} />}
         {st && <MiniRing value={st.today} max={21} shown={st.today.toFixed(1)} label="Strain" sub={`aim ${st.target[0]}–${st.target[1]}`} tone={strainTone} />}
-        {e && <MiniRing value={e.now} max={100} shown={`${Math.round(e.now)}`} label="Battery" sub={e.estimated ? "estimated" : "now"} tone={energyTone(e.now)} />}
+        {e && <MiniRing value={e.now} max={100} shown={`${Math.round(e.now)}`} label="Battery" sub={e.estimated ? "estimated" : "now"} tone={toneOf(e)} />}
       </div>
     </Glass>
   );

@@ -6,7 +6,7 @@ export interface Job {
   state: "ok" | "failing" | "stale" | "waiting" | "off";
   runs?: number; failures?: number; streak?: number; last_run?: string; last_ok?: string; seconds?: number; detail?: string;
   last_error?: { at: string; error: string | null; trace?: string | null };
-  /** 12.69: when you turned it off; whether its parent's switch did; whether it can be switched here; what you'd miss. */
+  /** 12.71: when you turned it off; whether its parent's switch did; whether it can be switched here; what you'd miss. */
   turned_off?: string | null; parent_off?: boolean; can_switch?: boolean; warning?: string | null;
 }
 export interface Feed { id: string; label: string; at: string | null; age_hours: number | null; stale_after_hours: number | null; stale: boolean; url: string; what: string }

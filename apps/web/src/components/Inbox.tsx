@@ -58,7 +58,7 @@ function countsOf(items: InboxItem[]): InboxCounts {
   return { open: items.length, urgent: items.filter((i) => i.severity === "urgent").length };
 }
 
-/** 12.69: SirisAI's answer to a reply typed on a card. The card can go because of it (the day's question, answered), so the
+/** 12.71: SirisAI's answer to a reply typed on a card. The card can go because of it (the day's question, answered), so the
  * answer is said above the list instead, whichever of the two arrives first. */
 const answers = new Map<string, string>();
 function sayFixed(text: string) {
@@ -199,7 +199,7 @@ export function InboxRow({ item, onAct, focused = false }: { item: InboxItem; on
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [askQ, setAskQ] = useState<string | null>(null);
-  // 12.69: a question from Siris shows its reply box straight away; on any other card it's behind Reply.
+  // 12.71: a question from Siris shows its reply box straight away; on any other card it's behind Reply.
   const [replying, setReplying] = useState(item.source === "brain_question");
   const navigate = useNavigate();
   // SirisAI wants its approval PIN for this action (2.46): ask, then send it with the action.

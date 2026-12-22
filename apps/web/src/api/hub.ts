@@ -161,7 +161,7 @@ export const assistant = {
     api<{ role: string; content: string | null; tool_name: string | null; created_at: string }[]>(
       `/api/v1/assistant/conversations/${encodeURIComponent(id)}`,
     ),
-  /** `card` (12.69): the card in "Needs you" this was typed on, so a few words are enough. */
+  /** `card` (12.71): the card in "Needs you" this was typed on, so a few words are enough. */
   async *chat(prompt: string, conversationId?: string | null, signal?: AbortSignal, card?: CardContext): AsyncGenerator<ChatEvent> {
     const response = await request("/api/v1/assistant/chat/stream", {
       ...json({ prompt, conversation_id: conversationId ?? undefined, card }),

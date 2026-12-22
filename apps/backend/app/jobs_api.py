@@ -2,7 +2,7 @@
 
     GET  /api/v1/jobs          every background job (state, last run, last error) and every feed (how old its data is)
     GET  /api/v1/jobs/feeds    just the feeds, for the "as of" on cards
-    PUT  /api/v1/jobs/{id}     {"on": false}: turn one off, or back on (12.69)
+    PUT  /api/v1/jobs/{id}     {"on": false}: turn one off, or back on (12.71)
 """
 
 from __future__ import annotations

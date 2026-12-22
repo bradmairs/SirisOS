@@ -25,7 +25,7 @@ describe("SirisOS 12.12 cards", () => {
     expect(screen.queryByText("Notifications")).not.toBeInTheDocument();
   });
 
-  it("turns off a job you don't need from the card (12.69)", async () => {
+  it("turns off a job you don't need from the card (12.71)", async () => {
     signIn();
     const sent: unknown[] = [];
     const job = { id: "reminder-fuel", label: "Reminder: Fuel on the way", what: "", every_s: 60, parent: "push", state: "stale", last_run: "2026-12-17T00:00:00Z", can_switch: true, warning: null };

@@ -19,6 +19,7 @@
     GET    /api/v1/health/tags              12.62: yesterday's tags (late caffeine, alcohol, ...), ?date= for another evening
     PUT    /api/v1/health/tags              set them: {"date", "tags": {"late_screen": true}}
     PUT    /api/v1/health/readiness/app     12.62: My SETSTRA's kept mornings, which SirisOS then shows as they are
+    PUT    /api/v1/health/charge/app        12.69: My SETSTRA's charge today, which Energy then shows
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, UploadFile
 from fastapi.responses import HTMLResponse, Response
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
 
 from app.auth import require_user
 from app.health import service
@@ -238,6 +239,27 @@ async def readiness_from_app(body: AppReadinessRequest, hub: Hub = Depends(get_h
     """12.62: My SETSTRA's kept readiness mornings. SirisAI uses them as they are, so SirisOS shows the very score the
     app does (they differed by a few points when each worked it out from its own copy of Apple Health)."""
     return await _send(hub, "PUT", "/siris/hub/v1/health/readiness/app", body.model_dump(), "SirisAI needs 4.63 or later to take My SETSTRA's readiness.")
+
+
+class AppChargeWorkout(BaseModel):
+    label: str = Field("", max_length=160)
+    at: AwareDatetime
+    points: int = Field(ge=0, le=100)
+
+
+class AppChargeRequest(BaseModel):
+    day: IsoDay = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    start: int = Field(ge=0, le=100)
+    woke: AwareDatetime
+    workouts: list[AppChargeWorkout] = Field(default_factory=list, max_length=40)
+    app_version: str = Field("", max_length=40)
+
+
+@router.put("/charge/app")
+async def charge_from_app(body: AppChargeRequest, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """12.69: My SETSTRA's charge today: where it started, when you woke and what each workout took. SirisAI counts
+    Energy down from it by the app's own rule, so the two show the same number."""
+    return await _send(hub, "PUT", "/siris/hub/v1/health/charge/app", body.model_dump(mode="json"), "SirisAI needs 4.70 or later to take My SETSTRA's charge.")
 
 
 @router.get("/rested")
