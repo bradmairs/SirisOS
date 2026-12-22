@@ -397,6 +397,7 @@ async def exercise_image(exercise_id: str, frame: int = 0) -> FileResponse:
         raise _missing("picture")
     if pick["source"] == "yours":
         path = _own_photo(doc, exercise_id)
+        path = store.photo_file(path.name) if path else None
     else:
         path = await images.library_file(pick["id"], 1 if frame == 1 and pick["frames"] > 1 else 0)
     if path is None or not path.is_file():
@@ -443,12 +444,12 @@ def _own_photo(doc: store.GymDoc, exercise_id: str) -> Path | None:
 def _drop_own_photo(doc: store.GymDoc, exercise_id: str) -> None:
     path = _own_photo(doc, exercise_id)
     if path is not None:
-        path.unlink(missing_ok=True)
+        store.set_photo_aside(doc, path.name)
 
 
 @router.post("/exercises/{exercise_id}/photo")
 async def exercise_photo(exercise_id: str, file: UploadFile = File(...)) -> dict[str, Any]:
-    """9.7: your own picture for an exercise (the machine at your gym, say). Kept on your server only."""
+    """9.7: your own picture for an exercise (the machine at your gym, say). Kept on your server, and in My SETSTRA (12.71)."""
     ext = PHOTO_TYPES.get((file.content_type or "").lower())
     if not ext:
         raise HTTPException(status_code=415, detail="Send a JPEG, PNG, WebP or HEIC photo.")
@@ -464,7 +465,8 @@ async def exercise_photo(exercise_id: str, file: UploadFile = File(...)) -> dict
     (store.photo_dir() / name).write_bytes(raw)
     doc.images[exercise_id] = f"photo:{name}"
     store.save(doc)
-    return {"image": images.choice(doc, exercise_id, ex.get("name", exercise_id), ex.get("equipment", ""))}
+    # 12.71: `photo` is this one's name, new each time: how My SETSTRA knows which it has.
+    return {"image": images.choice(doc, exercise_id, ex.get("name", exercise_id), ex.get("equipment", "")), "photo": doc.images[exercise_id]}
 
 
 @router.get("/image-search")
@@ -1268,7 +1270,26 @@ async def body(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     h = await _health(hub)
     return {"measurements": [m.model_dump() for m in sorted(doc.measurements, key=lambda m: m.date)],
             "photos": [p.model_dump(exclude={"file"}) for p in sorted(doc.photos, key=lambda p: p.date)],
-            "weight": [{"date": w.get("date"), "kg": w.get("weight"), "trend": w.get("trend")} for w in h.get("weight_series") or []]}
+            "weight": coach.weights(doc, h.get("weight_series") or [])}
+
+
+@router.get("/setstra/app")
+def app_settings() -> dict[str, Any]:
+    """12.71: how My SETSTRA looks and works on the iPhone, as it last sent it. Empty until it has."""
+    return {"settings": store.load().app_settings}
+
+
+@router.put("/setstra/app")
+def put_app_settings(body: dict[str, Any]) -> dict[str, Any]:
+    """12.71: change some of them here; My SETSTRA takes them when it next comes forward."""
+    doc = store.load()
+    if not doc.app_settings:
+        raise HTTPException(status_code=409, detail="My SETSTRA hasn't sent its settings yet. Open it on the iPhone first.")
+    bad = setstra.take_app(doc, body)
+    if bad:
+        raise HTTPException(status_code=422, detail=f"SirisOS can't use that for {', '.join(bad)}.")
+    store.save(doc)
+    return {"settings": doc.app_settings}
 
 
 @router.post("/measurements")
@@ -1297,18 +1318,25 @@ MAX_PHOTO = 20 * 1024 * 1024
 
 @router.post("/photos")
 async def add_photo(date: Annotated[IsoDay, Form(pattern=r"^\d{4}-\d{2}-\d{2}$")], file: UploadFile = File(...), pose: str = Form("front"),
-                    note: str = Form("", max_length=200)) -> dict[str, Any]:
+                    note: str = Form("", max_length=200),
+                    id: str | None = Form(default=None, pattern=r"^[A-Za-z0-9-]{1,40}$")) -> dict[str, Any]:
+    """12.71: `id` is My SETSTRA's own for the photo, so sending one again never doubles it."""
+    if id and (had := next((p for p in store.load().photos if p.id == id), None)):
+        return had.model_dump(exclude={"file"})
     ext = PHOTO_TYPES.get((file.content_type or "").lower())
     if not ext:
         raise HTTPException(status_code=415, detail="Send a JPEG, PNG, WebP or HEIC photo.")
     raw = await file.read(MAX_PHOTO + 1)
     if len(raw) > MAX_PHOTO:
         raise HTTPException(status_code=413, detail="That photo is over 20 MB.")
-    photo = store.Photo(date=date, pose=pose if pose in ("front", "side", "back") else "other", note=note, file="")
+    photo = store.Photo(date=date, pose=pose if pose in ("front", "side", "back") else "other", note=note, file="",
+                        **({"id": id} if id else {}))
     photo.file = f"{photo.id}.{ext}"
     (store.photo_dir() / photo.file).write_bytes(raw)
     doc = store.load()
+    doc.photos = [p for p in doc.photos if p.id != photo.id]
     doc.photos.append(photo)
+    doc.photos_removed = [n for n in doc.photos_removed if n != photo.file]
     store.save(doc)
     return photo.model_dump(exclude={"file"})
 
@@ -1316,7 +1344,7 @@ async def add_photo(date: Annotated[IsoDay, Form(pattern=r"^\d{4}-\d{2}-\d{2}$")
 @router.get("/photos/{photo_id}")
 def get_photo(photo_id: str) -> FileResponse:
     p = next((x for x in store.load().photos if x.id == photo_id), None)
-    path = store.photo_dir() / p.file if p else None
+    path = store.photo_file(p.file) if p else None
     if p is None or path is None or not path.is_file():
         raise _missing("photo")
     return FileResponse(path, headers={"Cache-Control": "private, max-age=86400"})
@@ -1328,7 +1356,7 @@ def delete_photo(photo_id: str) -> dict[str, Any]:
     p = next((x for x in doc.photos if x.id == photo_id), None)
     if p is None:
         raise _missing("photo")
-    (store.photo_dir() / p.file).unlink(missing_ok=True)
+    store.set_photo_aside(doc, p.file)
     doc.photos = [x for x in doc.photos if x.id != photo_id]
     store.save(doc)
     return {"deleted": photo_id}

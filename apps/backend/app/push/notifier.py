@@ -158,7 +158,7 @@ def _source(name: str):
     started = time.monotonic()
     try:
         yield
-    except jobs.TurnedOff:  # 12.71: switched off on the Jobs page
+    except jobs.TurnedOff:  # 12.72: switched off on the Jobs page
         return
     except Exception as exc:  # noqa: BLE001 - one source never stops the others
         logger.info("Push: %s unavailable: %s", name, exc)

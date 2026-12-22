@@ -539,7 +539,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/gym/exercises/{exercise_id}/image` | 9.7: the exercise's picture: your photo, or the library's start (frame 0) or end (frame 1) of the movement. |
 | `PUT /api/v1/gym/exercises/{exercise_id}/image` | 9.7: a different library picture, no picture, or (neither) back to the automatic one. |
 | `PUT /api/v1/gym/exercises/{exercise_id}/loading` | 9.6: say an exercise is assisted (the weight is help: less is harder) or done one side at a time (volume counts both sides). Works for built-in exercises too; it's worked out from the name until you do. |
-| `POST /api/v1/gym/exercises/{exercise_id}/photo` | 9.7: your own picture for an exercise (the machine at your gym, say). Kept on your server only. |
+| `POST /api/v1/gym/exercises/{exercise_id}/photo` | 9.7: your own picture for an exercise (the machine at your gym, say). Kept on your server, and in My SETSTRA (12.71). |
 | `GET /api/v1/gym/export.csv` | Every set ever logged, one row each, in kg, km and seconds (7.1). |
 | `GET /api/v1/gym/export.json` |  |
 | `GET /api/v1/gym/good-sessions` | 9.6: what goes with your best and worst sessions: sleep, resting heart rate, time of day, caffeine. |
@@ -565,7 +565,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/gym/niggles` |  |
 | `POST /api/v1/gym/niggles/{niggle_id}/healed` |  |
 | `POST /api/v1/gym/note-actions/{action_id}` | Do what a session note suggested, or leave it (11.14). |
-| `POST /api/v1/gym/photos` |  |
+| `POST /api/v1/gym/photos` | 12.71: `id` is My SETSTRA's own for the photo, so sending one again never doubles it. |
 | `DELETE /api/v1/gym/photos/{photo_id}` |  |
 | `GET /api/v1/gym/photos/{photo_id}` |  |
 | `GET /api/v1/gym/plan` |  |
@@ -588,6 +588,8 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `PUT /api/v1/gym/sessions/{session_id}/note` | A note on a finished workout (11.14), read at once for what it asks; the local model reads it too, after. |
 | `POST /api/v1/gym/sessions/{session_id}/review` | Your call on an imported day too big to be one workout. It's never deleted: "real" counts it, "wrong" keeps it out. |
 | `PUT /api/v1/gym/sessions/{session_id}/sets` | Correct one exercise's working sets in a saved workout (8.7), in order, e.g. a 210 kg squat that was 21 or 70. Warm-ups and the rest of the workout stay as they were. |
+| `GET /api/v1/gym/setstra/app` | 12.71: how My SETSTRA looks and works on the iPhone, as it last sent it. Empty until it has. |
+| `PUT /api/v1/gym/setstra/app` | 12.71: change some of them here; My SETSTRA takes them when it next comes forward. |
 | `PUT /api/v1/gym/setstra/recovery` | 12.51: My SETSTRA's recovery for each muscle, so the SETSTRA page shows the same as the app. |
 | `POST /api/v1/gym/setstra/sync` | 12.37: SETSTRA's workouts and your exercises, saved by id (app/gym/setstra.py), then sent to SirisAI. |
 | `PUT /api/v1/gym/settings` |  |

@@ -28,7 +28,7 @@ const card = { minHeight: 0, marginTop: 14 } as const;
 export function NotWorkingCard() {
   const res = useResource("jobs:overview", () => jobsApi.overview(), { staleMs: 5 * 60_000 });
   const [more, setMore] = useState(false);
-  // 12.71: one you don't need any more goes off from here; what you'd miss is said first.
+  // 12.72: one you don't need any more goes off from here; what you'd miss is said first.
   const [asking, setAsking] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [off, setOff] = useState<string | null>(null);

@@ -12,7 +12,7 @@ export function cardContext(item: InboxItem): CardContext {
 }
 
 /**
- * 12.71: a reply to SirisAI on the card itself. The card goes with it, so "Hostplus, high growth" is enough. The answer
+ * 12.72: a reply to SirisAI on the card itself. The card goes with it, so "Hostplus, high growth" is enough. The answer
  * shows here, and another reply carries the conversation on. `onReply` hears the finished answer: answering the day's
  * question closes its card, and the answer would go with it.
  */

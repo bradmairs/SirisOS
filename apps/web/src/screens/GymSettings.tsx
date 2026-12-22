@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { Mic, Dumbbell, Plus, Settings2, Trash2 } from "lucide-react";
-import { gym, newId, shortcuts, type Gym, type GymProfile, type GymSettings } from "../api/gym";
+import { useEffect, useState } from "react";
+import { Mic, Dumbbell, Plus, Settings2, Smartphone, Trash2 } from "lucide-react";
+import { gym, newId, shortcuts, type Gym, type GymProfile, type GymSettings, type PhoneSettings } from "../api/gym";
 import { Glass } from "../components/Glass";
 import { copyText } from "../components/Undo";
 import { BackupsCard, WaitingForSirisAICard } from "./GymCards";
@@ -59,6 +59,7 @@ export function SettingsView({ g, onChange }: { g: Gym; onChange: () => void }) 
           {x.id !== s.current_gym && <button type="button" className="chip chip--button" style={{ alignSelf: "flex-start" }} onClick={() => setS({ ...s, current_gym: x.id })}>Train here now</button>}
         </Glass>
       ))}
+      <PhoneSettingsCard />
       <SiriCard has={!!g.settings.voice_key} onChange={onChange} />
       <TidyCard onChange={onChange} />
       <WaitingForSirisAICard waiting={g.ai_waiting} onChange={onChange} />
@@ -70,6 +71,62 @@ export function SettingsView({ g, onChange }: { g: Gym; onChange: () => void }) 
         {saved && <span role="status" className="muted">Saved.</span>}
       </div>
     </>
+  );
+}
+
+const TODAY_CARDS: Record<string, string> = {
+  readiness: "Readiness", workout: "Today's workout", week: "This week", recovery: "Muscle recovery", last: "Last workout", volume: "Weekly volume",
+  strength: "Strength trend", records: "Recent records", consistency: "Consistency", goals: "Lift goals",
+};
+
+/** 12.71: how My SETSTRA looks and works on the iPhone. A change here is saved at once, and taken when the app next opens. */
+export function PhoneSettingsCard() {
+  const [s, setS] = useState<PhoneSettings | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => { gym.phoneSettings().then((r) => setS(r?.settings ?? null)).catch(() => setS(null)); }, []);
+  if (!s || !Object.keys(s).length) return null;
+  const change = async (c: PhoneSettings) => {
+    setError("");
+    try { setS((await gym.setPhoneSettings(c)).settings); } catch (e) { setError(e instanceof Error ? e.message : "That wasn't saved."); }
+  };
+  const today = s.today ?? [];
+  const move = (i: number, by: number) => { const t = [...today]; [t[i], t[i + by]] = [t[i + by], t[i]]; void change({ today: t }); };
+  const tick = (key: "readiness_shapes" | "suggest_deloads" | "ask_reps_left" | "outside_recovery", label: string) => (
+    <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={s[key] ?? true} onChange={(e) => void change({ [key]: e.target.checked })} /> {label}</label>
+  );
+  return (
+    <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="My SETSTRA on the iPhone">
+      <header className="widget__head"><Smartphone aria-hidden="true" /><span>My SETSTRA on the iPhone</span></header>
+      <p className="muted" style={{ margin: 0, fontSize: 12 }}>The same settings as in the app. A change here saves straight away and shows in the app the next time it opens. SirisOS itself stays in kilograms.</p>
+      <label className="gym-setting">Weights in<select className="field" value={s.unit ?? "kg"} onChange={(e) => void change({ unit: e.target.value as "kg" | "lb" })}>
+        <option value="kg">Kilograms</option><option value="lb">Pounds</option></select></label>
+      <label className="gym-setting">Distances in<select className="field" value={s.distance ?? ""} onChange={(e) => void change({ distance: (e.target.value || null) as "km" | "mi" | null })}>
+        <option value="">To match the weights</option><option value="km">Kilometres</option><option value="mi">Miles</option></select></label>
+      <label className="gym-setting">A rest ends<select className="field" value={s.rest_mode ?? "time"} onChange={(e) => void change({ rest_mode: e.target.value as PhoneSettings["rest_mode"] })}>
+        <option value="time">By time</option><option value="heartTarget">At a heart rate you choose</option><option value="heartAuto">At a heart rate SETSTRA sets</option></select></label>
+      {s.rest_mode === "heartTarget" && (
+        <label className="gym-setting">Heart rate to rest to (bpm)<input className="field" type="number" min={40} max={220} defaultValue={s.rest_heart_target ?? 120}
+          onBlur={(e) => { const v = Number(e.target.value); if (v && v !== s.rest_heart_target) void change({ rest_heart_target: v }); }} /></label>
+      )}
+      {tick("readiness_shapes", "Readiness changes the day's workout")}
+      {tick("suggest_deloads", "Suggest a lighter week when one looks due")}
+      {tick("ask_reps_left", "Ask how many more reps you had left")}
+      {tick("outside_recovery", "Runs and rides count towards muscle recovery")}
+      <span className="muted" style={{ fontSize: 13 }}>Cards on Today, in order</span>
+      <ul className="items" aria-label="Cards on Today">
+        {today.map((c, i) => (
+          <li key={c} className="item"><span className="item__text"><span className="item__title">{TODAY_CARDS[c] ?? c}</span></span>
+            <button type="button" className="icon-link" aria-label={`Move ${TODAY_CARDS[c] ?? c} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
+            <button type="button" className="icon-link" aria-label={`Move ${TODAY_CARDS[c] ?? c} down`} disabled={i === today.length - 1} onClick={() => move(i, 1)}>↓</button>
+            <button type="button" className="icon-link" aria-label={`Take ${TODAY_CARDS[c] ?? c} off Today`} onClick={() => void change({ today: today.filter((x) => x !== c) })}>×</button></li>
+        ))}
+      </ul>
+      {Object.keys(TODAY_CARDS).some((c) => !today.includes(c)) && (
+        <div className="row gym-chips">{Object.keys(TODAY_CARDS).filter((c) => !today.includes(c)).map((c) => (
+          <button key={c} type="button" className="chip chip--button" onClick={() => void change({ today: [...today, c] })}>+ {TODAY_CARDS[c]}</button>))}</div>
+      )}
+      {error && <p className="tone-critical" role="alert" style={{ margin: 0, fontSize: 13 }}>{error}</p>}
+    </Glass>
   );
 }
 

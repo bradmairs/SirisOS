@@ -159,10 +159,16 @@ export interface ImportPreview {
 /** What the weights in an import file are in; SETSTRA saves kilograms either way. */
 export type ImportUnit = "auto" | "kg" | "lb";
 
-export interface Measurement { id?: string; date: string; waist?: number | null; chest?: number | null; hips?: number | null; neck?: number | null;
+export interface Measurement { id?: string; date: string; /** 12.71: typed in, kg and %. */ weight?: number | null; body_fat?: number | null; waist?: number | null; chest?: number | null; hips?: number | null; neck?: number | null;
   arm?: number | null; thigh?: number | null; calf?: number | null; note?: string }
 export interface Photo { id: string; date: string; pose: "front" | "side" | "back" | "other"; note: string }
-export interface Body { measurements: Measurement[]; photos: Photo[]; weight: { date: string; kg: number; trend: number }[] }
+export interface Body { measurements: Measurement[]; photos: Photo[]; weight: { date: string; kg: number; trend: number | null; typed?: boolean }[] }
+/** 12.71: how My SETSTRA looks and works on the iPhone, the same in both. */
+export interface PhoneSettings {
+  unit?: "kg" | "lb"; distance?: "km" | "mi" | null; today?: string[]; pictures?: Record<string, string>;
+  rest_mode?: "time" | "heartTarget" | "heartAuto"; rest_heart_target?: number; warmup_sets?: number | null;
+  suggest_deloads?: boolean; readiness_shapes?: boolean; ask_reps_left?: boolean; outside_recovery?: boolean; free_step?: number; free_switch?: number;
+}
 export type BuildGoal = "strength" | "muscle" | "general";
 export type BuildEquipment = "gym" | "dumbbells" | "bodyweight";
 export interface BuildRequest { text?: string; days?: number | null; goal?: BuildGoal | null; minutes?: number | null; equipment?: BuildEquipment | null; avoid?: string[] }
@@ -247,6 +253,8 @@ export const gym = {
   session: (id: string) => api<Omit<Session, "entries"> & { summary: Summary; records: GymRecord[]; entries: (EntryLog & { name: string; assisted?: boolean; per_side?: boolean })[]; watch?: Watch | null }>(`${G}/sessions/${id}`),
   build: (b: BuildRequest) => api<Built>(`${G}/builder`, json(b)),
   body: () => api<Body>(`${G}/body`),
+  phoneSettings: () => api<{ settings: PhoneSettings }>(`${G}/setstra/app`),
+  setPhoneSettings: (changes: PhoneSettings) => api<{ settings: PhoneSettings }>(`${G}/setstra/app`, { method: "PUT", body: JSON.stringify(changes) }),
   addMeasurement: (m: Measurement) => api<Measurement>(`${G}/measurements`, json(m)),
   deleteMeasurement: (id: string) => api<{ deleted: string }>(`${G}/measurements/${id}`, { method: "DELETE" }),
   addPhoto: async (file: File, date: string, pose: Photo["pose"]) => {
