@@ -89,7 +89,15 @@ function AppleKey({ on, onSaved }: { on: boolean; onSaved: (d: Phones) => void }
 
   async function pick(f: File | undefined) {
     if (!f) return;
-    setP8(await f.text());
+    setError(null);
+    const text = await f.text().catch(() => "");
+    if (!text.includes("BEGIN PRIVATE KEY")) {
+      setP8("");
+      setFile("");
+      setError(text ? `${f.name} isn't an Apple .p8 key file.` : `${f.name} couldn't be read. If it's in iCloud, download it first.`);
+      return;
+    }
+    setP8(text);
     setFile(f.name);
     const id = /AuthKey_([A-Z0-9]{10})/i.exec(f.name)?.[1];  // Apple names the file after the key
     if (id) setKeyId(id.toUpperCase());
@@ -110,7 +118,8 @@ function AppleKey({ on, onSaved }: { on: boolean; onSaved: (d: Phones) => void }
       </p>
       <label className="button button--small" style={{ alignSelf: "flex-start" }}>
         {file || "Choose the .p8 file"}
-        <input type="file" accept=".p8,application/pkcs8,text/plain" className="sr-only" aria-label="The .p8 file" onChange={(e) => void pick(e.target.files?.[0])} />
+        {/* No accept: Macs and iPhones have no type for .p8, so a filter greys the key out (12.72.2). */}
+        <input type="file" className="sr-only" aria-label="The .p8 file" onChange={(e) => void pick(e.target.files?.[0])} />
       </label>
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
         <input className="field" style={{ width: 150 }} value={keyId} onChange={(e) => setKeyId(e.target.value)} placeholder="Key ID" aria-label="Key ID" autoCapitalize="characters" autoCorrect="off" maxLength={12} />
