@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -145,8 +146,8 @@ describe("Your history and your exercises (8.7)", () => {
     expect(screen.getByRole("img", { name: "Front of the body" })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Back of the body" })).toBeInTheDocument();
     const quads = container.querySelector('path[data-muscle="quads"]') as SVGPathElement;
-    expect(quads.style.fill).toContain("--warning");
-    expect((container.querySelector('path[data-muscle="chest"]') as SVGPathElement).style.fill).toContain("--good");
+    expect(quads.style.fill).toContain("--muscle-nearly");  // 12.67.1: My SETSTRA's colours
+    expect((container.querySelector('path[data-muscle="chest"]') as SVGPathElement).style.fill).toContain("--muscle-ready");
     expect((container.querySelector('path[data-muscle="calves"]') as SVGPathElement).style.fill).toBe("");  // not trained: faint
     await userEvent.click(quads);
     expect(screen.getByRole("status")).toHaveTextContent(/quads: 69% recovered, trained 2 days ago · 12 sets this week/i);
@@ -155,6 +156,27 @@ describe("Your history and your exercises (8.7)", () => {
     unmount();
     render(<RecoveryCard recovery={rec} />);
     expect(screen.getByRole("radio", { name: "Figure" })).toHaveAttribute("aria-checked", "true");
+    localStorage.removeItem("sirisos.gym.recovery.view");
+  });
+
+  it("colours recovery as My SETSTRA does, on the figure, its key and the list (12.67.1)", async () => {
+    // My SETSTRA's Brand.mint, Brand.accent and iOS's orange. Change them there and here together.
+    const css = readFileSync("src/app.css", "utf8");
+    expect(css).toContain("--muscle-ready: #34e09c; --muscle-nearly: #5fd3ff; --muscle-tired: #ff9230;");
+    for (const [tone, name] of [["nearly", "nearly"], ["tired", "tired"], ["rested", "ready"]]) expect(css).toContain(`.gym-recovery--${tone} { --tone: var(--muscle-${name}); }`);
+    localStorage.removeItem("sirisos.gym.recovery.view");
+    const rec = [["quads", 30], ["chest", 60], ["biceps", 100]].map(([muscle, ready]) => ({ muscle: muscle as string, last: "2026-11-10T07:00:00Z", hours: 48, ready: ready as number, via: "main" as const }));
+    const { container, unmount } = render(<RecoveryCard recovery={rec} sets={{ quads: 10, chest: 40 }} />);
+    await userEvent.click(screen.getByRole("radio", { name: "Figure" }));
+    const fill = (m: string) => (container.querySelector(`path[data-muscle="${m}"]`) as SVGPathElement).style.fill;
+    expect([fill("quads"), fill("chest"), fill("biceps")]).toEqual(["var(--muscle-tired)", "var(--muscle-nearly)", "var(--muscle-ready)"]);
+    const key = [...container.querySelectorAll<HTMLElement>(".gym-figure__legend i")].map((i) => i.style.background);
+    expect(key.slice(0, 3)).toEqual(["var(--muscle-ready)", "var(--muscle-nearly)", "var(--muscle-tired)"]);
+    // The week's sets are shaded against 20, however many the hardest-worked muscle had.
+    await userEvent.click(screen.getByRole("radio", { name: "Last 7 days" }));
+    expect(fill("quads")).toContain("var(--muscle-tired) 63%");
+    expect(screen.getByText("20 or more")).toBeInTheDocument();
+    unmount();
     localStorage.removeItem("sirisos.gym.recovery.view");
   });
 

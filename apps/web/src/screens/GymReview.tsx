@@ -72,6 +72,10 @@ const ago = (hours: number | null) => (hours == null ? "not lately" : hours < 36
 /** How recovered each muscle is, by when it was last trained (8.7). */
 type Tone = "ready" | "rested" | "nearly" | "tired";
 const tone = (r: Recovery): Tone => r.ready == null ? "rested" : r.ready >= 100 ? "ready" : r.ready >= 60 ? "nearly" : "tired";
+/** My SETSTRA's recovery colours (12.67.1), the same in both: mint, cyan and orange, set in app.css. */
+const READY = "var(--muscle-ready)", NEARLY = "var(--muscle-nearly)", TIRED = "var(--muscle-tired)";
+/** The top of the usual weekly range: a muscle's sets are shaded against it, as in My SETSTRA. */
+const FULL_WEEK = 20;
 const VIEW_KEY = "sirisos.gym.recovery.view";
 type RecoveryView = "list" | "figure";
 type FigureMode = "recovery" | "week";
@@ -105,17 +109,16 @@ export function RecoveryCard({ recovery, sets }: { recovery: Recovery[]; sets?: 
   const sorted = [...recovery].sort((a, b) => (a.ready ?? 101) - (b.ready ?? 101));
   const by = new Map(recovery.map((r) => [r.muscle, r]));
   const week = sets ?? {};
-  const most = Math.max(20, ...Object.values(week));
   const choose = (v: RecoveryView) => { setView(v); localStorage.setItem(VIEW_KEY, v); };
   const fill = (m: string): string | null => {
     if (mode === "week") {
       const n = week[m] ?? 0;
-      return n > 0 ? `color-mix(in srgb, var(--warning, #fbbf24) ${Math.round(30 + 70 * Math.min(1, n / most))}%, transparent)` : null;
+      return n > 0 ? `color-mix(in srgb, ${TIRED} ${Math.round(25 + 75 * Math.min(1, n / FULL_WEEK))}%, transparent)` : null;
     }
     const r = by.get(m);
     if (!r || r.hours == null) return null;
     const t = tone(r);
-    return t === "nearly" ? "var(--warning, #fbbf24)" : t === "tired" ? "var(--critical, #f87171)" : "var(--good, #4ade80)";
+    return t === "nearly" ? NEARLY : t === "tired" ? TIRED : READY;
   };
   const pick = picked ? by.get(picked) : undefined;
   const setstra = recovery.some((r) => r.from === "setstra");
@@ -147,11 +150,11 @@ export function RecoveryCard({ recovery, sets }: { recovery: Recovery[]; sets?: 
           </div>
           <p className="gym-figure__legend muted">
             {mode === "recovery" ? (
-              <><span><i style={{ background: "var(--good, #4ade80)" }} />Ready</span><span><i style={{ background: "var(--warning, #fbbf24)" }} />Nearly</span>
-                <span><i style={{ background: "var(--critical, #f87171)" }} />Recovering</span><span><i />Not trained</span></>
+              <><span><i style={{ background: READY }} />Ready</span><span><i style={{ background: NEARLY }} />Nearly</span>
+                <span><i style={{ background: TIRED }} />Recovering</span><span><i />Not trained</span></>
             ) : (
-              <><span><i style={{ background: "color-mix(in srgb, var(--warning, #fbbf24) 35%, transparent)" }} />A few sets</span>
-                <span><i style={{ background: "var(--warning, #fbbf24)" }} />{most} or more</span><span><i />None</span></>
+              <><span><i style={{ background: `color-mix(in srgb, ${TIRED} 30%, transparent)` }} />A few sets</span>
+                <span><i style={{ background: TIRED }} />{FULL_WEEK} or more</span><span><i />None</span></>
             )}
           </p>
           <p className="muted" role="status" style={{ margin: 0, fontSize: 13, textTransform: "capitalize" }}>

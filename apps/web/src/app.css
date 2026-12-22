@@ -954,15 +954,17 @@ h3.note__heading { font-size: 17px; }
 .gym-sets__in { padding: 8px 6px; text-align: center; min-width: 0; width: 100%; }
 .gym-sets__done { height: 34px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--ink-3) 35%, transparent); background: transparent; color: var(--ink-3); display: grid; place-items: center; }
 .gym-sets__done--on { background: var(--good); border-color: var(--good); color: #04110a; }
+/* 12.67.1: My SETSTRA's recovery colours (its mint, its cyan and iOS's orange), so a muscle looks the same in both. */
+:root { --muscle-ready: #34e09c; --muscle-nearly: #5fd3ff; --muscle-tired: #ff9230; }
 .gym-recovery { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
 .gym-recovery__item { display: grid; gap: 1px; padding: 6px 8px; border-radius: 10px; font-size: 12px; text-transform: capitalize;
   background: color-mix(in srgb, var(--ink-3) 12%, transparent); border-left: 3px solid var(--tone, transparent); }
 .gym-recovery__name { font-weight: 600; font-size: 13px; }
 .gym-recovery__state { font-variant-numeric: tabular-nums; }
 .gym-recovery__when { font-size: 11px; text-transform: none; }
-.gym-recovery--ready, .gym-recovery--rested { --tone: var(--good, #4ade80); }
-.gym-recovery--nearly { --tone: var(--warning, #fbbf24); }
-.gym-recovery--tired { --tone: var(--critical, #f87171); }
+.gym-recovery--ready, .gym-recovery--rested { --tone: var(--muscle-ready); }
+.gym-recovery--nearly { --tone: var(--muscle-nearly); }
+.gym-recovery--tired { --tone: var(--muscle-tired); }
 /* 12.43: the recovery figure, from My SETSTRA: the front and back of a body, each muscle coloured. */
 .gym-figure { display: grid; gap: 10px; }
 .gym-figure__sides { display: flex; justify-content: center; gap: 18px; }
