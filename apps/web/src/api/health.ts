@@ -157,7 +157,19 @@ export interface Sources {
   sleep: { start: string; end: string } | null;
 }
 
+/** NEXT_VERSION: recovery, training, sleep and body measurements side by side, and what stands out across them. */
+type Way = "up" | "down" | "steady" | null;
+export interface WeekPart { value: number; before: number | null; change?: number | null; direction: Way; points: (number | null)[] }
+export interface HealthWeek {
+  available: boolean; guest_mode?: boolean; compared?: boolean; ask?: boolean; today?: string; from?: string;
+  recovery?: WeekPart | null;
+  training?: (WeekPart & { sessions: number; change_pct: number | null; lifts: { change_pct: number; exercises: number; direction: Way; best: { name: string; change_pct: number } | null } | null }) | null;
+  sleep?: (WeekPart & { target: number | null }) | null;
+  body?: { part: string; label: string; unit: string; date: string; value: number; before: number | null; since: string | null; change: number | null; direction: Way }[];
+  notes?: { key: string; text: string; good: boolean | null }[];
+}
 export const health = {
+  week: () => api<HealthWeek>("/api/v1/health/week"),
   sources: (day: string) => api<Sources>(`/api/v1/health/sources?day=${day}`),
   get: () => api<Health>("/api/v1/health"),
   today: () => api<{ readiness: Readiness | null; energy?: Energy | null; strain?: Strain | null }>("/api/v1/health/today"),
