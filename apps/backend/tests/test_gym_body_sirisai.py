@@ -1,4 +1,4 @@
-"""NEXT_VERSION: SirisAI is sent every measurement and body goal, as soon as one changes."""
+"""12.78.1: SirisAI is sent every measurement and body goal, as soon as one changes."""
 
 from __future__ import annotations
 

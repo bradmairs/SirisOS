@@ -797,7 +797,7 @@ async def _send_day(hub: Hub, doc: store.GymDoc, day: str) -> bool:
 
 
 async def _send_body(hub: Hub) -> None:
-    """NEXT_VERSION: a measurement or body goal changed: SirisAI has it now, not after the next workout. One it misses
+    """12.78.1: a measurement or body goal changed: SirisAI has it now, not after the next workout. One it misses
     goes with that workout."""
     try:
         await sirisai_api.post(hub, "/siris/health/gym", json=coach.for_sirisai(store.load(), tasks.today()), timeout=8.0)

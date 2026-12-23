@@ -20,7 +20,7 @@ from app.secrets_config import jwt_secret
 from app.services import json_store
 from app.services.responses import SafeJSONResponse, invalid, too_far
 
-API_VERSION = "12.78.0"
+API_VERSION = "12.78.1"
 AUTH_USERNAME = os.getenv("SIRISOS_ADMIN_USERNAME", "brad")
 
 JWT_EXPIRY_HOURS = int(os.getenv("SIRISOS_JWT_EXPIRY_HOURS", "24"))

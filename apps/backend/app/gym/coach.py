@@ -392,7 +392,7 @@ BODY_KEPT = 60  # of each measurement: five years of once a month
 
 
 def body_for_sirisai(doc: GymDoc) -> dict[str, Any]:
-    """NEXT_VERSION: every measurement's history and the goals, so SirisAI can answer about them."""
+    """12.78.1: every measurement's history and the goals, so SirisAI can answer about them."""
     rows = sorted(doc.measurements, key=lambda m: m.date)
     parts = {k: [{"date": m.date, "value": v} for m in rows if (v := getattr(m, k)) is not None][-BODY_KEPT:] for k in BODY_PARTS}
     return {"parts": {k: v for k, v in parts.items() if v}, "goals": {k: g.model_dump() for k, g in doc.body_goals.items()}}
