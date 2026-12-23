@@ -29,7 +29,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 from app.gym import service, watch
-from app.gym.store import GymDoc, PlanExercise, Session, counted
+from app.gym.store import BODY_PARTS, GymDoc, PlanExercise, Session, counted
 
 MUSCLE_TARGET = (10.0, 20.0)
 MAIN_LIFTS = {"back-squat": "Squat", "bench-press": "Bench press", "deadlift": "Deadlift", "overhead-press": "Overhead press",
@@ -388,6 +388,16 @@ def watch_for(s: Session, workouts: list[dict[str, Any]]) -> dict[str, Any] | No
             "max_hr": best.get("max_hr"), "kj": round(best["kcal"] * 4.184) if best.get("kcal") else None}
 
 
+BODY_KEPT = 60  # of each measurement: five years of once a month
+
+
+def body_for_sirisai(doc: GymDoc) -> dict[str, Any]:
+    """NEXT_VERSION: every measurement's history and the goals, so SirisAI can answer about them."""
+    rows = sorted(doc.measurements, key=lambda m: m.date)
+    parts = {k: [{"date": m.date, "value": v} for m in rows if (v := getattr(m, k)) is not None][-BODY_KEPT:] for k in BODY_PARTS}
+    return {"parts": {k: v for k, v in parts.items() if v}, "goals": {k: g.model_dump() for k, g in doc.body_goals.items()}}
+
+
 def for_sirisai(doc: GymDoc, today: date) -> dict[str, Any]:
     """What SirisAI needs to answer about training (6.9): recent workouts, each
     main lift's trend, this week by muscle, records in the last 30 days, the
@@ -420,6 +430,7 @@ def for_sirisai(doc: GymDoc, today: date) -> dict[str, Any]:
             "lifts": lifts, "week": service.week(doc, today), "muscles": [m for m in muscles(doc, today) if m["status"] != "in range"],
             "records_30d": records[-12:], "deload": deload(doc, today), "next": nxt,
             "measurements": [m.model_dump(exclude={"id"}) for m in doc.measurements[-3:]],
+            "body": body_for_sirisai(doc),
             "niggles": [{"area": n.area, "since": n.started, "note": n.note} for n in active_niggles(doc)],
             "same_weight": watch.fitter(doc)}
 

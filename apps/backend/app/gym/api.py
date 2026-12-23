@@ -64,7 +64,7 @@ import re
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Header, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
@@ -796,6 +796,15 @@ async def _send_day(hub: Hub, doc: store.GymDoc, day: str) -> bool:
         return False
 
 
+async def _send_body(hub: Hub) -> None:
+    """NEXT_VERSION: a measurement or body goal changed: SirisAI has it now, not after the next workout. One it misses
+    goes with that workout."""
+    try:
+        await sirisai_api.post(hub, "/siris/health/gym", json=coach.for_sirisai(store.load(), tasks.today()), timeout=8.0)
+    except Exception as exc:  # noqa: BLE001 - it's saved here either way
+        log.info("Couldn't send the measurements to SirisAI: %s", exc)
+
+
 SEND_WAIT_S = 2.0  # 12.35: how long finishing a workout waits to say whether SirisAI got it
 
 
@@ -988,6 +997,8 @@ async def setstra_sync(body: setstra.SetstraSync, hub: Hub = Depends(get_hub)) -
         asyncio.create_task(_read_note_with_model(sid))
     for sid in out.created + out.updated + out.efforts:  # behind the answer; the resend loop picks up anything that doesn't arrive
         asyncio.create_task(_send_saved(hub, sid))
+    if out.measurements or body.measurements_deleted:
+        asyncio.create_task(_send_body(hub))
     return {**out.model_dump(exclude={"notes"}), "status": setstra.status(doc), "total_sessions": len(doc.sessions)}
 
 
@@ -1295,22 +1306,24 @@ def put_app_settings(body: dict[str, Any]) -> dict[str, Any]:
 
 
 @router.post("/measurements")
-def add_measurement(m: store.Measurement) -> dict[str, Any]:
+def add_measurement(m: store.Measurement, behind: BackgroundTasks, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     doc = store.load()
     doc.measurements = [x for x in doc.measurements if x.id != m.id]
     doc.measurements.append(m)
     store.save(doc)
+    behind.add_task(_send_body, hub)
     return m.model_dump()
 
 
 @router.delete("/measurements/{measurement_id}")
-def delete_measurement(measurement_id: str) -> dict[str, Any]:
+def delete_measurement(measurement_id: str, behind: BackgroundTasks, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     doc = store.load()
     kept = [x for x in doc.measurements if x.id != measurement_id]
     if len(kept) == len(doc.measurements):
         raise _missing("measurement")
     doc.measurements = kept
     store.save(doc)
+    behind.add_task(_send_body, hub)
     return {"deleted": measurement_id}
 
 
