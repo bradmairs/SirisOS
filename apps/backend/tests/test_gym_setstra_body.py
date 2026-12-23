@@ -1,4 +1,4 @@
-"""NEXT_VERSION: My SETSTRA's Body tab is the same in SirisOS: left and right, body goals, and centimetres or inches."""
+"""12.77.0: My SETSTRA's Body tab is the same in SirisOS: left and right, body goals, and centimetres or inches."""
 
 from __future__ import annotations
 

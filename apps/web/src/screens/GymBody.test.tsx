@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { jsonResponse, mockFetch, signIn } from "../test/helpers";
 import { BodyCard } from "./GymProgress";
 
-describe("NEXT_VERSION: My SETSTRA's Body tab, in SirisOS too", () => {
+describe("12.77.0: My SETSTRA's Body tab, in SirisOS too", () => {
   it("shows left and right, each at its latest, and body goals", async () => {
     signIn();
     mockFetch({ "/api/v1/gym/body": () => jsonResponse({ photos: [], weight: [], goals: { waist: { target: 80, set: "2026-12-01" }, left_arm: { target: 40, set: "2026-12-01" } },

@@ -90,7 +90,7 @@ export function BodyCard() {
   const b = res.data;
   const keys: [keyof Measurement, string][] = [["weight", "Weight"], ["body_fat", "Body fat"], ["waist", "Waist"], ["chest", "Chest"], ["hips", "Hips"], ["neck", "Neck"],
     ["left_arm", "Left arm"], ["right_arm", "Right arm"], ["left_thigh", "Left thigh"], ["right_thigh", "Right thigh"], ["left_calf", "Left calf"], ["right_calf", "Right calf"]];
-  /** From before each side had its own (NEXT_VERSION): shown where there are any, not asked for. */
+  /** From before each side had its own (12.77.0): shown where there are any, not asked for. */
   const older: [keyof Measurement, string][] = [["arm", "Arm"], ["thigh", "Thigh"], ["calf", "Calf"]];
   const tenth = (v: number) => Math.round(v * 10) / 10;  // typed in inches, a kept centimetre has a long tail
   const unit = (k: keyof Measurement) => (k === "weight" ? "kg" : k === "body_fat" ? "%" : "cm");

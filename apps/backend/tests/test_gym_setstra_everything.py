@@ -143,7 +143,7 @@ def test_gyms_settings_notes_and_decisions_are_kept(client):
         "not_duplicates": [["a", "b"]], "fixes_kept": ["my-press"]}).json()
     assert r["skipped"] == []
     out = exported(client)
-    assert out["setstra_sync"] == 4  # 12.71: a typed weight, the app's settings and photos too; NEXT_VERSION: the Body tab
+    assert out["setstra_sync"] == 4  # 12.71: a typed weight, the app's settings and photos too; 12.77.0: the Body tab
     s = out["settings"]
     gym = next(g for g in s["gyms"] if g["id"] == "work")
     assert gym["equipment"] == ["barbell", "machine"] and gym["swaps"] == {"back-squat": "leg-press"}
