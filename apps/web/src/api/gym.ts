@@ -160,12 +160,16 @@ export interface ImportPreview {
 export type ImportUnit = "auto" | "kg" | "lb";
 
 export interface Measurement { id?: string; date: string; /** 12.71: typed in, kg and %. */ weight?: number | null; body_fat?: number | null; waist?: number | null; chest?: number | null; hips?: number | null; neck?: number | null;
-  arm?: number | null; thigh?: number | null; calf?: number | null; note?: string }
+  arm?: number | null; thigh?: number | null; calf?: number | null; note?: string;
+  /** NEXT_VERSION: each side on its own, as in My SETSTRA. */
+  left_arm?: number | null; right_arm?: number | null; left_thigh?: number | null; right_thigh?: number | null; left_calf?: number | null; right_calf?: number | null }
 export interface Photo { id: string; date: string; pose: "front" | "side" | "back" | "other"; note: string }
-export interface Body { measurements: Measurement[]; photos: Photo[]; weight: { date: string; kg: number; trend: number | null; typed?: boolean }[] }
+export interface Body { measurements: Measurement[]; photos: Photo[]; weight: { date: string; kg: number; trend: number | null; typed?: boolean }[];
+  /** NEXT_VERSION: set in My SETSTRA, by the measurement's name. */
+  goals?: Record<string, { target: number; set: string }> }
 /** 12.71: how My SETSTRA looks and works on the iPhone, the same in both. */
 export interface PhoneSettings {
-  unit?: "kg" | "lb"; distance?: "km" | "mi" | null; today?: string[]; pictures?: Record<string, string>;
+  unit?: "kg" | "lb"; distance?: "km" | "mi" | null; length?: "cm" | "in" | null; today?: string[]; pictures?: Record<string, string>;
   rest_mode?: "time" | "heartTarget" | "heartAuto"; rest_heart_target?: number; warmup_sets?: number | null;
   suggest_deloads?: boolean; readiness_shapes?: boolean; ask_reps_left?: boolean; outside_recovery?: boolean; free_step?: number; free_switch?: number;
 }

@@ -1271,7 +1271,8 @@ async def body(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     h = await _health(hub)
     return {"measurements": [m.model_dump() for m in sorted(doc.measurements, key=lambda m: m.date)],
             "photos": [p.model_dump(exclude={"file"}) for p in sorted(doc.photos, key=lambda p: p.date)],
-            "weight": coach.weights(doc, h.get("weight_series") or [])}
+            "weight": coach.weights(doc, h.get("weight_series") or []),
+            "goals": {k: g.model_dump() for k in store.BODY_PARTS if (g := doc.body_goals.get(k))}}
 
 
 @router.get("/setstra/app")

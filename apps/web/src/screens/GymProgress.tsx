@@ -88,10 +88,19 @@ export function BodyCard() {
   const [m, setM] = useState<Measurement>({ date: today });
   const [adding, setAdding] = useState(false);
   const b = res.data;
-  const keys: [keyof Measurement, string][] = [["weight", "Weight"], ["body_fat", "Body fat"], ["waist", "Waist"], ["chest", "Chest"], ["hips", "Hips"], ["arm", "Arm"], ["thigh", "Thigh"], ["calf", "Calf"], ["neck", "Neck"]];
+  const keys: [keyof Measurement, string][] = [["weight", "Weight"], ["body_fat", "Body fat"], ["waist", "Waist"], ["chest", "Chest"], ["hips", "Hips"], ["neck", "Neck"],
+    ["left_arm", "Left arm"], ["right_arm", "Right arm"], ["left_thigh", "Left thigh"], ["right_thigh", "Right thigh"], ["left_calf", "Left calf"], ["right_calf", "Right calf"]];
+  /** From before each side had its own (NEXT_VERSION): shown where there are any, not asked for. */
+  const older: [keyof Measurement, string][] = [["arm", "Arm"], ["thigh", "Thigh"], ["calf", "Calf"]];
+  const tenth = (v: number) => Math.round(v * 10) / 10;  // typed in inches, a kept centimetre has a long tail
   const unit = (k: keyof Measurement) => (k === "weight" ? "kg" : k === "body_fat" ? "%" : "cm");
   const ms = b?.measurements ?? [];
-  const first = ms[0], last = ms[ms.length - 1];
+  /** Each one's first and latest: a day with only a weight doesn't hide the rest. */
+  const shown = [...keys, ...older].flatMap(([k, label]) => {
+    const had = ms.filter((x) => x[k] != null);
+    return had.length ? [{ k, label, first: had[0], last: had[had.length - 1] }] : [];
+  });
+  const goals = [...keys, ...older].flatMap(([k, label]) => { const g = b?.goals?.[k]; return g ? [{ k, label, ...g }] : []; });
   const w = b?.weight ?? [];
   const spark = (() => {
     if (w.length < 2) return null;
@@ -119,16 +128,21 @@ export function BodyCard() {
           <button type="button" className="button button--primary" onClick={save}>Save measurements</button>
         </div>
       )}
-      {last ? (
+      {shown.length ? (
         <List className="items" aria-label="Measurements">
-          {keys.filter(([k]) => last[k] != null).map(([k, label]) => {
-            const from = ms.find((x) => x[k] != null)?.[k] as number | undefined;
-            const d = from != null && first !== last ? Math.round(((last[k] as number) - from) * 10) / 10 : null;
-            return <li key={k} className="item"><span className="item__text"><span className="item__title">{label}: {last[k] as number} {unit(k)}</span>
-              {d ? <span className="item__subtitle">{d > 0 ? "+" : ""}{d} {unit(k)} since {fmtDay(ms.find((x) => x[k] != null)!.date)}</span> : null}</span></li>;
+          {shown.map(({ k, label, first, last }) => {
+            const d = first !== last ? Math.round(((last[k] as number) - (first[k] as number)) * 10) / 10 : null;
+            return <li key={k} className="item"><span className="item__text"><span className="item__title">{label}: {tenth(last[k] as number)} {unit(k)}</span>
+              {d ? <span className="item__subtitle">{d > 0 ? "+" : ""}{d} {unit(k)} since {fmtDay(first.date)}</span> : null}</span></li>;
           })}
         </List>
       ) : !adding && <p className="muted" style={{ margin: 0 }}>No measurements yet. Waist, chest and arms once a month is plenty.</p>}
+      {goals.length > 0 && (
+        <List className="items" aria-label="Body goals">
+          {goals.map((g) => <li key={g.k} className="item"><span className="item__text"><span className="item__title">Goal: {g.label.toLowerCase()} {tenth(g.target)} {unit(g.k)}</span>
+            <span className="item__subtitle">set {fmtDay(g.set)} in My SETSTRA</span></span></li>)}
+        </List>
+      )}
     </Glass>
   );
 }

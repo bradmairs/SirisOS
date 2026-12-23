@@ -1,0 +1,65 @@
+"""NEXT_VERSION: My SETSTRA's Body tab is the same in SirisOS: left and right, body goals, and centimetres or inches."""
+
+from __future__ import annotations
+
+from fastapi.testclient import TestClient
+import pytest
+
+from app.entrypoint import app
+from app.gym import store
+from tests.test_hub import AUTH
+
+SYNC = "/api/v1/gym/setstra/sync"
+SIDES = {"left_arm": 37.5, "right_arm": 38, "left_thigh": 58, "right_thigh": 58.5, "left_calf": 38, "right_calf": 38.2}
+
+
+@pytest.fixture
+def client(monkeypatch, tmp_path):
+    monkeypatch.setenv("SIRISOS_GYM_PATH", str(tmp_path / "gym.json"))
+    return TestClient(app)
+
+
+def sync(client, **body) -> dict:
+    return client.post(SYNC, headers=AUTH, json=body).json()
+
+
+def exported(client) -> dict:
+    return client.get("/api/v1/gym/export.json", headers=AUTH).json()
+
+
+def test_left_and_right_are_kept_and_an_older_app_doesnt_lose_them(client):
+    assert sync(client, measurements=[{"id": "a", "date": "2026-12-20", "waist": 84, "weight": 82, **SIDES}])["skipped"] == []
+    m = exported(client)["measurements"][0]
+    assert {k: m[k] for k in SIDES} == SIDES and m["arm"] is None
+    sync(client, measurements=[{"id": "a", "date": "2026-12-20", "waist": 83}])  # an app that doesn't know them
+    m = exported(client)["measurements"][0]
+    assert {k: m[k] for k in SIDES} == SIDES and (m["waist"], m["weight"]) == (83, 82)
+    sync(client, measurements=[{"id": "a", "date": "2026-12-20", "waist": 83, "left_arm": None}])  # cleared in the app
+    m = exported(client)["measurements"][0]
+    assert m["left_arm"] is None and m["right_arm"] == 38
+
+
+def test_body_goals_are_kept_changed_and_taken_away(client):
+    goal = {"target": 80, "set": "2026-12-01"}
+    assert sync(client, body_goals={"waist": goal, "left_arm": {"target": 40, "set": "2026-12-20"}})["measurements"] == 2
+    assert exported(client)["body_goals"]["waist"] == goal
+    assert list(client.get("/api/v1/gym/body", headers=AUTH).json()["goals"]) == ["waist", "left_arm"]
+    assert sync(client, body_goals={"waist": goal})["measurements"] == 0  # the same again changes nothing
+    sync(client, body_goals={"waist": None})
+    assert list(exported(client)["body_goals"]) == ["left_arm"]
+    r = sync(client, body_goals={"nose": goal, "hips": {"target": -1, "set": "x"}, "chest": goal})
+    assert r["skipped"] == ["bodygoal nose", "bodygoal hips"] and "chest" in exported(client)["body_goals"]
+
+
+def test_a_sync_that_doesnt_mention_goals_keeps_them(client):
+    sync(client, body_goals={"waist": {"target": 80, "set": "2026-12-01"}})
+    sync(client, measurements=[{"id": "a", "date": "2026-12-20", "waist": 84}])
+    assert store.load().body_goals["waist"].target == 80
+
+
+def test_measurements_in_inches_is_kept(client):
+    sync(client, app={"unit": "kg", "length": "in"})
+    assert exported(client)["app_settings"]["length"] == "in"
+    out = client.put("/api/v1/gym/setstra/app", headers=AUTH, json={"length": "cm"}).json()
+    assert out["settings"]["length"] == "cm"
+    assert client.put("/api/v1/gym/setstra/app", headers=AUTH, json={"length": "feet"}).status_code == 422
