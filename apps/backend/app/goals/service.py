@@ -61,7 +61,7 @@ _WORDS: tuple[tuple[str, tuple[str, ...]], ...] = (  # first match wins: money w
     ("fitness", ("run", "km", "gym", "bench", "squat", "deadlift", "press", "swim", "ride", "cycl", "marathon", "lift",
                  "fitness", "pull-up", "push-up", "5k", "10k", "triathlon", "workout", "train")),
     ("health", ("weight", "lose", "kg lost", "sleep", "drink", "alcohol", "doctor", "health", "steps", "eat", "diet", "meditat",
-                "blood", "check-up", "dentist", "smok", "sugar", "water")),
+                "blood", "check-up", "dentist", "teeth", "tooth", "smok", "sugar", "water")),
     ("career", ("chartered", "cpd", "promotion", "job", "work", "career", "salary", "client", "engineer", "rpeq")),
     ("development", ("read", "book", "learn", "course", "study", "language", "spanish", "skill", "certif", "degree",
                      "write", "practis", "practic")),
@@ -333,15 +333,37 @@ BUILT_IN: dict[int, list[dict[str, Any]]] = {
 }
 
 
+# NEXT_VERSION: goals Brad asked for after a year's first ones were added. Each has a mark of its own, so it's added once
+# where those already are, and stays away once deleted. `measure` is how it's tracked.
+BUILT_IN_LATER: dict[int, dict[str, dict[str, Any]]] = {
+    2027: {
+        "toothbrush": {"title": "Use my electric toothbrush at least 80% of nights", "kind": "measure", "target": 80, "category": "health",
+                       "measure": m_.MeasureSpec(entry="day", per="share", source="brushing"),
+                       "notes": "From toothbrushing in Apple Health. The electric toothbrush is for the night brush, so a brush from 5pm "
+                                "(or before 4am) counts for that night. Tick a night yourself if it didn't sync."},
+    },
+}
+
+
 def seed_built_in(year: int) -> None:
-    if os.environ.get("SIRISOS_BUILT_IN_GOALS", "1") == "0" or year not in BUILT_IN or f"seed:{year}" in _marks():
+    if os.environ.get("SIRISOS_BUILT_IN_GOALS", "1") == "0":
+        return
+    if year in BUILT_IN:
+        _seed(year, f"seed:{year}", BUILT_IN[year])
+    for key, spec in BUILT_IN_LATER.get(year, {}).items():
+        _seed(year, f"seed:{year}:{key}", [spec])
+
+
+def _seed(year: int, mark_: str, specs: list[dict[str, Any]]) -> None:
+    if mark_ in _marks():
         return
     have = {g.title.casefold() for g in goals(year)}
-    for spec in BUILT_IN[year]:
+    for spec in specs:
         if spec["title"].casefold() not in have:
-            add(year, Goal(**spec))
+            measure = save_measure(spec["measure"], by="you").id if "measure" in spec else None
+            add(year, Goal(**{**spec, "measure": measure}))
     doc = _load()
-    doc[MARKS] = {**_marks(), f"seed:{year}": datetime.now().isoformat(timespec="seconds")}
+    doc[MARKS] = {**_marks(), mark_: datetime.now().isoformat(timespec="seconds")}
     json_store.write(_path(), doc)
 
 
@@ -382,7 +404,7 @@ async def overview(hub: Hub, year: int | None = None, today: date | None = None)
     counts = await measured(hub, year, today) if any(g.kind in MEASURED for g in items) else {}
     through = _fraction_of_year(year, today)
     saved = {x.id: x for x in saved_measures()}
-    needs_health = any(g.kind == "measure" and (saved.get(g.measure or "") or m_.MeasureSpec()).source in ("mindful", "run") for g in items)
+    needs_health = any(g.kind == "measure" and (saved.get(g.measure or "") or m_.MeasureSpec()).source in m_.HEALTH_SOURCES for g in items)
     health_days = await _health_days(hub, year, today) if needs_health else None
     out = []
     for g in items:
@@ -396,7 +418,7 @@ async def overview(hub: Hub, year: int | None = None, today: date | None = None)
             pct, state = m_.state(spec, got["value"], g.target, year, today, _through(g, year, today, through))
             out.append({**g.model_dump(), "category": category_of(g), "value": got["value"], "percent": pct, "state": state,
                         "source": spec.label, "total": got["total"], "days_gone": got["days"],
-                        "entry": spec.entry, "per": spec.per, "today_logged": g.log.get(today.isoformat(), 0)})
+                        "entry": spec.entry, "per": spec.per, "each": m_.each(spec), "today_logged": g.log.get(today.isoformat(), 0)})
             continue
         if g.kind == "done":
             value, pct = (1.0 if g.done else 0.0), (100 if g.done else 0)

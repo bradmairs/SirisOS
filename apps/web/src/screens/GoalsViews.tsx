@@ -124,7 +124,7 @@ export function GoalRings({ groups, through }: { groups: { summary: CategorySumm
 /** What a goal is measured against: how much of the year has gone, or all of it for an average (an average is on
  *  track when it's at its target, however early in the year). */
 const aimOf = (g: YearGoal, through: number) =>
-  g.per === "week" || g.per === "month" || g.kind === "sleep_avg_h" || g.kind === "rested_avg" ? 100 : through;
+  g.per === "week" || g.per === "month" || g.per === "share" || g.kind === "sleep_avg_h" || g.kind === "rested_avg" ? 100 : through;
 
 /** Pace: each goal as a bar against a line for how much of the year has gone, so ahead and behind show at a glance. */
 export function GoalPace({ list, through }: { list: YearGoal[]; through: number }) {

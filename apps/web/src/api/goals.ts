@@ -38,7 +38,9 @@ export interface YearGoal {
   total?: number | null;
   days_gone?: number;
   entry?: "day" | "amount";
-  per?: "year" | "week" | "month";
+  per?: "year" | "week" | "month" | "share";
+  /** NEXT_VERSION: what's counted one at a time: nights, for something done at night. */
+  each?: "day" | "night";
   today_logged?: number;
   /** 12.53: the year hasn't started (YYYY-01-01): no progress is recorded or shown until then. */
   starts?: string;
@@ -47,9 +49,9 @@ export interface YearGoal {
 /** 12.48: a way of tracking a goal, made up by SirisAI and kept for next time. */
 export interface MeasureSpec {
   entry: "day" | "amount";
-  per: "year" | "week" | "month";
+  per: "year" | "week" | "month" | "share";
   direction: "at_least" | "at_most";
-  source: "manual" | "mindful" | "gym" | "run";
+  source: "manual" | "mindful" | "gym" | "run" | "brushing";
   unit: string;
   label: string;
 }
