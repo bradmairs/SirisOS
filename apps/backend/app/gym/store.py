@@ -245,7 +245,25 @@ class Measurement(BaseModel):
     arm: float | None = Field(default=None, gt=0, le=100)
     thigh: float | None = Field(default=None, gt=0, le=150)
     calf: float | None = Field(default=None, gt=0, le=100)
+    # NEXT_VERSION: each side on its own, from My SETSTRA. One logged without a side stays as it is, never guessed into one.
+    left_arm: float | None = Field(default=None, gt=0, le=100)
+    right_arm: float | None = Field(default=None, gt=0, le=100)
+    left_thigh: float | None = Field(default=None, gt=0, le=150)
+    right_thigh: float | None = Field(default=None, gt=0, le=150)
+    left_calf: float | None = Field(default=None, gt=0, le=100)
+    right_calf: float | None = Field(default=None, gt=0, le=100)
     note: str = Field(default="", max_length=200)
+
+
+# What a measurement can hold (NEXT_VERSION), in the order it's shown, with its unit.
+BODY_PARTS = {"weight": "kg", "body_fat": "%", "neck": "cm", "chest": "cm", "waist": "cm", "hips": "cm", "arm": "cm", "left_arm": "cm",
+              "right_arm": "cm", "thigh": "cm", "left_thigh": "cm", "right_thigh": "cm", "calf": "cm", "left_calf": "cm", "right_calf": "cm"}
+
+
+class BodyGoal(BaseModel):
+    """A weight (kg), body fat (%) or measurement (cm) to get to (NEXT_VERSION), and the day it was set. Set in My SETSTRA."""
+    target: float = Field(gt=0, le=400)
+    set: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 
 class Photo(BaseModel):
@@ -302,6 +320,7 @@ class GymDoc(BaseModel):
     sessions: list[Session] = Field(default_factory=list)
     settings: Settings = Field(default_factory=Settings)
     measurements: list[Measurement] = Field(default_factory=list)
+    body_goals: dict[str, BodyGoal] = Field(default_factory=dict)  # NEXT_VERSION: by BODY_PARTS' names
     photos: list[Photo] = Field(default_factory=list)
     niggles: list[Niggle] = Field(default_factory=list)
     videos: list[Video] = Field(default_factory=list)

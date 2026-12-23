@@ -29,6 +29,9 @@ isn't a duplicate or needs no fix. `setstra_sync` in the export says this SirisO
 **And what was left (12.71).** A weight and body fat typed in (with the measurements), how the app looks and works
 (`AppSettings`), and progress and exercise photos: the export lists them (`photos`, `images`), and the app sends and
 fetches each through the photo routes.
+
+**And the Body tab (NEXT_VERSION).** Left and right arms, thighs and calves (with the measurements), body goals
+(`body_goals`, by the measurement's name), and centimetres or inches (`AppSettings.length`).
 """
 
 from __future__ import annotations
@@ -47,10 +50,13 @@ ISO = r"^\d{4}-\d{2}-\d{2}$"
 # 12.68: which of My SETSTRA's lists are kept here, in the export. 2: everything in 12.43, and lift goals, gyms, training
 # settings, exercise notes, plateau changes, soreness, missed workouts, moved days, and "not the same" and "keep as it is".
 # 3 (12.71): a typed weight and body fat, the app's own settings, and photos.
-SYNC_LEVEL = 3
+# 4 (NEXT_VERSION): left and right measurements, body goals, and what measurements are shown in.
+SYNC_LEVEL = 4
 MAX_ROUTINE_DELETES = 3  # 12.43: routines deleted in SETSTRA at once; more is refused, as for workouts
 MAX_DELETES = 5  # a sync that wants to delete more than this is refused: it's far more likely a phone lost its store
 REMOVED_KEPT = 500
+# What an app that knows a measurement can have always says, null when there's none.
+SAID = ("weight", "body_fat", "left_arm", "right_arm", "left_thigh", "right_thigh", "left_calf", "right_calf")
 
 
 class SetstraExercise(BaseModel):
@@ -99,6 +105,7 @@ class SetstraSync(BaseModel):
     not_duplicates: list[list[str]] = Field(default_factory=list, max_length=500)
     fixes_kept: list[str] = Field(default_factory=list, max_length=500)
     app: dict[str, Any] = Field(default_factory=dict, max_length=40)  # 12.71: by AppSettings' names
+    body_goals: dict[str, dict[str, Any] | None] = Field(default_factory=dict, max_length=40)  # NEXT_VERSION: a null takes one away
 
 
 class Applied(BaseModel):
@@ -269,8 +276,8 @@ def _everything_else(doc: store.GymDoc, body: SetstraSync, out: Applied) -> None
     for raw in body.measurements:
         try:
             was = doc.measurements[mine[raw["id"]]] if raw.get("id") in mine else None
-            # 12.71: an app from before it doesn't say, so what was typed here stays (a null takes it away).
-            m = store.Measurement.model_validate({**({"weight": was.weight, "body_fat": was.body_fat} if was else {}), **raw})
+            # An app from before 12.71 (or NEXT_VERSION) doesn't say these, so what's here stays (a null takes it away).
+            m = store.Measurement.model_validate({**({k: getattr(was, k) for k in SAID} if was else {}), **raw})
         except ValueError:
             out.skipped.append(f"measurement {str(raw.get('id'))[:40]}")
             continue
@@ -284,6 +291,20 @@ def _everything_else(doc: store.GymDoc, body: SetstraSync, out: Applied) -> None
         out.measurements += 1
     doc.measurements = [m for m in doc.measurements if m.id not in set(body.measurements_deleted[:MAX_DELETES])]
     doc.measurements.sort(key=lambda m: m.date)
+    for part, goal in body.body_goals.items():
+        try:
+            if part not in store.BODY_PARTS:
+                raise ValueError(part)
+            new = store.BodyGoal.model_validate(goal) if goal is not None else None
+        except ValueError:
+            out.skipped.append(f"bodygoal {part[:40]}")
+            continue
+        if doc.body_goals.get(part) != new:
+            if new is None:
+                doc.body_goals.pop(part, None)
+            else:
+                doc.body_goals[part] = new
+            out.measurements += 1
 
     from app.tasks import service as tasks
 
@@ -337,6 +358,7 @@ class AppSettings(BaseModel):
     weights stay in kilograms (SI only, 6.62)."""
     unit: Literal["kg", "lb"] = "kg"
     distance: Literal["km", "mi"] | None = None  # None goes by the weights
+    length: Literal["cm", "in"] | None = None  # NEXT_VERSION: body measurements; None goes by the weights
     today: list[Annotated[str, Field(min_length=1, max_length=40)]] = Field(default_factory=list, max_length=40)  # the cards on Today, in order
     pictures: dict[Annotated[str, Field(max_length=60)], Annotated[str, Field(max_length=120)]] = Field(default_factory=dict, max_length=1000)
     rest_mode: Literal["time", "heartTarget", "heartAuto"] = "time"

@@ -97,11 +97,13 @@ export function PhoneSettingsCard() {
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="My SETSTRA on the iPhone">
       <header className="widget__head"><Smartphone aria-hidden="true" /><span>My SETSTRA on the iPhone</span></header>
-      <p className="muted" style={{ margin: 0, fontSize: 12 }}>The same settings as in the app. A change here saves straight away and shows in the app the next time it opens. SirisOS itself stays in kilograms.</p>
+      <p className="muted" style={{ margin: 0, fontSize: 12 }}>The same settings as in the app. A change here saves straight away and shows in the app the next time it opens. SirisOS itself stays in kilograms and centimetres.</p>
       <label className="gym-setting">Weights in<select className="field" value={s.unit ?? "kg"} onChange={(e) => void change({ unit: e.target.value as "kg" | "lb" })}>
         <option value="kg">Kilograms</option><option value="lb">Pounds</option></select></label>
       <label className="gym-setting">Distances in<select className="field" value={s.distance ?? ""} onChange={(e) => void change({ distance: (e.target.value || null) as "km" | "mi" | null })}>
         <option value="">To match the weights</option><option value="km">Kilometres</option><option value="mi">Miles</option></select></label>
+      <label className="gym-setting">Body measurements in<select className="field" value={s.length ?? ""} onChange={(e) => void change({ length: (e.target.value || null) as "cm" | "in" | null })}>
+        <option value="">To match the weights</option><option value="cm">Centimetres</option><option value="in">Inches</option></select></label>
       <label className="gym-setting">A rest ends<select className="field" value={s.rest_mode ?? "time"} onChange={(e) => void change({ rest_mode: e.target.value as PhoneSettings["rest_mode"] })}>
         <option value="time">By time</option><option value="heartTarget">At a heart rate you choose</option><option value="heartAuto">At a heart rate SETSTRA sets</option></select></label>
       {s.rest_mode === "heartTarget" && (
