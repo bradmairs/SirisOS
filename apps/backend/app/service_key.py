@@ -42,7 +42,7 @@ SERVICE_ROUTES: list[tuple[str, re.Pattern[str]]] = [
     ("GET", re.compile(r"^/api/v1/gym/sessions/[A-Za-z0-9_-]{1,40}$")),
     # 11.3: SirisOS's own data for SirisAI's sirisos_facts ("what did I spend on fuel", "when did we last have spag bol"). Read only.
     ("GET", re.compile(r"^/api/v1/facts$")),
-    # NEXT_VERSION: the week's recovery, training, sleep and measurements together, for SirisAI's health_week. Read only.
+    # 12.78.0: the week's recovery, training, sleep and measurements together, for SirisAI's health_week. Read only.
     ("GET", re.compile(r"^/api/v1/health/week$")),
 ]
 

@@ -1,4 +1,4 @@
-"""Your week, together (NEXT_VERSION): the sums, what's pointed out and when it stays quiet, and who may read it."""
+"""Your week, together (12.78.0): the sums, what's pointed out and when it stays quiet, and who may read it."""
 
 from __future__ import annotations
 

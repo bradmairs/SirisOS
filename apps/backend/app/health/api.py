@@ -2,7 +2,7 @@
 
     GET    /api/v1/health                   readiness, sleep, activity, vitals, weight, insights, bedtime
     GET    /api/v1/health/today             today's readiness and energy (Home, the brief)
-    GET    /api/v1/health/week              NEXT_VERSION: recovery, training, sleep and measurements together, and what stands out
+    GET    /api/v1/health/week              12.78.0: recovery, training, sleep and measurements together, and what stands out
     POST   /api/v1/health/log               {"kind": "water", "amount": 250} or {"kind": "symptom", "text": "..."}
     POST   /api/v1/health/meal              a meal photo, for a rough estimate
     GET    /api/v1/health/goals             goals tied to a health number, with progress
@@ -89,7 +89,7 @@ async def get_today(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
 
 @router.get("/week")
 async def get_week(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
-    """NEXT_VERSION: your week, together (app/health/week.py). `ask` says SirisAI can be asked about it."""
+    """12.78.0: your week, together (app/health/week.py). `ask` says SirisAI can be asked about it."""
     return await week.week(hub)
 
 

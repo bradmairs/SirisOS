@@ -1,4 +1,4 @@
-"""Your week, together (NEXT_VERSION): recovery, training, sleep and body measurements side by side, and what only shows
+"""Your week, together (12.78.0): recovery, training, sleep and body measurements side by side, and what only shows
 when they are (the waist coming down while the lifts go up). Rules decide what's pointed out; no model does.
 
 Weeks are the last 7 days, the 7 before, and so on, so a week is never half finished. Each part is this week against the

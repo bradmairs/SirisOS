@@ -39,7 +39,7 @@ function Row({ label, value, sub, points }: { label: string; value: string; sub:
   );
 }
 
-/** NEXT_VERSION: recovery, training, sleep and body measurements side by side, and what only shows when they are. */
+/** 12.78.0: recovery, training, sleep and body measurements side by side, and what only shows when they are. */
 export function WeekTogetherCard() {
   const res = useResource<HealthWeek>("health:week", () => health.week(), { staleMs: 10 * 60_000, persist: true });
   const w = res.data;

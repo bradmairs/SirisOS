@@ -132,4 +132,4 @@ A change that's server-only (jobs, integrations, the engineering tools) doesn't 
 - [ ] (12.75.0) What's new after an update (`GET /api/v1/updates/new`, `POST /api/v1/updates/new/seen`). On Home in the web view already.
 - [x] (12.76.2) Exercise search on the gym page takes any words in any order (web only, no route changed). In the web view already; My SETSTRA gets the same search with SETSTRA 0.89.1.
 - [x] (12.77.0) My SETSTRA's left and right measurements, body goals and cm or inches are kept here (`setstra_sync` 4, `goals` on `GET /api/v1/gym/body`). The web view shows them; My SETSTRA sends them.
-- [x] (NEXT_VERSION) Your week, together: recovery, training, sleep and measurements side by side, and what stands out (`GET /api/v1/health/week`), on Health's Today tab. In the web view; nothing to build.
+- [x] (12.78.0) Your week, together: recovery, training, sleep and measurements side by side, and what stands out (`GET /api/v1/health/week`), on Health's Today tab. In the web view; nothing to build.

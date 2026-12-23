@@ -157,7 +157,7 @@ export interface Sources {
   sleep: { start: string; end: string } | null;
 }
 
-/** NEXT_VERSION: recovery, training, sleep and body measurements side by side, and what stands out across them. */
+/** 12.78.0: recovery, training, sleep and body measurements side by side, and what stands out across them. */
 type Way = "up" | "down" | "steady" | null;
 export interface WeekPart { value: number; before: number | null; change?: number | null; direction: Way; points: (number | null)[] }
 export interface HealthWeek {
