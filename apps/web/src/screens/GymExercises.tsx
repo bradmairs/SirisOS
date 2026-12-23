@@ -13,14 +13,14 @@ import { EQUIPMENT, MUSCLES, fmtDay, kg, setsOf } from "./GymShared";
 
 /** SETSTRA's Exercises tab and an exercise's sheet (split out of Gym.tsx in 8.9). */
 
-/** What a search finds under the muscle picked, and how many more it finds under the others (NEXT_VERSION). */
+/** What a search finds under the muscle picked, and how many more it finds under the others (12.76.2). */
 function found(q: string, muscle: string, exercises: Exercise[]) {
   const all = searchExercises(q, exercises);
   const shown = muscle ? all.filter((e) => e.primary === muscle) : all;
   return { shown, hidden: words(q).length ? all.length - shown.length : 0 };
 }
 
-/** Above a search's results: nothing found, or the ones the muscle picked is hiding, a tap away (NEXT_VERSION). */
+/** Above a search's results: nothing found, or the ones the muscle picked is hiding, a tap away (12.76.2). */
 function SearchRest({ shown, hidden, muscle, onAll }: { shown: number; hidden: number; muscle: string; onAll: () => void }) {
   return (
     <>

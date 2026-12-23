@@ -11,7 +11,7 @@ const EXERCISES = [EX("bench-press", "Bench Press", "chest", "barbell"), EX("my-
 
 afterEach(() => { clearResources(); vi.restoreAllMocks(); });
 
-describe("SETSTRA NEXT_VERSION: exercise search takes any words in any order", () => {
+describe("SETSTRA 12.76.2: exercise search takes any words in any order", () => {
   it("in the picker for a workout or routine", async () => {
     const user = userEvent.setup(), onPick = vi.fn();
     render(<ExercisePicker exercises={EXERCISES} onPick={onPick} onClose={() => undefined} />);

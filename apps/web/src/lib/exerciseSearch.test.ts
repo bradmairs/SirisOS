@@ -8,7 +8,7 @@ const BUILT_IN = [...readFileSync("../backend/app/gym/library.py", "utf8").match
 const MINE = { id: "my-row", name: "Cable Back Row", primary: "back", equipment: "cable" };
 const ids = (q: string, list = BUILT_IN) => searchExercises(q, list).map((e) => e.id);
 
-describe("searching exercises (NEXT_VERSION)", () => {
+describe("searching exercises (12.76.2)", () => {
   it("reads the server's list", () => expect(BUILT_IN.length).toBeGreaterThan(80));
 
   it("finds a name by any of its words, in any order", () => {

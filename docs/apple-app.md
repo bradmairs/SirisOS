@@ -130,4 +130,4 @@ A change that's server-only (jobs, integrations, the engineering tools) doesn't 
 - [x] (12.75.0) "How rested do you feel?" arrives as a notification with five buttons (`rested:<date>`, actions `rested-5` to `rested-1`), through the usual token and category. The app learns a category from the queue, so know this one from the start (`sirisos.rested-5.rested-4.rested-3.rested-2.rested-1`) or the first morning has no buttons.: app 0.21.0
 - [x] (12.76.1) Green is SETSTRA's: #34E09C, from #16C784 to #9BFFD4 as a gradient: app 0.21.1
 - [ ] (12.75.0) What's new after an update (`GET /api/v1/updates/new`, `POST /api/v1/updates/new/seen`). On Home in the web view already.
-- [x] (NEXT_VERSION) Exercise search on the gym page takes any words in any order (web only, no route changed). In the web view already; My SETSTRA gets the same search with SETSTRA 0.89.1.
+- [x] (12.76.2) Exercise search on the gym page takes any words in any order (web only, no route changed). In the web view already; My SETSTRA gets the same search with SETSTRA 0.89.1.

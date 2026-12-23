@@ -1,6 +1,6 @@
 import type { Exercise } from "../api/gym";
 
-/** Finding an exercise by any of its words, in any order: the same rules as My SETSTRA (SETSTRA 0.89.1, NEXT_VERSION). */
+/** Finding an exercise by any of its words, in any order: the same rules as My SETSTRA (SETSTRA 0.89.1, 12.76.2). */
 
 type Searchable = Pick<Exercise, "id" | "name" | "primary" | "equipment">;
 
