@@ -665,6 +665,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `PUT /api/v1/health/tags` | 12.62: set an evening's tags. SirisAI weighs them against the next night's sleep, readiness and How rested. |
 | `PUT /api/v1/health/tags/list` | 12.73: add a tag to the ones you're asked about, or turn a suggested one down so it's never offered again. |
 | `GET /api/v1/health/today` |  |
+| `GET /api/v1/health/week` | NEXT_VERSION: your week, together (app/health/week.py). `ask` says SirisAI can be asked about it. |
 
 ### `/api/v1/history`
 

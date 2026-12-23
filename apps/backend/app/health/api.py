@@ -2,6 +2,7 @@
 
     GET    /api/v1/health                   readiness, sleep, activity, vitals, weight, insights, bedtime
     GET    /api/v1/health/today             today's readiness and energy (Home, the brief)
+    GET    /api/v1/health/week              NEXT_VERSION: recovery, training, sleep and measurements together, and what stands out
     POST   /api/v1/health/log               {"kind": "water", "amount": 250} or {"kind": "symptom", "text": "..."}
     POST   /api/v1/health/meal              a meal photo, for a rough estimate
     GET    /api/v1/health/goals             goals tied to a health number, with progress
@@ -32,7 +33,7 @@ from fastapi.responses import HTMLResponse, Response
 from pydantic import AwareDatetime, BaseModel, Field
 
 from app.auth import require_user
-from app.health import service
+from app.health import service, week
 from app.hub import sirisai_api
 from app.hub.service import Hub, get_hub
 from app.services.inputs import IsoDay
@@ -84,6 +85,12 @@ async def get_health(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
 @router.get("/today")
 async def get_today(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     return await service.today(hub)
+
+
+@router.get("/week")
+async def get_week(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """NEXT_VERSION: your week, together (app/health/week.py). `ask` says SirisAI can be asked about it."""
+    return await week.week(hub)
 
 
 @router.post("/log")

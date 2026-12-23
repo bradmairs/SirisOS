@@ -16,6 +16,7 @@ import { HEALTH_SENDER, SHOW_HEALTH_AUTO_EXPORT } from "../features";
 import { HabitsView, MindView } from "./HealthMind";
 import { RestedCard, RestedLearningCard, SleepFactorsCard, SleepPlanCard } from "./SleepPlan";
 import { SleepDebtCard } from "./SleepDebt";
+import { WeekTogetherCard } from "./HealthWeek";
 
 // 8.5: Fitness (activity, training load, workouts) moved to the Fitness page, with running.
 const VIEWS = [{ id: "today", label: "Today" }, { id: "sleep", label: "Sleep" }, { id: "vitals", label: "Vitals" },
@@ -259,6 +260,7 @@ function TodayView({ h }: { h: Health }) {
           <p className="muted" style={{ margin: 0 }}>No score yet: it needs last night's sleep or HRV, and a few days of history.</p>
         )}
       </Glass>
+      <WeekTogetherCard />
       <ReadinessTrend history={h.readiness_history ?? []} />
       {h.energy && (
         <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Energy">
