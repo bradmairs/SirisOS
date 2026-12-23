@@ -58,6 +58,16 @@ def step(g: dict[str, Any], p: dict[str, Any]) -> dict[str, Any] | None:
             return {"text": f"{need} day{'s' if need > 1 else ''} of \"{g['title']}\" this week brings the weekly average back to {g.get('target'):g}.",
                     "today": g["title"], "minutes": 15}
         return None
+    if kind == "measure" and g.get("per") == "share":  # NEXT_VERSION: "80% of nights"
+        from app.goals import measures
+
+        need = measures.this_week_need(measures.MeasureSpec(entry="day", per="share"), float(g.get("total") or 0),
+                                       int(g.get("days_gone") or 1), float(g.get("target") or 0))
+        each = g.get("each") or "day"
+        if need:
+            return {"text": f"\"{g['title']}\": {need} of the next 7 {each}s {'brings it back to' if need < 7 else 'gets it closer to'} {g.get('target'):g}%.",
+                    "today": None if each == "night" else g["title"], "minutes": 0 if each == "night" else 15}
+        return None
     if kind == "count" and w:
         return {"text": f"{w:g} more {unit or 'of it'} this week to get back on pace.", "today": f"{g['title']}: a step", "minutes": 30}
     return None

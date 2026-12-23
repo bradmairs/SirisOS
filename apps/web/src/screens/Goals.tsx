@@ -176,7 +176,10 @@ function GoalRow({ goal: g, busy, through, today, onChange, onRemove, onLog }: {
   const state = STATE[g.state];
   const amount = g.kind === "done" ? null : `${g.value == null ? "–" : num(g.value)} of ${num(g.target ?? 0)}${g.unit ? ` ${g.unit}` : ""}`;
   // 12.48: an average a week or month says what it's an average of: "23 days so far".
-  const sofar = g.kind === "measure" && g.per !== "year" && g.total != null ? `${num(g.total)} ${g.entry === "day" ? (g.total === 1 ? "day" : "days") : "so far"}${g.entry === "day" ? " so far" : ""}` : null;
+  // NEXT_VERSION: a share says what it's a share of: "9 of 11 nights".
+  const each = g.each ?? "day";
+  const sofar = g.kind === "measure" && g.per === "share" ? (g.total != null && g.days_gone ? `${num(g.total)} of ${g.days_gone} ${each}${g.days_gone === 1 ? "" : "s"}` : null)
+    : g.kind === "measure" && g.per !== "year" && g.total != null ? `${num(g.total)} ${g.entry === "day" ? (g.total === 1 ? "day" : "days") : "so far"}${g.entry === "day" ? " so far" : ""}` : null;
   const logged = g.today_logged ?? 0;
   // 12.53: next year's goals record nothing until 1 January: no ticks, counts or bar, just the target.
   const waiting = Boolean(g.starts);
@@ -214,9 +217,9 @@ function GoalRow({ goal: g, busy, through, today, onChange, onRemove, onLog }: {
       </span>
       {g.kind === "measure" && today && onLog && g.entry === "day" && (
         <button type="button" className={`chip chip--button goal__today${logged ? " goal__today--on" : ""}`} disabled={busy} aria-pressed={logged > 0}
-          aria-label={logged ? `Untick today for "${g.title}"` : `Tick today for "${g.title}"`} title={g.source ?? undefined}
+          aria-label={logged ? `Untick ${each === "night" ? "tonight" : "today"} for "${g.title}"` : `Tick ${each === "night" ? "tonight" : "today"} for "${g.title}"`} title={g.source ?? undefined}
           onClick={() => onLog(today, logged ? 0 : 1)}>
-          <Check size={13} aria-hidden="true" /> Today
+          <Check size={13} aria-hidden="true" /> {each === "night" ? "Tonight" : "Today"}
         </button>
       )}
       {g.kind === "measure" && today && onLog && g.entry === "amount" && (

@@ -6,6 +6,7 @@ A measure is built from a few pieces, so SirisAI can describe a new one and Siri
   add, e.g. pages, dollars);
 - `per`: "year" (a running total for the year) or "week" / "month" (a running average: the total so far over the weeks
   or months gone, so a short week is made up by a long one and nothing fails on one bad week);
+  NEXT_VERSION: or "share", the percentage of days (or nights) gone that it happened;
 - `direction`: "at_least" (meditate at least 5 days a week) or "at_most" (no more than 2 drinking days a week);
 - `source` for days: "manual" (ticked on Your year), "mindful" (mindful minutes in Apple Health, or SirisOS's breathing
   tools), "gym" (a SirisGym workout), "run" (a run in Apple Health). Ticks by hand count on top of any source.
@@ -24,15 +25,17 @@ import re
 from datetime import date
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, model_validator
 
 Entry = Literal["day", "amount"]
-Per = Literal["year", "week", "month"]
+Per = Literal["year", "week", "month", "share"]
 Direction = Literal["at_least", "at_most"]
-Source = Literal["manual", "mindful", "gym", "run"]
+Source = Literal["manual", "mindful", "gym", "run", "brushing"]
+HEALTH_SOURCES = ("mindful", "run", "brushing")  # found in SirisAI's health by day
 
 SOURCE_LABEL = {"manual": "you tick the days", "mindful": "mindful minutes from Apple Health, or a breathing session",
-                "gym": "days with a SirisGym workout", "run": "days with a run in Apple Health"}
+                "gym": "days with a SirisGym workout", "run": "days with a run in Apple Health",
+                "brushing": "an electric toothbrush at night, from Apple Health"}
 
 
 class MeasureSpec(BaseModel):
@@ -43,6 +46,18 @@ class MeasureSpec(BaseModel):
     source: Source = "manual"
     unit: str = Field(default="", max_length=30)  # "days a week"; filled in when empty
     label: str = Field(default="", max_length=90)  # what "How it's tracked" says; filled in when empty
+
+
+    @model_validator(mode="after")
+    def _share_is_of_days(self) -> MeasureSpec:
+        if self.per == "share" and self.entry != "day":
+            raise ValueError("A share is of days, not amounts.")
+        return self
+
+
+def each(spec: MeasureSpec) -> str:
+    """What's counted, one at a time: a night for something done at night."""
+    return "night" if spec.source == "brushing" else "day"
 
 
 class Measure(MeasureSpec):
@@ -56,13 +71,13 @@ def _per_word(per: str) -> str:
 
 def finish(spec: MeasureSpec) -> MeasureSpec:
     """Fill in its unit and label from its pieces."""
-    unit = spec.unit.strip() or (f"days {_per_word(spec.per)}" if spec.entry == "day" and spec.per != "year"
+    unit = "%" if spec.per == "share" else spec.unit.strip() or (f"days {_per_word(spec.per)}" if spec.entry == "day" and spec.per != "year"
                                  else "days" if spec.entry == "day" else "")
     if spec.label.strip():
         label = spec.label.strip()
     else:
-        what = "Days" if spec.entry == "day" else (spec.unit.strip().capitalize() or "An amount")
-        how = {"week": f"{_per_word('week')}, on average", "month": f"{_per_word('month')}, on average", "year": "in the year"}[spec.per]
+        what = f"{each(spec).capitalize()}s" if spec.entry == "day" else (spec.unit.strip().capitalize() or "An amount")
+        how = {"week": f"{_per_word('week')}, on average", "month": f"{_per_word('month')}, on average", "year": "in the year", "share": "as a share of the year"}[spec.per]
         limit = "at most, " if spec.direction == "at_most" else ""
         label = f"{what} {limit}{how}"
         if spec.entry == "day":
@@ -95,6 +110,9 @@ def days_from(source: str, year: int, upto: date, health_days: list[dict[str, An
             found |= {s["at"][:10] for s in mind.load().get("sessions", []) if s.get("seconds", 0) >= 60}
         except Exception:  # noqa: BLE001 - the breathing tools are a bonus
             pass
+    elif source == "brushing":
+        # SirisAI keeps 1 on the day the evening began; one after midnight is already the night before's.
+        found = {str(d.get("date")) for d in health_days or [] if ((d.get("metrics") or {}).get("brushed_night") or 0) >= 1}
     elif source == "run":
         found = {str(d.get("date")) for d in health_days or [] if ((d.get("metrics") or {}).get("running_km") or 0) > 0}
     elif source == "gym":
@@ -129,7 +147,11 @@ def progress(m: MeasureSpec, log: dict[str, float], year: int, today: date, star
     if m.per == "year":
         return {"value": total, "total": total, "days": (end - begin).days + 1}
     gone = (end - begin).days + (1 if happened_today or end < today else 0)
+    if m.per == "share" and gone < 1:
+        return {"value": None, "total": 0.0, "days": 0}  # 1 January, before its night: nothing to judge yet
     gone = max(1, gone)
+    if m.per == "share":
+        return {"value": round(total / gone * 100, 1), "total": total, "days": gone}
     scale = 7 if m.per == "week" else 365.25 / 12
     return {"value": round(total / gone * scale, 1), "total": total, "days": gone}
 
@@ -153,10 +175,11 @@ def state(m: MeasureSpec, value: float | None, target: float | None, year: int, 
 
 
 def this_week_need(m: MeasureSpec, total: float, gone: int, target: float) -> int | None:
-    """Days this week that bring a weekly average back to its target (None when it isn't a weekly day measure)."""
-    if m.entry != "day" or m.per != "week" or m.direction != "at_least":
+    """Days this week that bring a weekly average, or a share, back to its target (None when it isn't one of those)."""
+    if m.entry != "day" or m.per not in ("week", "share") or m.direction != "at_least":
         return None
-    need = target * (gone + 7) / 7 - total
+    need = (target / 100 * (gone + 7) if m.per == "share" else target * (gone + 7) / 7) - total
+    need = round(need, 6)
     return int(max(0, min(7, -(-need // 1))))
 
 
@@ -178,8 +201,13 @@ _AT_MOST = re.compile(r"\b(at most|no more than|max(?:imum)?(?: of)?|under|fewer
 _PER = re.compile(_NUM + r"\s*(?:[a-z-]+\s+){0,2}?(?:days?|times?|sessions?|x)\s*(?:a|per|each|every|/|in a)\s*(week|wk|month)", re.I)
 
 
+_SHARE = re.compile(_NUM + r"\s*(?:%|per ?cent)\s*(?:of\s+)?(?:(?:the|my|all)\s+)*(?:days|nights|mornings|evenings)\b", re.I)
+
+
 def _source_for(text: str) -> str:
     t = text.casefold()
+    if re.search(r"\b(teeth|tooth)", t):
+        return "brushing"
     if re.search(r"meditat|mindful|breath", t):
         return "mindful"
     if re.search(r"\b(gym|workout|weights|lift|strength|train)", t):
@@ -202,6 +230,13 @@ def from_words(title: str, saved: list[Measure], guess_category: Any) -> Suggest
         return Suggestion(kind="measure", measure=have.id if have else None, new_measure=None if have else spec,
                           target=float(m.group(1)), unit=spec.unit, category=cat,
                           why=f"Counted as {spec.unit} on {avg}" + ("" if spec.source == "manual" else f", from {SOURCE_LABEL[spec.source]}") + ".")
+    if (m := _SHARE.search(text)) and 0 < float(m.group(1)) <= 100:  # "at least 80% of nights"
+        spec = finish(MeasureSpec(entry="day", per="share", direction="at_most" if _AT_MOST.search(text) else "at_least",
+                                  source=_source_for(text)))  # type: ignore[arg-type]
+        have = next((s for s in saved if same(s, spec)), None)
+        return Suggestion(kind="measure", measure=have.id if have else None, new_measure=None if have else spec,
+                          target=float(m.group(1)), unit=spec.unit, category=cat,
+                          why=f"Counted as the share of {each(spec)}s so far" + ("" if spec.source == "manual" else f", from {SOURCE_LABEL[spec.source]}") + ".")
     low = text.casefold()
     if (m := re.search(_NUM + r"\s*(?:km|kilomet)", low)) and re.search(r"\b(run|running|jog)", low):
         return Suggestion(kind="running_km", target=float(m.group(1)), unit="km", category="fitness", why="Counted for you from Apple Health.")
@@ -226,8 +261,8 @@ Fixed ways (use one if it fits): running_km (km run, from Apple Health), cpd_hou
 count (a number the person adds to, with a unit, e.g. 12 books), done (done or not, e.g. "Get chartered").
 
 Or a new way, built from: entry "day" (a day it happened) or "amount" (a number added); per "year" (total for the year),
-"week" or "month" (a running average); direction "at_least" or "at_most"; source for days: "manual", "mindful"
-(meditation, from Apple Health), "gym" (SirisGym workouts) or "run"; and a unit (e.g. "days a week", "pages").
+"week" or "month" (a running average), or "share" (the percentage of days it happened, target in %); direction "at_least" or "at_most"; source for days: "manual", "mindful"
+(meditation, from Apple Health), "gym" (SirisGym workouts), "run" or "brushing" (electric toothbrush at night, from Apple Health); and a unit (e.g. "days a week", "pages").
 
 Categories: health, fitness, career, development, finance, relationships, personal.
 
@@ -269,7 +304,7 @@ def from_model(text: str | None, title: str, saved: list[Measure], guess_categor
             spec = finish(MeasureSpec.model_validate({k: v for k, v in (raw.get("measure") or {}).items() if v is not None}))
         except ValidationError:
             return None
-        if target is None:
+        if target is None or (spec.per == "share" and target > 100):
             return None
         have = next((s for s in saved if same(s, spec)), None)
         return Suggestion(kind="measure", measure=have.id if have else None, new_measure=None if have else spec,
