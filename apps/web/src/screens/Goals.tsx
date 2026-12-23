@@ -176,7 +176,7 @@ function GoalRow({ goal: g, busy, through, today, onChange, onRemove, onLog }: {
   const state = STATE[g.state];
   const amount = g.kind === "done" ? null : `${g.value == null ? "–" : num(g.value)} of ${num(g.target ?? 0)}${g.unit ? ` ${g.unit}` : ""}`;
   // 12.48: an average a week or month says what it's an average of: "23 days so far".
-  // NEXT_VERSION: a share says what it's a share of: "9 of 11 nights".
+  // 12.79.0: a share says what it's a share of: "9 of 11 nights".
   const each = g.each ?? "day";
   const sofar = g.kind === "measure" && g.per === "share" ? (g.total != null && g.days_gone ? `${num(g.total)} of ${g.days_gone} ${each}${g.days_gone === 1 ? "" : "s"}` : null)
     : g.kind === "measure" && g.per !== "year" && g.total != null ? `${num(g.total)} ${g.entry === "day" ? (g.total === 1 ? "day" : "days") : "so far"}${g.entry === "day" ? " so far" : ""}` : null;

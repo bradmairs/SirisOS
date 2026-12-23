@@ -333,7 +333,7 @@ BUILT_IN: dict[int, list[dict[str, Any]]] = {
 }
 
 
-# NEXT_VERSION: goals Brad asked for after a year's first ones were added. Each has a mark of its own, so it's added once
+# 12.79.0: goals Brad asked for after a year's first ones were added. Each has a mark of its own, so it's added once
 # where those already are, and stays away once deleted. `measure` is how it's tracked.
 BUILT_IN_LATER: dict[int, dict[str, dict[str, Any]]] = {
     2027: {

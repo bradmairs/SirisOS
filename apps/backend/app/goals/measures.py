@@ -6,7 +6,7 @@ A measure is built from a few pieces, so SirisAI can describe a new one and Siri
   add, e.g. pages, dollars);
 - `per`: "year" (a running total for the year) or "week" / "month" (a running average: the total so far over the weeks
   or months gone, so a short week is made up by a long one and nothing fails on one bad week);
-  NEXT_VERSION: or "share", the percentage of days (or nights) gone that it happened;
+  12.79.0: or "share", the percentage of days (or nights) gone that it happened;
 - `direction`: "at_least" (meditate at least 5 days a week) or "at_most" (no more than 2 drinking days a week);
 - `source` for days: "manual" (ticked on Your year), "mindful" (mindful minutes in Apple Health, or SirisOS's breathing
   tools), "gym" (a SirisGym workout), "run" (a run in Apple Health). Ticks by hand count on top of any source.

@@ -39,7 +39,7 @@ export interface YearGoal {
   days_gone?: number;
   entry?: "day" | "amount";
   per?: "year" | "week" | "month" | "share";
-  /** NEXT_VERSION: what's counted one at a time: nights, for something done at night. */
+  /** 12.79.0: what's counted one at a time: nights, for something done at night. */
   each?: "day" | "night";
   today_logged?: number;
   /** 12.53: the year hasn't started (YYYY-01-01): no progress is recorded or shown until then. */

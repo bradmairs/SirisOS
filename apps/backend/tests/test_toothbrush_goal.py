@@ -1,4 +1,4 @@
-"""NEXT_VERSION: the 2027 electric toothbrush goal: at least 80% of nights, counted from Apple Health."""
+"""12.79.0: the 2027 electric toothbrush goal: at least 80% of nights, counted from Apple Health."""
 
 from __future__ import annotations
 
