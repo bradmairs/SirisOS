@@ -8,14 +8,32 @@ import { Glass } from "../components/Glass";
 import { Sheet } from "../components/Sheet";
 import { FitnessLine, VideosCard } from "./GymCards";
 import { EditExerciseSheet, ExerciseFixesCard, FixSetsForm, HelperMuscles } from "./GymReview";
+import { searchExercises, words } from "../lib/exerciseSearch";
 import { EQUIPMENT, MUSCLES, fmtDay, kg, setsOf } from "./GymShared";
 
 /** SETSTRA's Exercises tab and an exercise's sheet (split out of Gym.tsx in 8.9). */
 
+/** What a search finds under the muscle picked, and how many more it finds under the others (NEXT_VERSION). */
+function found(q: string, muscle: string, exercises: Exercise[]) {
+  const all = searchExercises(q, exercises);
+  const shown = muscle ? all.filter((e) => e.primary === muscle) : all;
+  return { shown, hidden: words(q).length ? all.length - shown.length : 0 };
+}
+
+/** Above a search's results: nothing found, or the ones the muscle picked is hiding, a tap away (NEXT_VERSION). */
+function SearchRest({ shown, hidden, muscle, onAll }: { shown: number; hidden: number; muscle: string; onAll: () => void }) {
+  return (
+    <>
+      {!shown && <p className="muted" role="status">{hidden ? `Nothing under ${muscle}.` : "No exercises found."}</p>}
+      {hidden > 0 && <button type="button" className="chip chip--button" style={{ alignSelf: "flex-start", textTransform: "none" }} onClick={onAll}>Show {hidden} more outside {muscle}</button>}
+    </>
+  );
+}
+
 export function ExercisePicker({ exercises, onPick, onClose }: { exercises: Exercise[]; onPick: (e: Exercise) => void; onClose: () => void }) {
   const [q, setQ] = useState("");
   const [muscle, setMuscle] = useState("");
-  const shown = exercises.filter((e) => (!muscle || e.primary === muscle) && (!q || e.name.toLowerCase().includes(q.toLowerCase())));
+  const { shown, hidden } = found(q, muscle, exercises);
   return (
     <Sheet label="Pick an exercise" onClose={onClose}>
       <div className="stack" style={{ gap: 8 }}>
@@ -23,6 +41,7 @@ export function ExercisePicker({ exercises, onPick, onClose }: { exercises: Exer
         <div className="row career-views" style={{ flexWrap: "wrap" }}>
           {["", ...MUSCLES].map((m) => <button key={m || "all"} type="button" className={`chip chip--button ${muscle === m ? "chip--active" : ""}`} onClick={() => setMuscle(m)}>{m || "All"}</button>)}
         </div>
+        <SearchRest shown={shown.length} hidden={hidden} muscle={muscle} onAll={() => setMuscle("")} />
         <List className="items gym-picker">
           {shown.map((e) => (
             <li key={e.id} className="item"><button type="button" className="item__text house__pick" onClick={() => onPick(e)}>
@@ -39,7 +58,7 @@ export function ExercisesView({ g, onChange }: { g: Gym; onChange: () => void })
   const [muscle, setMuscle] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const shown = g.exercises.filter((e) => (!muscle || e.primary === muscle) && (!q || e.name.toLowerCase().includes(q.toLowerCase())));
+  const { shown, hidden } = found(q, muscle, g.exercises);
   return (
     <>
     <ExerciseFixesCard onChange={onChange} />
@@ -51,6 +70,7 @@ export function ExercisesView({ g, onChange }: { g: Gym; onChange: () => void })
       <div className="row career-views" style={{ flexWrap: "wrap" }}>
         {["", ...MUSCLES].map((m) => <button key={m || "all"} type="button" className={`chip chip--button ${muscle === m ? "chip--active" : ""}`} onClick={() => setMuscle(m)}>{m || "All"}</button>)}
       </div>
+      <SearchRest shown={shown.length} hidden={hidden} muscle={muscle} onAll={() => setMuscle("")} />
       <List className="items">
         {shown.map((e) => (
           <li key={e.id} className="item"><button type="button" className="item__text house__pick" onClick={() => setOpen(e.id)}>
