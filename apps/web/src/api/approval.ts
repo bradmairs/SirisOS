@@ -1,4 +1,4 @@
-/** NEXT_VERSION: SirisAI can stop and ask for something typed before it goes on: its approval PIN ("pin_required"), or a server's
+/** 12.85.0: SirisAI can stop and ask for something typed before it goes on: its approval PIN ("pin_required"), or a server's
  * sudo password ("sudo_required"). `withApproval` asks for it (components/SecretPrompt.tsx) and sends the same request again.
  *
  * What's typed is only ever in memory, for that one request: never stored, never in the offline queue, never in an address. */

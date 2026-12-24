@@ -2066,7 +2066,7 @@ textarea.field.cron-mono { height: auto; padding: 10px 12px; resize: vertical; l
 .news-picture img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
 .news-picture figcaption { margin-top: 4px; font-size: 12px; opacity: .7; }
 
-/* Quick buttons for each server (NEXT_VERSION) */
+/* Quick buttons for each server (12.85.0) */
 .server-buttons { flex-wrap: wrap; row-gap: 8px; }
 .server-buttons__row { flex: 1 0 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); gap: 8px; }
 .server-buttons__button { display: grid; justify-items: center; gap: 4px; padding: 10px 4px; min-height: 56px; border: 0; border-radius: 14px; font: inherit; font-size: 12px; font-weight: 600; color: var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); cursor: pointer; }

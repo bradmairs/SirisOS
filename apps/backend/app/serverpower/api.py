@@ -1,14 +1,14 @@
 """The servers' buttons (12.83.0), through SirisAI, which does them over SSH and says when a server is back.
 
     GET  /api/v1/server-power                    the servers SirisAI can reach, whether each answers, and what can be done to it
-    GET  /api/v1/server-power/{server}/controls  NEXT_VERSION: its services, failed first, and a restart or shutdown that's waiting
+    GET  /api/v1/server-power/{server}/controls  12.85.0: its services, failed first, and a restart or shutdown that's waiting
     POST /api/v1/server-power                    {key, server, action}: reboot, shutdown (now or after delay_minutes), cancel,
                                                  wake, updates (install them) or service (restart `service`)
 
 Guarded like a cron change: `key` comes from a fresh 2FA code (POST /api/v1/cron/unlock) and lasts 10 minutes. Each one is
 in the terminal's activity list. SirisAI reports a failure itself, and that's passed on in its words.
 
-NEXT_VERSION: when SirisAI wants its PIN, or the server wants its sudo password, the answer is a 403 starting "pin_required"
+12.85.0: when SirisAI wants its PIN, or the server wants its sudo password, the answer is a 403 starting "pin_required"
 or "sudo_required"; the page asks, and sends the same thing again with it. Neither is ever kept, logged or in the activity list.
 """
 

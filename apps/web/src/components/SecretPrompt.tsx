@@ -3,7 +3,7 @@ import { KeyRound } from "lucide-react";
 import { setPromptHost, type Asking } from "../api/approval";
 import { Sheet } from "./Sheet";
 
-/** NEXT_VERSION: asks for SirisAI's PIN or a server's sudo password when something needs it (api/approval.ts). One on the page,
+/** 12.85.0: asks for SirisAI's PIN or a server's sudo password when something needs it (api/approval.ts). One on the page,
  * over whatever asked. What's typed goes straight to the request that asked and is cleared; the browser isn't asked to save it. */
 export function SecretPrompt() {
   const [asking, setAsking] = useState<Asking | null>(null);
