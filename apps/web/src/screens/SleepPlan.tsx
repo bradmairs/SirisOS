@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { BedDouble, Coffee, Lightbulb, Moon, Smile, Sunrise } from "lucide-react";
 import { ShowMoreToggle } from "../components/ShowMore";
-import { health, type Health, type RestedToday, type SleepPlan, type SleepTags } from "../api/health";
+import { health, type Health, type RestedToday, type SleepPlan, type SleepTag, type SleepTags } from "../api/health";
 import { refreshResource, useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
 import { SeenMark } from "../components/Smart";
@@ -179,7 +179,8 @@ export function RestedCard({ h }: { h: Health }) {
 
 /** 12.62: yesterday's tags, as Oura asks each morning. Ticked from Apple Health where it knows (marked), and a tap sets
  * one: SirisAI weighs each against the next night's sleep, readiness and how rested you felt.
- * 12.73: the ones you use most show, and the rest open below. A tag never used goes by itself, and one is offered instead. */
+ * 12.73: the ones you use most show, and the rest open below. A tag never used goes by itself, and one is offered instead.
+ * NEXT_VERSION: last night's own (awake over an hour, how many wake-ups) come first, with a line saying why. */
 export function YesterdayTags() {
   const res = useResource<SleepTags>("health:tags", () => health.tags(), { staleMs: 60_000 });
   const [busy, setBusy] = useState<string | null>(null);
@@ -195,23 +196,34 @@ export function YesterdayTags() {
   }
   const flip = (key: string, on: boolean) => run(key, () => health.setTags({ [key]: on }, d!.date), "Couldn't save that.");
   const change = (key: string, action: "add" | "decline") => run(key, () => health.changeTagList(key, action), "Couldn't change your tags.");
-  const front = d.tags.filter((t) => t.front !== false);
-  const rest = d.tags.filter((t) => t.front === false);
+  const night = d.tags.filter((t) => t.night);
+  const evening = d.tags.filter((t) => !t.night);
+  const front = evening.filter((t) => t.front !== false);
+  const rest = evening.filter((t) => t.front === false);
   const shown = open ? [...front, ...rest] : front;
   const ticked = rest.filter((t) => t.on).length;
   const removed = d.removed ?? [];
   const more = rest.length ? `Show ${rest.length} more${ticked ? ` (${ticked} ticked)` : ""}` : "Show removed tags";
+  const chips = (tags: SleepTag[], label: string) => (
+    <div className="row" role="group" aria-label={label} style={{ gap: 6, flexWrap: "wrap" }}>
+      {tags.map((t) => (
+        <button key={t.key} type="button" className={`chip chip--button ${t.on ? "chip--active" : ""}`} aria-pressed={t.on} disabled={busy != null}
+          title={t.source === "apple_health" ? "From Apple Health: tap to change" : undefined} onClick={() => void flip(t.key, !t.on)}>
+          {t.label}{t.source === "apple_health" ? " ·" : ""}
+        </button>
+      ))}
+    </div>
+  );
   return (
     <div className="stack" data-tool="evening-tags" style={{ gap: 6 }}>
+      {night.length > 0 && (
+        <>
+          <p className="muted" style={{ margin: 0, fontSize: 14 }}>Last night:{d.night ? ` ${d.night}` : ""}</p>
+          {chips(night, "Last night's tags")}
+        </>
+      )}
       <p className="muted" style={{ margin: 0, fontSize: 14 }}>Yesterday:</p>
-      <div className="row" role="group" aria-label="Yesterday's tags" style={{ gap: 6, flexWrap: "wrap" }}>
-        {shown.map((t) => (
-          <button key={t.key} type="button" className={`chip chip--button ${t.on ? "chip--active" : ""}`} aria-pressed={t.on} disabled={busy != null}
-            title={t.source === "apple_health" ? "From Apple Health: tap to change" : undefined} onClick={() => void flip(t.key, !t.on)}>
-            {t.label}{t.source === "apple_health" ? " ·" : ""}
-          </button>
-        ))}
-      </div>
+      {chips(shown, "Yesterday's tags")}
       {open && removed.length > 0 && (
         <>
           <p className="muted" style={{ margin: 0, fontSize: 14 }}>Removed, as you never use them. Tap to put one back:</p>
@@ -231,7 +243,7 @@ export function YesterdayTags() {
           <button type="button" className="chip chip--button" disabled={busy != null} aria-label={`Never suggest ${d.suggest.label}`} onClick={() => void change(d.suggest!.key, "decline")}>No thanks</button>
         </div>
       )}
-      {shown.some((t) => t.on && t.source === "apple_health") && <p className="muted" style={{ margin: 0, fontSize: 12 }}>· ticked from Apple Health. Tap any to change it.</p>}
+      {[...night, ...shown].some((t) => t.on && t.source === "apple_health") && <p className="muted" style={{ margin: 0, fontSize: 12 }}>· ticked from Apple Health. Tap any to change it.</p>}
       {error && <p className="error-banner" role="alert" style={{ margin: 0 }}>{error}</p>}
     </div>
   );
@@ -261,16 +273,23 @@ export function RestedLearningCard({ h }: { h: Health }) {
 export function SleepFactorsCard({ h }: { h: Health }) {
   const f = h.sleep_plan?.factors;
   if (!f) return null;
-  const costing = f.factors.filter((x) => x.costs && x.text).slice(0, 4);
-  const helping = f.factors.filter((x) => !x.costs && x.text && x.weight >= 1).slice(0, 2);
+  const costing = f.factors.filter((x) => x.costs && x.text && !x.night).slice(0, 4);
+  const helping = f.factors.filter((x) => !x.costs && x.text && x.weight >= 1 && !x.night).slice(0, 2);
+  const nights = f.factors.filter((x) => x.night && x.costs && x.text && x.weight >= 1).slice(0, 3);
   return (
     <Glass as="section" className="widget" style={card} aria-label="What's costing your sleep">
       <header className="widget__head"><BedDouble aria-hidden="true" /><span>What's costing your sleep</span></header>
-      {costing.length === 0 && helping.length === 0 && <p className="muted" style={{ margin: 0 }}>{f.text}</p>}
+      {costing.length === 0 && helping.length === 0 && nights.length === 0 && <p className="muted" style={{ margin: 0 }}>{f.text}</p>}
       {costing.length > 0 && (
         <ul style={{ margin: 0, paddingLeft: 18 }}>
           {costing.map((x) => <li key={x.factor}>{x.text} <span className="muted" style={{ fontSize: 13 }}>({x.evenings} evenings)</span></li>)}
         </ul>
+      )}
+      {nights.length > 0 && (
+        <>
+          <p className="muted" style={{ margin: 0, fontSize: 14 }}>In the night:</p>
+          <ul style={{ margin: 0, paddingLeft: 18 }}>{nights.map((x) => <li key={x.factor}>{x.text}</li>)}</ul>
+        </>
       )}
       {helping.length > 0 && (
         <>
@@ -278,7 +297,7 @@ export function SleepFactorsCard({ h }: { h: Health }) {
           <ul style={{ margin: 0, paddingLeft: 18 }}>{helping.map((x) => <li key={x.factor}>{x.text}</li>)}</ul>
         </>
       )}
-      {(costing.length > 0 || helping.length > 0) && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Patterns in your data over the last two months, not proof of cause.</p>}
+      {(costing.length > 0 || helping.length > 0 || nights.length > 0) && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Patterns in your data over the last two months, not proof of cause.</p>}
     </Glass>
   );
 }

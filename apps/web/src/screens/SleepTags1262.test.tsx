@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { jsonResponse, mockFetch, signIn } from "../test/helpers";
 import { clearResources } from "../api/resource";
 import type { Health, RestedLearning, SleepTags } from "../api/health";
-import { RestedLearningCard, YesterdayTags } from "./SleepPlan";
+import { RestedLearningCard, SleepFactorsCard, YesterdayTags } from "./SleepPlan";
 
 describe("12.62: yesterday's tags and what your mornings say", () => {
   beforeEach(() => { localStorage.clear(); clearResources(); signIn(); });
@@ -55,6 +55,31 @@ describe("12.62: yesterday's tags and what your mornings say", () => {
     expect(sent).toEqual([{ key: "steps_10k", action: "decline" }, { key: "travel", action: "add" }]);
     await user.click(screen.getByRole("button", { name: "Show fewer" }));
     expect(screen.queryByRole("button", { name: /Hard day/ })).toBeNull();
+  });
+
+  it("shows last night's tags in their own group with why, and one can be changed", async () => {
+    const page: SleepTags = { date: "2027-01-04", night: "Woke 4 times for 5 minutes or more, the longest 45 min.", tags: [
+      { key: "awake_long", label: "Awake over an hour", on: true, source: "apple_health", front: true, auto: true, night: true },
+      { key: "nap", label: "Nap", on: false, source: null, front: true, auto: true, night: false }] };
+    const calls = mockFetch({ "/api/v1/health/tags": () => jsonResponse(page) });
+    render(<YesterdayTags />);
+    const night = await screen.findByRole("group", { name: "Last night's tags" });
+    expect(within(night).queryByRole("button", { name: "Nap" })).toBeNull();
+    expect(within(screen.getByRole("group", { name: "Yesterday's tags" })).queryByRole("button", { name: /Awake/ })).toBeNull();
+    expect(screen.getByText(/Woke 4 times/)).toBeTruthy();
+    expect(screen.getByText(/ticked from Apple Health/)).toBeTruthy();
+    await userEvent.setup().click(within(night).getByRole("button", { name: /Awake over an hour/ }));
+    await waitFor(() => expect(calls.some((c) => c.init?.method === "PUT")).toBe(true));
+    expect(JSON.parse(String(calls.find((c) => c.init?.method === "PUT")!.init.body))).toEqual({ tags: { awake_long: false }, date: "2027-01-04" });
+  });
+
+  it("keeps what happened in the night apart from what you did that evening", () => {
+    const f = (factor: string, text: string, night: boolean) => ({ factor, text, night, evenings: 6, others: 20, sleep_diff_h: -0.5, readiness_diff: -5, rested_diff: -20, weight: 3, costs: true });
+    render(<SleepFactorsCard h={{ sleep_plan: { factors: { text: "", clearest: [], factors: [
+      f("alcohol", "After alcohol you slept 30 minutes less", false), f("you were awake for over an hour", "On nights you were awake for over an hour, you felt 20% less rested", true)] } } } as unknown as Health} />);
+    expect(screen.getByText("In the night:")).toBeTruthy();
+    expect(screen.getAllByRole("listitem").map((x) => x.textContent)).toEqual([
+      "After alcohol you slept 30 minutes less (6 evenings)", "On nights you were awake for over an hour, you felt 20% less rested"]);
   });
 
   it("says how readiness and sleep line up with how rested you feel", () => {
