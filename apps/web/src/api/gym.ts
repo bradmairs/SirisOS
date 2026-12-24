@@ -303,7 +303,7 @@ export const gym = {
     const blob = await (await request(`${G}/export.${kind}`)).blob();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `sirisgym-${new Date().toISOString().slice(0, 10)}.${kind}`;
+    a.download = `setstra-${new Date().toISOString().slice(0, 10)}.${kind}`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   },

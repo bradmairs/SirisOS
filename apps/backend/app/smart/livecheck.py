@@ -28,7 +28,7 @@ PHONE: list[dict[str, str]] = [
     {"id": "offline", "title": "Offline", "how": "Menu → More → Offline → Get ready for offline. Then turn on flight mode and open Tasks and Home: they should show what they had."},
     {"id": "offline-sync", "title": "Changes sync when back", "how": "In flight mode, tick a task. Turn flight mode off: the sync bar should say it synced."},
     {"id": "push", "title": "A notification arrives", "how": "Inbox → Notifications → Send a test. It should arrive within a few seconds, with the app closed."},
-    {"id": "return-link", "title": "Back from the Watch Shortcut", "how": "Start a workout from the Watch Shortcut: you should land back in SirisOS (SirisGym → Settings → Return link → Try it)."},
+    {"id": "return-link", "title": "Back from the Watch Shortcut", "how": "Start a workout from the Watch Shortcut: you should land back in SirisOS (SETSTRA → Settings → Return link → Try it)."},
     {"id": "one-at-a-time", "title": "One exercise at a time", "how": "In a workout, switch to One at a time and swipe between exercises."},
     {"id": "faint", "title": "Last time's numbers, faintly", "how": "Start a workout: the weight and reps boxes show last session's numbers faintly; tick a set without typing."},
     {"id": "fix-it", "title": "Fix it on a real card", "how": "Next time Needs You shows a problem card, tap Fix it and see what it says."},

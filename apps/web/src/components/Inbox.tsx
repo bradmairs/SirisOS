@@ -1,7 +1,7 @@
 import { List } from "./List";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SeenMark } from "./Smart";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { keep, unreachable } from "../api/outbox";
 import { AlertTriangle, ArrowUpRight, Bell, CheckCircle2, Clock, Inbox as InboxIcon, Lightbulb, ShieldAlert } from "lucide-react";
 import { inbox } from "../api/hub";
@@ -402,6 +402,11 @@ export function InboxScreen() {
   const { items, act, loaded, connected, fixed, error } = useInbox();
   const [params] = useSearchParams();
   const focus = params.get("focus");
+  const { hash } = useLocation();
+  const settings = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (hash === "#settings" && loaded) settings.current?.scrollIntoView?.({ block: "start" });  // Settings in the menu
+  }, [hash, loaded]);
   useEffect(() => {
     document.title = "Inbox · SirisOS";
   }, []);
@@ -429,7 +434,7 @@ export function InboxScreen() {
       {loaded && focus && !items.some((i) => i.id === focus) && (
         <p className="muted" role="status" style={{ margin: "12px 6px 0" }}>That approval has already been answered or has expired.</p>
       )}
-      <div style={{ marginTop: 18 }}>
+      <div ref={settings} style={{ marginTop: 18, scrollMarginTop: 90 }}>
         <NotificationSettings />
       </div>
     </>

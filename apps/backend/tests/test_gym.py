@@ -289,11 +289,11 @@ def test_a_session_goes_to_sirisai_and_shows_the_watch_workout(client, health):
     client.post("/api/v1/gym/sessions", headers=AUTH, json=session("s1", "2026-11-02", [(80, 8)]))
     sent = health["sent"][-1]
     assert list(sent["workouts"]) == ["2026-11-02"] and sent["workouts"]["2026-11-02"][0]["minutes"] == 65
-    assert sent["workouts"]["2026-11-02"][0]["name"] == "SirisGym: Push"
+    assert sent["workouts"]["2026-11-02"][0]["name"] == "SETSTRA: Push"
     # 07:00 UTC is 18:00 in Melbourne; the Watch workout started at 18:03 local.
     health["workouts"] = [{"date": "2026-11-02", "name": "Traditional Strength Training", "start": "2026-11-02 18:03:00 +1100", "minutes": 61,
                            "kcal": 420, "avg_hr": 118, "max_hr": 161, "source": "health_auto_export"},
-                          {"date": "2026-11-02", "name": "SirisGym: Push", "start": "2026-11-02 18:00:00 +1100", "minutes": 65, "source": "sirisgym"}]
+                          {"date": "2026-11-02", "name": "SETSTRA: Push", "start": "2026-11-02 18:00:00 +1100", "minutes": 65, "source": "sirisgym"}]
     w = client.get("/api/v1/gym/sessions/s1", headers=AUTH).json()["watch"]
     assert w == {"name": "Traditional Strength Training", "start": "2026-11-02 18:03:00 +1100", "minutes": 61, "avg_hr": 118, "max_hr": 161, "kj": 1757}
 

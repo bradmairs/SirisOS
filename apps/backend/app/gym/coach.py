@@ -443,7 +443,7 @@ def as_workouts(doc: GymDoc, day: str) -> dict[str, Any]:
         if t is None or t.date().isoformat() != day:
             continue
         summ = service.summary(doc, s)
-        items.append({"name": f"SirisGym: {s.title}"[:60], "start": t.strftime("%Y-%m-%d %H:%M:%S %z"), "minutes": summ["minutes"] or 45,
+        items.append({"name": f"SETSTRA: {s.title}"[:60], "start": t.strftime("%Y-%m-%d %H:%M:%S %z"), "minutes": summ["minutes"] or 45,
                       "km": None, "kcal": None, "avg_hr": None, "max_hr": None})
     return {"metrics": {day: {}}, "workouts": {day: items}}
 

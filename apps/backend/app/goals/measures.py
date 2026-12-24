@@ -36,7 +36,7 @@ Source = Literal["manual", "mindful", "gym", "run", "brushing"]
 HEALTH_SOURCES = ("mindful", "run", "brushing")  # found in SirisAI's health by day
 
 SOURCE_LABEL = {"manual": "you tick the days", "mindful": "mindful minutes from Apple Health, or a breathing session",
-                "gym": "days with a SirisGym workout", "run": "days with a run in Apple Health",
+                "gym": "days with a SETSTRA workout", "run": "days with a run in Apple Health",
                 "brushing": "an electric toothbrush at night, from Apple Health"}
 
 
@@ -266,7 +266,7 @@ count (a number the person adds to, with a unit, e.g. 12 books), done (done or n
 
 Or a new way, built from: entry "day" (a day it happened) or "amount" (a number added); per "year" (total for the year),
 "week" or "month" (a running average), or "share" (the percentage of days it happened, target in %); direction "at_least" or "at_most"; source for days: "manual", "mindful"
-(meditation, from Apple Health), "gym" (SirisGym workouts), "run" or "brushing" (electric toothbrush at night, from Apple Health); and a unit (e.g. "days a week", "pages").
+(meditation, from Apple Health), "gym" (SETSTRA workouts), "run" or "brushing" (electric toothbrush at night, from Apple Health); and a unit (e.g. "days a week", "pages").
 
 Categories: health, fitness, career, development, finance, relationships, personal.
 
