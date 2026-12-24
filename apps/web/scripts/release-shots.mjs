@@ -19,6 +19,20 @@ const week = { available: true, compared: true, ask: true, today: "2026-12-23", 
   body: [{ part: "waist", label: "Waist", unit: "cm", date: "2026-12-21", value: 82.5, before: 84, since: "2026-11-23", change: -1.5, direction: "down" }],
   notes: [{ key: "waist-lifts", text: "Your waist is down 1.5 cm while your lifts are up about 3.2%.", good: true }] };
 
+/** A drawn plant goes through the camera button, as a photo would. */
+async function scanPlant(page) {
+  const leaves = [[-50, 0], [-20, -60], [10, -90], [40, -40], [65, 10]].map(([turn, y]) => `<g transform="rotate(${turn} 300 520)"><rect x="297" y="${300 + y / 2}" width="6" height="220" fill="#3d7a3a"/><ellipse cx="300" cy="${220 + y / 2}" rx="72" ry="110" fill="#2f8f46"/></g>`).join("");
+  const drawing = await page.context().newPage();
+  await drawing.setViewportSize({ width: 600, height: 700 });
+  await drawing.setContent(`<meta name="viewport" content="width=600"><body style="margin:0;background:#d8d2c4"><svg width="600" height="700"><rect x="205" y="515" width="190" height="150" rx="16" fill="#b5653a"/>${leaves}</svg>`);
+  const buffer = await drawing.screenshot({ type: "jpeg" });
+  await drawing.close();
+  await page.getByRole("button", { name: "Add a plant" }).click();
+  await page.getByLabel("Photograph the plant").setInputFiles({ name: "plant.jpg", mimeType: "image/jpeg", buffer });
+  await page.getByText(/Looks like/).waitFor();
+  await page.getByRole("radio", { name: "Inside" }).click();
+}
+
 /** `card` is the accessible name of the part to picture; `now` a date to pretend it is; `api` answers instead of the usual sample data. */
 const SHOTS = [
   { name: "toothbrush-goal", at: "/year", card: /goals/i, now: "2027-01-12T20:30:00", api: { "/api/v1/goals": { year: 2027, today: "2027-01-12", through_year: 3, set_them: false, goals: [nights], measures: [],
@@ -26,6 +40,9 @@ const SHOTS = [
   { name: "your-week-together", at: "/health", card: "Your week, together", api: { "/api/v1/health/week": week } },
   { name: "body-measurements", at: "/gym?view=progress", card: /^body/i },
   { name: "keyboard-shortcuts", at: "/", card: "Keyboard shortcuts", wide: true, before: (page) => page.keyboard.press("?") },
+  { name: "plants-scan", at: "/plants", card: "Add a plant", before: scanPlant, api: { "/api/v1/plants/scan": { name: "Swiss cheese plant", species: "Monstera deliciosa", sure: "medium",
+    others: ["Split-leaf philodendron", "Pothos"], thirst: "medium", light: "Bright, out of direct sun", tip: "Wipe the leaves now and then." } } },
+  { name: "plants-water-today", at: "/plants", card: "Water today" },
   { name: "whats-new-pictures", at: "/", card: "What's new", api: { "/api/v1/updates/new": { version: "12.79.0", since: "12.77.0", items: [
     { version: "12.78.0", headline: "Your week, together: recovery, training, sleep and body side by side", points: ["Your week, together", "It points out what you'd miss"],
       pictures: [{ name: "your-week-together.jpg", alt: "Your week, together" }] }] } } },

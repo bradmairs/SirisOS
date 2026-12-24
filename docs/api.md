@@ -898,6 +898,22 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | --- | --- |
 | `GET /api/v1/plan/today` |  |
 
+### `/api/v1/plants`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/plants` |  |
+| `POST /api/v1/plants` |  |
+| `POST /api/v1/plants/damp` |  |
+| `GET /api/v1/plants/lookup` |  |
+| `GET /api/v1/plants/photos/{photo}` |  |
+| `POST /api/v1/plants/scan` |  |
+| `PUT /api/v1/plants/settings` |  |
+| `POST /api/v1/plants/watered` |  |
+| `DELETE /api/v1/plants/{plant_id}` |  |
+| `PATCH /api/v1/plants/{plant_id}` |  |
+| `POST /api/v1/plants/{plant_id}/photo` |  |
+
 ### `/api/v1/power`
 
 | Route | What it does |

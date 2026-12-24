@@ -85,6 +85,7 @@ const QUEUEABLE: [RegExp, string][] = [
   [/^\/api\/v1\/career\/cpd/, "CPD"],
   [/^\/api\/v1\/goals(\/|$)/, "Goals"],
   [/^\/api\/v1\/(weekend\/routes|bins|garden\/watered|catchups)/, "Around the week"],
+  [/^\/api\/v1\/plants\/(watered|damp)$/, "Watering plants"],
   [/^\/api\/v1\/travel(\/|$)/, "Trips"],
   [/^\/api\/v1\/review(\/|$)/, "Weekly review"],
   [/^\/api\/v1\/(brief\/dismiss|recap\/|resurface\/respond|brain\/debrief\/)/, "A card on Home"],

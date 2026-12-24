@@ -143,6 +143,10 @@ export const FIXTURES = [
       route: { id: "r1", name: "You Yangs loop", kind: "hike", hours: 2.5, km: 9, link: null, notes: "" } },
       { date: "2026-11-29", start: "14:00", end: "17:00", hours: 3, low_c: 20, high_c: 23, rain_chance: 10, conditions: "partly cloudy", score: 7,
       route: { id: "r1", name: "You Yangs loop", kind: "hike", hours: 2.5, km: 9, link: null, notes: "" } }] }],
+  ["/api/v1/plants", { today: "2026-11-21", season: "spring", due: ["a", "b"], settings: { on: true, at: "08:00" },
+    cycles: Object.fromEntries([["dry", 21, 14], ["low", 16, 8], ["medium", 9, 5], ["high", 5, 2]].map(([t, i, o]) => [t, { inside: { summer: i - 1, autumn: i, winter: i + 3, spring: i }, outside: { summer: o - 1, autumn: o, winter: o + 3, spring: o } }])),
+    plants: [["a", "Swiss cheese plant by the kitchen window", "inside", 9, -1, "due", ""], ["b", "Lemon tree", "outside", 5, 0, "due", "A day early: it's 33° today."], ["c", "Rose", "outside", 5, 0, "rain", "Rain's coming (9 mm in the next two days)."], ["d", "Snake plant", "inside", 16, 11, "ok", ""]]
+      .map(([id, name, place, every, days, state, why]) => ({ id, name, species: "", place, thirst: "medium", every_days: null, every, recommended: every, rain: true, light: "", notes: "", last_watered: "2026-11-12", snoozed_until: null, photo: null, due_on: "2026-11-21", days, state, why })) }],
   ["/api/v1/garden", { on: true, protocol: "Water the garden", last_watered: "2026-11-18", water: true, why: "Dry for days and none coming: give it a good drink.", past_mm: 0, coming_mm: 0, high_c: 27 }],
   ["/api/v1/fuel", { settings: { on: true, weekday: 2, leave: "06:00", fuel_type: "U91", first_km: 30, off_route_km: 1.5, destination: { name: "Shepparton", lat: -36.38, lon: 145.4 }, home: null },
     configured: true, attribution: "© State of Victoria accessed via the Victorian Government Service Victoria Platform", for: "2026-11-25",

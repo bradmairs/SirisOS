@@ -45,6 +45,7 @@ import { RecapCard } from "./RecapCard";
 import { AwayCard, GoalsPaceCard, PatternsCard, PlanCard } from "./Assist";
 import { usage as homeUsage, type Usage } from "../api/assist";
 import { inPrepFrame } from "../api/prepare";
+import { PlantsHomeCard } from "./Plants";
 import { BedroomCard, BinsCard, CatchupsCard, FuelCard, GardenCard, WatchTonightCard, WeekendCard } from "./Routines";
 
 /** 9.4: cards from big screens load when Home shows them, not with the app: Home used to pull in all of Health
@@ -306,6 +307,7 @@ export function Home() {
     { id: "fuel", label: "Fuel on the way", node: !hideMine && <FuelCard /> },
     { id: "bins", label: "Bin night", node: !hideMine && <BinsCard /> },
     { id: "garden", label: "Garden", node: !hideMine && <GardenCard /> },
+    { id: "plants", label: "Plants to water", node: !hideMine && <PlantsHomeCard /> },
     { id: "dinner", label: "Dinner tonight", node: !hideMine && <TonightCard /> },
     { id: "watch", label: "Watch tonight", node: !hideMine && <WatchTonightCard /> },
     { id: "bedroom", label: "Bedroom before bed", node: !hideMine && <BedroomCard /> },

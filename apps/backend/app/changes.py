@@ -53,6 +53,7 @@ FILES: dict[str, tuple[str, str, str]] = {
     "trips.json": ("SIRISOS_TRIPS_PATH", "Trips", "/travel"),
     "gifts.json": ("SIRISOS_GIFTS_PATH", "Gift ideas", "/gifts"),
     "garden.json": ("SIRISOS_GARDEN_PATH", "Garden", "/week"),
+    "plants.json": ("SIRISOS_PLANTS_PATH", "Plants", "/plants"),
     "bins.json": ("SIRISOS_BINS_PATH", "Bins", "/week"),
     "weekend.json": ("SIRISOS_WEEKEND_PATH", "Weekend", "/week"),
     "decisions.json": ("SIRISOS_DECISIONS_PATH", "Decisions", "/life"),
@@ -74,7 +75,7 @@ FILES: dict[str, tuple[str, str, str]] = {
 # Bookkeeping on an item that isn't worth a line of its own.
 QUIET = {"reminded_for", "snoozes", "triaged", "updated_at", "updated", "seen_at", "ai_pending", "synced", "synced_at", "checked_at", "line_id", "rev"}
 QUIET_KEYS = {"_marks", "deduped", "dupes_removed", "seeded", "pushed", "notes_seen", "running", "counts", "updated_at", "cleaned_empty", "import_times_local",
-              "import_titles", "muscles_filled", "made", "gps", "trip_days"}
+              "import_titles", "muscles_filled", "rained_on", "made", "gps", "trip_days"}
 PRIVATE = {"mind.json": ("journal", "sessions", "clarity")}
 _DATE = re.compile(r"^\d{4}(-\d{2}){0,2}$")
 _NAMES = ("title", "name", "what", "description", "label", "exercise", "item", "purpose", "text", "date")

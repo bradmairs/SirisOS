@@ -25,6 +25,7 @@ const SHOWS: Record<string, string[]> = {
   garden: ["routines", "home:context"],
   bins: ["routines", "home:context"],
   weekend: ["routines"],
+  plants: ["plants"],
   timesheet: ["work", "home:context"],
   "tax-car": ["tax-car", "car", "tax"],
   "running-costs": ["costs"],
