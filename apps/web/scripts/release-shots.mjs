@@ -61,6 +61,8 @@ const SHOTS = [
   }, api: { "/api/v1/cron/unlock": { key: "k", expires_in: 600 }, "/api/v1/server-power": { available: true, set_up: true, two_factor: true, servers: [
     { name: "server", host: "192.0.2.10", up: true, last_ok: null, actions: ["reboot"] }] } },
     refuse: { "/api/v1/server-power": "sudo_required: server needs sam's password to restart it.\nTo not be asked, add a rule." } },
+  { name: "last-night-tags", at: "/", card: "How rested do you feel?", now: "2027-01-05T07:10:00",
+    api: { "/api/v1/health/rested": { date: "2027-01-05", available: true, today: null } } },
   { name: "ups", at: "/status", card: "UPS", api: { "/api/v1/ups": { set_up: true, host: "192.0.2.20", answering: true, error: null, at: "2026-12-24T08:00:00+00:00", cut: null, listening: ["192.0.2.20", "192.0.2.10"],
     now: { state: "mains", low: false, charging: false, replace_battery: false, overloaded: false, model: "Sample UPS 900", charge: 100, minutes_left: 46, load: 11, watts: 50, volts: 235 },
     cuts: [{ start: "2026-12-12T09:14:00+00:00", minutes: 12, charge: 71 }, { start: "2026-11-03T16:40:00+00:00", minutes: 1, charge: 98 }] } } },
