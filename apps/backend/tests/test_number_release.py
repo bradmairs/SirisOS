@@ -52,6 +52,12 @@ def test_each_note_gets_its_own_number_oldest_first(tmp_path: Path) -> None:
     assert (repo / "VERSION").read_text() == "12.10.1\n"
 
 
+def test_a_picture_gets_its_whole_address_for_the_github_release(tmp_path: Path) -> None:
+    repo = _repo(tmp_path, {"a.md": "kind: fix\n\n**A new look**\n\n![The card](images/card.jpg)\n"})
+    nr.number(repo)
+    assert "![The card](https://raw.githubusercontent.com/bradmairs/SirisOS/main/docs/releases/images/card.jpg)" in (repo / "docs/releases/12.9.4.md").read_text()
+
+
 def test_never_writes_over_another_releases_notes(tmp_path: Path) -> None:
     repo = _repo(tmp_path, {"a.md": "kind: fix\n\n- Something was fixed\n"}, {"docs/releases/12.9.4.md": "theirs\n"})
     assert nr.number(repo) == "12.9.5"

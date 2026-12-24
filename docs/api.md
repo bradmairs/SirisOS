@@ -1239,7 +1239,8 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | Route | What it does |
 | --- | --- |
 | `GET /api/v1/updates` | The running version against main's on GitHub, and the last update's log. |
-| `GET /api/v1/updates/new` | What arrived since you last pressed "Got it": each version's headline and points (Home's What's new card). |
+| `GET /api/v1/updates/new` | What arrived since you last pressed "Got it": each version's headline, points and pictures (Home's What's new card). |
+| `GET /api/v1/updates/new/pictures/{name}` | A picture from a release note, by its name in What's new. |
 | `POST /api/v1/updates/new/seen` | Got it: the card goes, on every device, until the next update. |
 
 ### `/api/v1/wall`

@@ -29,6 +29,7 @@ KINDS = ("fix", "feature", "section")
 TOKEN = "NEXT_VERSION"
 WORKFLOWS = ".github/workflows/"  # GitHub never lets the workflow's own token change these, so the number can't go there
 # These explain the token, so it stays in them.
+PICTURES = "https://raw.githubusercontent.com/bradmairs/SirisOS/main/docs/releases/images/"
 KEEP = {"scripts/number_release.py", "scripts/bump-version.sh", "docs/releases.md", "CLAUDE.md",
         "apps/backend/tests/test_number_release.py"}
 
@@ -98,6 +99,8 @@ def number(root: Path = ROOT) -> str | None:
     for rel in (f for f in found.split("\0") if f and f not in KEEP | others and not f.startswith(WORKFLOWS)):
         _fill(root, rel, version, not_ours)
     _, body = read(note)
+    # The GitHub release is made from this text, and a picture there needs its whole address.
+    body = body.replace("](images/", f"]({PICTURES}")
     (root / f"docs/releases/{version}.md").write_text(f"# SirisOS {version}\n\n{body}\n")
     note.unlink()
     (root / "VERSION").write_text(version + "\n")

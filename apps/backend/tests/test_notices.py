@@ -85,13 +85,44 @@ def notes(monkeypatch, tmp_path):
 def test_whats_new_is_what_came_since(notes):
     c = TestClient(app)
     first = c.get("/api/v1/updates/new").json()  # the first time: only this version, not years of them
-    assert first["items"] == [{"version": "13.10.0", "headline": "Ten.", "points": ["First thing"]}]
+    assert first["items"] == [{"version": "13.10.0", "headline": "Ten.", "points": ["First thing"], "pictures": []}]
     from app.services import json_store
 
     json_store.write(news._path(), {"seen": "13.2.0"})
     assert [i["version"] for i in c.get("/api/v1/updates/new").json()["items"]] == ["13.10.0", "13.9.0"]
     assert c.post("/api/v1/updates/new/seen").json()["items"] == []
     assert c.get("/api/v1/updates/new").json()["items"] == []
+
+
+def test_whats_new_has_the_notes_pictures(notes, tmp_path):
+    (tmp_path / "images").mkdir()
+    (tmp_path / "images" / "ten.jpg").write_bytes(b"\xff\xd8picture")
+    (tmp_path / "secret.jpg").write_bytes(b"no")
+    (tmp_path / "13.10.0.md").write_text(
+        "# SirisOS 13.10.0\n\n![Ten, on Home](images/ten.jpg)\n\n**Ten.**\n\n- **First thing.** More.\n\n![Not there](images/gone.jpg)\n"
+        "![Whole address](https://raw.example.com/images/ten.jpg)\n\n**For the record**\n\n![Not this](images/ten.jpg)\n")
+    c = TestClient(app)
+    [item] = c.get("/api/v1/updates/new").json()["items"]
+    assert item == {"version": "13.10.0", "headline": "Ten.", "points": ["First thing"],
+                    "pictures": [{"name": "ten.jpg", "alt": "Ten, on Home"}, {"name": "ten.jpg", "alt": "Whole address"}]}
+    got = c.get("/api/v1/updates/new/pictures/ten.jpg")
+    assert got.status_code == 200 and got.headers["content-type"] == "image/jpeg" and got.content == b"\xff\xd8picture"
+    assert c.get("/api/v1/updates/new/pictures/gone.jpg").status_code == 404
+    for name in ("..%2Fsecret.jpg", "13.10.0.md", "TEN.jpg"):
+        assert c.get(f"/api/v1/updates/new/pictures/{name}").status_code in (404, 422)
+
+
+def test_every_picture_in_the_real_notes_is_there_and_small():
+    found = set()
+    for note in [*news.notes_dir().glob("*.md"), *news.notes_dir().glob("next/*.md")]:
+        for line in note.read_text(encoding="utf-8").split("**For the record**")[0].splitlines():
+            if line.startswith("!["):
+                m = news._PICTURE_LINE.match(line)
+                assert m and m.group(1), f"{note.name}: {line}"
+                path = news.picture(m.group(2))
+                assert path and path.stat().st_size < 250_000, f"{note.name}: {line}"
+                found.add(path.name)
+    assert found == {p.name for p in (news.notes_dir() / "images").iterdir()}, "a picture no note uses"
 
 
 def test_the_real_notes_can_be_read():
