@@ -58,9 +58,11 @@ def read(text: str) -> dict[str, Any]:
 
 
 def picture(name: str) -> Path | None:
-    """A release note's picture, or None. The name is matched whole, so it can't leave the folder."""
-    path = notes_dir() / "images" / name
-    return path if re.match(PICTURE, name) and path.is_file() else None
+    """A release note's picture, or None. It's picked from the files in the folder, so a name never makes a path."""
+    folder = notes_dir() / "images"
+    if not folder.is_dir():
+        return None
+    return next((p for p in folder.iterdir() if p.name == name and re.match(PICTURE, p.name) and p.is_file()), None)
 
 
 def _version(value: Any) -> str | None:
