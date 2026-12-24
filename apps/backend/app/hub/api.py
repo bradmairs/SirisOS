@@ -4,14 +4,16 @@ to SirisOS and no app credential reaches a device."""
 
 from __future__ import annotations
 
+import json
 from typing import Annotated, Any, Literal
 
 import httpx
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Path, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, Response, StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 
 from app.auth import require_user
+from app.hub import sirisai_api
 from app.hub.connectors.sirisai import SirisAIConnector
 from app.hub.guest import guest_mode, hide_personal
 from app.hub.service import Hub, get_hub, make_client, shared_client, test_mode
@@ -156,6 +158,9 @@ class ConfirmRequest(BaseModel):
     arguments: dict[str, Any] = Field(default_factory=dict)
     # Continue a planner turn past the confirmed step (SirisAI ConfirmToolRequest).
     use_planner: bool = False
+    # What SirisAI asked for before it runs this: its PIN, or a server's sudo password. Passed on, never kept.
+    pin: str | None = Field(default=None, max_length=32)
+    sudo_password: SecretStr | None = Field(default=None, max_length=256)
 
 
 async def _stream(
@@ -181,6 +186,12 @@ async def _stream(
         text = (await upstream.aread()).decode(errors="replace")
         await upstream.aclose()
         await client.aclose()
+        try:
+            said = str(json.loads(text).get("detail"))
+        except (ValueError, AttributeError):
+            said = ""
+        if upstream.status_code == 403 and sirisai_api.asks(said):
+            raise HTTPException(status_code=403, detail=f"SirisAI: {said}")
         raise HTTPException(status_code=502, detail=f"SirisAI: HTTP {upstream.status_code} {text[:300]}")
 
     async def relay():
@@ -209,7 +220,8 @@ async def chat_stream(request: ChatRequest, connector: SirisAIConnector = Depend
 
 @router.post("/assistant/chat/confirm/stream", tags=["assistant"])
 async def confirm_stream(request: ConfirmRequest, connector: SirisAIConnector = Depends(_sirisai)) -> StreamingResponse:
-    return await _stream(connector, "/siris/chat/confirm/stream", request.model_dump())
+    return await _stream(connector, "/siris/chat/confirm/stream",
+                         sirisai_api.with_secrets(request.model_dump(exclude={"pin", "sudo_password"}), request.pin, request.sudo_password))
 
 
 @router.get("/assistant/conversations", tags=["assistant"])

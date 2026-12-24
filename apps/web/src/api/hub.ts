@@ -1,3 +1,4 @@
+import { answer, askingFor, type Secrets } from "./approval";
 import { api, json, request } from "./client";
 import { noteWithCopy, searchWithCopy } from "./offlineNotes";
 import { readEvents } from "./sse";
@@ -97,9 +98,20 @@ export const brain = {
 /** The inbox (ADR 110): SirisAI's attention feed plus SirisOS's own items. */
 export const inbox = {
   list: () => api<Inbox>("/api/v1/attention"),
-  /** `pin`: SirisAI's approval PIN, when it asks for one (a 403 "pin_required"). */
-  act: (id: string, action: string, pin?: string) =>
-    api<{ item: Partial<InboxItem> & { id: string }; result: unknown }>(`/api/v1/attention/${encodeURIComponent(id)}/act`, json(pin ? { action, pin } : { action })),
+  /** `pin`: SirisAI's approval PIN, when it asks for one (a 403 "pin_required", asked on the card). A server's sudo password is
+   * asked for by the prompt (approval.ts). */
+  act: async (id: string, action: string, pin?: string) => {
+    const secrets: Secrets = pin ? { pin } : {};
+    for (;;) {
+      try {
+        return await api<{ item: Partial<InboxItem> & { id: string }; result: unknown }>(`/api/v1/attention/${encodeURIComponent(id)}/act`, json({ action, ...secrets }));
+      } catch (e) {
+        const message = e instanceof Error ? e.message : String(e);
+        if (!/^(SirisAI: )?sudo_/.test(message)) throw e;
+        await answer(message, secrets, e);
+      }
+    }
+  },
   dismiss: (id: string) => api<{ item: { id: string } }>(`/api/v1/attention/${encodeURIComponent(id)}/dismiss`, { method: "POST" }),
   /** Live: a snapshot first, then each change. Ends when the connection does. */
   async *stream(signal?: AbortSignal): AsyncGenerator<InboxEvent> {
@@ -171,12 +183,34 @@ export const assistant = {
     yield* readEvents<ChatEvent>(response.body);
   },
   async *confirm(conversationId: string, call: PendingToolCall, usePlanner: boolean, signal?: AbortSignal): AsyncGenerator<ChatEvent> {
-    const response = await request("/api/v1/assistant/chat/confirm/stream", {
-      ...json({ conversation_id: conversationId, tool_name: call.name, arguments: call.arguments, use_planner: usePlanner }),
-      signal,
-    });
-    if (!response.body) return;
-    yield* readEvents<ChatEvent>(response.body);
+    // SirisAI can stop for its PIN (before anything starts) or a server's sudo password (once the tool asks): both are
+    // asked for here, and the approval is sent again with them.
+    const secrets: Secrets = {};
+    let shown = false;   // the step is on screen already: don't add it twice
+    for (;;) {
+      let wants: string | null = null;
+      try {
+        const response = await request("/api/v1/assistant/chat/confirm/stream", {
+          ...json({ conversation_id: conversationId, tool_name: call.name, arguments: call.arguments, use_planner: usePlanner, ...secrets }),
+          signal,
+        });
+        if (!response.body) return;
+        let held: ChatEvent | null = null;   // "it failed" isn't said until it's known not to be a question
+        for await (const event of readEvents<ChatEvent>(response.body)) {
+          if (event.type === "error" && /^sudo_/.test(event.detail ?? "")) { wants = event.detail; break; }
+          if (held) { yield held; held = null; }
+          if (event.type === "tool_end" && event.status === "error") held = event;
+          else if (event.type === "tool_start" && event.name === call.name && shown) continue;
+          else { shown ||= event.type === "tool_start" && event.name === call.name; yield event; }
+        }
+        if (wants === null) { if (held) yield held; return; }
+      } catch (e) {
+        const message = e instanceof Error ? e.message : String(e);
+        if (!askingFor(message)) throw e;
+        wants = message;
+      }
+      await answer(wants, secrets);
+    }
   },
 };
 

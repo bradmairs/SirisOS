@@ -18,11 +18,12 @@ from typing import Any
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 
 from app.attention import service
 from app.auth import require_user
 from app.brief.service import zone
+from app.hub import sirisai_api
 from app.hub.service import Hub, get_hub, make_client, shared_client
 
 logger = logging.getLogger(__name__)
@@ -38,6 +39,7 @@ class ActRequest(BaseModel):
     action: str = Field(min_length=1, max_length=40)
     body: str | None = Field(default=None, max_length=20000, description="An edited reply, for a triage email's Send.")
     pin: str | None = Field(default=None, max_length=32, description="SirisAI's approval PIN, for a big action when it has one (SirisAI 2.46).")
+    sudo_password: SecretStr | None = Field(default=None, max_length=256, description="A server's sudo password, after SirisAI asked for it (sudo_required). Passed on, never kept.")
 
 
 class SnoozeRequest(BaseModel):
@@ -57,15 +59,16 @@ async def get_inbox(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     return await service.inbox(hub)
 
 
-async def _relay_ai(hub: Hub, item_id: str, action: str, edited: str | None = None, pin: str | None = None) -> dict[str, Any]:
+async def _relay_ai(hub: Hub, item_id: str, action: str, edited: str | None = None, pin: str | None = None,
+                    sudo_password: SecretStr | None = None) -> dict[str, Any]:
     connector = service.sirisai(hub)
     if connector is None:
         raise HTTPException(status_code=503, detail="SirisAI is not configured.")
     path = f"/siris/hub/v1/attention/{item_id}/" + ("dismiss" if action == "dismiss" else "act")
     try:
         response = await shared_client().post(f"{connector.base_url}{path}", headers=connector.headers(),
-                                              json=None if action == "dismiss" else {"action": action, **({"body": edited} if edited is not None else {}),
-                                                                                                 **({"pin": pin} if pin else {})}, timeout=60.0)
+                                              json=None if action == "dismiss" else sirisai_api.with_secrets(
+                                                  {"action": action, **({"body": edited} if edited is not None else {})}, pin, sudo_password), timeout=60.0)
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"SirisAI unreachable: {type(exc).__name__}") from exc
     if response.status_code >= 400:
@@ -101,7 +104,7 @@ async def _fix_own(hub: Hub, item_id: str, key: str, action: str) -> dict[str, A
 async def act(item_id: str, request: ActRequest, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     origin, _, rest = item_id.partition(":")
     if origin == "ai" and rest.isdigit():
-        return await _relay_ai(hub, rest, request.action, request.body, request.pin)
+        return await _relay_ai(hub, rest, request.action, request.body, request.pin, request.sudo_password)
     if origin == "os" and rest and request.action in ("fix", "ask"):
         return await _fix_own(hub, item_id, rest, request.action)
     if origin == "os" and rest:

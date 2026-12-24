@@ -50,8 +50,17 @@ const SHOTS = [
   { name: "whats-new-pictures", at: "/", card: "What's new", api: { "/api/v1/updates/new": { version: "12.79.0", since: "12.77.0", items: [
     { version: "12.78.0", headline: "Your week, together: recovery, training, sleep and body side by side", points: ["Your week, together", "It points out what you'd miss"],
       pictures: [{ name: "your-week-together.jpg", alt: "Your week, together" }] }] } } },
-  { name: "server-power", at: "/status", card: "Server power", api: { "/api/v1/server-power": { available: true, set_up: true, two_factor: true, servers: [
+  { name: "server-power", at: "/status", card: "Server buttons", api: { "/api/v1/server-power": { available: true, set_up: true, two_factor: true, servers: [
     { name: "server", host: "192.0.2.10", up: true, last_ok: null, actions: ["reboot", "shutdown"] }, { name: "pi", host: "192.0.2.11", up: false, last_ok: null, actions: ["wake"] }] } } },
+  { name: "server-buttons", at: "/status", card: "Server buttons", api: { "/api/v1/server-power/server/controls": { available: true, services: [], pending: { action: "reboot", at: "2026-12-24T10:30:00+00:00" } }, "/api/v1/server-power": { available: true, set_up: true, two_factor: true, servers: [
+    { name: "server", host: "192.0.2.10", up: true, last_ok: null, actions: ["reboot", "shutdown", "updates", "service"] }, { name: "nas", host: "192.0.2.11", up: false, last_ok: null, actions: ["wake"] }] } } },
+  { name: "server-password", at: "/status", card: "Server password", before: async (page) => {
+    await page.getByRole("button", { name: "Restart server", exact: true }).click();
+    await page.getByLabel(/Code from your authenticator/).fill("123456");
+    await page.getByRole("button", { name: "Restart", exact: true }).click();
+  }, api: { "/api/v1/cron/unlock": { key: "k", expires_in: 600 }, "/api/v1/server-power": { available: true, set_up: true, two_factor: true, servers: [
+    { name: "server", host: "192.0.2.10", up: true, last_ok: null, actions: ["reboot"] }] } },
+    refuse: { "/api/v1/server-power": "sudo_required: server needs sam's password to restart it.\nTo not be asked, add a rule." } },
   { name: "ups", at: "/status", card: "UPS", api: { "/api/v1/ups": { set_up: true, host: "192.0.2.20", answering: true, error: null, at: "2026-12-24T08:00:00+00:00", cut: null, listening: ["192.0.2.20", "192.0.2.10"],
     now: { state: "mains", low: false, charging: false, replace_battery: false, overloaded: false, model: "Sample UPS 900", charge: 100, minutes_left: 46, load: 11, watts: 50, volts: 235 },
     cuts: [{ start: "2026-12-12T09:14:00+00:00", minutes: 12, charge: 71 }, { start: "2026-11-03T16:40:00+00:00", minutes: 1, charge: 98 }] } } },
@@ -80,6 +89,7 @@ try {
       const picture = path.match(/\/updates\/new\/pictures\/([a-z0-9-]+\.jpg)$/);
       if (picture) return route.fulfill({ contentType: "image/jpeg", body: readFileSync(`${OUT}/${picture[1]}`) });
       if (/\/gym\/exercises\/[^/]+\/image$/.test(path)) return route.fulfill({ contentType: "image/jpeg", body: Buffer.from(PICTURE, "base64") });
+      if (shot.refuse?.[path] && route.request().method() === "POST") return route.fulfill({ status: 403, json: { detail: shot.refuse[path] } });
       const json = shot.api?.[path] ?? FIXTURES.find(([p]) => p === path)?.[1];
       return json ? route.fulfill({ json }) : route.fulfill({ status: 404, json: { detail: "Not in the sample data" } });
     });
