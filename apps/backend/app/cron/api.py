@@ -5,7 +5,7 @@ server's crontab over SSH.
     POST /api/v1/cron/preview    {schedule, command?, host?}: in words, the next runs, and what would stop it working
     POST /api/v1/cron/unlock     {code}: a fresh 2FA code allows changes for 10 minutes; gives the key /edit needs
     POST /api/v1/cron/edit       {key, action, host, ...}: add, change, delete, enable, disable, watch or unwatch a job
-    POST /api/v1/cron/hosts      {key, target, pin?}: a server to read, as user@address (NEXT_VERSION)
+    POST /api/v1/cron/hosts      {key, target, pin?}: a server to read, as user@address (12.83.0)
     POST /api/v1/cron/hosts/remove   {key, target, pin?}: stop reading one. Its jobs stay on it and keep running
 
 A cron job is a command that runs on a server, so changing one is guarded like the terminal: a signed-in session isn't

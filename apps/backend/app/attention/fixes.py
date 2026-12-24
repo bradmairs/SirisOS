@@ -6,7 +6,7 @@ raises:
 - **An app down or degraded** ("Engineering Archive is down: refused"): SirisAI tries the fix
   (POST /siris/hub/v1/fix): it checks the service the card names, restarts its container if it isn't answering, and
   looks for it at a new address. SirisOS then asks the app itself
-  (NEXT_VERSION). Working: the card goes (until it breaks again). Not fixed: the card stays with what
+  (12.83.0). Working: the card goes (until it breaks again). Not fixed: the card stays with what
   was tried, and Ask SirisAI.
 - **SirisOS's backup failed or is old:** back up now (and copy it off the server). **The copy off the server is
   behind:** copy the newest again. **A backup failed its restore check:** make a new one and check it.
@@ -79,7 +79,7 @@ async def run(hub: Hub, item: dict[str, Any], action: str) -> dict[str, Any]:
 
 
 async def works(hub: Hub, key: str) -> bool:
-    """NEXT_VERSION: "Did that work?" Ask the app itself, a few times as it starts up, before the card goes."""
+    """12.83.0: "Did that work?" Ask the app itself, a few times as it starts up, before the card goes."""
     connector = hub.get(key.split(":")[1]) if key.startswith("app:") else None
     if connector is None:
         return True  # nothing SirisOS can ask: SirisAI's word for it

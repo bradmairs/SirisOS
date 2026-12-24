@@ -1,4 +1,4 @@
-"""NEXT_VERSION: restart, shut down or wake a server, through SirisAI, behind a fresh 2FA code."""
+"""12.83.0: restart, shut down or wake a server, through SirisAI, behind a fresh 2FA code."""
 
 import json
 

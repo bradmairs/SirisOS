@@ -1,4 +1,4 @@
-"""Failures that used to leave no trace (NEXT_VERSION).
+"""Failures that used to leave no trace (12.83.0).
 
 Many parts of SirisOS carry on when one source fails: a card is left out, a list comes back empty. That's right for the
 page, but about 100 of those places said nothing anywhere, so a fault could go unnoticed for weeks. Each now calls

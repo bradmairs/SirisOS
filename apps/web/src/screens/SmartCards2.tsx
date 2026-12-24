@@ -428,7 +428,7 @@ export function DoneForYouScreen() {
 
 const EXAMPLES = ["How much did I spend on eating out in weeks I slept badly?", "Do I sleep less after drinking?", "Steps by month this year", "When did I last service the car?"];
 
-/** A question answered from your own numbers. On Timeline since NEXT_VERSION (it had a page nobody opened). */
+/** A question answered from your own numbers. On Timeline since 12.83.0 (it had a page nobody opened). */
 export function AskLife() {
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);

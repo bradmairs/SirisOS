@@ -65,7 +65,7 @@ def test_an_app_thats_down_offers_fix_it_and_sirisai_fixes_it(client, world):
 
 
 def test_sirisai_saying_its_fixed_is_checked_with_the_app_itself(client, world):
-    """NEXT_VERSION: "Did that work?" The card only goes when the app answers."""
+    """12.83.0: "Did that work?" The card only goes when the app answers."""
     world["comes_back"] = False
     item = _archive(client)
     out = client.post(f"/api/v1/attention/{item['id']}/act", json={"action": "fix"}, headers=AUTH).json()

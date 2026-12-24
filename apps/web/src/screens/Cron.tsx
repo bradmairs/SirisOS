@@ -117,7 +117,7 @@ function HostCard({ h, canEdit, onEdit, onEditHermes, onAsk, onRemove }: { h: Cr
   );
 }
 
-/** Add a server, or stop showing one (NEXT_VERSION). SirisAI signs in to a new one before keeping it. */
+/** Add a server, or stop showing one (12.83.0). SirisAI signs in to a new one before keeping it. */
 function ServerSheet({ host, onClose, onDone }: { host: CronHost | null; onClose: () => void; onDone: (text: string) => void }) {
   const [address, setAddress] = useState("");
   const [code, setCode] = useState("");

@@ -119,7 +119,7 @@ def test_problems_say_what_to_do(world):
 
 
 def test_a_server_is_added_and_removed_with_a_code_and_sirisais_pin(world, tmp_path):
-    """NEXT_VERSION: from SirisOS, instead of going to SirisAI for it."""
+    """12.83.0: from SirisOS, instead of going to SirisAI for it."""
     client, state = world
     body = {"key": "wrong", "target": "brad@pi-1.test"}
     assert client.post("/api/v1/cron/hosts", json=body).status_code == 403 and not state["sent"]

@@ -1,4 +1,4 @@
-"""NEXT_VERSION: a part that fails and is left out still says so in the log, once an hour."""
+"""12.83.0: a part that fails and is left out still says so in the log, once an hour."""
 
 import ast
 import logging

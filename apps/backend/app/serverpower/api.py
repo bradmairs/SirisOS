@@ -1,4 +1,4 @@
-"""Restart, shut down or wake a server (NEXT_VERSION), through SirisAI, which does it over SSH and says when it's back.
+"""Restart, shut down or wake a server (12.83.0), through SirisAI, which does it over SSH and says when it's back.
 
     GET  /api/v1/server-power    the servers SirisAI can reach, whether each answers, and what can be done to it
     POST /api/v1/server-power    {key, server, action}: reboot, shutdown or wake

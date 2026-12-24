@@ -16,7 +16,7 @@ const WORDS: Record<PowerAction, { button: string; title: (n: string) => string;
   wake: { button: "Wake", title: (n) => `Wake ${n}?`, about: "Sends the Wake-on-LAN signal. It has to be switched on in that machine's BIOS." },
 };
 
-/** Restart, shut down or wake a server (NEXT_VERSION). Each one asks, and needs a 2FA code. */
+/** Restart, shut down or wake a server (12.83.0). Each one asks, and needs a 2FA code. */
 export function ServerPowerCard() {
   const res = useResource("server-power", () => power.get(), { staleMs: 60_000 });
   const [asking, setAsking] = useState<{ server: PowerServer; action: PowerAction } | null>(null);
