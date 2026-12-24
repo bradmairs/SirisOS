@@ -30,7 +30,7 @@ export const SECTIONS: SectionGroup[] = [
     { id: "budget", label: "Budget", Icon: Wallet, tabs: [{ to: "/budget", label: "Budget" }, { to: "/costs", label: "Running costs" }, { to: "/tax", label: "Tax" }] },
   ] },
   { heading: "Home & life", sections: [
-    { id: "household", label: "Household", Icon: HousePlug, tabs: [{ to: "/week", label: "Around the week" }, { to: "/meals", label: "Meals" }, { to: "/house", label: "Smart Home" }] },
+    { id: "household", label: "Household", Icon: HousePlug, tabs: [{ to: "/week", label: "Around the week" }, { to: "/meals", label: "Meals" }, { to: "/plants", label: "Plants" }, { to: "/house", label: "Smart Home" }] },
     { id: "life", label: "Life Admin", Icon: FileText, tabs: [{ to: "/life", label: "Life Admin" }, { to: "/travel", label: "Trips" }, { to: "/car", label: "Car" }, { to: "/things", label: "Things & People" }, { to: "/gifts", label: "Gift ideas" }] },
   ] },
   { heading: "Work", sections: [

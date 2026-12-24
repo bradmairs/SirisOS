@@ -38,12 +38,12 @@ IGNORED_AFTER_HOURS = 12
 IGNORED_STREAK = 5
 LATER_HOURS = 18
 # At a time you chose: never held for sleep, meetings or the cap, never moved to the roundup by being ignored.
-EXPLICIT = ("task", "fuel", "nudge", "sirisai-wind-down", "sirisai-bedtime", "travel", "push-check", "timesheet", "cashflow", "bedroom", "rested")
+EXPLICIT = ("task", "fuel", "nudge", "sirisai-wind-down", "sirisai-bedtime", "travel", "push-check", "timesheet", "cashflow", "bedroom", "rested", "plants")
 # 11.8.0: a reminder at a time you chose is only "seen already" if you saw it in the app this close to it. The fuel card
 # is on Home from 6pm the evening before with the same key as the 5:30am push, so seeing it on Tuesday evening dropped
 # Wednesday morning's reminder.
 EXPLICIT_SEEN_HOURS = 2
-HOME_ONLY = ("bins", "garden", "bedroom", "appliance")  # 12.18: the washing's done waits for someone home
+HOME_ONLY = ("bins", "garden", "plants", "bedroom", "appliance")  # 12.18: the washing's done waits for someone home
 # One notification per item: these never replace each other on the lock screen.
 PER_ITEM = ("inbox", "task", "renewal", "homejob")
 LABELS = {
@@ -51,7 +51,7 @@ LABELS = {
     "sirisai-wind-down": "Wind down", "sirisai-bedtime": "Lights out and go-to-bed nudges", "digest": "Roundups", "wrapup": "Wrap up your day", "work-wrapup": "Wrap up work",
     "review": "Weekly review", "recap": "Monthly recap", "timesheet": "Timesheet reminder", "cashflow": "Money before pay",
     "renewal": "Renewals", "homejob": "Jobs around the house", "travel": "Trips", "fuel": "Fuel on the way",
-    "bins": "Bin night", "garden": "Garden", "bedroom": "Bedroom before bed", "weekend": "Weekend outside",
+    "bins": "Bin night", "garden": "Garden", "plants": "Plants to water", "bedroom": "Bedroom before bed", "weekend": "Weekend outside",
     "catchup": "Catch-ups", "internet-slow": "Slow internet", "netdev": "New network devices", "career": "Career",
     "gym": "SETSTRA", "push-check": "Weekly 'still working' check",
     "home-watch": "Something's not right at home", "stale-tasks": "Tasks that keep slipping", "repeats": "Things that repeat",
@@ -337,6 +337,11 @@ async def still_true(hub: Any, msgs: list[dict[str, Any]], today: date) -> list[
 
         if garden.load().get("last_watered") == today.isoformat():
             keep = [m for m in keep if kind(m["key"]) != "garden"]
+    if any(kind(m["key"]) == "plants" for m in keep):  # watered while it waited for you to be home
+        from app.plants import service as plants
+
+        if not (await plants.overview(hub, today))["due"]:
+            keep = [m for m in keep if kind(m["key"]) != "plants"]
     return keep
 
 

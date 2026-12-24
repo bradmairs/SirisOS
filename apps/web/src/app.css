@@ -889,6 +889,16 @@ h3.note__heading { font-size: 17px; }
 .maint__room { display: grid; gap: 6px; margin-top: 6px; }
 .widget__head .icon-link.widget__source { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; flex-direction: row; width: auto; padding: 0 8px; border-radius: 999px; }  /* 8.5: a text button sizes to its words, not the 32px of a round icon button */
 
+/* Plants */
+.plant { flex-wrap: wrap; row-gap: 6px; }
+.plant .item__text { flex: 1 1 120px; }
+.plant__acts { gap: 6px; margin-left: auto; align-items: center; }
+.plant__photo { flex: none; display: inline-grid; place-items: center; overflow: hidden; border-radius: 12px; background: color-mix(in srgb, var(--good) 14%, transparent); color: var(--good); }
+.plant__photo img { width: 100%; height: 100%; object-fit: cover; }
+.plant__photo--big { width: 88px; height: 88px; }
+.plant__scan { gap: 14px; align-items: center; }
+.plant__cycle { display: grid; gap: 2px; font-size: 14px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--good) 12%, transparent); }
+
 /* Training (5.5) */
 .training__weeks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .training__week { display: grid; gap: 4px; font-size: 14px; }

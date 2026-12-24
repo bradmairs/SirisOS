@@ -258,6 +258,11 @@ async def collect(hub: Hub, now: datetime) -> list[dict[str, Any]]:
         with _source(name):
             _on(name)
             out += await job(hub, local)
+    with _source("plants"):  # each plant that needs water, at the time you chose
+        _on("plants")
+        from app.plants import service as plants
+
+        out += await plants.push_message(hub, local)
     # 11.3: a repeating charge's price went up; a goal that's slipping (Monday evening); a pattern worth knowing (weekly)
     with _source("price-rises"):
         _on("price-rises")

@@ -138,6 +138,16 @@ async def perform(hub, payload: dict[str, Any], action: str, now: datetime | Non
                 return f"Moved to {job.snoozed_until}."
         except LookupError as exc:
             raise LookupError(ref) from exc
+    if kind == "plants":  # the plants named on it
+        from app.plants import service as plants
+        from app.tasks import service as tasks
+
+        ids = ref.split(",")
+        if action == "done":
+            return f"Watered: {plants.names(plants.water(ids, tasks.today()))}."
+        if action == "snooze":
+            plants.still_damp(ids, tasks.today())
+            return f"Left for {plants.STILL_DAMP_DAYS} days."
     if kind == "rested":  # 12.75.0: the morning question, answered from the notification
         from app.health import morning
 

@@ -67,14 +67,23 @@ async function jpeg(bitmap: ImageBitmap, max: number, quality: number): Promise<
   return { blob, w, h };
 }
 
-export async function preparePhoto(file: File): Promise<{ full: Blob; thumb: Blob; w: number; h: number; info: PhotoInfo }> {
-  const info = readExif(await file.arrayBuffer());
-  let bitmap: ImageBitmap;
+async function open(file: File): Promise<ImageBitmap> {
   try {
-    bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    return await createImageBitmap(file, { imageOrientation: "from-image" });
   } catch {
     throw new Error(`This browser can't open ${file.name}. Add it from your iPhone, which sends it as a JPEG.`);
   }
+}
+
+/** One JPEG, `max` pixels on its longest side. Drawn afresh, so where and when it was taken isn't in it. */
+export async function shrinkTo(file: File, max: number): Promise<Blob> {
+  const bitmap = await open(file);
+  try { return (await jpeg(bitmap, max, 0.82)).blob; } finally { bitmap.close(); }
+}
+
+export async function preparePhoto(file: File): Promise<{ full: Blob; thumb: Blob; w: number; h: number; info: PhotoInfo }> {
+  const info = readExif(await file.arrayBuffer());
+  const bitmap = await open(file);
   const full = await jpeg(bitmap, 2048, 0.85);
   const thumb = await jpeg(bitmap, 480, 0.75);
   bitmap.close();
