@@ -46,6 +46,7 @@ import { AwayCard, GoalsPaceCard, PatternsCard, PlanCard } from "./Assist";
 import { usage as homeUsage, type Usage } from "../api/assist";
 import { inPrepFrame } from "../api/prepare";
 import { PlantsHomeCard } from "./Plants";
+import { ServerPowerCard } from "./ServerPowerCard";
 import { BedroomCard, BinsCard, CatchupsCard, FuelCard, GardenCard, WatchTonightCard, WeekendCard } from "./Routines";
 
 /** 9.4: cards from big screens load when Home shows them, not with the app: Home used to pull in all of Health
@@ -343,6 +344,7 @@ export function Home() {
         { id: "cameras", label: "Cameras", node: siris && siris.cameras.length > 0 && <CamerasWidget cameras={siris.cameras} /> },
         { id: "car", label: "Car", node: siris?.car && <CarWidget car={siris.car} /> },
         { id: "upkeep", label: "Around the house", node: !hideMine && <HomeJobsWidget /> },
+        { id: "server-buttons", label: "Server buttons", node: !hideMine && <ServerPowerCard home /> },
         { id: "energy", label: "Power", node: siris?.energy && <EnergyWidget energy={siris.energy} /> },
       ];
   const sectionList = [

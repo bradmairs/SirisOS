@@ -4,6 +4,7 @@ import { SyncBar } from "./components/SyncBar";
 import { AppPresence } from "./components/Smart";
 import { WorkoutBar } from "./components/WorkoutBar";
 import { AskAbout } from "./components/AskAbout";
+import { SecretPrompt } from "./components/SecretPrompt";
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { startLive } from "./api/live";
@@ -229,6 +230,7 @@ function Shell({ user, onSignOut }: { user: string; onSignOut: () => void }) {
           <span className="topbar__word">SIRIS<b>OS</b></span>
         </Link>
         <AskAbout variant="topbar" />
+        <SecretPrompt />
         <button type="button" data-tool="talk" className="icon-link topbar__talk" onClick={openTalk} aria-label="Talk to SirisOS">
           <Mic size={19} aria-hidden="true" />
         </button>

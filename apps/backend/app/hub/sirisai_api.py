@@ -14,6 +14,20 @@ from app.hub.connectors.sirisai import SirisAIConnector
 from app.hub.service import Hub, shared_client
 
 
+# SirisAI wants something typed before it goes on: its approval PIN, or a server's sudo password. These answers go to the
+# page as a 403 in SirisAI's words, so it can ask and send the same request again (api/approval.ts).
+ASKS = ("pin_required", "Wrong PIN", "Too many wrong PINs", "sudo_required", "sudo_rejected", "sudo_locked")
+
+
+def asks(message: str) -> bool:
+    return message.removeprefix("SirisAI: ").startswith(ASKS)
+
+
+def with_secrets(body: dict[str, Any], pin: str | None, sudo_password: Any) -> dict[str, Any]:
+    """`body` with what was typed, only when it was. It's passed on and never kept: don't log or store the result."""
+    return {**body, **({"pin": pin} if pin else {}), **({"sudo_password": sudo_password.get_secret_value()} if sudo_password else {})}
+
+
 class SirisAIError(Exception):
     def __init__(self, message: str, status: int = 502):
         super().__init__(message)

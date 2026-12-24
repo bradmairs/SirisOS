@@ -1036,6 +1036,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | --- | --- |
 | `GET /api/v1/server-power` |  |
 | `POST /api/v1/server-power` |  |
+| `GET /api/v1/server-power/{server}/controls` | Empty when SirisAI is too old for it, or the server doesn't answer: the other buttons still work. |
 
 ### `/api/v1/setup`
 

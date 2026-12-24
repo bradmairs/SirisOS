@@ -22,7 +22,7 @@ from typing import Any, Literal
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 
 from app.auth import require_user
 from app.hub import sirisai_api
@@ -63,6 +63,8 @@ def reset() -> None:
 
 def _fail(exc: sirisai_api.SirisAIError) -> HTTPException:
     text = str(exc).removeprefix("SirisAI: ")
+    if sirisai_api.asks(text):
+        return HTTPException(status_code=403, detail=text)
     if exc.status in (404, 405):
         return HTTPException(status_code=409, detail=OLD_SIRISAI)
     return HTTPException(status_code=exc.status, detail=text)
@@ -123,6 +125,7 @@ class Edit(BaseModel):
     hermes_id: str | None = Field(None, max_length=80)
     hermes_home: str | None = Field(None, max_length=300)
     prompt: str | None = Field(None, max_length=8000)
+    sudo_password: SecretStr | None = Field(default=None, max_length=256, description="A server's sudo password, after SirisAI asked for it (sudo_required). Passed on, never kept.")
 
 
 @router.post("/edit")
@@ -131,7 +134,8 @@ async def edit(body: Edit, request: Request, hub: Hub = Depends(get_hub)) -> Any
     if not _is_unlocked(body.key, client):
         raise HTTPException(status_code=403, detail="locked: enter a 2FA code to change cron jobs.")
     try:
-        out = await sirisai_api.post(hub, "/siris/cron_jobs/edit", json=body.model_dump(exclude={"key"}, exclude_none=True), timeout=45.0)
+        out = await sirisai_api.post(hub, "/siris/cron_jobs/edit", json=sirisai_api.with_secrets(
+            body.model_dump(exclude={"key", "sudo_password"}, exclude_none=True), None, body.sudo_password), timeout=45.0)
     except sirisai_api.SirisAIError as exc:
         raise _fail(exc) from None
     store.audit(f"cron-{body.action}", client=client, host=body.host)

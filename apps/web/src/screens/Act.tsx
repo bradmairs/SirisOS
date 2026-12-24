@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Bell, Check } from "lucide-react";
 import { act, type Act } from "../api/act";
+import { plainly } from "../api/approval";
 import { Glass } from "../components/Glass";
 
 /** Where a tapped notification lands when it has buttons (3.8). iPhone shows
@@ -30,6 +31,8 @@ export function ActScreen({ signedIn }: { signedIn: boolean }) {
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       if (message.includes("pin_required")) setNeedsPin(id);
+      // A password is only typed when signed in, on the card itself.
+      else if (/^(SirisAI: )?sudo_/.test(message)) setError(`${plainly(message)} Open it in SirisOS to type it.`);
       else setError(message.replace(/^SirisAI: /, ""));
       if (withPin && /wrong pin|too many wrong pins/i.test(message)) setNeedsPin(id);
     } finally {

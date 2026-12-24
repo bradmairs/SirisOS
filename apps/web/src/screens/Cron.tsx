@@ -107,8 +107,8 @@ function HostCard({ h, canEdit, onEdit, onEditHermes, onAsk, onRemove }: { h: Cr
         <details>
           <summary style={{ fontSize: 14 }}>The system's own ({system.length})</summary>
           <p className="muted" style={{ margin: "4px 0", fontSize: 12 }}>{systemEditable
-            ? `Set up by the server's software, in /etc/crontab and /etc/cron.d. SirisAI ${h.system_access === "root" ? "connects as root" : "can use sudo"} here, so they can be changed, but take care: other software may expect them.`
-            : "Set up by the server's software. They can be seen here but not changed: SirisAI would need to connect as root, or use sudo without a password."}</p>
+            ? `Set up by the server's software, in /etc/crontab and /etc/cron.d. SirisAI ${h.system_access === "root" ? "connects as root" : h.system_access === "password" ? "will ask for your password" : "can use sudo"} here, so they can be changed, but take care: other software may expect them.`
+            : "Set up by the server's software. They can be seen here but not changed: SirisAI's account there can't use sudo."}</p>
           <List className="items" aria-label="System jobs">{system.map((j, i) => <JobRow key={`${j.source}:${j.line}:${i}`} j={j} logged={!!h.log_available} canEdit={canEdit && j.editable} onEdit={onEdit} onAsk={onAsk} />)}</List>
         </details>
       )}

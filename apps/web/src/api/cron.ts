@@ -1,3 +1,4 @@
+import { withApproval } from "./approval";
 import { api, ApiError, json } from "./client";
 
 /** 12.58: cron jobs on the servers, through SirisAI (4.59). */
@@ -67,7 +68,7 @@ export const cron = {
   overview: (cached = false) => api<CronOverview>(`${C}${cached ? "?cached=true" : ""}`),
   preview: (schedule: string, command: string, host: string) => api<CronPreview>(`${C}/preview`, json({ schedule, command, host })),
   /** Makes one change, unlocking with `code` first when the last code has run out. */
-  edit: (change: CronEdit, code: string) => withCronKey(code, (key) => api<{ line?: string }>(`${C}/edit`, json({ ...change, key }))),
+  edit: (change: CronEdit, code: string) => withCronKey(code, (key) => withApproval((secrets) => api<{ line?: string }>(`${C}/edit`, json({ ...change, key, ...secrets })))),
   /** A server to read, as user@address, or one to stop reading. SirisAI may want its own PIN: the error starts "pin:". */
   addHost: (target: string, code: string, pin?: string) => withCronKey(code, (key) => api<{ hostname?: string }>(`${C}/hosts`, json({ key, target, pin: pin || null }))),
   removeHost: (target: string, code: string, pin?: string) => withCronKey(code, (key) => api<unknown>(`${C}/hosts/remove`, json({ key, target, pin: pin || null }))),

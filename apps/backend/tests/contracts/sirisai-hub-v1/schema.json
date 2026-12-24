@@ -144,11 +144,38 @@
     "health_sleep_plan": {
       "$ref": "#/$defs/SleepPlan"
     },
+    "health_sleep_debt_request": {
+      "$ref": "#/$defs/SleepDebtChange"
+    },
+    "health_sleep_debt": {
+      "$ref": "#/$defs/SleepDebtSettings"
+    },
     "health_rested_request": {
       "$ref": "#/$defs/RestedRating"
     },
     "health_rested": {
       "$ref": "#/$defs/RestedRecorded"
+    },
+    "health_readiness_app_request": {
+      "$ref": "#/$defs/AppReadiness"
+    },
+    "health_charge_app_request": {
+      "$ref": "#/$defs/AppCharge"
+    },
+    "health_charge_app": {
+      "$ref": "#/$defs/AppChargeKept"
+    },
+    "health_tags_request": {
+      "$ref": "#/$defs/SleepTagsChange"
+    },
+    "health_tags": {
+      "$ref": "#/$defs/SleepTags"
+    },
+    "health_tags_list_request": {
+      "$ref": "#/$defs/SleepTagsListChange"
+    },
+    "health_readiness_app": {
+      "$ref": "#/$defs/AppReadinessKept"
     },
     "controls": {
       "$ref": "#/$defs/Controls"
@@ -173,6 +200,344 @@
     }
   },
   "$defs": {
+    "AppCharge": {
+      "additionalProperties": false,
+      "description": "Today's charge as My SETSTRA has it (4.71): SirisAI's energy is worked out from it by the app's rule.",
+      "properties": {
+        "day": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "title": "Day",
+          "type": "string"
+        },
+        "start": {
+          "description": "This morning's readiness, or 70 with none",
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "woke": {
+          "description": "When you woke, or 7 in the morning",
+          "format": "date-time",
+          "title": "Woke",
+          "type": "string"
+        },
+        "workouts": {
+          "items": {
+            "$ref": "#/$defs/AppChargeWorkout"
+          },
+          "maxItems": 40,
+          "title": "Workouts",
+          "type": "array"
+        },
+        "app_version": {
+          "default": "",
+          "maxLength": 40,
+          "title": "App Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "day",
+        "start",
+        "woke"
+      ],
+      "title": "AppCharge",
+      "type": "object"
+    },
+    "AppChargeKept": {
+      "additionalProperties": false,
+      "properties": {
+        "guest_mode": {
+          "title": "Guest Mode",
+          "type": "boolean"
+        },
+        "kept": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "False when a later day's is already kept",
+          "title": "Kept"
+        },
+        "day": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Day"
+        }
+      },
+      "required": [
+        "guest_mode"
+      ],
+      "title": "AppChargeKept",
+      "type": "object"
+    },
+    "AppChargeWorkout": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "default": "",
+          "maxLength": 160,
+          "title": "Label",
+          "type": "string"
+        },
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "points": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Points",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "at",
+        "points"
+      ],
+      "title": "AppChargeWorkout",
+      "type": "object"
+    },
+    "AppReadiness": {
+      "additionalProperties": false,
+      "description": "My SETSTRA's kept mornings (4.63), so SirisOS shows exactly the score the app does.",
+      "properties": {
+        "days": {
+          "items": {
+            "$ref": "#/$defs/AppReadinessDay"
+          },
+          "maxItems": 200,
+          "title": "Days",
+          "type": "array"
+        },
+        "signature": {
+          "description": "The sleep debt settings they were scored by (DebtRule.signature)",
+          "maxLength": 40,
+          "title": "Signature",
+          "type": "string"
+        },
+        "rules": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rules"
+        },
+        "app_version": {
+          "default": "",
+          "maxLength": 40,
+          "title": "App Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "days",
+        "signature"
+      ],
+      "title": "AppReadiness",
+      "type": "object"
+    },
+    "AppReadinessDay": {
+      "additionalProperties": false,
+      "description": "One morning's readiness as My SETSTRA worked it out (SETSTRA's `Readiness`).",
+      "properties": {
+        "day": {
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "title": "Day",
+          "type": "string"
+        },
+        "score": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Score",
+          "type": "integer"
+        },
+        "band": {
+          "default": "",
+          "maxLength": 20,
+          "title": "Band",
+          "type": "string"
+        },
+        "advice": {
+          "default": "",
+          "maxLength": 400,
+          "title": "Advice",
+          "type": "string"
+        },
+        "early": {
+          "default": false,
+          "title": "Early",
+          "type": "boolean"
+        },
+        "parts": {
+          "items": {
+            "$ref": "#/$defs/AppReadinessPart"
+          },
+          "maxItems": 12,
+          "title": "Parts",
+          "type": "array"
+        },
+        "summary": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Summary",
+          "type": "string"
+        },
+        "flags": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 6,
+          "title": "Flags",
+          "type": "array"
+        }
+      },
+      "required": [
+        "day",
+        "score"
+      ],
+      "title": "AppReadinessDay",
+      "type": "object"
+    },
+    "AppReadinessKept": {
+      "additionalProperties": false,
+      "properties": {
+        "guest_mode": {
+          "title": "Guest Mode",
+          "type": "boolean"
+        },
+        "kept": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Kept"
+        },
+        "days": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Days"
+        },
+        "used": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "False when they were scored by other sleep debt settings than SirisAI's, so they wait",
+          "title": "Used"
+        }
+      },
+      "required": [
+        "guest_mode"
+      ],
+      "title": "AppReadinessKept",
+      "type": "object"
+    },
+    "AppReadinessPart": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "maxLength": 60,
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Label",
+          "type": "string"
+        },
+        "unit": {
+          "default": "",
+          "maxLength": 20,
+          "title": "Unit",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "usual": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Usual"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Score"
+        },
+        "text": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "title": "AppReadinessPart",
+      "type": "object"
+    },
     "AttentionActRequest": {
       "additionalProperties": false,
       "properties": {
@@ -207,6 +572,22 @@
           "default": null,
           "description": "The approval PIN, when SirisAI has one and this approves a high-risk action. Without it the reply is 403 with detail starting 'pin_required'.",
           "title": "Pin"
+        },
+        "sudo_password": {
+          "anyOf": [
+            {
+              "format": "password",
+              "maxLength": 256,
+              "type": "string",
+              "writeOnly": true
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The server account's password, only after a 403 with detail starting 'sudo_required' (or 'sudo_rejected': it was wrong). Used once and never kept. Ask the person each time; don't store it.",
+          "title": "Sudo Password"
         }
       },
       "required": [
@@ -2258,7 +2639,7 @@
             }
           ],
           "default": null,
-          "description": "Today's energy (3.62): now and start (0-100), wake, timeline [{time, value}], spent {awake, activity, stress}, regained, summary, estimated",
+          "description": "Today's energy (3.62): now and start (0-100), wake, timeline [{time, value}], spent {awake, activity, stress}, regained, summary, estimated. When it's My SETSTRA's charge (4.71), also source, band and workouts [{label, time, points}]",
           "title": "Energy"
         },
         "sleep": {
@@ -2272,8 +2653,50 @@
             }
           ],
           "default": null,
-          "description": "need, last_night (hours, stages, start, end), score, debt_7d, bedtime_spread_min, average_7d, nights",
+          "description": "need, last_night (hours, stages, start, end), score, debt_7d, debt_h (4.60: hours owed against debt_target_h over the last 14 nights, null with fewer than 7 on file), debt_nights, debt_target_h, debt_in_readiness, bedtime_spread_min, average_7d, nights",
           "title": "Sleep"
+        },
+        "sleep_debt_settings": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The sleep debt settings (4.60): target_h, in_readiness, updated_at",
+          "title": "Sleep Debt Settings"
+        },
+        "rested_learning": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "4.63: readiness and hours slept against How rested you feel: mornings, readiness_match and sleep_match (-1 to 1), rested_sleep_h, tired_sleep_h, rested_readiness, tired_readiness, target_h, suggested_target_h, better_guide, text",
+          "title": "Rested Learning"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "4.63: yesterday's tags for the morning card: date, tags [{key, label, on, source: you|apple_health|null}]",
+          "title": "Tags"
         },
         "activity": {
           "anyOf": [
@@ -2318,6 +2741,20 @@
           "default": null,
           "description": "latest, trend (smoothed), per_week, goal_kg, to_go_kg, weeks_to_goal, series",
           "title": "Weight"
+        },
+        "body": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "4.78.0: body measurements: parts [{part, label, unit, value, date, change {by, since}, goal {target, set, to_go, reached}}], sides [{part, bigger, by, date}], measured (the latest day)",
+          "title": "Body"
         },
         "getting_sick": {
           "anyOf": [
@@ -4407,6 +4844,132 @@
       "title": "SensorStates",
       "type": "object"
     },
+    "SleepDebtChange": {
+      "additionalProperties": false,
+      "description": "Change the sleep debt settings (4.60), from SirisOS or My SETSTRA. The newer change wins: one older than the\nsettings kept changes nothing, and the answer has the newer ones for the app to take.",
+      "properties": {
+        "target_h": {
+          "anyOf": [
+            {
+              "maximum": 10,
+              "minimum": 6,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The hours a night sleep debt is counted against",
+          "title": "Target H"
+        },
+        "in_readiness": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Whether significant sleep debt counts against readiness",
+          "title": "In Readiness"
+        },
+        "updated_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "When it was changed (ISO 8601) in the app that changed it; now when left out",
+          "title": "Updated At"
+        }
+      },
+      "title": "SleepDebtChange",
+      "type": "object"
+    },
+    "SleepDebtSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "guest_mode": {
+          "title": "Guest Mode",
+          "type": "boolean"
+        },
+        "target_h": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target H"
+        },
+        "in_readiness": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "In Readiness"
+        },
+        "updated_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "When they were last changed, in either app; null while never changed",
+          "title": "Updated At"
+        },
+        "changed": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "After a change: whether it changed them (false when the kept ones were newer)",
+          "title": "Changed"
+        },
+        "rescored": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "After a change: how many kept mornings' readiness changed",
+          "title": "Rescored"
+        }
+      },
+      "required": [
+        "guest_mode"
+      ],
+      "title": "SleepDebtSettings",
+      "type": "object"
+    },
     "SleepPlan": {
       "additionalProperties": false,
       "properties": {
@@ -4485,6 +5048,139 @@
         }
       },
       "title": "SleepPlanChange",
+      "type": "object"
+    },
+    "SleepTags": {
+      "additionalProperties": false,
+      "description": "An evening's tags (4.63): late caffeine, alcohol, enough water and the rest, yours or ticked from Apple Health.",
+      "properties": {
+        "guest_mode": {
+          "title": "Guest Mode",
+          "type": "boolean"
+        },
+        "date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Date"
+        },
+        "tags": {
+          "anyOf": [
+            {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "[{key, label, on, source: you|apple_health|null, front, auto}]: front is shown before opening the rest (4.72), auto can be filled in from Apple Health",
+          "title": "Tags"
+        },
+        "suggest": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "{key, label, auto}: a tag to try, when one has gone (4.72)",
+          "title": "Suggest"
+        },
+        "removed": {
+          "anyOf": [
+            {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "[{key, label, on}]: taken off as never used, and when (4.72)",
+          "title": "Removed"
+        }
+      },
+      "required": [
+        "guest_mode"
+      ],
+      "title": "SleepTags",
+      "type": "object"
+    },
+    "SleepTagsChange": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The evening; yesterday when left out",
+          "title": "Date"
+        },
+        "tags": {
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "description": "key: on, for the tags you set",
+          "maxProperties": 20,
+          "title": "Tags",
+          "type": "object"
+        }
+      },
+      "required": [
+        "tags"
+      ],
+      "title": "SleepTagsChange",
+      "type": "object"
+    },
+    "SleepTagsListChange": {
+      "additionalProperties": false,
+      "description": "Add a tag to your list (a suggestion, or one that went), or turn a suggestion down for good (4.72).",
+      "properties": {
+        "key": {
+          "maxLength": 40,
+          "title": "Key",
+          "type": "string"
+        },
+        "action": {
+          "enum": [
+            "add",
+            "decline"
+          ],
+          "title": "Action",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "action"
+      ],
+      "title": "SleepTagsListChange",
       "type": "object"
     },
     "SpeedSample": {
