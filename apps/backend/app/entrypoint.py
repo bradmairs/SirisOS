@@ -187,12 +187,10 @@ async def lifespan(application):
             tasks.append(asyncio.create_task(status_history.sampler(get_hub)))
         if backups.enabled():
             tasks.append(asyncio.create_task(backups.loop()))
-        from app import speed, watchdog
+        from app import speed
 
         tasks.append(asyncio.create_task(speed.loop()))  # 12.64
 
-        if watchdog.url():
-            tasks.append(asyncio.create_task(watchdog.loop()))  # 12.64
         from app.power import service as power
 
         if power.enabled():

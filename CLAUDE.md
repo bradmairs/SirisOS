@@ -37,6 +37,7 @@ close to them, unless he brings it up himself. Add each round's declined ones he
 - 2026-12-22: trying one change for two weeks to see its effect on sleep or recovery; dinners that suit training days;
   keeping blood test results; dinners that use up food; a super tracker; an emergency page.
 - 2026-12-23: loading Home's lower cards only as he scrolls ("load them at once"); a text size setting ("keep it how it is").
+- 2026-12-24, removed because he doesn't want them: off-site (cloud) backup; an outside watchdog (healthchecks.io).
 
 ## The iPhone and Watch apps (Brad's rule since 2026-12-06)
 

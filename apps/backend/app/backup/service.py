@@ -39,7 +39,6 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from app.backup import offsite
 from app.main import API_VERSION
 from app.services import row_store
 
@@ -347,7 +346,7 @@ def status(now: datetime | None = None) -> dict[str, Any]:
     stale = newest is None or datetime.fromisoformat(newest) < now - timedelta(hours=STALE_HOURS)
     return {"enabled": enabled(), "folder": str(backup_dir()), "newest": newest, "count": len(found),
             "stale": stale, "error": _last_error, "nightly_hour": _hour(),
-            "copy": copy_status(now), "check": last_check(), "offsite": offsite.status(now)}
+            "copy": copy_status(now), "check": last_check()}
 
 
 def due(now: datetime | None = None) -> bool:
@@ -379,18 +378,6 @@ async def loop(every: float = 900.0) -> None:
                 if check_due():
                     await asyncio.to_thread(check)
                     note["detail"] = "Test-restored the newest backup"
-            if offsite.configured():  # 12.64: its own job, so storage trouble never hides a backup that worked
-                nightly = next((b["name"] for b in backups() if b["kind"] == "nightly"), None)
-                with jobs.track("offsite") as note:
-                    jobs.check_on("offsite")
-                    if nightly and offsite.state().get("sent") != nightly:
-                        await asyncio.to_thread(offsite.send, nightly)
-                        note["detail"] = f"Sent {nightly}"
-                    elif offsite.check_due():
-                        checked = await asyncio.to_thread(offsite.check)
-                        if not checked["ok"]:
-                            raise offsite.OffsiteError(f"The off-site copy didn't pass its check: {'; '.join(checked['problems'][:2])}")
-                        note["detail"] = "Brought the newest back and checked it"
         except asyncio.CancelledError:
             raise
         except Exception as exc:  # noqa: BLE001 - the loop never dies

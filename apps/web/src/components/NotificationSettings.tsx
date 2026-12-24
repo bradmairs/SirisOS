@@ -65,7 +65,7 @@ export function NotificationSettings() {
       )}
       {ready && inNativeApp() && (
         <button type="button" className="button button--small" style={{ alignSelf: "flex-start" }} onClick={() => void openAppSettings().then((ok) => {
-          if (!ok) setNote({ ok: false, text: "Hold the SirisOS icon on your Home Screen, tap SirisGym and settings, then Settings. (Update the app to open them from here.)" });
+          if (!ok) setNote({ ok: false, text: "Hold the SirisOS icon on your Home Screen, tap SETSTRA and settings, then Settings. (Update the app to open them from here.)" });
         })}>This iPhone's settings</button>
       )}
       {note && <p className={note.ok ? "tone-good" : "tone-critical"} role="status" style={{ margin: 0, fontSize: 14 }}>{note.text}</p>}
