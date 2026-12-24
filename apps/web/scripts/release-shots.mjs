@@ -1,0 +1,92 @@
+// Pictures for What's new: the real screens, with sample data (fixtures.mjs, never anyone's own), saved in
+// docs/releases/images. Add a shot below, then: npm run build && npm run shots -- <name> (every one without a name).
+// Point a release note at it with a line of its own: ![What it shows](images/<name>.jpg)
+import { spawn } from "node:child_process";
+import { mkdirSync, readFileSync } from "node:fs";
+import { FIXTURES, PICTURE } from "./fixtures.mjs";
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
+
+const PORT = 4198;
+const OUT = "../../docs/releases/images";
+const nights = { id: "brush", title: "Use my electric toothbrush at least 80% of nights", kind: "measure", target: 80, unit: "%", progress: 0, done: false, notes: "",
+  value: 81.8, percent: 100, state: "on_track", source: "Nights as a share of the year, from Apple Health", measure: "day-share-brushing", total: 9, days_gone: 11,
+  entry: "day", per: "share", each: "night", today_logged: 0, category: "health" };
+const week = { available: true, compared: true, ask: true, today: "2026-12-23", from: "2026-12-17",
+  recovery: { value: 78, before: 77, change: 1, direction: "steady", points: [70, 74, 72, 77, 78, 76, 77, 78] },
+  training: { sessions: 4, value: 62, before: 60, change_pct: 3, direction: "steady", points: [50, 55, 60, 60, 61, 59, 60, 62],
+    lifts: { change_pct: 3.2, exercises: 6, direction: "up", best: { name: "Bench press", change_pct: 5 } } },
+  sleep: { value: 7.25, before: 7.75, change: -0.5, direction: "down", target: 7.5, points: [7.5, 7.7, 7.7, 7.8, 7.7, 7.8, 7.7, 7.25] },
+  body: [{ part: "waist", label: "Waist", unit: "cm", date: "2026-12-21", value: 82.5, before: 84, since: "2026-11-23", change: -1.5, direction: "down" }],
+  notes: [{ key: "waist-lifts", text: "Your waist is down 1.5 cm while your lifts are up about 3.2%.", good: true }] };
+
+/** A drawn plant goes through the camera button, as a photo would. */
+async function scanPlant(page) {
+  const leaves = [[-50, 0], [-20, -60], [10, -90], [40, -40], [65, 10]].map(([turn, y]) => `<g transform="rotate(${turn} 300 520)"><rect x="297" y="${300 + y / 2}" width="6" height="220" fill="#3d7a3a"/><ellipse cx="300" cy="${220 + y / 2}" rx="72" ry="110" fill="#2f8f46"/></g>`).join("");
+  const drawing = await page.context().newPage();
+  await drawing.setViewportSize({ width: 600, height: 700 });
+  await drawing.setContent(`<meta name="viewport" content="width=600"><body style="margin:0;background:#d8d2c4"><svg width="600" height="700"><rect x="205" y="515" width="190" height="150" rx="16" fill="#b5653a"/>${leaves}</svg>`);
+  const buffer = await drawing.screenshot({ type: "jpeg" });
+  await drawing.close();
+  await page.getByRole("button", { name: "Add a plant" }).click();
+  await page.getByLabel("Photograph the plant").setInputFiles({ name: "plant.jpg", mimeType: "image/jpeg", buffer });
+  await page.getByText(/Looks like/).waitFor();
+  await page.getByRole("radio", { name: "Inside" }).click();
+}
+
+/** `card` is the accessible name of the part to picture; `now` a date to pretend it is; `api` answers instead of the usual sample data. */
+const SHOTS = [
+  { name: "toothbrush-goal", at: "/year", card: /goals/i, now: "2027-01-12T20:30:00", api: { "/api/v1/goals": { year: 2027, today: "2027-01-12", through_year: 3, set_them: false, goals: [nights], measures: [],
+    categories: [{ id: "health", label: "Health", goals: 1, done: 0, behind: 0 }] } } },
+  { name: "your-week-together", at: "/health", card: "Your week, together", api: { "/api/v1/health/week": week } },
+  { name: "body-measurements", at: "/gym?view=progress", card: /^body/i },
+  { name: "keyboard-shortcuts", at: "/", card: "Keyboard shortcuts", wide: true, before: (page) => page.keyboard.press("?") },
+  { name: "plants-scan", at: "/plants", card: "Add a plant", before: scanPlant, api: { "/api/v1/plants/scan": { name: "Swiss cheese plant", species: "Monstera deliciosa", sure: "medium",
+    others: ["Split-leaf philodendron", "Pothos"], thirst: "medium", light: "Bright, out of direct sun", tip: "Wipe the leaves now and then." } } },
+  { name: "plants-water-today", at: "/plants", card: "Water today" },
+  { name: "whats-new-pictures", at: "/", card: "What's new", api: { "/api/v1/updates/new": { version: "12.79.0", since: "12.77.0", items: [
+    { version: "12.78.0", headline: "Your week, together: recovery, training, sleep and body side by side", points: ["Your week, together", "It points out what you'd miss"],
+      pictures: [{ name: "your-week-together.jpg", alt: "Your week, together" }] }] } } },
+];
+
+const only = process.argv.slice(2);
+const shots = SHOTS.filter((s) => !only.length || only.includes(s.name));
+if (!shots.length) throw new Error(`No shot called ${only.join(", ")}. There's ${SHOTS.map((s) => s.name).join(", ")}.`);
+const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort"], { stdio: "ignore", detached: true });
+try {
+  for (let i = 0; ; i++) {
+    try { if ((await fetch(`http://localhost:${PORT}/`)).ok) break; } catch { /* not up yet */ }
+    if (i > 60) throw new Error("The built app didn't come up. Run npm run build first.");
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  mkdirSync(OUT, { recursive: true });
+  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+  for (const shot of shots) {  // one at a time: the last can show one of the others
+    const ctx = await browser.newContext({ viewport: shot.wide ? { width: 1100, height: 900 } : { width: 390, height: 844 }, isMobile: !shot.wide, hasTouch: !shot.wide,
+      deviceScaleFactor: 2, colorScheme: "dark", reducedMotion: "reduce" });
+    await ctx.addInitScript(() => { localStorage.setItem("sirisos.token", "t"); localStorage.setItem("sirisos.user", "sample"); });
+    await ctx.route("**/api/**", (route) => {
+      const path = new URL(route.request().url()).pathname;
+      const picture = path.match(/\/updates\/new\/pictures\/([a-z0-9-]+\.jpg)$/);
+      if (picture) return route.fulfill({ contentType: "image/jpeg", body: readFileSync(`${OUT}/${picture[1]}`) });
+      if (/\/gym\/exercises\/[^/]+\/image$/.test(path)) return route.fulfill({ contentType: "image/jpeg", body: Buffer.from(PICTURE, "base64") });
+      const json = shot.api?.[path] ?? FIXTURES.find(([p]) => p === path)?.[1];
+      return json ? route.fulfill({ json }) : route.fulfill({ status: 404, json: { detail: "Not in the sample data" } });
+    });
+    const page = await ctx.newPage();
+    if (shot.now) await page.clock.setFixedTime(new Date(shot.now));
+    await page.goto(`http://localhost:${PORT}${shot.at}`);
+    await page.waitForTimeout(1500);
+    await shot.before?.(page);
+    const card = page.getByRole("region", { name: shot.card }).or(page.getByRole("dialog", { name: shot.card })).first();
+    await card.scrollIntoViewIfNeeded({ timeout: 8000 });
+    await page.waitForTimeout(800);
+    // These float over a tall card.
+    await page.addStyleTag({ content: ".dock, .inapp, .sidebar, .sidebar-scrim, .topbar { visibility: hidden !important }" });
+    await card.screenshot({ path: `${OUT}/${shot.name}.jpg`, type: "jpeg", quality: 82 });
+    console.log(`${shot.name}.jpg`);
+    await ctx.close();
+  }
+  await browser.close();
+} finally {
+  try { process.kill(-server.pid); } catch { /* already gone */ }
+}

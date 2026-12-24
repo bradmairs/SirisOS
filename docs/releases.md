@@ -15,6 +15,18 @@ and what changed. Start one with:
 
 Where the change mentions its own version (`docs/apple-app.md`, the roadmap, a comment), write `NEXT_VERSION`.
 
+### Pictures in What's new
+
+Home's What's new card (on the web and in the iPhone app) is made from these notes. When a change adds or alters
+something you can see, show it (Brad's rule, 2026-12-24): add a shot to `apps/web/scripts/release-shots.mjs`, run
+`npm run build && npm run shots -- <name>` in `apps/web`, look at the picture, and put it in the note on a line of its
+own, above "For the record":
+
+    ![What it shows](images/<name>.jpg)
+
+The pictures live in `docs/releases/images`. This repo is public, so they only ever show sample data, never a
+screenshot of a real account. Leave it out when there's nothing to see.
+
 Once it's merged, the Release workflow gives the note the next number (`scripts/number_release.py`), updates `VERSION`,
 the API, the web app and the README, fills in `NEXT_VERSION`, commits that to main and publishes the release. It runs
 one at a time, so two sessions can't claim the same number, which they kept doing when each branch picked its own.

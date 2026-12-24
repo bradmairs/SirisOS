@@ -11,6 +11,10 @@ kind: feature
 - The Garden card is unchanged: it's for watering the whole garden, plants are one by one.
 - Scanning needs the SirisAI update that came with this. Without it you can still add plants by name.
 
+![Scanning a plant](images/plants-scan.jpg)
+
+![What needs water today](images/plants-water-today.jpg)
+
 **For the record**
 
 - `app/plants/` (`service.py` has the cycles and the weather rules, `species.py` how thirsty about 180 common plant names are, which goes over the photo's guess), `GET /api/v1/plants` and the routes in `api.py`. Kept in `plants.json`, photos in `plant-photos/`, both in the nightly backup; changes can be undone.

@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "lint": "tsc -b --noEmit",
-    "visual": "node scripts/visual-check.mjs"
+    "visual": "node scripts/visual-check.mjs",
+    "shots": "node scripts/release-shots.mjs"
   },
   "dependencies": {
     "@types/leaflet": "^1.9.12",
