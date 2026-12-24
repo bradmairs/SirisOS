@@ -67,7 +67,7 @@ export interface Bedtime { bedtime: string; wake: string; sleep_target_h: number
 /** 12.44: one evening habit against the sleep that followed (patterns in your data, not proof). */
 export interface RestedToday { date: string; available: boolean; today: number | null }
 export interface SleepFactor { factor: string; evenings: number; others: number; sleep_diff_h: number; readiness_diff: number | null; rested_diff: number | null; weight: number; text?: string; costs?: boolean;
-  /** NEXT_VERSION: about the night itself (awake over an hour), not the evening before. */
+  /** 12.86.0: about the night itself (awake over an hour), not the evening before. */
   night?: boolean }
 /** 12.44 (SirisAI 4.49): the 8-hour sleep plan. Lights out moves earlier 15 minutes a week, after 5 nights made. */
 export interface SleepPlan {
@@ -85,12 +85,12 @@ export interface SleepTag {
   key: string; label: string; on: boolean; source: "you" | "apple_health" | null;
   /** 12.73 (SirisAI 4.72): shown before you open the rest, and whether Apple Health can fill it in. */
   front?: boolean; auto?: boolean;
-  /** NEXT_VERSION: about the night that followed, not the evening. */
+  /** 12.86.0: about the night that followed, not the evening. */
   night?: boolean;
 }
 export interface SleepTags {
   guest_mode?: boolean; date: string; tags: SleepTag[];
-  /** NEXT_VERSION: how broken last night was, in a line. */
+  /** 12.86.0: how broken last night was, in a line. */
   night?: string | null;
   /** 12.73: a tag to try now there's room, and the ones taken off as never used. */
   suggest?: { key: string; label: string; auto: boolean } | null;

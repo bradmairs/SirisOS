@@ -180,7 +180,7 @@ export function RestedCard({ h }: { h: Health }) {
 /** 12.62: yesterday's tags, as Oura asks each morning. Ticked from Apple Health where it knows (marked), and a tap sets
  * one: SirisAI weighs each against the next night's sleep, readiness and how rested you felt.
  * 12.73: the ones you use most show, and the rest open below. A tag never used goes by itself, and one is offered instead.
- * NEXT_VERSION: last night's own (awake over an hour, how many wake-ups) come first, with a line saying why. */
+ * 12.86.0: last night's own (awake over an hour, how many wake-ups) come first, with a line saying why. */
 export function YesterdayTags() {
   const res = useResource<SleepTags>("health:tags", () => health.tags(), { staleMs: 60_000 });
   const [busy, setBusy] = useState<string | null>(null);
