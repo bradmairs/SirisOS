@@ -37,6 +37,7 @@ JOBS: dict[str, tuple[str, str, int, str | None]] = {
     "status": ("App status history", "Checks every app on Home and keeps its history.", 300, None),
     "backup": ("Nightly backup", "Backs up SirisOS's data each night (checked every 15 minutes), and test-restores it weekly.", 900, None),
     "power": ("Power and standby", "Reads power use and turns plugs off overnight and when you're away.", 300, None),
+    "ups": ("UPS", "Asks the UPS whether the house is on mains or battery.", 30, None),
     "watch": ("SirisAI watch", "Checks SirisAI is answering.", 60, None),
     "gym-resend": ("Workouts to SirisAI", "Sends SirisAI any workouts it missed while it was down.", 300, None),
     "selftest": ("Daily self-test", "Checks SirisOS's own screens and data once a day.", 900, None),
@@ -61,7 +62,7 @@ REMINDERS: dict[str, str] = {
     "travel": "Trips", "goals": "Goals", "bins": "Bin night", "weekend": "Weekend outside", "garden": "Garden", "plants": "Plants to water",
     "fuel": "Fuel on the way", "bedroom": "Bedroom before bed", "internet": "Slow internet", "catchups": "Catch-ups",
     "price-rises": "Price rises", "goals-steer": "Goals that slip", "patterns": "Patterns", "recap": "Monthly recap",
-    "tasks": "Tasks at their time", "maintenance": "Jobs around the house", "network": "New network devices",
+    "tasks": "Tasks at their time", "maintenance": "Jobs around the house", "network": "New network devices", "ups": "Power cuts",
     "nudges": "Nudges", "pay-reminders": "Pay day reminders", "renewals": "Renewals", "mind": "Mind",
     "gym": "SETSTRA reminders", "career": "Career", "extras": "12.12's checks", "home-watch": "Something's not right at home",
     "stale-tasks": "Tasks that keep slipping", "repeats": "Things that repeat",
@@ -81,6 +82,8 @@ WARN: dict[str, str] = {
     "reminder-network": "You won't be told when a new device joins your network.",
     "reminder-home-watch": "You won't be told about a door left open, a warm fridge or a leak.",
     "reminder-breach": "You won't be told when your email turns up in a data breach.",
+    "ups": "You won't be told about a power cut, and it isn't added to the list.",
+    "reminder-ups": "You won't be told about a power cut.",
     "backup": "SirisOS's data is no longer backed up each night.",
     "watch": "You won't be told when SirisAI stops answering.",
     "selftest": "SirisOS stops checking its own screens and data each morning.",
@@ -237,10 +240,12 @@ def _enabled() -> dict[str, bool]:
     from app.push import notifier
     from app.trails import places
 
+    from app.ups import service as ups
+
     out = {"push": notifier.enabled(), "status": os.getenv("SIRISOS_STATUS_SAMPLER", "1") not in ("0", "false", "no"),
            "backup": backups.enabled(), "power": power.enabled(), "watch": watch.enabled(), "gym-resend": watch.enabled(),
            "selftest": selftest.enabled(), "standards": os.getenv("SIRISOS_STANDARDS_UPDATES", "on").lower() not in ("off", "0", "false"),
-           "trails": places.enabled()}
+           "trails": places.enabled(), "ups": bool(ups.load().get("host"))}
     for name, (_, _, _, parent) in JOBS.items():
         if parent:
             out[name] = out.get(parent, True)

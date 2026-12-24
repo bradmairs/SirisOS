@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { UpdateCard } from "./UpdateCard";
 import { ServerCard } from "./ServerCard";
 import { ServerPowerCard } from "./ServerPowerCard";
+import { UpsCard } from "./UpsCard";
 import { Activity, HardDrive, RefreshCw } from "lucide-react";
 import { useResource } from "../api/resource";
 import { selfTest, systemStatus, type AppHealth } from "../api/status";
@@ -59,6 +60,7 @@ export function StatusScreen() {
         <UpdateCard />
         <ServerCard />
         <ServerPowerCard />
+        <UpsCard />
         <BackupsCard />
         <SpeedCard />
         {apps.map((a) => <AppCard key={a.id} app={a} />)}

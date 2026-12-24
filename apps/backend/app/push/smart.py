@@ -48,7 +48,7 @@ HOME_ONLY = ("bins", "garden", "plants", "bedroom", "appliance")  # 12.18: the w
 # One notification per item: these never replace each other on the lock screen.
 PER_ITEM = ("inbox", "task", "renewal", "homejob")
 LABELS = {
-    "inbox": "Inbox and app alerts", "brief": "Daily brief", "task": "Tasks at their time", "nudge": "Nudges (bedtime, breaks)",
+    "ups": "Power cuts", "inbox": "Inbox and app alerts", "brief": "Daily brief", "task": "Tasks at their time", "nudge": "Nudges (bedtime, breaks)",
     "sirisai-wind-down": "Wind down", "sirisai-bedtime": "Lights out and go-to-bed nudges", "digest": "Roundups", "wrapup": "Wrap up your day", "work-wrapup": "Wrap up work",
     "review": "Weekly review", "recap": "Monthly recap", "timesheet": "Timesheet reminder", "cashflow": "Money before pay",
     "renewal": "Renewals", "homejob": "Jobs around the house", "travel": "Trips", "fuel": "Fuel on the way",

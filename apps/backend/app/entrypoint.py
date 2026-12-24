@@ -68,6 +68,7 @@ from app.tax.api import router as tax_router
 from app.cron.api import router as cron_router
 from app.serverpower.api import router as server_power_router
 from app.jobs_api import router as jobs_router
+from app.ups.api import router as ups_router
 from app.engineering.minutes_api import router as minutes_router
 from app.timeline_api import router as timeline_router
 from app.trails.api import router as trails_router
@@ -144,6 +145,7 @@ for router in (
     jobs_router,  # 12.7
     cron_router,  # 12.58
     server_power_router,  # 12.83.0
+    ups_router,  # NEXT_VERSION
     batch_router,  # 12.74.0
     upkeep_router,  # 12.64
     live_router,  # 12.65
@@ -198,6 +200,9 @@ async def lifespan(application):
 
         if power.enabled():
             tasks.append(asyncio.create_task(power.loop(get_hub)))
+        from app.ups import service as ups
+
+        tasks.append(asyncio.create_task(ups.loop()))  # NEXT_VERSION: does nothing until there's a UPS to ask
         from app import selftest
         from app.hub import watch
 

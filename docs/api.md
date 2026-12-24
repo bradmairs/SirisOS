@@ -1264,6 +1264,14 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/updates/new/pictures/{name}` | A picture from a release note, by its name in What's new. |
 | `POST /api/v1/updates/new/seen` | Got it: the card goes, on every device, until the next update. |
 
+### `/api/v1/ups`
+
+| Route | What it does |
+| --- | --- |
+| `DELETE /api/v1/ups` |  |
+| `GET /api/v1/ups` |  |
+| `PUT /api/v1/ups` |  |
+
 ### `/api/v1/wall`
 
 | Route | What it does |

@@ -59,7 +59,7 @@ def _zone():
 def inbox_messages(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     out = []
     for item in items:
-        if item["severity"] not in ("urgent", "attention"):
+        if item["severity"] not in ("urgent", "attention") or item.get("source") == "ups":  # a power cut sends its own (app/ups)
             continue
         topic = "apps" if item.get("source") == "hub" else "inbox"
         # 12.45: SirisAI's lights out and its go-to-bed follow-ups (SirisAI 4.50) come at bedtime on purpose, so they're
@@ -293,6 +293,11 @@ async def collect(hub: Hub, now: datetime) -> list[dict[str, Any]]:
         from app.netwatch import service as netwatch
 
         out += await netwatch.check(hub)
+    with _source("ups"):  # NEXT_VERSION: a power cut, and when it's over
+        _on("ups")
+        from app.ups import service as ups
+
+        out += ups.push_messages()
     with _source("nudges"):
         _on("nudges")
         from app.nudges import service as nudges

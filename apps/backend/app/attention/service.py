@@ -297,6 +297,7 @@ async def own_raw(hub: Hub) -> list[dict[str, Any]]:
     from app.hub import watch
 
     from app.machine import service as machine
+    from app.ups import service as ups
 
     apps = await hub.apps(with_widgets=True)
     silent = watch.items()
@@ -306,7 +307,7 @@ async def own_raw(hub: Hub) -> list[dict[str, Any]]:
         quiet.note()
         server = []
     mine = [i for i in own_items(apps) if not (silent and i["key"].startswith("app:sirisai:"))]  # the one alert says it better
-    return mine + silent + server + backup_items() + push_items() + selftest.items()
+    return mine + ups.items() + silent + server + backup_items() + push_items() + selftest.items()
 
 
 async def inbox(hub: Hub) -> dict[str, Any]:
