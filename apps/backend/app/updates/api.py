@@ -5,7 +5,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, Path
+from fastapi.responses import FileResponse
 
 from app.auth import require_user
 from app.updates import news, service
@@ -21,8 +22,17 @@ def get_updates(fresh: bool = False) -> dict[str, Any]:
 
 @router.get("/new")
 def get_whats_new() -> dict[str, Any]:
-    """What arrived since you last pressed "Got it": each version's headline and points (Home's What's new card)."""
+    """What arrived since you last pressed "Got it": each version's headline, points and pictures (Home's What's new card)."""
     return news.whats_new()
+
+
+@router.get("/new/pictures/{name}")
+def whats_new_picture(name: str = Path(pattern=news.PICTURE)) -> FileResponse:
+    """A picture from a release note, by its name in What's new."""
+    path = news.picture(name)
+    if path is None:
+        raise HTTPException(status_code=404, detail="That picture isn't here.")
+    return FileResponse(path, headers={"Cache-Control": "private, max-age=86400"})
 
 
 @router.post("/new/seen")
