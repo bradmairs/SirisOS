@@ -121,15 +121,15 @@ def test_problems_say_what_to_do(world):
 def test_a_server_is_added_and_removed_with_a_code_and_sirisais_pin(world, tmp_path):
     """NEXT_VERSION: from SirisOS, instead of going to SirisAI for it."""
     client, state = world
-    body = {"key": "wrong", "target": "brad@192.0.2.9"}
+    body = {"key": "wrong", "target": "brad@pi-1.test"}
     assert client.post("/api/v1/cron/hosts", json=body).status_code == 403 and not state["sent"]
     body["key"] = cron_api._new_key("testclient")
     r = client.post("/api/v1/cron/hosts", json=body)
     assert r.status_code == 403 and r.json()["detail"].startswith("pin: ")
     assert client.post("/api/v1/cron/hosts", json={**body, "pin": "4321"}).status_code == 200
-    assert state["sent"][-1] == ("POST", "/siris/cron_jobs/hosts", {"target": "brad@192.0.2.9", "pin": "4321"})
+    assert state["sent"][-1] == ("POST", "/siris/cron_jobs/hosts", {"target": "brad@pi-1.test", "pin": "4321"})
     assert client.post("/api/v1/cron/hosts/remove", json={**body, "pin": "4321"}).status_code == 200
-    assert state["sent"][-1][:2] == ("DELETE", "/siris/cron_jobs/hosts/brad@192.0.2.9")
+    assert state["sent"][-1][:2] == ("DELETE", "/siris/cron_jobs/hosts/brad@pi-1.test")
     assert "4321" not in "".join(p.read_text() for p in tmp_path.rglob("*") if p.is_file())
     for bad in ("nas", "brad@nas; reboot", "brad@a/../b"):
         assert client.post("/api/v1/cron/hosts", json={**body, "target": bad}).status_code == 422

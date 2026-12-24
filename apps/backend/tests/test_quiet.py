@@ -7,7 +7,7 @@ from pathlib import Path
 from app import quiet
 
 
-def _fail(url="https://user:secret@example.invalid/a?key=abc123"):
+def _fail(url="https://user:secret@example.com/a?key=abc123"):
     try:
         raise ValueError(f"no answer from {url}")
     except Exception:  # noqa: BLE001

@@ -141,7 +141,7 @@ describe("servers", () => {
     await user.click(await screen.findByRole("button", { name: "Add a server" }));
     const sheet = await screen.findByRole("dialog");
     const add = within(sheet).getByRole("button", { name: "Add it" });
-    await user.type(within(sheet).getByLabelText(/User and address/), "brad@192.0.2.9");
+    await user.type(within(sheet).getByLabelText(/User and address/), "brad@pi-1.test");
     expect(add).toBeDisabled();
     await user.type(within(sheet).getByLabelText(/Code from your authenticator/), "123456");
     expect(within(sheet).queryByLabelText(/SirisAI's PIN/)).toBeNull();
@@ -149,7 +149,7 @@ describe("servers", () => {
     await user.type(await within(sheet).findByLabelText(/SirisAI's PIN/), "4321");
     await user.click(add);
     expect(await screen.findByText(/Added pi-1/)).toBeInTheDocument();
-    expect(bodies("/cron/hosts")).toEqual([{ key: "k1", target: "brad@192.0.2.9", pin: null }, { key: "k1", target: "brad@192.0.2.9", pin: "4321" }]);
+    expect(bodies("/cron/hosts")).toEqual([{ key: "k1", target: "brad@pi-1.test", pin: null }, { key: "k1", target: "brad@pi-1.test", pin: "4321" }]);
   });
   it("stops showing one, saying its jobs still run", async () => {
     const { bodies, user } = open();

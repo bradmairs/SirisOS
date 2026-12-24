@@ -53,7 +53,7 @@ const SHOTS = [
   { name: "server-power", at: "/status", card: "Server power", api: { "/api/v1/server-power": { available: true, set_up: true, two_factor: true, servers: [
     { name: "server", host: "192.0.2.10", up: true, last_ok: null, actions: ["reboot", "shutdown"] }, { name: "pi", host: "192.0.2.11", up: false, last_ok: null, actions: ["wake"] }] } } },
   { name: "cron-add-server", at: "/cron", card: "Add a server", before: (page) => page.getByRole("button", { name: "Add a server" }).click(), api: { "/api/v1/cron": { available: true, at: null, cached: false, two_factor: true,
-    hosts: [{ host: "me@192.0.2.10", hostname: "server", reachable: true, jobs: [] }] } } },
+    hosts: [{ host: "me@server.test", hostname: "server", reachable: true, jobs: [] }] } } },
 ];
 
 const only = process.argv.slice(2);
