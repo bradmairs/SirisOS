@@ -10,7 +10,7 @@ const long = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m %
 const day = (iso: string) => new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 const fail = (err: unknown) => (err instanceof Error ? err.message : "That didn't work.");
 
-/** The UPS (NEXT_VERSION): mains or battery, how long it would last, who shuts down with it, and the last power cuts. */
+/** The UPS (12.84.0): mains or battery, how long it would last, who shuts down with it, and the last power cuts. */
 export function UpsCard() {
   const res = useResource("ups", () => ups.get(), { refreshMs: 30_000, staleMs: 15_000 });
   const [busy, setBusy] = useState(false);

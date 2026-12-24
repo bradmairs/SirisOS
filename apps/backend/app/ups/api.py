@@ -1,4 +1,4 @@
-"""The UPS (NEXT_VERSION).
+"""The UPS (12.84.0).
 
     GET    /api/v1/ups    mains or battery, charge, time left, who's listening, and the last power cuts
     PUT    /api/v1/ups    {host}: the machine the UPS is plugged into. It's asked first, and saved only if it answers

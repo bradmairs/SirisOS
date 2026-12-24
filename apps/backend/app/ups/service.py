@@ -1,4 +1,4 @@
-"""The UPS (NEXT_VERSION): is the house on mains or battery, and how long is left?
+"""The UPS (12.84.0): is the house on mains or battery, and how long is left?
 
 A UPS plugged into a NAS or a computer is usually shared on the network by NUT (Network UPS Tools), on port 3493. SirisOS
 asks it every 30 seconds, only ever reading: no user name or password, and nothing here can switch the UPS off.

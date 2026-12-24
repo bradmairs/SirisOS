@@ -1,4 +1,4 @@
-"""NEXT_VERSION: the UPS, read over the network from whatever it's plugged into."""
+"""12.84.0: the UPS, read over the network from whatever it's plugged into."""
 
 import asyncio
 import threading

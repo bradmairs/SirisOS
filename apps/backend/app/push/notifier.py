@@ -293,7 +293,7 @@ async def collect(hub: Hub, now: datetime) -> list[dict[str, Any]]:
         from app.netwatch import service as netwatch
 
         out += await netwatch.check(hub)
-    with _source("ups"):  # NEXT_VERSION: a power cut, and when it's over
+    with _source("ups"):  # 12.84.0: a power cut, and when it's over
         _on("ups")
         from app.ups import service as ups
 

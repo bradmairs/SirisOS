@@ -145,7 +145,7 @@ for router in (
     jobs_router,  # 12.7
     cron_router,  # 12.58
     server_power_router,  # 12.83.0
-    ups_router,  # NEXT_VERSION
+    ups_router,  # 12.84.0
     batch_router,  # 12.74.0
     upkeep_router,  # 12.64
     live_router,  # 12.65
@@ -202,7 +202,7 @@ async def lifespan(application):
             tasks.append(asyncio.create_task(power.loop(get_hub)))
         from app.ups import service as ups
 
-        tasks.append(asyncio.create_task(ups.loop()))  # NEXT_VERSION: does nothing until there's a UPS to ask
+        tasks.append(asyncio.create_task(ups.loop()))  # 12.84.0: does nothing until there's a UPS to ask
         from app import selftest
         from app.hub import watch
 
