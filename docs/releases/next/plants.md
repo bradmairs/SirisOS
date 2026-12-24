@@ -13,6 +13,6 @@ kind: feature
 
 **For the record**
 
-- `app/plants/` (`service.py` has the cycles and the weather rules, `species.py` how thirsty about 150 common plants are, which goes over the photo's guess), `GET /api/v1/plants` and the routes in `api.py`. Kept in `plants.json`, photos in `plant-photos/`, both in the nightly backup; changes can be undone.
+- `app/plants/` (`service.py` has the cycles and the weather rules, `species.py` how thirsty about 180 common plant names are, which goes over the photo's guess), `GET /api/v1/plants` and the routes in `api.py`. Kept in `plants.json`, photos in `plant-photos/`, both in the nightly backup; changes can be undone.
 - SirisAI's `POST /siris/plants/identify` reads the photo with the vision model on your server. The photo is shrunk first, which also drops where and when it was taken.
 - Tests: `tests/test_plants.py` and `Plants.test.tsx`.
