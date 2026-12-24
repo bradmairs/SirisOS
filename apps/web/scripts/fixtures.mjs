@@ -78,7 +78,7 @@ const lab = { clients: { total: 34, online: 21 }, sources: { network: true, serv
   { id: "net:sw", label: "USW 24 PoE", kind: "switch", parent: "net:gw", online: true, found: "network", parent_guessed: true },
   { id: "net:ap1", label: "U6 Lite hallway", kind: "access_point", parent: "net:sw", online: true, found: "network", parent_guessed: true },
   { id: "net:ap2", label: "U6 Lite garage", kind: "access_point", parent: "net:sw", online: false, found: "network", parent_guessed: true },
-  { id: "server:unraid", label: "unraid", kind: "server", parent: "net:sw", online: null, found: "terminal", detail: "192.168.0.100" },
+  { id: "server:unraid", label: "unraid", kind: "server", parent: "net:sw", online: null, found: "terminal", detail: "192.0.2.10" },
   { id: "docker", label: "Docker", kind: "docker", parent: "server:unraid", online: true, found: "sirisai", detail: "41 of 43 containers running", parent_guessed: true },
   { id: "own:ups", label: "Eaton UPS", kind: "ups", parent: "net:sw", online: null, found: "you" }] };
 export const FIXTURES = [
