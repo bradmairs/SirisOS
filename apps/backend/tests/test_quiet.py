@@ -21,7 +21,7 @@ def test_it_says_what_failed_once_without_keys(caplog):
             _fail()
     assert len(caplog.records) == 1
     text = caplog.records[0].getMessage()
-    assert "_fail" in text and "ValueError" in text and "example.invalid/a" in text
+    assert "_fail" in text and "ValueError" in text and "example.com/a" in text
     assert "abc123" not in text and "secret" not in text
 
 
