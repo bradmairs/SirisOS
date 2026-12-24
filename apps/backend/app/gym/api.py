@@ -1690,7 +1690,7 @@ def restore_backup(body: RestoreRequest) -> dict[str, Any]:
 def export_csv() -> Response:
     """Every set ever logged, one row each, in kg, km and seconds (7.1)."""
     return Response(service.to_csv(store.load()), media_type="text/csv",
-                    headers={"Content-Disposition": f'attachment; filename="sirisgym-{tasks.today().isoformat()}.csv"'})
+                    headers={"Content-Disposition": f'attachment; filename="setstra-{tasks.today().isoformat()}.csv"'})
 
 
 @router.get("/export.json")
@@ -1703,7 +1703,7 @@ def export_json() -> Response:
     # 12.68: which of My SETSTRA's lists this SirisOS keeps, so the app never reads one it doesn't know as emptied.
     body = {"setstra_sync": setstra.SYNC_LEVEL, **doc.model_dump(mode="json")}
     return Response(json.dumps(body, indent=1, ensure_ascii=False), media_type="application/json",
-                    headers={"Content-Disposition": f'attachment; filename="sirisgym-{tasks.today().isoformat()}.json"'})
+                    headers={"Content-Disposition": f'attachment; filename="setstra-{tasks.today().isoformat()}.json"'})
 
 
 
@@ -1720,12 +1720,12 @@ def voice_log_from_siri(body: Spoken, x_sirisgym_key: str | None = Header(defaul
     from app.gym import voice
 
     if not voice.matches(x_sirisgym_key, store.load().settings.voice_key_hash):
-        raise HTTPException(status_code=401, detail="That's not your SirisGym key. Make a new one in SirisGym's settings.")
+        raise HTTPException(status_code=401, detail="That's not your SETSTRA key. Make a new one in SETSTRA's settings.")
     parsed = voice.parse(body.text)
     if parsed is None:
         raise HTTPException(status_code=422, detail=f"I didn't catch a set in \"{body.text}\". Try \"100 by 5\".")
     voice.add(body.text, parsed)
-    return {"say": f"Got it: {voice.said(parsed)}. It goes into your workout when SirisGym's open.", "parsed": parsed}
+    return {"say": f"Got it: {voice.said(parsed)}. It goes into your workout when SETSTRA's open.", "parsed": parsed}
 
 
 # -- 12.15: SirisGym gets smarter (app/gym/smarter.py) --

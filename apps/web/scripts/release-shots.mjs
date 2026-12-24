@@ -33,7 +33,7 @@ async function scanPlant(page) {
   await page.getByRole("radio", { name: "Inside" }).click();
 }
 
-/** `card` is the accessible name of the part to picture; `now` a date to pretend it is; `api` answers instead of the usual sample data. */
+/** `card` is the accessible name of the part to picture (or `menu`); `now` a date to pretend it is; `api` answers instead of the usual sample data. */
 const SHOTS = [
   { name: "toothbrush-goal", at: "/year", card: /goals/i, now: "2027-01-12T20:30:00", api: { "/api/v1/goals": { year: 2027, today: "2027-01-12", through_year: 3, set_them: false, goals: [nights], measures: [],
     categories: [{ id: "health", label: "Health", goals: 1, done: 0, behind: 0 }] } } },
@@ -43,6 +43,10 @@ const SHOTS = [
   { name: "plants-scan", at: "/plants", card: "Add a plant", before: scanPlant, api: { "/api/v1/plants/scan": { name: "Swiss cheese plant", species: "Monstera deliciosa", sure: "medium",
     others: ["Split-leaf philodendron", "Pothos"], thirst: "medium", light: "Bright, out of direct sun", tip: "Wipe the leaves now and then." } } },
   { name: "plants-water-today", at: "/plants", card: "Water today" },
+  { name: "menu-settings", at: "/", menu: true, before: async (page) => {
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await page.getByRole("button", { name: "Settings", exact: true }).scrollIntoViewIfNeeded();
+  } },
   { name: "whats-new-pictures", at: "/", card: "What's new", api: { "/api/v1/updates/new": { version: "12.79.0", since: "12.77.0", items: [
     { version: "12.78.0", headline: "Your week, together: recovery, training, sleep and body side by side", points: ["Your week, together", "It points out what you'd miss"],
       pictures: [{ name: "your-week-together.jpg", alt: "Your week, together" }] }] } } },
@@ -77,11 +81,11 @@ try {
     await page.goto(`http://localhost:${PORT}${shot.at}`);
     await page.waitForTimeout(1500);
     await shot.before?.(page);
-    const card = page.getByRole("region", { name: shot.card }).or(page.getByRole("dialog", { name: shot.card })).first();
+    const card = shot.menu ? page.locator(".sidebar") : page.getByRole("region", { name: shot.card }).or(page.getByRole("dialog", { name: shot.card })).first();
     await card.scrollIntoViewIfNeeded({ timeout: 8000 });
     await page.waitForTimeout(800);
     // These float over a tall card.
-    await page.addStyleTag({ content: ".dock, .inapp, .sidebar, .sidebar-scrim, .topbar { visibility: hidden !important }" });
+    if (!shot.menu) await page.addStyleTag({ content: ".dock, .inapp, .sidebar, .sidebar-scrim, .topbar { visibility: hidden !important }" });
     await card.screenshot({ path: `${OUT}/${shot.name}.jpg`, type: "jpeg", quality: 82 });
     console.log(`${shot.name}.jpg`);
     await ctx.close();

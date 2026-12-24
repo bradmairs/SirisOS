@@ -2,8 +2,7 @@ import { useState } from "react";
 import { AsOf } from "../components/AsOf";
 import { Archive, Download, RotateCcw, Save } from "lucide-react";
 import { useResource } from "../api/resource";
-import { backups, type Backup, type Offsite } from "../api/backups";
-import { List } from "../components/List";
+import { backups, type Backup } from "../api/backups";
 import { Glass } from "../components/Glass";
 import { useShowMore } from "../components/ShowMore";
 
@@ -15,39 +14,6 @@ function size(bytes: number) {
 
 function stamp(iso: string) {
   return new Date(iso).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-}
-
-/** 12.64: the encrypted copy outside the house: when it last went, whether it would restore, and getting one back. */
-function OffsiteLines({ offsite: o, busy, run }: { offsite?: Offsite | null; busy: string | null; run: (key: string, work: () => Promise<string>) => void }) {
-  const [files, setFiles] = useState<{ name: string; bytes: number }[] | null>(null);
-  if (!o) return null;
-  if (!o.configured) {
-    return <p className={o.missing.length ? "tone-warning" : "muted"} style={{ margin: 0, fontSize: 13 }}>
-      {o.missing.length ? `Off-site backup is part set up: ${o.missing.join(", ")} missing.` : "No copy outside the house: the setup checklist says how to add an encrypted one."}</p>;
-  }
-  const bad = o.error ? `The off-site copy failed: ${o.error}` : o.check && !o.check.ok ? `The off-site copy didn't pass its check: ${o.check.problems.slice(0, 2).join("; ")}` : null;
-  const when = (name: string) => { const m = /(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)/.exec(name); return m ? stamp(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z`) : name; };
-  return (
-    <div className="stack" style={{ gap: 8 }}>
-      <p className={bad ? "tone-critical" : o.stale ? "tone-warning" : "muted"} style={{ margin: 0, fontSize: 14 }}>
-        {bad ?? (o.sent_at ? `Encrypted copy sent off-site ${stamp(o.sent_at)}${o.stale ? ": over two days ago" : ""}.${o.check?.ok ? ` Brought back and checked ${stamp(o.check.at)}.` : ""}` : "Off-site copies are set up: the first goes after tonight's backup.")}</p>
-      <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-        <button type="button" className="chip chip--button" disabled={busy !== null} onClick={() => run("send", async () => `Sent off-site: ${size((await backups.offsiteSend()).bytes)}, encrypted.`)}>{busy === "send" ? "Sending…" : "Send off-site now"}</button>
-        <button type="button" className="chip chip--button" disabled={busy !== null || !o.sent} onClick={() => run("offcheck", async () => { const c = await backups.offsiteCheck(); if (!c.ok) throw new Error(`It wouldn't restore: ${c.problems.join("; ")}`); return `Brought back, decrypted and checked: all ${c.files} files are good.`; })}>{busy === "offcheck" ? "Testing…" : "Test the off-site copy"}</button>
-        <button type="button" className="chip chip--button" disabled={busy !== null} aria-expanded={files !== null} onClick={() => (files ? setFiles(null) : run("list", async () => { const f = (await backups.offsite()).files ?? []; setFiles(f); return `${f.length} off-site.`; }))}>{files ? "Hide them" : "What's off-site"}</button>
-      </div>
-      {files && files.length > 0 && (
-        <List className="items">
-          {files.map((f) => (
-            <li key={f.name} className="item">
-              <span className="item__text"><span className="item__title">{when(f.name)}</span><span className="item__subtitle">{size(f.bytes)}, encrypted</span></span>
-              <button type="button" className="chip chip--button" disabled={busy !== null} onClick={() => run(f.name, async () => { await backups.offsiteFetch(f.name); return "It's back in the list below, ready to restore."; })}>{busy === f.name ? "Bringing…" : "Bring back"}</button>
-            </li>
-          ))}
-        </List>
-      )}
-    </div>
-  );
 }
 
 /** SirisOS's own data, backed up every night, with one-tap restore (3.7). */
@@ -94,7 +60,6 @@ export function BackupsCard() {
       ) : (
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>Backups stay on the server's disk. Set SIRISOS_BACKUP_COPY_DIR to a NAS folder for a copy off it.</p>
       )}
-      <OffsiteLines offsite={data.offsite} busy={busy} run={run} />
       <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <span className={data.check ? (data.check.ok ? "tone-good" : "tone-critical") : "muted"} style={{ fontSize: 14 }}>
           {data.check ? (data.check.ok ? `Restore check passed ${stamp(data.check.at)}: all ${data.check.files} files there and readable.` : `Restore check failed ${stamp(data.check.at)}: ${data.check.problems.slice(0, 2).join("; ")}`) : "Not checked yet: it's checked weekly."}</span>

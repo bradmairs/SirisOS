@@ -4,8 +4,9 @@ import { useResource } from "../api/resource";
 import { usage as homeUsage, type Usage } from "../api/assist";
 import { SECTIONS, sectionFor, sectionHref } from "./Sections";
 import { AskAbout } from "./AskAbout";
-import { Link, NavLink, useLocation } from "react-router-dom";
-import { Activity, ArrowUpRight, Award, Brain, CalendarClock, CalendarRange, ChartColumn, Dumbbell, FileText, FolderKanban, Package, Wallet, Footprints, HeartPulse, House, HousePlug, PenLine, Inbox, LayoutGrid, ListTodo, LogOut, MoonStar, Ruler, Search, ShieldCheck, Sparkles, SquareTerminal, Sunrise, X, BriefcaseBusiness, Network, Plane, UtensilsCrossed, CalendarHeart, CloudOff, ReceiptText, Mountain, Timer, History, MessageCircleQuestion, HandHelping, Gift, HardHat, Gauge, PlugZap, Car, BookOpenCheck, Leaf } from "lucide-react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Activity, ArrowUpRight, Award, Brain, CalendarClock, CalendarRange, ChartColumn, Dumbbell, FileText, FolderKanban, Package, Wallet, Footprints, HeartPulse, House, HousePlug, PenLine, Inbox, LayoutGrid, ListTodo, LogOut, MoonStar, Ruler, Search, ShieldCheck, Sparkles, SquareTerminal, Sunrise, X, BriefcaseBusiness, Network, Plane, UtensilsCrossed, CalendarHeart, CloudOff, ReceiptText, Mountain, Timer, History, MessageCircleQuestion, HandHelping, Gift, HardHat, Gauge, PlugZap, Car, BookOpenCheck, Leaf, Settings } from "lucide-react";
+import { inNativeApp, openAppSettings } from "../api/nativeApp";
 import { openOffline } from "./SyncBar";
 import { InboxBadge } from "./Inbox";
 import type { HubApp } from "../api/types";
@@ -82,6 +83,13 @@ export function Sidebar({
   onCapture?: () => void;
 }) {
   const location = useLocation();
+  const navigate = useNavigate();
+  /** The iPhone app's own settings; in a browser (or an app too old to open them) SirisOS's, under the inbox. */
+  async function openSettings() {
+    onClose();
+    if (inNativeApp() && (await openAppSettings())) return;
+    navigate("/inbox#settings");
+  }
   // 11.11: sections taken out of the menu on Sections you use (still in search; the one you're in still shows)
   const menu = useResource<Usage>("home:usage", () => homeUsage.get(), { staleMs: 30 * 60_000, persist: true });
   const hiddenIds = new Set(menu.data?.menu_hidden ?? []);
@@ -158,6 +166,10 @@ export function Sidebar({
           <button type="button" className="sidebar__link" style={{ border: 0, background: "none", width: "100%", font: "inherit", cursor: "pointer" }} onClick={() => { onClose(); openOffline(); }}>
             <CloudOff size={19} aria-hidden="true" />
             <span>Offline</span>
+          </button>
+          <button type="button" className="sidebar__link" style={{ border: 0, background: "none", width: "100%", font: "inherit", cursor: "pointer" }} onClick={() => void openSettings()}>
+            <Settings size={19} aria-hidden="true" />
+            <span>Settings</span>
           </button>
         </nav>
 

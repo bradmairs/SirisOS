@@ -6,7 +6,6 @@ import { jsonResponse, mockFetch, signIn } from "../test/helpers";
 import { clearResources } from "../api/resource";
 import { noteError, screenName, sendReport } from "../api/speedReport";
 import { ApiError } from "../api/client";
-import { BackupsCard } from "./BackupsCard";
 import { ChangesScreen } from "./Changes";
 import { SpeedScreen } from "./Speed";
 
@@ -63,22 +62,5 @@ describe("12.64", () => {
     noteError(new TypeError("x is undefined"));
     sendReport();
     expect(JSON.parse(String(calls[0].init.body)).errors).toEqual([{ screen: "/", what: "TypeError: x is undefined" }]);
-  });
-
-  it("says when the off-site copy last went, and brings one back", async () => {
-    signIn(); clearResources();
-    const offsite = { configured: true, missing: [], sent: "x", sent_at: "2026-12-21T16:00:00+00:00", bytes: 9, error: null, stale: false, check: null, keep: 30 };
-    const calls = mockFetch({
-      "/api/v1/backups/offsite/sirisos": () => jsonResponse({ name: "x" }),
-      "/api/v1/backups/offsite": () => jsonResponse({ ...offsite, files: [{ name: "sirisos-20261221-160000-nightly.tar.gz.enc", bytes: 52_000 }] }),
-      "/api/v1/backups": () => jsonResponse({ enabled: true, folder: "/b", newest: null, count: 0, stale: false, error: null, nightly_hour: 3, backups: [], offsite }),
-    });
-    const user = userEvent.setup();
-    render(<BackupsCard />);
-    expect(await screen.findByText(/Encrypted copy sent off-site/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "What's off-site" }));
-    await user.click(await screen.findByRole("button", { name: "Bring back" }));
-    expect(await screen.findByText(/It's back in the list/)).toBeInTheDocument();
-    expect(calls.some((c) => c.url.endsWith("nightly.tar.gz.enc/fetch"))).toBe(true);
   });
 });

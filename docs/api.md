@@ -169,10 +169,6 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/backups` |  |
 | `POST /api/v1/backups` |  |
 | `POST /api/v1/backups/check` | Check the newest backup would restore (8.9); weekly by itself. |
-| `GET /api/v1/backups/offsite` | 12.64: what's in the off-site storage, newest first. |
-| `POST /api/v1/backups/offsite/check` | Bring the newest back, decrypt it and check every file; weekly by itself. |
-| `POST /api/v1/backups/offsite/send` | Send the newest backup now (making one first if there isn't one). |
-| `POST /api/v1/backups/offsite/{name}/fetch` | Bring one back into the backups list, where it restores like any other. |
 | `GET /api/v1/backups/{name}` |  |
 | `POST /api/v1/backups/{name}/restore` |  |
 

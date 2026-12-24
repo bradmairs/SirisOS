@@ -353,7 +353,7 @@ export function StrainCard({ s, compact = false }: { s: Strain; compact?: boolea
       <p style={{ margin: 0, fontSize: 14 }}>{s.advice}</p>
       {!compact && s.workouts.length > 0 && (
         <List className="items">{s.workouts.map((w) => (
-          <li key={`${w.start}-${w.name}`} className="item"><span className="item__text"><span className="item__title">{w.name ?? "Workout"}</span>
+          <li key={`${w.start}-${w.name}`} className="item"><span className="item__text"><span className="item__title">{workoutName(w.name)}</span>
             <span className="item__subtitle">{w.minutes ? `${Math.round(w.minutes)} min · ` : ""}strain {w.strain.toFixed(1)}</span></span></li>
         ))}</List>
       )}
@@ -511,7 +511,7 @@ export function FitnessView({ h }: { h: Health }) {
             {a.workouts.map((w) => (
               <li key={w.date + w.start + w.name} className="item">
                 <span className="item__dot dot-good" aria-hidden="true" />
-                <span className="item__text"><span className="item__title">{w.name}</span>
+                <span className="item__text"><span className="item__title">{workoutName(w.name)}</span>
                   <span className="item__subtitle">{[day(w.date), w.minutes && `${w.minutes} min`, w.km && `${w.km} km`, w.kcal && `${kcalOf(w.kcal).toLocaleString()} kcal`, w.avg_hr && `${Math.round(w.avg_hr)} bpm avg`].filter(Boolean).join(" · ")}</span></span>
               </li>
             ))}
@@ -663,6 +663,9 @@ function LogView({ h, onChange }: { h: Health; onChange: () => void }) {
 }
 
 /** Your data (5.8): years of history from the Health app, export, a summary for a doctor, and deleting a range. */
+/** Workouts sent to SirisAI before the gym was called SETSTRA kept its old name there. */
+export const workoutName = (name?: string | null) => (name ?? "Workout").replace(/^SirisGym\b/, "SETSTRA");
+
 const SOURCE_NAME: Record<string, string> = { health_auto_export: "Health Auto Export", apple_export: "Apple Health export", shortcut: "Shortcut",
   sirisos: "SirisOS (before 5.8)", manual: "typed in", sirisgym: "SETSTRA" };
 
@@ -693,7 +696,7 @@ function SourcesCard({ today }: { today: string }) {
       {d && (d.workouts.length > 0 || d.sleep) && (
         <p className="muted" style={{ margin: 0, fontSize: 13 }}>
           {d.sleep ? `Sleep ${d.sleep.start.slice(11, 16)} to ${d.sleep.end.slice(11, 16)}. ` : ""}
-          {d.workouts.map((w) => `${w.name} ${w.start.slice(11, 16)} (${SOURCE_NAME[w.source] ?? w.source})`).join(" · ")}
+          {d.workouts.map((w) => `${workoutName(w.name)} ${w.start.slice(11, 16)} (${SOURCE_NAME[w.source] ?? w.source})`).join(" · ")}
         </p>
       )}
       {d && <p className="muted" style={{ margin: 0, fontSize: 12 }}>When two sources have the same number, the first in this order counts: {d.priority.map((p) => SOURCE_NAME[p] ?? p).join(", ")}.</p>}

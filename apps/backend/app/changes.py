@@ -43,7 +43,7 @@ FILES: dict[str, tuple[str, str, str]] = {
     "tasks.json": ("SIRISOS_TASKS_PATH", "Tasks", "/tasks"),
     "budget.json": ("SIRISOS_BUDGET_PATH", "Budget", "/budget"),
     "budget-actuals.json": ("SIRISOS_BUDGET_ACTUALS_PATH", "Spending", "/budget"),
-    "gym.json": ("SIRISOS_GYM_PATH", "SirisGym", "/gym"),
+    "gym.json": ("SIRISOS_GYM_PATH", "SETSTRA", "/gym"),
     "goals.json": ("SIRISOS_GOALS_PATH", "Goals", "/goals"),
     "mind.json": ("SIRISOS_MIND_PATH", "Habits & mind", "/health?view=mind"),
     "meals.json": ("SIRISOS_MEALS_PATH", "Meals", "/meals"),
