@@ -12,6 +12,7 @@ import re
 from datetime import datetime, timedelta
 from typing import Any
 
+from app import quiet
 from app.hub import sirisai_api
 from app.hub.service import Hub
 
@@ -31,6 +32,7 @@ async def tonight(hub: Hub, local_now: datetime) -> dict[str, Any]:
         if re.fullmatch(r"\d{1,2}:\d{2}", b[:5]):
             bed = b[:5]
     except Exception:  # noqa: BLE001
+        quiet.note()
         pass
     h, m = (int(x) for x in bed.split(":"))
     bedtime = local_now.replace(hour=h, minute=m, second=0, microsecond=0)

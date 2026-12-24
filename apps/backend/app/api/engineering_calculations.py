@@ -10,6 +10,7 @@ from typing import Annotated
 from fastapi import APIRouter, Header, HTTPException, Response
 from pydantic import BaseModel, Field
 
+from app import quiet
 from app import main
 from app.services import json_store
 from app.api import engineering_standards, projects
@@ -197,6 +198,7 @@ def _linked_projects(calculation_id: str) -> list[str]:
         links = project_relationships._load()
         names = {p.id: p.name for p in projects._service().list_projects()}
     except Exception:  # noqa: BLE001 - the sheet still prints without a project
+        quiet.note()
         return []
     return [names.get(link.project_id, link.project_id) for link in links if link.target_type == "calculation" and link.target_id == calculation_id]
 

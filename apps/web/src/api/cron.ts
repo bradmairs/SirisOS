@@ -49,22 +49,28 @@ let unlocked: { key: string; until: number } | null = null;
 export const isUnlocked = () => !!unlocked && unlocked.until > Date.now();
 export const lockCron = () => { unlocked = null; };
 
+/** Runs a guarded change with the key from the last 2FA code, unlocking with `code` first when it has run out. */
+export async function withCronKey<T>(code: string, run: (key: string) => Promise<T>): Promise<T> {
+  if (!isUnlocked()) {
+    const r = await api<{ key: string; expires_in: number }>(`${C}/unlock`, json({ code }));
+    unlocked = { key: r.key, until: Date.now() + (r.expires_in - 10) * 1000 };
+  }
+  try {
+    return await run(unlocked!.key);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 403 && e.message.startsWith("locked")) lockCron();
+    throw e;
+  }
+}
+
 export const cron = {
   overview: (cached = false) => api<CronOverview>(`${C}${cached ? "?cached=true" : ""}`),
   preview: (schedule: string, command: string, host: string) => api<CronPreview>(`${C}/preview`, json({ schedule, command, host })),
   /** Makes one change, unlocking with `code` first when the last code has run out. */
-  edit: async (change: CronEdit, code: string) => {
-    if (!isUnlocked()) {
-      const r = await api<{ key: string; expires_in: number }>(`${C}/unlock`, json({ code }));
-      unlocked = { key: r.key, until: Date.now() + (r.expires_in - 10) * 1000 };
-    }
-    try {
-      return await api<{ line?: string }>(`${C}/edit`, json({ ...change, key: unlocked!.key }));
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 403 && e.message.startsWith("locked")) lockCron();
-      throw e;
-    }
-  },
+  edit: (change: CronEdit, code: string) => withCronKey(code, (key) => api<{ line?: string }>(`${C}/edit`, json({ ...change, key }))),
+  /** A server to read, as user@address, or one to stop reading. SirisAI may want its own PIN: the error starts "pin:". */
+  addHost: (target: string, code: string, pin?: string) => withCronKey(code, (key) => api<{ hostname?: string }>(`${C}/hosts`, json({ key, target, pin: pin || null }))),
+  removeHost: (target: string, code: string, pin?: string) => withCronKey(code, (key) => api<unknown>(`${C}/hosts/remove`, json({ key, target, pin: pin || null }))),
 };
 
 /** "When it runs", as the pickers show it. */

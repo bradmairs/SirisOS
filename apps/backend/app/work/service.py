@@ -21,6 +21,7 @@ import re
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from app import quiet
 from app.hub import sirisai_api
 from app.services import json_store
 from app.hub.service import Hub
@@ -102,6 +103,7 @@ async def project_names(hub: Hub) -> list[str]:
     try:
         listed = await sirisai_api.get(hub, "/siris/brain/projects", timeout=6.0)
     except Exception:  # noqa: BLE001
+        quiet.note()
         return []
     out: list[tuple[int, str]] = []
     for p in (listed or {}).get("projects") or []:
@@ -121,6 +123,7 @@ def _engineering() -> dict[str, Any]:
         current = svc.current_project().project
         active = [p for p in svc.list_projects() if p.status == "active"]
     except Exception:  # noqa: BLE001 - the store may not exist yet
+        quiet.note()
         return {"current": None, "active": []}
     pick = lambda p: {"id": p.id, "name": p.name, "kind": p.kind, "tags": p.tags}  # noqa: E731
     return {"current": pick(current) if current else None, "active": [pick(p) for p in active[:8]]}
@@ -132,6 +135,7 @@ def _cpd(day: date) -> dict[str, Any] | None:
     try:
         s = cpd.summary(career.load(), day)
     except Exception:  # noqa: BLE001
+        quiet.note()
         return None
     return {"total": s.get("total"), "required": s.get("required"), "short": s.get("short"),
             "minimums": [{"category": m["category"], "label": m["label"], "hours": m["hours"], "minimum": m["minimum"], "short": m["short"]}
@@ -145,6 +149,7 @@ def _chartership(day: date) -> dict[str, Any] | None:
     try:
         return application.progress(career.load(), day)
     except Exception:  # noqa: BLE001
+        quiet.note()
         return None
 
 
@@ -259,6 +264,7 @@ async def dashboard(hub: Hub, at: datetime) -> dict[str, Any]:
         try:
             return await coro
         except Exception:  # noqa: BLE001 - one part failing leaves the rest
+            quiet.note()
             return empty
 
     # 7.31: no calendar (Brad's work calendar isn't linked, and he doesn't want it) and no projects (Projects is personal).
@@ -311,6 +317,7 @@ async def wrapup(hub: Hub, day: date, done: str, carry: list[str], first: str, n
             tasks.snooze(task_id, nxt)
             moved.append(task_id)
         except Exception:  # noqa: BLE001 - a task done or deleted meanwhile is skipped
+            quiet.note()
             continue
     first = first.strip()
     if first:

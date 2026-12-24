@@ -32,6 +32,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
+from app import quiet
 from app.auth import require_user
 from app.budget import actuals, forecast, service
 from app.hub import sirisai_api
@@ -140,6 +141,7 @@ async def put_budget(body: dict[str, Any], hub: Hub = Depends(get_hub)) -> dict[
     try:  # 9.5: SirisAI's pay day reminders follow the budget; it's saved either way
         await service.sync_pay_reminders(hub)
     except Exception:  # noqa: BLE001
+        quiet.note()
         pass
     return out
 

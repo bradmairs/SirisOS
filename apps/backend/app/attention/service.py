@@ -28,6 +28,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from app import quiet
 from app.hub.connectors.sirisai import SirisAIConnector
 from app.hub.service import Hub, shared_client
 from app.services import json_store
@@ -302,6 +303,7 @@ async def own_raw(hub: Hub) -> list[dict[str, Any]]:
     try:
         server = machine.items(await machine.status()) if machine.enabled() else []
     except Exception:  # noqa: BLE001 - the server check never stops the inbox
+        quiet.note()
         server = []
     mine = [i for i in own_items(apps) if not (silent and i["key"].startswith("app:sirisai:"))]  # the one alert says it better
     return mine + silent + server + backup_items() + push_items() + selftest.items()

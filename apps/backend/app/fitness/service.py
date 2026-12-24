@@ -7,6 +7,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
+from app import quiet
 from app.hub import sirisai_api
 from app.hub.service import Hub
 from app.services import json_store
@@ -24,6 +25,7 @@ def goal() -> float | None:
     try:
         planned = training.week_target(tasks.today())
     except Exception:  # noqa: BLE001 - a broken plan never breaks the card
+        quiet.note()
         planned = None
     if planned:
         return planned

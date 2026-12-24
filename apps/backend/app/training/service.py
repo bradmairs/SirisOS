@@ -29,6 +29,7 @@ sits next to work.
 
 from __future__ import annotations
 
+import asyncio
 import secrets
 from datetime import date, datetime, timedelta, timezone
 from statistics import mean
@@ -36,6 +37,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from app import quiet
 from app.hub import sirisai_api
 from app.hub.service import Hub
 from app.services import json_store
@@ -205,6 +207,7 @@ def _gym_days() -> dict[str, str]:
     try:
         doc = gym_store.load()
     except Exception:  # noqa: BLE001
+        quiet.note()
         return {}
     return {gym_service.day_of(x.started_at): x.title for x in doc.sessions}
 
@@ -269,9 +272,7 @@ async def overview(hub: Hub, today: date | None = None) -> dict[str, Any]:
     from app.health import service as health
 
     r = race()
-    days = await health_days(hub)
-    workouts = await health.workouts(hub, 180)
-    h = await health.overview(hub)
+    days, workouts, h = await asyncio.gather(health_days(hub), health.workouts(hub, 180), health.overview(hub))
     rec = recovery(days or [], today, h.get("readiness"), h.get("getting_sick"), h.get("energy"))
     built = build(r, days, today, workouts) if r else None
     if built and days is not None and r and r.start_km is None:

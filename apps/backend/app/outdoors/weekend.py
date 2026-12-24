@@ -13,10 +13,12 @@ Shown on Home from Thursday to Sunday, with one notification on Thursday at 5pm 
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from app import quiet
 from app.hub.service import Hub
 from app.outdoors import weather
 from app.services import json_store
@@ -130,12 +132,15 @@ async def plan(hub: Hub, today: date) -> dict[str, Any]:
 
     days = weekend_days(today)
     doc = load()
-    wx = await weather.hourly(hub, days=min(7, (days[-1] - today).days + 1))
+    wx, cal, overview = await asyncio.gather(
+        weather.hourly(hub, days=min(7, (days[-1] - today).days + 1)),
+        calendar.events(hub, days[0], days[-1] + timedelta(days=1)),
+        sirisai_api.get(hub, "/siris/hub/v1/health/overview", timeout=15.0),
+    )
     if wx is None:
         return {"days": [d.isoformat() for d in days], "windows": [], "routes": doc["routes"], "readiness": None,
                 "note": "The forecast isn't available from SirisAI right now."}
-    cal = await calendar.events(hub, days[0], days[-1] + timedelta(days=1))
-    overview = await sirisai_api.get(hub, "/siris/hub/v1/health/overview", timeout=15.0) or {}
+    overview = overview or {}
     readiness = overview.get("readiness") or None
     recover = bool(readiness and readiness.get("band") == "Recover")
     found = windows(wx["hours"], wx.get("sun") or [], days, _busy(cal.get("events")))
@@ -143,12 +148,11 @@ async def plan(hub: Hub, today: date) -> dict[str, Any]:
     for w in best:
         w["route"] = pick_route(doc["routes"], w["hours"], recover)
     try:  # 12.8: a walk from SirisTrail for each window (a wishlist track when there's time to get there)
-        import asyncio
-
         from app.trails import plan as walk_plan
 
         await asyncio.to_thread(walk_plan.fill, best, recover)
     except Exception:  # noqa: BLE001 - the windows stand without
+        quiet.note()
         pass
     best.sort(key=lambda w: (w["date"], w["start"]))
     note = None

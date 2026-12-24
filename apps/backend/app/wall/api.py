@@ -25,6 +25,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app import quiet
 from app.auth import require_user
 from app.brief.service import zone
 from app.hub import sirisai_api
@@ -98,6 +99,7 @@ async def wall(key: str = Query(default="", max_length=100), hub: Hub = Depends(
     try:
         bin_card = bins.card(now)
     except Exception:  # noqa: BLE001
+        quiet.note()
         bin_card = None
     today = now.date().isoformat()
     events = [_event(e) for e in ctx.get("events") or []]

@@ -16,6 +16,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from app import quiet
 from app.hub import sirisai_api
 from app.services import json_store
 
@@ -34,6 +35,7 @@ def log(what: str, why: str = "", area: str = "sirisos") -> None:
         rows.append({"time": datetime.now(timezone.utc).isoformat(timespec="seconds"), "what": what[:200], "why": why[:200], "area": area})
         json_store.write(_path(), {"items": rows[-KEEP:]})
     except Exception:  # noqa: BLE001
+        quiet.note()
         pass
 
 

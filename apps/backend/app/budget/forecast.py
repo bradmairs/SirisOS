@@ -21,6 +21,7 @@ from datetime import date, timedelta
 from statistics import median
 from typing import Any
 
+from app import quiet
 from app.budget import actuals
 from app.budget import service as budget
 
@@ -224,6 +225,7 @@ def price_rise_messages(local_now) -> list[dict[str, Any]]:
     try:
         items = recurring(local_now.date())
     except Exception:  # noqa: BLE001
+        quiet.note()
         return []
     out = []
     for r in items:
@@ -243,6 +245,7 @@ def push_message(local_now) -> list[dict[str, Any]]:
     try:
         cf = cashflow(local_now.date())
     except Exception:  # noqa: BLE001
+        quiet.note()
         return []
     if not cf.get("ready") or not cf["warn"]:
         return []

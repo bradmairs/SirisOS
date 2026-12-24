@@ -39,6 +39,7 @@ export function CronScreen() {
   const [editing, setEditing] = useState<CronJob | "new" | null>(null);
   const [editingHermes, setEditingHermes] = useState<HermesJob | null>(null);
   const [asking, setAsking] = useState<Asking | null>(null);
+  const [server, setServer] = useState<"new" | CronHost | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -47,7 +48,7 @@ export function CronScreen() {
   const own = hosts.flatMap((h) => h.jobs.filter((j) => j.editable && !isSystem(j)));
   const trouble = own.filter((j) => failed(j) || (j.enabled && j.advice?.length)).length;
 
-  const done = (text: string) => { setEditing(null); setEditingHermes(null); setAsking(null); setError(null); setNote(text); void res.reload(true); };
+  const done = (text: string) => { setEditing(null); setEditingHermes(null); setAsking(null); setServer(null); setError(null); setNote(text); void res.reload(true); };
   /** Removing always asks. Anything else goes straight through while the last code still counts. */
   const ask = async (job: AnyJob, action: Asking["action"]) => {
     setNote(null); setError(null);
@@ -71,18 +72,20 @@ export function CronScreen() {
           {note && <p role="status" style={{ margin: 0 }}><CheckCircle2 size={15} className="job--ok" aria-hidden="true" /> {note}</p>}
           {!res.data && kept && <p className="muted" role="status" style={{ margin: 0, fontSize: 13 }}>As of {ago(kept.at)}. Asking the servers now…</p>}
           {!d.available && <Glass as="section" className="widget" style={{ minHeight: 0 }}><p style={{ margin: 0 }}>SirisAI looks after the cron jobs, and it isn't answering. Check it on <Link to="/status">Status</Link>.</p></Glass>}
-          {d.available && res.data && hosts.length === 0 && <Glass as="section" className="widget" style={{ minHeight: 0 }}><p style={{ margin: 0 }}>No servers yet. Add one in SirisAI, on its Cron tab, and its jobs show here.</p></Glass>}
-          {hosts.map((h) => <HostCard key={h.host} h={h} canEdit={d.two_factor && !busy} onEdit={setEditing} onEditHermes={setEditingHermes} onAsk={ask} />)}
+          {d.available && res.data && hosts.length === 0 && <Glass as="section" className="widget" style={{ minHeight: 0 }}><p style={{ margin: 0 }}>No servers yet. Add one and its jobs show here.</p></Glass>}
+          {hosts.map((h) => <HostCard key={h.host} h={h} canEdit={d.two_factor && !busy} onEdit={setEditing} onEditHermes={setEditingHermes} onAsk={ask} onRemove={() => { setNote(null); setServer(h); }} />)}
+          {d.available && d.two_factor && <button type="button" className="button button--small" style={{ alignSelf: "flex-start" }} onClick={() => { setNote(null); setServer("new"); }}><Server size={15} aria-hidden="true" /> Add a server</button>}
         </div>
       )}
       {editing && <Editor job={editing === "new" ? null : editing} hosts={hosts.filter((h) => h.reachable)} onClose={() => setEditing(null)} onDone={done} />}
       {editingHermes && <HermesEditor job={editingHermes} onClose={() => setEditingHermes(null)} onDone={done} />}
+      {server && <ServerSheet host={server === "new" ? null : server} onClose={() => setServer(null)} onDone={done} />}
       {asking && <AskSheet {...asking} onClose={() => setAsking(null)} onDone={done} />}
     </>
   );
 }
 
-function HostCard({ h, canEdit, onEdit, onEditHermes, onAsk }: { h: CronHost; canEdit: boolean; onEdit: (j: CronJob) => void; onEditHermes: (j: HermesJob) => void; onAsk: (j: AnyJob, a: Asking["action"]) => void }) {
+function HostCard({ h, canEdit, onEdit, onEditHermes, onAsk, onRemove }: { h: CronHost; canEdit: boolean; onRemove: () => void; onEdit: (j: CronJob) => void; onEditHermes: (j: HermesJob) => void; onAsk: (j: AnyJob, a: Asking["action"]) => void }) {
   const own = inOrder(h.jobs.filter((j) => j.editable && !isSystem(j)));
   const system = inOrder(h.jobs.filter((j) => isSystem(j)));
   const hermes = [...(h.hermes ?? [])].sort((a, b) => Number(b.enabled) - Number(a.enabled) || (a.next_run ? Date.parse(a.next_run) : Infinity) - (b.next_run ? Date.parse(b.next_run) : Infinity) || 0);
@@ -109,7 +112,58 @@ function HostCard({ h, canEdit, onEdit, onEditHermes, onAsk }: { h: CronHost; ca
           <List className="items" aria-label="System jobs">{system.map((j, i) => <JobRow key={`${j.source}:${j.line}:${i}`} j={j} logged={!!h.log_available} canEdit={canEdit && j.editable} onEdit={onEdit} onAsk={onAsk} />)}</List>
         </details>
       )}
+      {canEdit && <button type="button" className="chip chip--button" style={{ alignSelf: "flex-start" }} onClick={onRemove}>Stop showing this server</button>}
     </Glass>
+  );
+}
+
+/** Add a server, or stop showing one (NEXT_VERSION). SirisAI signs in to a new one before keeping it. */
+function ServerSheet({ host, onClose, onDone }: { host: CronHost | null; onClose: () => void; onDone: (text: string) => void }) {
+  const [address, setAddress] = useState("");
+  const [code, setCode] = useState("");
+  const [pin, setPin] = useState("");
+  const [askPin, setAskPin] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const name = host ? host.hostname || host.host : address.trim();
+  const heading = host ? `Stop showing ${name}?` : "Add a server";
+  const ready = codeReady(code) && (host || /^[\w.-]+@[A-Za-z0-9.-]+(:\d{1,5})?$/.test(address.trim())) && (!askPin || pin.trim());
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      if (host) { await cron.removeHost(host.host, code, pin.trim()); onDone(`${name} isn't shown any more. Its jobs still run.`); }
+      else { const r = await cron.addHost(address.trim(), code, pin.trim()); onDone(`Added ${r.hostname || name}.`); }
+    } catch (err) {
+      const text = message(err);
+      if (text.startsWith("pin:") && !askPin) setAskPin(true);  // the first time, just ask for it
+      else setError(text.replace(/^pin: /, "").replace(/^locked: e/, "E"));
+      setCode("");
+      setPin("");
+      setBusy(false);
+    }
+  };
+  return (
+    <Sheet label={heading} onClose={onClose}>
+      <form onSubmit={(e) => void submit(e)} className="stack" style={{ gap: 12 }}>
+        <h2 className="sheet__title">{heading}</h2>
+        {host
+          ? <p className="muted" style={{ margin: 0, fontSize: 14 }}>Its jobs stay on the server and keep running. You can add it again any time.</p>
+          : <label className="protocol__field"><span>User and address</span>
+              <input className="field cron-mono" autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="user@address" value={address} onChange={(e) => setAddress(e.target.value)} />
+              <small>SirisAI signs in with its own SSH key. If the server doesn't know that key yet, you'll get the line to add.</small></label>}
+        <CodeBox code={code} setCode={setCode} />
+        {askPin && <label className="protocol__field"><span>SirisAI's PIN</span>
+          <input className="field terminal__code" type="password" inputMode="numeric" autoComplete="off" maxLength={32} value={pin} onChange={(e) => setPin(e.target.value)} />
+          <small>SirisAI asks for its own PIN before its servers change.</small></label>}
+        {error && <p className="tone-warning" role="alert" style={{ margin: 0, overflowWrap: "anywhere" }}>{error}</p>}
+        <div className="row" style={{ justifyContent: "flex-end", gap: 6 }}>
+          <button type="button" className="button button--small" onClick={onClose}>Cancel</button>
+          <button type="submit" className={`button button--small ${host ? "button--danger" : "button--primary"}`} disabled={busy || !ready}>{busy ? "Asking SirisAI…" : host ? "Stop showing it" : "Add it"}</button>
+        </div>
+      </form>
+    </Sheet>
   );
 }
 
@@ -233,14 +287,14 @@ const askFor = (job: AnyJob, action: Asking["action"]) => {
 };
 
 /** The code box, when the last code has run out. */
-function CodeBox({ code, setCode }: { code: string; setCode: (v: string) => void }) {
+export function CodeBox({ code, setCode }: { code: string; setCode: (v: string) => void }) {
   if (isUnlocked()) return null;
   return (
     <label className="protocol__field"><span>Code from your authenticator app (good for 10 minutes)</span>
       <input className="field terminal__code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} placeholder="000000" value={code} onChange={(e) => setCode(e.target.value)} /></label>
   );
 }
-const codeReady = (code: string) => isUnlocked() || code.replace(/\D/g, "").length === 6;
+export const codeReady = (code: string) => isUnlocked() || code.replace(/\D/g, "").length === 6;
 
 /** One change, with the code when it's needed. A code works once, so it's cleared after a try. */
 function useChange(onDone: (text: string) => void) {

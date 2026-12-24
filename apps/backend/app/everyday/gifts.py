@@ -16,6 +16,7 @@ import re
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from app import quiet
 from app.everyday.common import now_iso, short_id
 from app.hub import sirisai_api
 from app.services import json_store
@@ -79,6 +80,7 @@ def from_text(text: str, source: str) -> list[tuple[str, str]]:
             add_idea(person, idea, source)
         return found
     except Exception:  # noqa: BLE001
+        quiet.note()
         return []
 
 
@@ -189,6 +191,7 @@ async def push_messages(hub: Any, local: datetime) -> list[dict[str, Any]]:
             cal = await calendar.events(hub, local.date(), local.date() + timedelta(days=AHEAD_DAYS + 30))
             birthdays_from_calendar(cal.get("events") or [])
         except Exception:  # noqa: BLE001
+            quiet.note()
             pass
         await from_notes(hub)
     from app.push.notifier import message

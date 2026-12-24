@@ -14,6 +14,7 @@ from datetime import date, datetime, timedelta
 from statistics import mean
 from typing import Any
 
+from app import quiet
 from app.hub import sirisai_api
 from app.hub.service import Hub
 from app.services import json_store
@@ -67,6 +68,7 @@ async def _bedtime(hub: Hub, today: str | None = None) -> str:
         if re.fullmatch(r"\d{1,2}:\d{2}", t[:5]):
             bed = t[:5]
     except Exception:  # noqa: BLE001
+        quiet.note()
         pass
     if today:
         doc["bedtime_cache"] = {"date": today, "bed": bed}

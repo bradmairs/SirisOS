@@ -14,6 +14,8 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta
 from typing import Any, Callable
 
+from app import quiet
+
 logger = logging.getLogger(__name__)
 
 Event = dict[str, Any]
@@ -61,6 +63,7 @@ def _walks(start: date, end: date) -> list[Event]:
 
             local = datetime.fromisoformat(w["start"]).astimezone(ZoneInfo(tz)) if tz else datetime.fromisoformat(w["start"])
         except Exception:  # noqa: BLE001
+            quiet.note()
             local = datetime.fromisoformat(w["start"])
         day = local.date().isoformat()
         if not _in(day, start, end):

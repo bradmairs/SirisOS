@@ -50,7 +50,7 @@ TOOLS: tuple[Tool, ...] = (
     Tool("decision-review", "How did it turn out? (decision reviews)", "Home", "/", ("POST decisions/answer",), 365, ("*#How did it turn out?",)),
     Tool("goals-review", "Yearly goals review", "Reviews", "/year", ("POST goals/review", "POST goals/set"), 365),
     Tool("year-review", "Saving the year in review", "Reviews", "/year", (rf"POST year-review/{_I}/save",), 365),
-    Tool("ask-your-life", "Ask your life", "Reviews", "/ask", ("POST ask-your-life",), 7, ("/ask",)),
+    Tool("ask-your-life", "Ask your life", "Reviews", "/timeline", ("POST ask-your-life",), 7, ("/timeline#Ask your life",)),
     # Tasks and capture
     Tool("tasks", "Adding and ticking off tasks", "Tasks", "/tasks", ("POST tasks", rf"POST tasks/{_I}/done"), 1, ("/tasks", "*#Tasks"), ("stale-tasks", "repeats")),
     Tool("tasks-later", "Putting off a task", "Tasks", "/tasks", (rf"POST tasks/{_I}/snooze",), 7),

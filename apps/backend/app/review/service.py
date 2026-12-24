@@ -21,6 +21,7 @@ import os
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from app import quiet
 from app.brief.service import zone
 from app.calendar import service as calendar
 from app.career import store as career_store
@@ -145,6 +146,7 @@ def _spending(today: date) -> dict[str, Any] | None:
 
         m = actuals.month(today.strftime("%Y-%m"))
     except Exception:  # noqa: BLE001
+        quiet.note()
         return None
     if not m["has_data"]:
         return None
@@ -159,6 +161,7 @@ def _mind_week(days: list[dict[str, Any]], monday: date, today: date) -> dict[st
     try:
         return mind.week(days, monday, today)
     except Exception:  # noqa: BLE001 - the review stands without it
+        quiet.note()
         return None
 
 
@@ -169,6 +172,7 @@ async def _sleep_week(hub: Hub) -> dict[str, Any] | None:
     try:
         return (await health.overview(hub)).get("sleep_week")
     except Exception:  # noqa: BLE001 - the review stands without it
+        quiet.note()
         return None
 
 
@@ -182,6 +186,7 @@ async def _gym_with_good(hub: Hub, monday: date, today: date) -> dict[str, Any] 
 
         week["good"] = [f["text"] for f in good.findings(gym_store.load(), await gym_api.year_of_health(hub), today)["findings"][:2]]
     except Exception:  # noqa: BLE001 - the review never fails for this
+        quiet.note()
         week["good"] = []
     return week
 
@@ -193,6 +198,7 @@ def _gym_week(monday: date, today: date) -> dict[str, Any] | None:
     try:
         doc = gym_store.load()
     except Exception:  # noqa: BLE001
+        quiet.note()
         return None
     end = (monday + timedelta(days=6)).isoformat()
     week = [s for s in gym_store.counted(doc) if monday.isoformat() <= gym.day_of(s.started_at) <= end]
@@ -213,6 +219,7 @@ async def _goals(hub: Hub, today: date) -> dict[str, Any] | None:
 
         g = await goals.overview(hub, today.year, today)
     except Exception:  # noqa: BLE001 - one section never stops the review
+        quiet.note()
         return None
     if not g["goals"]:
         return None
@@ -266,6 +273,7 @@ def push_message(now: datetime) -> list[dict[str, Any]]:
     try:
         overdue = sum(1 for t in task_store.load().tasks if not t.done_at and t.due and t.due < local.date().isoformat())
     except Exception:  # noqa: BLE001
+        quiet.note()
         pass
     body = (f"{numbers}. " if numbers else "") + (f"{overdue} overdue task{'s' * (overdue != 1)} to sort. " if overdue else "") \
         + _over_budget(local.date()) + "Five minutes: how the week went, your goals, and what matters next week."
@@ -289,6 +297,7 @@ def week_numbers(today: date) -> str:
         if done:
             parts.append(f"{done} task{'s' * (done != 1)} done")
     except Exception:  # noqa: BLE001
+        quiet.note()
         pass
     gym = _gym_week(monday, today)
     if gym and gym["sessions"]:
@@ -300,6 +309,7 @@ def week_numbers(today: date) -> str:
         if focus >= 30:
             parts.append(f"{focus / 60:.1f} h focused at work")
     except Exception:  # noqa: BLE001
+        quiet.note()
         pass
     cpd = round(sum(r.hours for r in career_store.load().cpd.records if r.date and monday.isoformat() <= r.date <= today.isoformat()), 1)
     if cpd:

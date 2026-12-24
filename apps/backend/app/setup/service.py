@@ -17,6 +17,7 @@ import os
 from datetime import datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable
 
+from app import quiet
 from app.hub import sirisai_api
 from app.hub.service import Hub
 
@@ -68,6 +69,7 @@ async def _app_status(hub: Hub, app_id: str) -> dict[str, Any] | None:
             if a.get("id") == app_id:
                 return a.get("status") or {}
     except Exception:  # noqa: BLE001
+        quiet.note()
         return None
     return None
 
@@ -260,6 +262,7 @@ async def apps(hub: Hub) -> list[dict[str, Any]]:
     try:
         listed = await hub.apps()
     except Exception:  # noqa: BLE001
+        quiet.note()
         return []
     prefixes = {c.id: c.env_prefix for c in hub.connectors}
     for a in listed:

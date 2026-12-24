@@ -5,6 +5,8 @@ server's crontab over SSH.
     POST /api/v1/cron/preview    {schedule, command?, host?}: in words, the next runs, and what would stop it working
     POST /api/v1/cron/unlock     {code}: a fresh 2FA code allows changes for 10 minutes; gives the key /edit needs
     POST /api/v1/cron/edit       {key, action, host, ...}: add, change, delete, enable, disable, watch or unwatch a job
+    POST /api/v1/cron/hosts      {key, target, pin?}: a server to read, as user@address (NEXT_VERSION)
+    POST /api/v1/cron/hosts/remove   {key, target, pin?}: stop reading one. Its jobs stay on it and keep running
 
 A cron job is a command that runs on a server, so changing one is guarded like the terminal: a signed-in session isn't
 enough. The key lives in this process's memory and the page's, and only works from where it was unlocked. Each change is
@@ -17,6 +19,7 @@ import secrets
 import threading
 import time
 from typing import Any, Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -133,3 +136,44 @@ async def edit(body: Edit, request: Request, hub: Hub = Depends(get_hub)) -> Any
         raise _fail(exc) from None
     store.audit(f"cron-{body.action}", client=client, host=body.host)
     return out
+
+
+class HostChange(BaseModel):
+    key: str = Field(max_length=100)
+    target: str = Field(min_length=3, max_length=300, pattern=r"^[A-Za-z0-9_.-]+@[A-Za-z0-9.-]+(:\d{1,5})?$")
+    pin: str | None = Field(None, max_length=32)
+
+
+async def _change_host(body: HostChange, request: Request, hub: Hub, add: bool) -> Any:
+    """SirisAI checks it can sign in to a new server before keeping it. It wants its own PIN for this when it has one:
+    its refusal is a 403, passed on so the page can ask for the PIN. The PIN is only passed through, never kept."""
+    client = security_api.client_of(request)
+    if not _is_unlocked(body.key, client):
+        raise HTTPException(status_code=403, detail="locked: enter a 2FA code to change the servers.")
+    try:
+        if add:
+            r = await sirisai_api.raw(hub, "POST", "/siris/cron_jobs/hosts", json={"target": body.target, "pin": body.pin}, timeout=45.0)
+        else:
+            r = await sirisai_api.raw(hub, "DELETE", f"/siris/cron_jobs/hosts/{quote(body.target, safe='@')}", params={"pin": body.pin} if body.pin else None, timeout=45.0)
+    except sirisai_api.SirisAIError as exc:
+        raise _fail(exc) from None
+    if r.status_code >= 400:
+        try:
+            detail = r.json().get("detail")
+        except ValueError:
+            detail = None
+        if r.status_code == 403:
+            raise HTTPException(status_code=403, detail=f"pin: {detail or 'SirisAI needs its PIN.'}")
+        raise HTTPException(status_code=r.status_code if r.status_code in (404, 409, 422, 429) else 502, detail=str(detail or "SirisAI couldn't do that."))
+    store.audit("cron-server-added" if add else "cron-server-removed", client=client, host=body.target)
+    return r.json()
+
+
+@router.post("/hosts")
+async def add_host(body: HostChange, request: Request, hub: Hub = Depends(get_hub)) -> Any:
+    return await _change_host(body, request, hub, True)
+
+
+@router.post("/hosts/remove")
+async def remove_host(body: HostChange, request: Request, hub: Hub = Depends(get_hub)) -> Any:
+    return await _change_host(body, request, hub, False)

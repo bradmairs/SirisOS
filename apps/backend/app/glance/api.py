@@ -24,6 +24,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app import quiet
 from app.auth import require_user
 from app.hub.service import Hub, get_hub
 from app.services import json_store
@@ -66,6 +67,7 @@ async def _quiet(coro, seconds: float = 5.0):
     try:
         return await asyncio.wait_for(coro, seconds)
     except Exception:  # noqa: BLE001 - a widget shows what it can
+        quiet.note()
         return None
 
 
@@ -73,6 +75,7 @@ def _safe(fn):
     try:
         return fn()
     except Exception:  # noqa: BLE001
+        quiet.note()
         return None
 
 

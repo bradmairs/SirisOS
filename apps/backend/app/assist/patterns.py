@@ -22,6 +22,7 @@ from datetime import date, datetime, timedelta
 from statistics import mean, pstdev
 from typing import Any
 
+from app import quiet
 from app.hub import sirisai_api
 from app.hub.service import Hub
 from app.services import json_store
@@ -190,6 +191,7 @@ async def _series(hub: Hub, today: date) -> tuple[dict[str, dict[str, float]], l
                     spent[t["date"]] += -t["amount"]
             series["spent"] = spent
     except Exception:  # noqa: BLE001
+        quiet.note()
         pass
     try:
         from app.gym import store as gym
@@ -207,6 +209,7 @@ async def _series(hub: Hub, today: date) -> tuple[dict[str, dict[str, float]], l
         if g.sessions:
             series["late_workout"], series["lifted_kg"] = late, lifted
     except Exception:  # noqa: BLE001
+        quiet.note()
         pass
     try:  # 12.10: days with a walk of an hour or more (or a hike) from SirisTrail
         from app.timeline import events
@@ -218,6 +221,7 @@ async def _series(hub: Hub, today: date) -> tuple[dict[str, dict[str, float]], l
         if any(walked.values()):
             series["walked"] = walked
     except Exception:  # noqa: BLE001
+        quiet.note()
         pass
     return series, days
 

@@ -12,6 +12,7 @@ from typing import Any
 
 import httpx
 
+from app import quiet
 from app.calendar import service as calendar
 from app.career import suggest
 from app.career import store as career_store
@@ -135,4 +136,5 @@ def _focus(today: date) -> dict[str, Any] | None:
     try:
         return review.latest_focus(today)
     except Exception:  # noqa: BLE001 - the week view never fails on it
+        quiet.note()
         return None

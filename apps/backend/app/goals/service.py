@@ -38,6 +38,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from app import quiet
 from app.career import store as career_store
 from app.goals import measures as m_
 from app.hub import sirisai_api
@@ -396,6 +397,7 @@ async def overview(hub: Hub, year: int | None = None, today: date | None = None)
     try:
         sync_gym(today)
     except Exception:  # noqa: BLE001 - the gym page's goals are a bonus; Your year still opens without them
+        quiet.note()
         pass
     seed_built_in(year)
     items = goals(year)

@@ -11,7 +11,7 @@ import {
  * address, so links, notifications and Shortcuts still work. The phone tab bar and search still list every screen (NAV). */
 
 export interface SectionTab { to: string; label: string; end?: boolean }
-export interface Section { id: string; label: string; Icon: typeof House; tabs: SectionTab[] }
+export interface Section { id: string; label: string; Icon: typeof House; tabs: SectionTab[]; /** Pages in it with no tab of their own. */ also?: string[] }
 export interface SectionGroup { heading: string | null; sections: Section[] }
 
 export const SECTIONS: SectionGroup[] = [
@@ -21,7 +21,7 @@ export const SECTIONS: SectionGroup[] = [
   { heading: "Daily", sections: [
     { id: "tasks", label: "Tasks", Icon: ListTodo, tabs: [{ to: "/tasks", label: "Tasks" }, { to: "/projects", label: "Projects" }] },
     { id: "gym", label: "SETSTRA", Icon: Dumbbell, tabs: [{ to: "/gym", label: "SETSTRA" }] },
-    { id: "reviews", label: "Reviews", Icon: MoonStar, tabs: [{ to: "/wrapup", label: "Tonight" }, { to: "/timeline", label: "Timeline" }, { to: "/ask", label: "Ask" }, { to: "/review", label: "This week" }, { to: "/year", label: "This year" }] },
+    { id: "reviews", label: "Reviews", Icon: MoonStar, also: ["/review"], tabs: [{ to: "/wrapup", label: "Tonight" }, { to: "/timeline", label: "Timeline" }, { to: "/year", label: "This year" }] },
   ] },
   { heading: "You", sections: [
     { id: "health", label: "Health", Icon: HeartPulse, tabs: [{ to: "/health", label: "Health" }] },
@@ -50,6 +50,7 @@ export const SECTIONS: SectionGroup[] = [
 export const SUBPAGES: { to: string; label: string; section: string }[] = [
   { to: "/brief", label: "Daily brief", section: "Home" },
   { to: "/year/review", label: "Year in review", section: "Reviews" },
+  { to: "/review", label: "Weekly review", section: "Reviews" },
   { to: "/tax/car", label: "Car logbook", section: "Tax" },
   { to: "/engineering/hydro", label: "SirisHydro", section: "Engineering" },
   { to: "/engineering/calculators", label: "Calculators", section: "Engineering" },
@@ -67,6 +68,7 @@ export function sectionFor(path: string): { section: Section; tab: SectionTab } 
   for (const section of ALL) {
     const tab = section.tabs.find((t) => matches(t, path));
     if (tab) return { section, tab };
+    if (section.also?.includes(path)) return { section, tab: section.tabs[0] };
   }
   return null;
 }

@@ -82,7 +82,6 @@ const TaxCarScreen = lazy(() => import("./screens/TaxCar").then((m) => ({ defaul
 const DoneForYouScreen = lazy(() => import("./screens/SmartCards2").then((m) => ({ default: m.DoneForYouScreen })));
 const SiteVisitScreen = lazy(() => import("./screens/SiteVisit").then((m) => ({ default: m.SiteVisitScreen })));
 const GiftsScreen = lazy(() => import("./screens/Gifts").then((m) => ({ default: m.GiftsScreen })));
-const AskLifeScreen = lazy(() => import("./screens/SmartCards2").then((m) => ({ default: m.AskLifeScreen })));
 const TimelineScreen = lazy(() => import("./screens/Timeline").then((m) => ({ default: m.TimelineScreen })));
 const CronScreen = lazy(() => import("./screens/Cron").then((m) => ({ default: m.CronScreen })));
 const CostsScreen = lazy(() => import("./screens/Costs").then((m) => ({ default: m.CostsScreen })));
@@ -271,7 +270,7 @@ function Shell({ user, onSignOut }: { user: string; onSignOut: () => void }) {
           <Route path="/cron" element={<CronScreen />} />
           <Route path="/timeline" element={<TimelineScreen />} />
           <Route path="/done-for-you" element={<DoneForYouScreen />} />
-          <Route path="/ask" element={<AskLifeScreen />} />
+          <Route path="/ask" element={<Navigate to="/timeline" replace />} />
           <Route path="/site-visit" element={<SiteVisitScreen />} />
           <Route path="/gifts" element={<GiftsScreen />} />
           <Route path="/homelab" element={<HomeLabScreen />} />

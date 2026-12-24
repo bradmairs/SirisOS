@@ -18,6 +18,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Any
 
+from app import quiet
 from app.hub import sirisai_api
 from app.hub.service import Hub
 from app.services import json_store
@@ -60,6 +61,7 @@ async def summary(hub: Hub, now: datetime) -> dict[str, Any]:
                           "lines": [i["title"] for i in inbox[:3]], "url": "/inbox"})
             keys += [f"inbox:{i['id']}" for i in inbox]
     except Exception:  # noqa: BLE001
+        quiet.note()
         pass
     try:
         from app.tasks import service as tasks
@@ -71,6 +73,7 @@ async def summary(hub: Hub, now: datetime) -> dict[str, Any]:
             bits += [f"{len(today)} due today"] if today else []
             items.append({"kind": "tasks", "rank": 2, "title": "Tasks: " + ", ".join(bits), "lines": [t["title"] for t in (overdue + today)[:3]], "url": "/tasks"})
     except Exception:  # noqa: BLE001
+        quiet.note()
         pass
     try:
         from app.budget import forecast
@@ -84,6 +87,7 @@ async def summary(hub: Hub, now: datetime) -> dict[str, Any]:
             items.append({"kind": "money", "rank": 4, "title": "Charges that went up",
                           "lines": [f"{r['name']}: ${r['was']:,.2f} → ${r['amount']:,.2f}" for r in ups[:3]], "url": "/budget"})
     except Exception:  # noqa: BLE001
+        quiet.note()
         pass
     try:
         from app.assist import goals_steer
@@ -93,6 +97,7 @@ async def summary(hub: Hub, now: datetime) -> dict[str, Any]:
             items.append({"kind": "goals", "rank": 5, "title": f"{len(behind)} goal{'s' if len(behind) != 1 else ''} behind",
                           "lines": [g["title"] + (f": {g['step']['text']}" if g.get("step") else "") for g in behind[:2]], "url": "/year"})
     except Exception:  # noqa: BLE001
+        quiet.note()
         pass
     try:
         cal = await sirisai_api.get(hub, "/siris/hub/v1/calendar", params={"start": now.date().isoformat(), "end": (now.date() + timedelta(days=2)).isoformat()}, timeout=8.0) or {}
@@ -108,6 +113,7 @@ async def summary(hub: Hub, now: datetime) -> dict[str, Any]:
         if soon:
             items.append({"kind": "calendar", "rank": 6, "title": "Next 24 hours", "lines": soon[:4], "url": "/"})
     except Exception:  # noqa: BLE001
+        quiet.note()
         pass
     try:
         from app.push import digest
@@ -117,6 +123,7 @@ async def summary(hub: Hub, now: datetime) -> dict[str, Any]:
             items.append({"kind": "roundup", "rank": 7, "title": f"{len(held)} waiting for the next roundup", "lines": [m["title"] for m in held[:4]], "url": "/inbox"})
             keys += [m["key"] for m in held]
     except Exception:  # noqa: BLE001
+        quiet.note()
         pass
     items.sort(key=lambda i: i["rank"])
     hours = int((now - since).total_seconds() // 3600)

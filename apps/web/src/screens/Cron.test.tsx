@@ -25,6 +25,8 @@ function open(over: object = {}) {
     "/api/v1/cron/preview": (_u, init) => jsonResponse({ valid: true, description: `Runs ${JSON.parse(String(init?.body)).schedule}`, next_runs: [], advice: [], error: null }),
     "/api/v1/cron/unlock": (_u, init) => JSON.parse(String(init?.body)).code === "000000" ? jsonResponse({ detail: "That code didn't work." }, 422) : jsonResponse({ key: `k${++n}`, expires_in: 600 }),
     "/api/v1/cron/edit": () => jsonResponse({ line: "x" }),
+    "/api/v1/cron/hosts/remove": () => jsonResponse({ hosts: [] }),
+    "/api/v1/cron/hosts": (_u, init) => JSON.parse(String(init?.body)).pin === "4321" ? jsonResponse({ hostname: "pi-1" }) : jsonResponse({ detail: "pin: This needs your approval PIN." }, 403),
     "/api/v1/cron": () => jsonResponse({ available: true, hosts: HOSTS, at: null, cached: false, two_factor: true, ...over }),
   });
   render(<MemoryRouter><CronScreen /></MemoryRouter>);
@@ -130,5 +132,32 @@ describe("<CronScreen />", () => {
     expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
     expect(screen.queryByRole("button", { name: /New cron job/ })).toBeNull();
     expect(screen.getByRole("link", { name: /set up 2FA/ })).toHaveAttribute("href", "/terminal");
+  });
+});
+
+describe("servers", () => {
+  it("adds one, asking for SirisAI's PIN only when it wants it", async () => {
+    const { bodies, user } = open();
+    await user.click(await screen.findByRole("button", { name: "Add a server" }));
+    const sheet = await screen.findByRole("dialog");
+    const add = within(sheet).getByRole("button", { name: "Add it" });
+    await user.type(within(sheet).getByLabelText(/User and address/), "brad@192.0.2.9");
+    expect(add).toBeDisabled();
+    await user.type(within(sheet).getByLabelText(/Code from your authenticator/), "123456");
+    expect(within(sheet).queryByLabelText(/SirisAI's PIN/)).toBeNull();
+    await user.click(add);
+    await user.type(await within(sheet).findByLabelText(/SirisAI's PIN/), "4321");
+    await user.click(add);
+    expect(await screen.findByText(/Added pi-1/)).toBeInTheDocument();
+    expect(bodies("/cron/hosts")).toEqual([{ key: "k1", target: "brad@192.0.2.9", pin: null }, { key: "k1", target: "brad@192.0.2.9", pin: "4321" }]);
+  });
+  it("stops showing one, saying its jobs still run", async () => {
+    const { bodies, user } = open();
+    await user.click(await screen.findByRole("button", { name: "Stop showing this server" }));
+    const sheet = await screen.findByRole("dialog");
+    await user.type(within(sheet).getByLabelText(/Code from your authenticator/), "123456");
+    await user.click(within(sheet).getByRole("button", { name: "Stop showing it" }));
+    expect(await screen.findByText(/Its jobs still run/)).toBeInTheDocument();
+    expect(bodies("/hosts/remove")).toEqual([{ key: "k1", target: "brad@nas", pin: null }]);
   });
 });

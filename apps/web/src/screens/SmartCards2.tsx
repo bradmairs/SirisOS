@@ -428,8 +428,8 @@ export function DoneForYouScreen() {
 
 const EXAMPLES = ["How much did I spend on eating out in weeks I slept badly?", "Do I sleep less after drinking?", "Steps by month this year", "When did I last service the car?"];
 
-export function AskLifeScreen() {
-  useEffect(() => { document.title = "Ask your life · SirisOS"; }, []);
+/** A question answered from your own numbers. On Timeline since NEXT_VERSION (it had a page nobody opened). */
+export function AskLife() {
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [out, setOut] = useState<LifeAnswer | null>(null);
@@ -450,12 +450,6 @@ export function AskLifeScreen() {
   const fmt = (v: number) => (unit === "$" ? money(v) : `${v.toLocaleString(undefined, { maximumFractionDigits: 1 })}${unit ? ` ${unit}` : ""}`);
   return (
     <>
-      <header className="page-head">
-        <div>
-          <p className="page-head__eyebrow">From your own numbers</p>
-          <h1 className="page-head__title">Ask your life</h1>
-        </div>
-      </header>
       <Glass as="form" shape="pill" className="ask-bar" style={{ marginTop: 16 }} onSubmit={(e: FormEvent) => { e.preventDefault(); void ask(q); }}>
         <MessageCircleQuestion aria-hidden="true" />
         <input className="ask-bar__input" placeholder="Ask about your spending, sleep, steps, walks…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Your question" />

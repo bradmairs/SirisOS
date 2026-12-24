@@ -5,7 +5,8 @@ raises:
 
 - **An app down or degraded** ("Engineering Archive is down: refused"): SirisAI tries the fix
   (POST /siris/hub/v1/fix): it checks the service the card names, restarts its container if it isn't answering, and
-  looks for it at a new address. Fixed: the card goes (until it breaks again). Not fixed: the card stays with what
+  looks for it at a new address. SirisOS then asks the app itself
+  (NEXT_VERSION). Working: the card goes (until it breaks again). Not fixed: the card stays with what
   was tried, and Ask SirisAI.
 - **SirisOS's backup failed or is old:** back up now (and copy it off the server). **The copy off the server is
   behind:** copy the newest again. **A backup failed its restore check:** make a new one and check it.
@@ -22,6 +23,9 @@ from typing import Any
 
 from app.hub import sirisai_api
 from app.hub.service import Hub
+
+
+RECHECK_AFTER_S = (0.0, 3.0, 6.0, 10.0)
 
 
 def _action(id_: str, label: str, style: str = "primary", confirm: str | None = None) -> dict[str, Any]:
@@ -66,7 +70,24 @@ async def run(hub: Hub, item: dict[str, Any], action: str) -> dict[str, Any]:
         return {"fixed": False, "message": f"SirisAI couldn't try it: {exc}", "steps": [], "ask": ask_prompt(item)}
     if not isinstance(out, dict):
         return {"fixed": False, "message": "SirisAI is too old for Fix it (it needs 4.37).", "steps": [], "ask": ask_prompt(item)}
-    return {"fixed": bool(out.get("fixed")), "message": out.get("message") or "", "steps": out.get("steps") or [], "ask": out.get("ask")}
+    result = {"fixed": bool(out.get("fixed")), "message": out.get("message") or "", "steps": out.get("steps") or [], "ask": out.get("ask")}
+    if result["fixed"] and not await works(hub, key):
+        name = item.get("app") or "It"
+        return {"fixed": False, "message": f"{result['message']} But SirisOS checked again and {name} still isn't working.".strip(),
+                "steps": [*result["steps"], "checked again: still not working"], "ask": ask_prompt(item)}
+    return result
+
+
+async def works(hub: Hub, key: str) -> bool:
+    """NEXT_VERSION: "Did that work?" Ask the app itself, a few times as it starts up, before the card goes."""
+    connector = hub.get(key.split(":")[1]) if key.startswith("app:") else None
+    if connector is None:
+        return True  # nothing SirisOS can ask: SirisAI's word for it
+    for wait in RECHECK_AFTER_S:
+        await asyncio.sleep(wait)
+        if (await hub.status(connector, fresh=True)).get("state") == "ok":
+            return True
+    return False
 
 
 def _backup(key: str) -> dict[str, Any]:

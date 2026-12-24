@@ -23,10 +23,13 @@ def world(monkeypatch, tmp_path):
     def handler(request: httpx.Request) -> httpx.Response:
         path = request.url.path
         if request.url.host == "archive":
+            if state.get("back"):
+                return httpx.Response(200, json={"status": "ok"})
             raise httpx.ConnectError("refused", request=request)
         if path == "/siris/hub/v1/fix":
             state["fixes"].append(json.loads(request.content))
             if state["fixed"]:
+                state["back"] = state.get("comes_back", True)
                 return httpx.Response(200, json={"fixed": True, "message": "Ollama wasn't answering. Restarted ollama, and it answers again.",
                                                  "steps": ["restarted ollama"], "ask": None})
             return httpx.Response(200, json={"fixed": False, "message": "Tried: restarted ollama. It still isn't answering.",
@@ -40,6 +43,7 @@ def world(monkeypatch, tmp_path):
     monkeypatch.setenv("SIRISOS_DATA_DIR", str(tmp_path))
     reset_hub({"SIRISAI_URL": "http://sirisai:8000", "SIRISAI_API_KEY": "ai-key", "SIRISAI_USER": "brad",
                "ARCHIVE_URL": "http://archive:8091", "ARCHIVE_API_KEY": "ea_key"})
+    monkeypatch.setattr("app.attention.fixes.RECHECK_AFTER_S", (0.0, 0.0))
     yield state
     reset_hub({})
 
@@ -58,6 +62,15 @@ def test_an_app_thats_down_offers_fix_it_and_sirisai_fixes_it(client, world):
     assert world["fixes"][0]["title"] == item["title"] and world["fixes"][0]["app"] == item["app"]
     ids = [i["id"] for i in client.get("/api/v1/attention", headers=AUTH).json()["items"]]
     assert item["id"] not in ids   # put away until it breaks again
+
+
+def test_sirisai_saying_its_fixed_is_checked_with_the_app_itself(client, world):
+    """NEXT_VERSION: "Did that work?" The card only goes when the app answers."""
+    world["comes_back"] = False
+    item = _archive(client)
+    out = client.post(f"/api/v1/attention/{item['id']}/act", json={"action": "fix"}, headers=AUTH).json()
+    assert out["result"]["fixed"] is False and "still isn't working" in out["result"]["message"] and out["result"]["ask"]
+    assert item["id"] in [i["id"] for i in client.get("/api/v1/attention", headers=AUTH).json()["items"]]
 
 
 def test_a_fix_that_doesnt_work_keeps_the_card_with_a_question_for_sirisai(client, world):

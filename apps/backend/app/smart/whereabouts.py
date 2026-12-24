@@ -22,6 +22,7 @@ from typing import Any
 
 import httpx
 
+from app import quiet
 from app.hub import sirisai_api
 from app.hub.service import Hub, shared_client
 from app.smart import where
@@ -95,6 +96,7 @@ async def _direct() -> dict[str, Any] | None:
         code = exc.response.status_code
         why = "Home Assistant turned down SIRISOS_HOME_ASSISTANT_TOKEN: make a new long-lived access token." if code in (401, 403) else f"Home Assistant answered {code} at SIRISOS_HOME_ASSISTANT_URL."
     except Exception:  # noqa: BLE001 - not reachable, or not Home Assistant
+        quiet.note()
         why = "SirisOS can't reach Home Assistant at SIRISOS_HOME_ASSISTANT_URL."
     return {"available": False, "source": "home-assistant", "problem": why}
 
@@ -104,6 +106,7 @@ async def _through_sirisai(hub: Hub) -> dict[str, Any] | None:
     try:  # an older SirisAI without it (404) just means Home goes by the time of day
         r = await sirisai_api.get(hub, "/siris/hub/v1/whereabouts", params={"person": picked} if picked else None, timeout=5.0)
     except Exception:  # noqa: BLE001
+        quiet.note()
         return None
     return {**r, "source": "sirisai"} if r else None
 

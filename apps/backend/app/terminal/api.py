@@ -32,6 +32,7 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 
+from app import quiet
 from app.auth import require_user
 from app.security import api as security_api
 from app.security import service as security
@@ -279,6 +280,7 @@ async def terminal(ws: WebSocket, ticket: str = "", probe: int = 0) -> None:
             try:
                 await ws.send_text(json.dumps({"type": "ended", "reason": reason, "message": f"Session closed after {note}. Unlock again to carry on."}))
             except Exception:  # noqa: BLE001
+                quiet.note()
                 pass
     except WebSocketDisconnect:
         reason = "closed"
@@ -291,6 +293,7 @@ async def terminal(ws: WebSocket, ticket: str = "", probe: int = 0) -> None:
         try:
             await ws.close()
         except Exception:  # noqa: BLE001
+            quiet.note()
             pass
 
 

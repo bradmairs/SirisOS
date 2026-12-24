@@ -2,6 +2,7 @@ import asyncio
 import os
 from contextlib import asynccontextmanager
 
+from app import quiet
 from app.main import app
 from app.services.json_store import ReadScopeMiddleware
 
@@ -65,6 +66,7 @@ from app.life.api import router as life_router
 from app.budget.api import router as budget_router, tap_router as budget_tap_router
 from app.tax.api import router as tax_router
 from app.cron.api import router as cron_router
+from app.serverpower.api import router as server_power_router
 from app.jobs_api import router as jobs_router
 from app.engineering.minutes_api import router as minutes_router
 from app.timeline_api import router as timeline_router
@@ -141,6 +143,7 @@ for router in (
     tax_router,
     jobs_router,  # 12.7
     cron_router,  # 12.58
+    server_power_router,  # NEXT_VERSION
     batch_router,  # 12.74.0
     upkeep_router,  # 12.64
     live_router,  # 12.65
@@ -216,6 +219,7 @@ async def lifespan(application):
 
             meeting_minutes.resume_unfinished()
         except Exception:  # noqa: BLE001
+            quiet.note()
             pass
         from app.trails import places as trail_places
 

@@ -18,6 +18,7 @@ import re
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from app import quiet
 from app.tasks.service import WEEKDAYS
 
 _WHEN = r"(today|tonight|tomorrow|" + "|".join(WEEKDAYS) + r")"
@@ -158,5 +159,6 @@ async def undo(u: dict[str, Any]) -> bool:
             tasks.delete(str(u.get("id")))
             return True
         except Exception:  # noqa: BLE001
+            quiet.note()
             return False
     return False

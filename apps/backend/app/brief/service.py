@@ -36,6 +36,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
+from app import quiet
 from app.services import json_store
 from app.brief import history
 from app.brief.news import news_service
@@ -55,6 +56,7 @@ def _top3(day: date) -> list[str]:
     try:
         return wrapup.top3_for(day)
     except Exception:  # noqa: BLE001 - never stop the brief
+        quiet.note()
         return []
 
 
@@ -62,6 +64,7 @@ def zone() -> ZoneInfo:
     try:
         return ZoneInfo(os.getenv("SIRISOS_TIMEZONE", "Australia/Melbourne"))
     except Exception:  # noqa: BLE001 - an unknown zone name falls back rather than breaking the brief
+        quiet.note()
         return ZoneInfo("Australia/Melbourne")
 
 
@@ -186,6 +189,7 @@ def _gym_today(day: date, readiness: dict[str, Any] | None) -> dict[str, Any] | 
     try:
         return coach.today_for_brief(gym_store.load(), day, readiness)
     except Exception:  # noqa: BLE001 - the brief stands without it
+        quiet.note()
         return None
 
 
@@ -520,6 +524,7 @@ class BriefService:
         try:
             ready = (await health_service.today(hub) or {}).get("readiness")
         except Exception:  # noqa: BLE001 - the cached one stands
+            quiet.note()
             return cached
         if ready == cached.get("readiness"):
             return cached

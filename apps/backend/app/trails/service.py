@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import Any, Iterable
 from xml.etree import ElementTree as ET
 
+from app import quiet
 from app.services import json_store
 
 MIN_WALK_MINUTES = 60
@@ -285,6 +286,7 @@ def _travel() -> list[dict[str, Any]]:
 
         return travel.load()
     except Exception:  # noqa: BLE001 - Travel is optional here
+        quiet.note()
         return []
 
 
@@ -520,6 +522,7 @@ def from_auto_export(body: Any) -> list[dict[str, Any]]:
             if walk:
                 out.append(walk)
         except Exception:  # noqa: BLE001 - one odd workout never stops the import
+            quiet.note()
             continue
     return out
 
