@@ -2,7 +2,7 @@
 
 The release notes travel inside the app (docs/releases, copied into the image), so it needs no internet. The version you
 last pressed "Got it" on is kept in whats-new.json, for every device. The first time, only the running version shows.
-NEXT_VERSION: a note can have pictures, each on a line of its own: ![What it shows](images/<name>.jpg), in
+12.80.0: a note can have pictures, each on a line of its own: ![What it shows](images/<name>.jpg), in
 docs/releases/images (docs/releases.md).
 """
 

@@ -134,4 +134,4 @@ A change that's server-only (jobs, integrations, the engineering tools) doesn't 
 - [x] (12.77.0) My SETSTRA's left and right measurements, body goals and cm or inches are kept here (`setstra_sync` 4, `goals` on `GET /api/v1/gym/body`). The web view shows them; My SETSTRA sends them.
 - [x] (12.78.0) Your week, together: recovery, training, sleep and measurements side by side, and what stands out (`GET /api/v1/health/week`), on Health's Today tab. In the web view; nothing to build.
 - [x] (12.79.0) The electric toothbrush goal: goals can be tracked as a share of days or nights (`per: "share"`, `each`). The app sends toothbrushing from Apple Health since 0.22.0.
-- [x] (NEXT_VERSION) What's new has pictures: `pictures` (`{name, alt}`) for each version in `GET /api/v1/updates/new`, from `GET /api/v1/updates/new/pictures/{name}`. On Home in the web view, so nothing to build.
+- [x] (12.80.0) What's new has pictures: `pictures` (`{name, alt}`) for each version in `GET /api/v1/updates/new`, from `GET /api/v1/updates/new/pictures/{name}`. On Home in the web view, so nothing to build.

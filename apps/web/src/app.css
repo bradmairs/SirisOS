@@ -2051,7 +2051,7 @@ textarea.field.cron-mono { height: auto; padding: 10px 12px; resize: vertical; l
 .shortcuts dt, .shortcuts dd { margin: 0; }
 .shortcuts__head { margin: 18px 0 10px; font-size: 15px; }
 
-/* NEXT_VERSION: screenshots in What's new. */
+/* 12.80.0: screenshots in What's new. */
 .news-picture { margin: 10px 0 0; max-width: 420px; }
 .news-picture img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
 .news-picture figcaption { margin-top: 4px; font-size: 12px; opacity: .7; }

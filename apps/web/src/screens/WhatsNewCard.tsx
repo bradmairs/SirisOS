@@ -11,7 +11,7 @@ export function useWhatsNew() {
 
 export const hasNews = (n: WhatsNew | undefined | null) => Array.isArray(n?.items) && n.items.length > 0;
 
-/** NEXT_VERSION: a screenshot from the release note, with what it shows. Left out if it can't load. */
+/** 12.80.0: a screenshot from the release note, with what it shows. Left out if it can't load. */
 function Picture({ name, alt }: { name: string; alt: string }) {
   const [src, setSrc] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
@@ -45,7 +45,7 @@ function Version({ v, start }: { v: WhatsNew["items"][number]; start: boolean })
 }
 
 /** Home, after an update (12.75.0): what arrived since you last looked, until "Got it". The newest with a picture is
- * open (NEXT_VERSION); the rest open with a tap. */
+ * open (12.80.0); the rest open with a tap. */
 export function WhatsNewCard() {
   const res = useWhatsNew();
   const n = res.data;

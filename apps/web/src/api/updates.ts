@@ -10,7 +10,7 @@ export const updates = {
 };
 
 /** What arrived since "Got it" was last pressed, for Home's What's new card. */
-export interface WhatsNew { version: string; since: string | null; items: { version: string; headline: string; points: string[]; /** NEXT_VERSION */ pictures?: { name: string; alt: string }[] }[] }
+export interface WhatsNew { version: string; since: string | null; items: { version: string; headline: string; points: string[]; /** 12.80.0 */ pictures?: { name: string; alt: string }[] }[] }
 
 export const whatsNew = {
   get: () => api<WhatsNew>("/api/v1/updates/new"),
