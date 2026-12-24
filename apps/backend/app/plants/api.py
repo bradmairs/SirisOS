@@ -1,4 +1,4 @@
-"""Plants and their watering (NEXT_VERSION). See service.py.
+"""Plants and their watering (12.81.0). See service.py.
 
     GET    /api/v1/plants                   each plant with its cycle and when it's due, soonest first; settings; the cycles
     POST   /api/v1/plants                   {name, place: inside|outside, species?, thirst?, every_days?, rain?, light?, notes?, last_watered?}

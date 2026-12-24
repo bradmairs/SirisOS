@@ -1,4 +1,4 @@
-"""Plants: each one you look after, how often to water it, and a reminder on the day (NEXT_VERSION).
+"""Plants: each one you look after, how often to water it, and a reminder on the day (12.81.0).
 
 - **The cycle** comes from how thirsty the plant is (species.py, SirisAI's reading of its photo, or your pick), whether
   it's inside or outside, and the season (Australian). It changes by itself with the season. Your own number of days
