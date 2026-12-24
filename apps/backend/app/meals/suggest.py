@@ -18,6 +18,7 @@ import re
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from app import quiet
 from app.hub import sirisai_api
 from app.hub.service import Hub
 from app.meals import mealie, service
@@ -143,6 +144,7 @@ async def suggest(hub: Hub, start: date) -> dict[str, Any]:
                                     timeout=8.0) or {}
         busy = busy_nights(cal.get("events") or [], start, service.DAYS, zone())
     except Exception:  # noqa: BLE001
+        quiet.note()
         busy = set()
     on_list = {service.norm(i) for i in ((doc.get("list") or {}).get("items") or []) if isinstance(i, str)}
     picks = pick(list(dishes.values()), empty, busy, recent, planned, on_list, start)

@@ -73,6 +73,7 @@ import logging
 import time
 from datetime import datetime, timedelta, timezone
 
+from app import quiet
 from app.auth import require_user
 from app.gym import active, builder, coach, good, images, importer, liftgoals, notes, service, setstra, smarter, store, templates, tidy, watch
 from app.hub import sirisai_api
@@ -116,6 +117,7 @@ async def _health(hub: Hub) -> dict[str, Any]:
         try:
             return await asyncio.wait_for(asyncio.shield(_health_refresh), timeout=HEALTH_WAIT_S)
         except Exception:  # noqa: BLE001 - a timeout, or SirisAI failing: the gym works without it
+            quiet.note()
             return {}
     at, saved = _health_saved
     if time.monotonic() - at > HEALTH_FRESH_S and (_health_refresh is None or _health_refresh.done()):
@@ -131,12 +133,14 @@ async def _read_health(hub: Hub) -> dict[str, Any]:
         try:
             return await asyncio.wait_for(health.overview(hub), timeout=6)
         except Exception:  # noqa: BLE001 - the gym works without it
+            quiet.note()
             return {}
 
     async def weighed() -> list[dict[str, Any]] | None:
         try:
             return await asyncio.wait_for(health.weights(hub), timeout=8)
         except Exception:  # noqa: BLE001
+            quiet.note()
             return None
 
     # 7.91: weight comes from the daily records, not the overview: the overview can take longer than the gym waits
@@ -1119,6 +1123,7 @@ async def session(session_id: str, hub: Hub = Depends(get_hub), watch: bool = Tr
         try:
             found = coach.watch_for(s, await asyncio.wait_for(health.workouts(hub, 400), timeout=6))
         except Exception:  # noqa: BLE001
+            quiet.note()
             found = None
     return {**s.model_dump(), "summary": service.summary(doc, s), "records": service.new_records(doc, s), "watch": found,
             "entries": [{**e.model_dump(), "name": names.get(e.exercise, {}).get("name", e.exercise),
@@ -1425,6 +1430,7 @@ async def year_of_health(hub: Hub) -> list[dict[str, Any]] | None:
     try:
         body = await asyncio.wait_for(sirisai_api.get(hub, "/siris/hub/v1/health/days", params={"days": 370}), timeout=10)
     except Exception:  # noqa: BLE001
+        quiet.note()
         return None
     return None if not body or body.get("guest_mode") else list(body.get("days") or [])
 
@@ -1449,6 +1455,7 @@ async def protein(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
                 vals = [m.get("protein_g"), m.get("meal_protein_g_estimate")]
                 eaten = max((float(v) for v in vals if v is not None), default=None)
     except Exception:  # noqa: BLE001
+        quiet.note()
         pass
     return coach.protein(store.load(), tasks.today(), h.get("weight_kg"), eaten)
 
@@ -1534,6 +1541,7 @@ async def _refresh_effort(hub: Hub, doc: store.GymDoc) -> store.GymDoc:
         try:
             body = await sirisai_api.get(hub, f"/siris/health/gym/session/{s.id}/analysis", timeout=6.0)
         except Exception:  # noqa: BLE001
+            quiet.note()
             body = None
         if body:
             found[s.id] = body

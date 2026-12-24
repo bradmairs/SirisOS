@@ -24,6 +24,7 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Any, Iterator
 
+from app import quiet
 from app.services import json_store
 
 STALE_TIMES = 3
@@ -294,6 +295,7 @@ def feeds(now: datetime | None = None) -> list[dict[str, Any]]:
             if item:
                 out.append(item)
         except Exception:  # noqa: BLE001
+            quiet.note()
             pass
 
     def health() -> dict[str, Any] | None:

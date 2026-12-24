@@ -29,6 +29,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from app import quiet
 from app.auth import require_user
 from app.hub import sirisai_api
 from app.hub.service import Hub, get_hub
@@ -109,6 +110,7 @@ async def overview(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
 
         trained = {gym_service.day_of(s.started_at) for s in gym_store.load().sessions if any(x.done for e in s.entries for x in e.sets)}
     except Exception:  # noqa: BLE001 - mood works without the gym
+        quiet.note()
         trained = None
     return {**service.overview(days, gym_days=trained), "locking": locking()}
 

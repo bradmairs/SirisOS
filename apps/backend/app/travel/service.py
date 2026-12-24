@@ -22,6 +22,7 @@ from typing import Any
 
 import httpx
 
+from app import quiet
 from app.hub.service import shared_client
 from app.services import json_store
 
@@ -179,6 +180,7 @@ def bills_during(trip: dict[str, Any]) -> list[dict[str, Any]]:
                     out.append({"date": nxt.isoformat(), "name": r["name"], "amount": r["amount"], "kind": "charge"})
                 nxt += timedelta(days=r["days"])
     except Exception:  # noqa: BLE001 - the card works without the bank imports
+        quiet.note()
         pass
     try:
         from app.renewals import service as renewals
@@ -188,6 +190,7 @@ def bills_during(trip: dict[str, Any]) -> list[dict[str, Any]]:
             if due and start <= due <= end:
                 out.append({"date": due, "name": f"{r.get('name') or 'Renewal'} renewal", "amount": None, "kind": "renewal"})
     except Exception:  # noqa: BLE001
+        quiet.note()
         pass
     return sorted(out, key=lambda b: b["date"])
 
@@ -210,6 +213,7 @@ def _documents(trip: dict[str, Any]) -> list[dict[str, Any]]:
     try:
         return tripmode.documents(trip)
     except Exception:  # noqa: BLE001 - the trip shows without them
+        quiet.note()
         return []
 
 

@@ -366,6 +366,8 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | --- | --- |
 | `GET /api/v1/cron` |  |
 | `POST /api/v1/cron/edit` |  |
+| `POST /api/v1/cron/hosts` |  |
+| `POST /api/v1/cron/hosts/remove` |  |
 | `POST /api/v1/cron/preview` |  |
 | `POST /api/v1/cron/unlock` |  |
 
@@ -1027,6 +1029,13 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | --- | --- |
 | `GET /api/v1/security` |  |
 | `PUT /api/v1/security/password-signin` | Passkey only (7.2): turn password sign-in off once there's a passkey, or back on. |
+
+### `/api/v1/server-power`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/server-power` |  |
+| `POST /api/v1/server-power` |  |
 
 ### `/api/v1/setup`
 

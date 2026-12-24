@@ -28,6 +28,7 @@ import re
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
+from app import quiet
 from app.services import json_store
 
 logger = logging.getLogger(__name__)
@@ -182,14 +183,17 @@ async def context(hub: Any, now: datetime) -> dict[str, Any]:
     try:
         health = await sirisai_api.get(hub, "/siris/hub/v1/health/overview", timeout=8.0) or {}
     except Exception:  # noqa: BLE001
+        quiet.note()
         health = {}
     try:
         cal = await sirisai_api.get(hub, "/siris/hub/v1/calendar", params={"start": day.isoformat(), "end": (day + timedelta(days=1)).isoformat()}, timeout=8.0) or {}
     except Exception:  # noqa: BLE001
+        quiet.note()
         cal = {}
     try:
         presence = await sirisai_api.get(hub, "/siris/hub/v1/presence", timeout=5.0)
     except Exception:  # noqa: BLE001
+        quiet.note()
         presence = None
     bed = _hhmm(((health.get("bedtime") or {}).get("bedtime")) if isinstance(health.get("bedtime"), dict) else None)
     wake = _hhmm((((health.get("sleep") or {}).get("last_night") or {}).get("end")) if isinstance(health.get("sleep"), dict) else None)
@@ -331,6 +335,7 @@ async def still_true(hub: Any, msgs: list[dict[str, Any]], today: date) -> list[
             open_ids = {f"inbox:{i['id']}" for i in (await attention.inbox(hub))["items"]}
             keep = [m for m in keep if kind(m["key"]) != "inbox" or m["key"] in open_ids]
         except Exception:  # noqa: BLE001 - can't check: keep it
+            quiet.note()
             pass
     if any(kind(m["key"]) == "garden" for m in keep):
         from app.outdoors import garden

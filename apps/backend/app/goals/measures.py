@@ -27,6 +27,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
+from app import quiet
+
 Entry = Literal["day", "amount"]
 Per = Literal["year", "week", "month", "share"]
 Direction = Literal["at_least", "at_most"]
@@ -109,6 +111,7 @@ def days_from(source: str, year: int, upto: date, health_days: list[dict[str, An
 
             found |= {s["at"][:10] for s in mind.load().get("sessions", []) if s.get("seconds", 0) >= 60}
         except Exception:  # noqa: BLE001 - the breathing tools are a bonus
+            quiet.note()
             pass
     elif source == "brushing":
         # SirisAI keeps 1 on the day the evening began; one after midnight is already the night before's.
@@ -121,6 +124,7 @@ def days_from(source: str, year: int, upto: date, health_days: list[dict[str, An
 
             found = {s.started_at[:10] for s in gym_store.counted(gym_store.load())}
         except Exception:  # noqa: BLE001
+            quiet.note()
             found = set()
     return {d[:10] for d in found if inside(d)}
 

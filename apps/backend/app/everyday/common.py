@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from html.parser import HTMLParser
 from typing import Any
 
+from app import quiet
 from app.hub import sirisai_api
 
 
@@ -70,6 +71,7 @@ def page_text(html_text: str, limit: int = 6000) -> str:
     try:
         p.feed(html_text)
     except Exception:  # noqa: BLE001 - a broken page reads as nothing
+        quiet.note()
         return ""
     paras = [" ".join(x.split()) for x in p.parts]
     return "\n".join(x for x in paras if len(x) > 40)[:limit]

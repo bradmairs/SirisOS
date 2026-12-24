@@ -25,6 +25,7 @@ import uuid
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Any
 
+from app import quiet
 from app.brief.service import zone
 from app.services import json_store
 
@@ -154,6 +155,7 @@ def save(body: dict[str, Any]) -> dict[str, Any]:
 
         changes.budget_change(old, doc)
     except Exception:  # noqa: BLE001 - the budget is saved either way
+        quiet.note()
         pass
     return {**doc, "totals": totals(doc), "pay_days": pay_days(doc, today())}
 
@@ -188,6 +190,7 @@ async def sync_pay_reminders(hub: Any) -> dict[str, Any]:
                 try:
                     await sirisai_api.post(hub, f"/siris/hub/v1/reminders/{r['id']}/done")
                 except Exception:  # noqa: BLE001 - already gone
+                    quiet.note()
                     pass
                 cancelled += 1
             kept.pop(line_id)

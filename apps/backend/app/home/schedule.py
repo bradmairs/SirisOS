@@ -18,6 +18,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app import quiet
 from app.services import json_store
 
 PHASES = ("morning", "work", "weekend", "evening", "winddown", "night")
@@ -190,6 +191,7 @@ def _work_hours(weekday: int) -> tuple[str, str] | str | None:
 
         own = work.settings().get("hours_by_day")
     except Exception:  # noqa: BLE001
+        quiet.note()
         return None
     if not (isinstance(own, list) and len(own) == 7):
         return None

@@ -24,6 +24,7 @@ import re
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from app import quiet
 from app.brief.service import zone
 from app.calendar import service as calendar
 from app.career import store as career_store
@@ -107,6 +108,7 @@ async def _health(hub: Hub) -> dict[str, Any] | None:
     try:
         h = await health.overview(hub)
     except Exception:  # noqa: BLE001 - the wrap-up stands without it
+        quiet.note()
         return None
     if not h.get("available"):
         return None

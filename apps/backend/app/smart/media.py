@@ -16,6 +16,7 @@ from datetime import datetime
 from typing import Any
 from urllib.parse import quote_plus
 
+from app import quiet
 from app.hub import sirisai_api
 from app.services import json_store
 
@@ -62,6 +63,7 @@ async def _news(kind: str) -> list[dict[str, Any]]:
         r = await shared_client().get(_rss(QUERIES[kind]), timeout=10.0)
         stories = news.parse_feed(r.text, kind) if r.status_code == 200 else []
     except Exception:  # noqa: BLE001 - picks without news are still picks
+        quiet.note()
         return []
     picked = sorted(stories, key=lambda s: not _matches(s.title))
     return [{"title": s.title, "url": s.url, "source": s.source} for s in picked[:5]]

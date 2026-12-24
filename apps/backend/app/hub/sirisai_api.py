@@ -9,6 +9,7 @@ from typing import Any
 
 import httpx
 
+from app import quiet
 from app.hub.connectors.sirisai import SirisAIConnector
 from app.hub.service import Hub, shared_client
 
@@ -30,10 +31,13 @@ async def get(hub: Hub, path: str, params: Any = None, timeout: float = 20.0) ->
         return None
     try:
         response = await shared_client().get(f"{c.base_url}{path}", headers=c.headers(), params=params, timeout=timeout)
+        if response.status_code >= 500:
+            raise httpx.HTTPStatusError(f"{response.status_code} from {path}", request=response.request, response=response)
         if response.status_code >= 400:
             return None
         return response.json()
     except (httpx.HTTPError, ValueError):
+        quiet.note(f"SirisAI's {path}")
         return None
 
 

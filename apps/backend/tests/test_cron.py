@@ -39,6 +39,12 @@ def world(monkeypatch, tmp_path):
                 return httpx.Response(422, json={"detail": state["refuse"]})
             state["sent"].append(json.loads(request.content))
             return httpx.Response(200, json={"line": "new"})
+        if path.startswith("/siris/cron_jobs/hosts"):
+            pin = json.loads(request.content)["pin"] if request.method == "POST" else request.url.params.get("pin")
+            if pin != "4321":
+                return httpx.Response(403, json={"detail": "This needs your approval PIN."})
+            state["sent"].append((request.method, path, json.loads(request.content) if request.content else None))
+            return httpx.Response(200, json={"hosts": ["brad@nas"]})
         return httpx.Response(404)
 
     monkeypatch.setattr(hub_service, "transport", httpx.MockTransport(handler))
@@ -110,3 +116,20 @@ def test_problems_say_what_to_do(world):
     assert r.status_code == 409 and "Update SirisAI" in r.json()["detail"]
     reset_hub({})
     assert client.get("/api/v1/cron").json()["available"] is False
+
+
+def test_a_server_is_added_and_removed_with_a_code_and_sirisais_pin(world, tmp_path):
+    """NEXT_VERSION: from SirisOS, instead of going to SirisAI for it."""
+    client, state = world
+    body = {"key": "wrong", "target": "brad@pi-1.test"}
+    assert client.post("/api/v1/cron/hosts", json=body).status_code == 403 and not state["sent"]
+    body["key"] = cron_api._new_key("testclient")
+    r = client.post("/api/v1/cron/hosts", json=body)
+    assert r.status_code == 403 and r.json()["detail"].startswith("pin: ")
+    assert client.post("/api/v1/cron/hosts", json={**body, "pin": "4321"}).status_code == 200
+    assert state["sent"][-1] == ("POST", "/siris/cron_jobs/hosts", {"target": "brad@pi-1.test", "pin": "4321"})
+    assert client.post("/api/v1/cron/hosts/remove", json={**body, "pin": "4321"}).status_code == 200
+    assert state["sent"][-1][:2] == ("DELETE", "/siris/cron_jobs/hosts/brad@pi-1.test")
+    assert "4321" not in "".join(p.read_text() for p in tmp_path.rglob("*") if p.is_file())
+    for bad in ("nas", "brad@nas; reboot", "brad@a/../b"):
+        assert client.post("/api/v1/cron/hosts", json={**body, "target": bad}).status_code == 422

@@ -18,6 +18,8 @@ import os
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from app import quiet
+
 FREE_MINUTES = 40
 DAY_HOURS = range(8, 19)
 
@@ -134,6 +136,7 @@ async def messages(hub: Any, now: datetime) -> list[dict[str, Any]]:
         listing = await tasks.collect(hub, today)
         due_tasks = [t["title"] for t in listing["groups"]["overdue"] + listing["groups"]["today"]]
     except Exception:  # noqa: BLE001
+        quiet.note()
         due_tasks = []
     cal = await calendar.events(hub, today, today + timedelta(days=1))
     bed, bed_text = None, None
@@ -146,6 +149,7 @@ async def messages(hub: Any, now: datetime) -> list[dict[str, Any]]:
             if not b.get("plan"):
                 bed, bed_text = b.get("bedtime"), b.get("text")
         except Exception:  # noqa: BLE001
+            quiet.note()
             pass
     from app.work import service as work
 

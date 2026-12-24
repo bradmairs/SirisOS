@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from app import quiet
 from app.auth import require_user
 from app.career import application, claims, cpd, defaults, store, suggest
 from app.calendar import service as calendar
@@ -184,6 +185,7 @@ async def cpd_plan() -> dict[str, Any]:
         try:
             hits = await learn.search(shared_client(), query)
         except Exception:  # noqa: BLE001 - suggestions are a bonus; never fail the plan
+            quiet.note()
             continue
         gap["courses"] = [h.to_dict() for h in hits if h.kind in ("course", "")][:3]
     return plan

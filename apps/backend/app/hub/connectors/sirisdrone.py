@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import httpx
 
+from app import quiet
 from app.hub.connectors.base import Connector, Metric, Widget, WidgetItem
 
 
@@ -30,6 +31,7 @@ class SirisDroneConnector(Connector):
         try:
             data = await self.get_json(client, "/api/flights/summary")
         except Exception:  # noqa: BLE001 - before 1.77, or it's busy: the rest of the widget still shows
+            quiet.note()
             return None
         return data if isinstance(data, dict) else None
 

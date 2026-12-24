@@ -11,6 +11,7 @@ import math
 from datetime import date, datetime
 from typing import Any
 
+from app import quiet
 from app.hub.service import Hub
 
 
@@ -91,6 +92,7 @@ async def step_for_today(hub: Hub, day: date) -> dict[str, Any] | None:
     try:
         ov = await overview(hub, day)
     except Exception:  # noqa: BLE001 - goals unavailable: plan without one
+        quiet.note()
         return None
     candidates = [g for g in ov["behind"] if g["step"] and g["step"].get("today")]
     if not candidates:

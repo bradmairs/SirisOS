@@ -27,6 +27,7 @@ from datetime import date, datetime, timedelta
 from statistics import mean
 from typing import Any
 
+from app import quiet
 from app.hub import sirisai_api
 from app.hub.service import Hub
 from app.services import json_store
@@ -139,6 +140,7 @@ def gym(ym: str) -> dict[str, Any] | None:
     try:
         doc = gym_store.load()
     except Exception:  # noqa: BLE001
+        quiet.note()
         return None
     month = [s for s in gym_store.counted(doc) if gs.day_of(s.started_at).startswith(ym)]
     before = sum(1 for s in gym_store.counted(doc) if gs.day_of(s.started_at).startswith(_prev(ym)))
@@ -156,6 +158,7 @@ def walks(ym: str) -> dict[str, Any] | None:
 
         return explore.month_recap(ym)
     except Exception:  # noqa: BLE001
+        quiet.note()
         return None
 
 
@@ -166,6 +169,7 @@ async def goals(hub: Hub, today: date) -> list[dict[str, Any]] | None:
 
         g = await gl.overview(hub, today.year, today)
     except Exception:  # noqa: BLE001
+        quiet.note()
         return None
     return [{"title": x["title"], "percent": x["percent"], "through": g["through_year"]} for x in g["goals"] if x["state"] == "behind"][:4] or None
 

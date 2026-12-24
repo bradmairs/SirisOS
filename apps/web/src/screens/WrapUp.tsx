@@ -182,6 +182,7 @@ export function WrapUpScreen() {
             </Glass>
           </>
         )}
+        <Link to="/review" className="chip chip--button" style={{ alignSelf: "flex-start" }}>Look back at the week</Link>
       </div>
     </>
   );

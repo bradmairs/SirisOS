@@ -24,6 +24,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 
+from app import quiet
 from app.auth import require_user
 from app.hub import sirisai_api
 from app.hub.service import Hub, get_hub
@@ -149,6 +150,7 @@ async def _import(raw: bytes, hub: Hub, exported_source: str) -> dict[str, Any]:
 
                 trail_places.kick()  # 12.2.1: named now, not at the next 10-minute run
         except Exception:  # noqa: BLE001 - never stops the import
+            quiet.note()
             pass
         trails.strip_routes(body)
     try:

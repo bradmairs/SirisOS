@@ -12,13 +12,15 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from app import changes, live, speed
+from app import changes, live, quiet, speed
 from app.assist.tools import ToolUseMiddleware
 from app.auth import JWT_ALGORITHM, CurrentUser
 from app.service_key import ServiceKeyMiddleware
 from app.secrets_config import jwt_secret
 from app.services import json_store
 from app.services.responses import SafeJSONResponse, invalid, too_far
+
+quiet.setup()
 
 API_VERSION = "12.82.0"
 AUTH_USERNAME = os.getenv("SIRISOS_ADMIN_USERNAME", "brad")

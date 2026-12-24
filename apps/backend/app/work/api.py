@@ -34,6 +34,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, model_validator
 
+from app import quiet
 from app.auth import require_user
 from app.hub.service import Hub, get_hub
 from app.brief.service import zone
@@ -312,5 +313,6 @@ async def get_day(on: str | None = None, hub: Hub = Depends(get_hub)) -> dict[st
     try:
         events = (await calendar.events(hub, when, when)).get("events")
     except Exception:  # noqa: BLE001 - the timeline stands without the calendar
+        quiet.note()
         events = None
     return {**work_day.timeline(when, now, events), **work_day.balance(when, now), "today": now.date().isoformat()}

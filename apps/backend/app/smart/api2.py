@@ -31,6 +31,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from app import quiet
 from app.auth import require_user
 from app.hub import sirisai_api
 from app.hub.service import Hub, get_hub
@@ -52,6 +53,7 @@ async def _quiet(coro: Any, default: Any) -> Any:
     try:
         return await coro
     except Exception:  # noqa: BLE001 - one card never stops the rest
+        quiet.note()
         return default
 
 
@@ -72,6 +74,7 @@ async def smart_home(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
         try:
             return fn()
         except Exception:  # noqa: BLE001
+            quiet.note()
             return default
 
     return {
@@ -203,6 +206,7 @@ def _unusual_energy(today: Any, local: Any) -> dict[str, Any] | None:
     try:
         s = energy.story(today)
     except Exception:  # noqa: BLE001
+        quiet.note()
         return None
     return s if energy.unusual(s) else None
 

@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape
 
+from app import quiet
 from app.trails import service
 
 HOME_M = 400
@@ -244,6 +245,7 @@ def _taken(text: str | None, tz: str | None, fallback: Any = None) -> datetime |
 
             t = t.replace(tzinfo=ZoneInfo(tz) if tz else fallback or timezone.utc)
         except Exception:  # noqa: BLE001
+            quiet.note()
             t = t.replace(tzinfo=timezone.utc)
     return t
 

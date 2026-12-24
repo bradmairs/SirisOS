@@ -16,6 +16,7 @@ import re
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
+from app import quiet
 from app.brief.service import zone
 from app.hub import sirisai_api
 from app.hub.service import Hub
@@ -208,6 +209,7 @@ def _changed(before: store.Task | None, after: store.Task, by: str = "you", why:
 
         history.task_change(before, after, by, why)
     except Exception:  # noqa: BLE001
+        quiet.note()
         pass
 
 
@@ -310,6 +312,7 @@ def many(ids: list[str], action: str, until: str | None = None, area: str | None
         try:
             history.task_change(*row)
         except Exception:  # noqa: BLE001 - never stops the change itself
+            quiet.note()
             pass
     if finished:
         from app.trends import log

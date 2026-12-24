@@ -20,6 +20,7 @@ from datetime import date, datetime, timedelta
 from statistics import median
 from typing import Any
 
+from app import quiet
 from app.services import json_store
 
 MIN_TIMES = 3
@@ -135,6 +136,7 @@ def suggestions(today: date | None = None) -> list[dict[str, Any]]:
         try:
             found += get()
         except Exception:  # noqa: BLE001 - one source missing (no bank files yet) never hides the other
+            quiet.note()
             continue
     out = []
     for s in found:

@@ -20,6 +20,7 @@ import shutil
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from app import quiet
 from app.everyday.common import llm, now_iso, short_id
 from app.hub import sirisai_api
 from app.services import json_store
@@ -143,6 +144,7 @@ async def add_memo(hub: Any, audio: bytes, filename: str = "memo.webm", content_
     try:
         text = await transcribe(hub, audio, filename, content_type)
     except Exception:  # noqa: BLE001 - kept even when it can't be transcribed
+        quiet.note()
         text = ""
     doc = _load()
     v = _active(doc)

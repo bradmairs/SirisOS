@@ -17,6 +17,7 @@ import re
 import uuid
 from typing import Any
 
+from app import quiet
 from app.hub import sirisai_api
 from app.hub.service import Hub
 from app.services import json_store
@@ -52,6 +53,7 @@ def _network() -> list[dict[str, Any]]:
     try:
         return netwatch.view()["devices"]
     except Exception:  # noqa: BLE001 - no network watch yet
+        quiet.note()
         return []
 
 
@@ -75,6 +77,7 @@ async def diagram(hub: Hub) -> dict[str, Any]:
     try:
         containers = await _containers(hub)
     except Exception:  # noqa: BLE001 - SirisAI not reachable: no Docker box
+        quiet.note()
         containers = None
     if containers:
         running = sum(1 for c in containers if c.get("state") == "running")

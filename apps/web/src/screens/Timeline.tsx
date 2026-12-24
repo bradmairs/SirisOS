@@ -6,6 +6,7 @@ import { useResource } from "../api/resource";
 import { timelineApi, type TimelineEvent, type TimelineSearch } from "../api/timeline";
 import { Glass } from "../components/Glass";
 import { PageHead } from "../components/PageHead";
+import { AskLife } from "./SmartCards2";
 
 /** 12.9: one day from every section (walks, workouts, spending, dinners, tasks, trips, habits, the journal), and a search across the year. */
 
@@ -69,6 +70,10 @@ export function TimelineScreen() {
           {res.data && events.length === 0 && <p className="muted" style={{ margin: 0, fontSize: 14 }}>Nothing recorded {day === today ? "yet today" : "that day"}.</p>}
           {events.length > 0 && <List className="items">{events.map((e, i) => <Row key={`${e.kind}${i}`} e={e} />)}</List>}
         </Glass>
+        <section aria-label="Ask your life">
+          <h2 style={{ fontSize: 17, margin: "8px 0 0" }}>Ask your life</h2>
+          <AskLife />
+        </section>
       </div>
     </>
   );

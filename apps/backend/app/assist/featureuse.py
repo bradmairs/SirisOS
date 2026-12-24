@@ -37,6 +37,7 @@ import threading
 from datetime import date, timedelta
 from typing import Any
 
+from app import quiet
 from app.assist import tools
 from app.services import json_store
 
@@ -310,6 +311,7 @@ def _notify(fid: str, on: bool) -> list[str]:
         try:
             smart.set_mode(k, "auto" if on else "off")
         except Exception:  # noqa: BLE001 - never blocks the choice itself
+            quiet.note()
             pass
     return list(kinds)
 

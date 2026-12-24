@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { clearResources } from "../api/resource";
 import { jsonResponse, mockFetch, signIn } from "../test/helpers";
-import { AskLifeScreen, DecisionsCard, DoneForYouScreen, EarlyNightCard, EnergyCard, LiveCheckCard, SpendingChecksCard, TogetherCard, TripRecapCard } from "./SmartCards2";
+import { AskLife, DecisionsCard, DoneForYouScreen, EarlyNightCard, EnergyCard, LiveCheckCard, SpendingChecksCard, TogetherCard, TripRecapCard } from "./SmartCards2";
 
 afterEach(() => { clearResources(); vi.restoreAllMocks(); });
 const body = (init: RequestInit) => JSON.parse(String(init.body));
@@ -107,7 +107,7 @@ describe("SirisOS 12.14", () => {
     signIn();
     mockFetch({ "/api/v1/ask-your-life": () => jsonResponse({ answer: "In weeks when you slept less, spent on Eating out averaged $96 a week, against $54 in the others (78% more).",
       chart: { type: "bar", unit: "$", points: [{ label: "When you slept less", value: 96 }, { label: "Others", value: 54 }] }, spec: {} }) });
-    render(<MemoryRouter><AskLifeScreen /></MemoryRouter>);
+    render(<MemoryRouter><AskLife /></MemoryRouter>);
     await userEvent.click(screen.getByRole("button", { name: "How much did I spend on eating out in weeks I slept badly?" }));
     expect(await screen.findByRole("status")).toHaveTextContent("78% more");
     expect(screen.getByLabelText("When you slept less: $96.00")).toBeInTheDocument();
