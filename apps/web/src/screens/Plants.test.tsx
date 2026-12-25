@@ -131,4 +131,38 @@ describe("Plants", () => {
     expect(dueText({ days: 0, state: "rain" })).toBe("waiting for rain");
     expect(cycleText(year(4, 7), "winter")).toBe("Water every 7 days in winter, every 4 in summer.");
   });
+
+  const CHECK = { on: "2026-12-24", looks: "unwell" as const, seen: "Yellow lower leaves.", water: "less" as const, every_days: 10, again_on: "2027-01-07",
+    problems: [{ what: "Too much water", why: "The soil is wet", do: "Let it dry out first.", sure: "medium" }] };
+
+  it("checks an unwell plant from a photo and changes its watering when you say so", async () => {
+    let now = plant({ days: 3, state: "ok" });
+    const calls = mockFetch({
+      "/api/v1/plants/p1/check-up": () => { now = { ...now, check: CHECK }; return jsonResponse(page([now])); },
+      "/api/v1/plants/p1": () => { now = { ...now, every: 10, every_days: 10, check: { ...CHECK, every_days: null } }; return jsonResponse(page([now])); },
+      "/api/v1/plants": () => jsonResponse(page([now])),
+    });
+    show(<PlantsScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Monstera" }));
+    fireEvent.change(screen.getByLabelText("Photograph it for a check-up"), { target: { files: [photo()] } });
+    expect(await screen.findByText("Looks unwell")).toBeTruthy();
+    expect(screen.getByText("Let it dry out first.")).toBeTruthy();
+    expect(screen.getByText(/Water it less: every 10 days, not every 7 days\?/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Change it" }));
+    await waitFor(() => expect((screen.getByLabelText("Days between waterings") as HTMLInputElement).value).toBe("10"));  // so Save doesn't put 7 back
+    expect(body(calls.find((c) => c.init.method === "PATCH")!)).toEqual({ every_days: 10, check: "taken" });
+    expect(screen.queryByRole("button", { name: "Change it" })).toBeNull();
+  });
+
+  it("keeps every photo, and compares one with the first", async () => {
+    const photos = [{ id: "aaaaaaaaaaaa", on: "2026-06-01" }, { id: "bbbbbbbbbbbb", on: "2026-12-24" }];
+    const calls = mockFetch({ "/api/v1/plants/photos/": () => new Response(new Blob(["x"])), "/api/v1/plants/p1/photos/": () => jsonResponse(page([plant({})])), "/api/v1/plants": () => jsonResponse(page([plant({ days: 3, state: "ok", photo: "bbbbbbbbbbbb", photos })])) });
+    show(<PlantsScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Monstera" }));
+    fireEvent.click(screen.getByRole("button", { name: /Photo from .*Dec/ }));
+    const both = within(await screen.findByRole("dialog", { name: /Monstera, / }));
+    expect((await both.findAllByRole("img")).length).toBe(2);
+    fireEvent.click(both.getByRole("button", { name: "Remove this photo" }));
+    await waitFor(() => expect(calls.some((c) => c.init.method === "DELETE" && c.url.endsWith("/p1/photos/bbbbbbbbbbbb"))).toBe(true));
+  });
 });

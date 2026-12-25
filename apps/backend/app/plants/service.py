@@ -44,11 +44,28 @@ CYCLES: dict[str, dict[str, tuple[int, int, int, int]]] = {
 RAIN_MM = 5.0
 STILL_DAMP_DAYS = 2
 MOST = 100
+MOST_PHOTOS = 60  # of one plant; past that the first stays and the next oldest goes
 MAX_PHOTO_BYTES = 8 * 1024 * 1024
 KEEP_PHOTO_DAYS = 31  # after its plant is removed, so undoing that within the 30 days of changes brings it back
 PHOTO_ID = re.compile(r"[0-9a-f]{12}")
 _WEATHER_S = 30 * 60
 _wx: tuple[float, dict[str, Any] | None] | None = None
+
+
+class Photo(BaseModel):
+    id: str = Field(max_length=12)
+    on: str = Field(max_length=10)
+
+
+class CheckUp(BaseModel):
+    """What SirisAI saw in a photo of it (NEXT_VERSION)."""
+    on: str = Field(max_length=10)
+    looks: Literal["healthy", "watch", "unwell"] = "watch"
+    seen: str = Field(default="", max_length=600)
+    problems: list[dict[str, str]] = Field(default_factory=list, max_length=6)  # what, why, do, sure
+    water: Literal["less", "same", "more"] = "same"
+    every_days: int | None = None  # the cycle it suggests, until you take it or leave it
+    again_on: str | None = Field(default=None, max_length=10)
 
 
 class Plant(BaseModel):
@@ -63,7 +80,9 @@ class Plant(BaseModel):
     notes: str = Field(default="", max_length=1000)
     last_watered: str | None = Field(default=None, max_length=10)
     snoozed_until: str | None = Field(default=None, max_length=10)
-    photo: str | None = Field(default=None, max_length=12)
+    photo: str | None = Field(default=None, max_length=12)  # the newest
+    photos: list[Photo] = Field(default_factory=list)  # all of them, oldest first: how it's grown
+    check: CheckUp | None = None
     added_on: str | None = Field(default=None, max_length=10)
 
 
@@ -222,18 +241,39 @@ def photo_path(photo: str) -> Path:
     return Path(found)
 
 
-def save_photo(plant_id: str, raw: bytes) -> None:
+def check_photo(raw: bytes) -> None:
     if len(raw) > MAX_PHOTO_BYTES:
         raise ValueError("That photo is over 8 MB.")
     if not raw.startswith(b"\xff\xd8\xff"):
         raise ValueError("Send the photo as a JPEG.")
+
+
+def save_photo(plant_id: str, raw: bytes, on: date | None = None) -> None:
+    check_photo(raw)
     doc = load()
     p = find(doc, plant_id)
     photo = uuid.uuid4().hex[:12]
     path = photo_path(photo)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(raw)
+    if p.photo and not p.photos:  # from before they were all kept
+        p.photos = [Photo(id=p.photo, on=p.added_on or (on or date.today()).isoformat())]
+    p.photos.append(Photo(id=photo, on=(on or date.today()).isoformat()))
+    if len(p.photos) > MOST_PHOTOS:
+        del p.photos[1]
     p.photo = photo
+    save(doc)
+    tidy_photos(doc)
+
+
+def remove_photo(plant_id: str, photo: str) -> None:
+    doc = load()
+    p = find(doc, plant_id)
+    if photo != p.photo and photo not in [x.id for x in p.photos]:
+        raise LookupError(photo)
+    p.photos = [x for x in p.photos if x.id != photo]
+    if p.photo == photo:
+        p.photo = p.photos[-1].id if p.photos else None
     save(doc)
     tidy_photos(doc)
 
@@ -241,10 +281,42 @@ def save_photo(plant_id: str, raw: bytes) -> None:
 def tidy_photos(doc: Document) -> None:
     """Photos no plant has used for a month."""
     folder = Path(_photos())
-    using = {f"{p.photo}.jpg" for p in doc.plants if p.photo}
+    using = {f"{i}.jpg" for p in doc.plants for i in (p.photo, *(x.id for x in p.photos)) if i}
     for f in folder.glob("*.jpg") if folder.is_dir() else ():
         if f.name not in using and time.time() - f.stat().st_mtime > KEEP_PHOTO_DAYS * 86400:
             f.unlink(missing_ok=True)
+
+
+# -- a check-up ----------------------------------------------------------------------------------------------------
+
+def about(p: Plant, today: date) -> dict[str, Any]:
+    """What SirisAI is told with the photo. No name of yours beyond the plant's."""
+    last = _day(p.last_watered)
+    return {"name": p.name, "species": p.species, "place": p.place, "every": every(p, today), "season": season(today),
+            "watered_days_ago": (today - last).days if last else None}
+
+
+def suggested(water: str, now: int) -> int | None:
+    """A watering cycle about a third shorter or longer; None to leave it."""
+    if water == "more" and now > 1:
+        return min(now - 1, round(now * 0.7)) or 1
+    return min(180, max(now + 1, round(now * 1.4))) if water == "less" else None
+
+
+def keep_check(plant_id: str, got: dict[str, Any], today: date) -> CheckUp:
+    doc = load()
+    p = find(doc, plant_id)
+    text = lambda v, n: str(v or "").strip()[:n]  # noqa: E731
+    water = got.get("water") if got.get("water") in ("less", "same", "more") else "same"
+    again = got.get("look_again_days")
+    p.check = CheckUp(
+        on=today.isoformat(), looks=got.get("looks") if got.get("looks") in ("healthy", "watch", "unwell") else "watch", seen=text(got.get("seen"), 600),
+        problems=[{"what": text(x.get("what"), 120), "why": text(x.get("why"), 400), "do": text(x.get("do"), 400), "sure": text(x.get("sure"), 10)}
+                  for x in got.get("problems") or [] if isinstance(x, dict) and x.get("what")][:6],
+        water=water, every_days=suggested(water, every(p, today)),
+        again_on=(today + timedelta(days=min(again, 60))).isoformat() if isinstance(again, int) and again > 0 and got.get("looks") != "healthy" else None)
+    save(doc)
+    return p.check
 
 
 # -- the reminder --------------------------------------------------------------------------------------------------
@@ -263,7 +335,7 @@ async def push_message(hub: Hub, local_now: datetime) -> list[dict[str, Any]]:
     doc = load()
     today = local_now.date()
     key = f"plants:{today.isoformat()}"
-    if not doc.plants or local_now.strftime("%H:%M") < doc.settings.at or key in store.sent():
+    if not doc.plants or local_now.strftime("%H:%M") < doc.settings.at or (key in store.sent() and not any(p.check and p.check.again_on for p in doc.plants)):
         return []
     # Rain is kept even with the reminder off, so the page is right after the rain has gone from the forecast.
     if _weather_facts(await _forecast(hub, doc), today)["fallen"] >= RAIN_MM and doc.rained_on != today.isoformat():
@@ -272,16 +344,22 @@ async def push_message(hub: Hub, local_now: datetime) -> list[dict[str, Any]]:
         save(doc)
     if not doc.settings.on:
         return []
+    look = [p for p in doc.plants if p.check and p.check.again_on == today.isoformat()]
+    look_key = f"plant-check:{today.isoformat()}"
+    again = [message(look_key, "home", f"How is {names(look)} going?", "Take another photo and SirisAI will see if it's picked up.", "/plants")] \
+        if look and look_key not in store.sent() else []
+    if key in store.sent():
+        return again
     got = await overview(hub, today)
     # One added today was just in your hands: its first reminder is tomorrow's.
     due = [p for p in got["plants"] if p["state"] == "due" and p["added_on"] != today.isoformat()]
     if not due:
-        return []
+        return again
     late = [p for p in due if p["days"] < 0]
     extra = f" {names(late, 3)} {'was' if len(late) == 1 else 'were'} due before today." if late else ""
     hot = next((p["why"].replace("A day early: ", "").capitalize() for p in due if p["why"].startswith("A day early")), "")
     where = " · ".join(f"{label}: {names(some, 8)}" for label, some in
                        (("Inside", [p for p in due if p["place"] == "inside"]), ("Outside", [p for p in due if p["place"] == "outside"])) if some)
-    return [message(key, "home", f"Water {names(due)}" if len(due) <= 2 else f"{len(due)} plants to water", f"{where}.{extra}{' ' + hot if hot else ''}"[:300], "/plants",
+    return again + [message(key, "home", f"Water {names(due)}" if len(due) <= 2 else f"{len(due)} plants to water", f"{where}.{extra}{' ' + hot if hot else ''}"[:300], "/plants",
                     target=f"plants:{','.join(p['id'] for p in due)}",
                     actions=[{"id": "done", "title": "Watered"}, {"id": "snooze", "title": "Soil's still damp"}])]

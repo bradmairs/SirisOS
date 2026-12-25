@@ -47,7 +47,7 @@ import { usage as homeUsage, type Usage } from "../api/assist";
 import { inPrepFrame } from "../api/prepare";
 import { PlantsHomeCard } from "./Plants";
 import { ServerPowerCard } from "./ServerPowerCard";
-import { BedroomCard, BinsCard, CatchupsCard, FuelCard, GardenCard, WatchTonightCard, WeekendCard } from "./Routines";
+import { BedroomCard, BinsCard, CatchupsCard, FuelCard, GardenCard, HotDayCard, WatchTonightCard, WeekendCard } from "./Routines";
 
 /** 9.4: cards from big screens load when Home shows them, not with the app: Home used to pull in all of Health
  * (with Mental health), Training, Work, Maintenance, SETSTRA's cards and the inbox just for their Home cards. */
@@ -307,6 +307,7 @@ export function Home() {
     { id: "recap", label: "Last month in short", node: !hideMine && <RecapCard /> },
     { id: "fuel", label: "Fuel on the way", node: !hideMine && <FuelCard /> },
     { id: "bins", label: "Bin night", node: !hideMine && <BinsCard /> },
+    { id: "hot-day", label: "Hot day plan", node: !hideMine && <HotDayCard /> },
     { id: "garden", label: "Garden", node: !hideMine && <GardenCard /> },
     { id: "plants", label: "Plants to water", node: !hideMine && <PlantsHomeCard /> },
     { id: "dinner", label: "Dinner tonight", node: !hideMine && <TonightCard /> },

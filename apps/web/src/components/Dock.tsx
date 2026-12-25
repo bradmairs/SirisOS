@@ -74,7 +74,7 @@ export const SYMBOLS: Record<string, string> = {
   "/": "house", "/assistant": "sparkles", "/brain": "brain", "/links": "square.grid.2x2", "/career": "rosette",
   "/brief": "sunrise", "/wrapup": "moon.stars", "/work": "briefcase", "/house": "homekit", "/tasks": "checklist",
   "/gym": "dumbbell", "/projects": "folder", "/review": "calendar", "/year": "chart.bar", "/health": "heart.text.square",
-  "/life": "doc.text", "/budget": "wallet.bifold", "/tax": "doc.text.magnifyingglass", "/meals": "fork.knife", "/plants": "leaf",
+  "/life": "doc.text", "/budget": "wallet.bifold", "/tax": "doc.text.magnifyingglass", "/meals": "fork.knife", "/plants": "leaf", "/shoes": "shoe",
   "/week": "calendar.badge.clock", "/travel": "airplane", "/things": "shippingbox", "/gifts": "gift",
   "/fitness": "figure.walk", "/timeline": "clock.arrow.circlepath", "/ask": "questionmark.bubble", "/trails": "mountain.2",
   "/site-visit": "hammer", "/engineering": "ruler", "/status": "waveform.path.ecg", "/jobs": "timer", "/cron": "clock.badge.checkmark",

@@ -44,15 +44,15 @@ EXPLICIT = ("task", "fuel", "nudge", "sirisai-wind-down", "sirisai-bedtime", "tr
 # is on Home from 6pm the evening before with the same key as the 5:30am push, so seeing it on Tuesday evening dropped
 # Wednesday morning's reminder.
 EXPLICIT_SEEN_HOURS = 2
-HOME_ONLY = ("bins", "garden", "plants", "bedroom", "appliance")  # 12.18: the washing's done waits for someone home
+HOME_ONLY = ("bins", "garden", "plants", "plant-check", "bedroom", "appliance")  # 12.18: the washing's done waits for someone home
 # One notification per item: these never replace each other on the lock screen.
-PER_ITEM = ("inbox", "task", "renewal", "homejob")
+PER_ITEM = ("inbox", "task", "renewal", "homejob", "shoes")
 LABELS = {
     "ups": "Power cuts", "inbox": "Inbox and app alerts", "brief": "Daily brief", "task": "Tasks at their time", "nudge": "Nudges (bedtime, breaks)",
     "sirisai-wind-down": "Wind down", "sirisai-bedtime": "Lights out and go-to-bed nudges", "digest": "Roundups", "wrapup": "Wrap up your day", "work-wrapup": "Wrap up work",
     "review": "Weekly review", "recap": "Monthly recap", "timesheet": "Timesheet reminder", "cashflow": "Money before pay",
     "renewal": "Renewals", "homejob": "Jobs around the house", "travel": "Trips", "fuel": "Fuel on the way",
-    "bins": "Bin night", "garden": "Garden", "plants": "Plants to water", "bedroom": "Bedroom before bed", "weekend": "Weekend outside",
+    "bins": "Bin night", "garden": "Garden", "plants": "Plants to water", "plant-check": "Look at a plant again", "shoes": "Shoes worn out", "hot-day": "Hot day plan", "bedroom": "Bedroom before bed", "weekend": "Weekend outside",
     "catchup": "Catch-ups", "internet-slow": "Slow internet", "netdev": "New network devices", "career": "Career",
     "gym": "SETSTRA", "push-check": "Weekly 'still working' check",
     "home-watch": "Something's not right at home", "stale-tasks": "Tasks that keep slipping", "repeats": "Things that repeat",

@@ -60,7 +60,7 @@ describe("SirisOS 10.5", () => {
     const menu = within(screen.getByRole("navigation", { name: "Screens" }));
     expect(menu.getByRole("link", { name: "Health" })).toHaveAttribute("href", "/health");
     expect(menu.getByRole("link", { name: "Fitness" })).toHaveAttribute("aria-current", "page");
-    expect(within(screen.getByRole("navigation", { name: "Fitness" })).getAllByRole("link").map((l) => l.textContent)).toEqual(["Fitness", "SirisTrail"]);
+    expect(within(screen.getByRole("navigation", { name: "Fitness" })).getAllByRole("link").map((l) => l.textContent)).toEqual(["Fitness", "SirisTrail", "Shoes"]);
     const you = SECTIONS.find((g) => g.heading === "You")!;
     expect(you.sections.map((s) => s.label)).toEqual(["Health", "Fitness", "Budget"]);
   });

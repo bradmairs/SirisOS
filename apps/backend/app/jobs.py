@@ -59,7 +59,7 @@ _last_save = 0.0
 REMINDERS: dict[str, str] = {
     "inbox": "Inbox alerts", "jobs": "Job and feed alerts", "standards": "Standards updates", "wrapup": "Wrap up your day",
     "review": "Weekly review", "work": "Wrap up work", "cashflow": "Money before pay",
-    "travel": "Trips", "goals": "Goals", "bins": "Bin night", "weekend": "Weekend outside", "garden": "Garden", "plants": "Plants to water",
+    "travel": "Trips", "goals": "Goals", "bins": "Bin night", "weekend": "Weekend outside", "garden": "Garden", "plants": "Plants to water", "shoes": "Shoes worn out", "hot-day": "Hot day plan",
     "fuel": "Fuel on the way", "bedroom": "Bedroom before bed", "internet": "Slow internet", "catchups": "Catch-ups",
     "price-rises": "Price rises", "goals-steer": "Goals that slip", "patterns": "Patterns", "recap": "Monthly recap",
     "tasks": "Tasks at their time", "maintenance": "Jobs around the house", "network": "New network devices", "ups": "Power cuts",

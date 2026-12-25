@@ -1,7 +1,7 @@
 import { List } from "../components/List";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Clapperboard, Droplets, Fuel as FuelIcon, Gauge, Mountain, PackageCheck, Plus, Thermometer, Trash2, Users } from "lucide-react";
+import { Blinds, Clapperboard, Droplets, Footprints, Fuel as FuelIcon, Gauge, Mountain, PackageCheck, Plus, Sun, Thermometer, Trash2, Users } from "lucide-react";
 import { Glass } from "../components/Glass";
 import { walkLine } from "../lib/walkPlan";
 import { SeenMark, today as seenToday } from "../components/Smart";
@@ -11,7 +11,7 @@ import { assistant } from "../api/hub";
 import { NotLoaded } from "../components/NotLoaded";
 import { Cards } from "../components/WidgetBoundary";
 import {
-  routines, type Bin, type BinKind, type Bins, type Bedroom, type Catchups, type Containers, type Fuel, type Garden, type Internet,
+  routines, type Bin, type BinKind, type Bins, type Bedroom, type Catchups, type Containers, type Fuel, type Garden, type HotDay, type Internet,
   type RouteKind, type Tonight, type Weekend, type WeekendRoute, type WeekendWindow, type ContainerEvent, type ContainerHistory } from "../api/routines";
 
 /** 10.4: cards for the week's routines on Home, two for Home Lab, and the "Around the week" screen that sets them up. */
@@ -150,6 +150,24 @@ export function GardenCard() {
         <button type="button" className="button button--small" disabled={busy} onClick={async () => res.mutate(await routines.watered())}>Done</button>
       </div>
       {msg && <p className="tone-critical" style={{ margin: 0, fontSize: 12 }}>{msg}</p>}
+    </Glass>
+  );
+}
+
+/** The evening before a very hot day, and on it until 3pm: blinds, plants, and when to run. */
+export function HotDayCard() {
+  const p = useResource<HotDay>("routines:hot-day", () => routines.hotDay(), { staleMs: 30 * 60_000, persist: true }).data?.plan;
+  if (!p || p.date < new Date().toLocaleDateString("en-CA")) return null;
+  const tomorrow = p.date > new Date().toLocaleDateString("en-CA");
+  const opens = p.open_from ? ` Open up again from ${ampm(p.open_from)}, when it's cooler out.` : "";
+  return (
+    <Glass as="section" className="widget" aria-label="Hot day plan">
+      <header className="widget__head"><Sun aria-hidden="true" /><span>{p.high_c}° {tomorrow ? "tomorrow" : "today"}</span><SeenMark k={`hot-day:${p.date}`} />{SETUP}</header>
+      <ul className="hot-day">
+        <li><Blinds size={18} aria-hidden="true" /><span>{p.close_by ? `Close the windows and blinds by ${ampm(p.close_by)}.${opens}` : "Keep the windows and blinds closed: it stays warm out all night."}</span></li>
+        {p.plants.length > 0 && <li><Droplets size={18} aria-hidden="true" /><span>Extra water for <Link to="/plants">{p.plants.length > 4 ? `${p.plants.slice(0, 3).join(", ")} and ${p.plants.length - 3} more` : p.plants.join(", ")}</Link>{tomorrow ? ", tonight or first thing." : ", before it heats up."}</span></li>}
+        {p.run && <li><Footprints size={18} aria-hidden="true" /><span>{p.run.skip ? `Too hot to run all day: ${p.run.temp_c}° at its coolest.` : `Coolest for a run or walk: ${ampm(p.run.start)} to ${ampm(p.run.end)}, up to ${p.run.temp_c}°.`}</span></li>}
+      </ul>
     </Glass>
   );
 }
@@ -387,6 +405,7 @@ export function WeekScreen() {
         <FuelSetup />
         <BinsSetup />
         <BedroomSetup />
+        <HotDaySetup />
         <GardenSetup />
       </Cards></div>
     </>
@@ -522,6 +541,23 @@ function BedroomSetup() {
       {b.best ? <p style={{ margin: 0, fontSize: 13 }}>You sleep best at {b.best.low}–{b.best.high}°.</p>
         : b.temp_entity && <p className="muted" style={{ margin: 0, fontSize: 12 }}>{b.nights ?? 0} of 14 nights recorded for your best temperature.</p>}
       {err && <p className="tone-critical" style={{ margin: 0, fontSize: 12 }}>{err}</p>}
+    </Glass>
+  );
+}
+
+function HotDaySetup() {
+  const res = useResource<HotDay>("routines:hot-day", () => routines.hotDay(), { staleMs: 30 * 60_000, persist: true });
+  const s = res.data?.settings;
+  if (!s) return <NotLoaded res={res} what="the hot day plan" />;
+  return (
+    <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Hot days">
+      <header className="widget__head"><Sun aria-hidden="true" /><span>Hot days</span></header>
+      <div className="row" style={{ gap: 8, flexWrap: "wrap", alignItems: "center", fontSize: 14 }}>
+        <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={s.on} onChange={async (e) => res.mutate(await routines.setHotDay({ on: e.target.checked }))} /> Plan the evening before when it will reach</label>
+        <select className="field" style={{ width: "auto" }} aria-label="How hot" disabled={!s.on} value={s.hot_c} onChange={async (e) => res.mutate(await routines.setHotDay({ hot_c: Number(e.target.value) }))}>
+          {[...new Set([28, 30, 32, 33, 35, 37, 40, s.hot_c])].sort((a, b) => a - b).map((c) => <option key={c} value={c}>{c}°</option>)}</select>
+      </div>
+      <p className="muted" style={{ margin: 0, fontSize: 13 }}>When to close the blinds, which plants need extra water, and the coolest time to run. One notification at 5pm.</p>
     </Glass>
   );
 }

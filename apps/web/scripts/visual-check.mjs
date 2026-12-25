@@ -12,7 +12,7 @@ const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright")
 
 const PORT = 4199;
 const OUT = "visual-check";
-const SCREENS = ["/", "/brief", "/health", "/health?view=mind", "/health?view=habits", "/inbox", "/tasks", "/career", "/fitness", "/fitness?view=activity", "/gym", "/gym?view=routines", "/gym?view=history", "/gym?view=progress", "/gym?view=settings", "/gym/workout", "/gym/workout#one", "/status", "/assistant", "/wrapup", "/year", "/work", "/work?wrapup=1", "/budget", "/meals", "/travel", "/things", "/life", "/homelab", "/week", "/plants", "/ask", "/done-for-you", "/site-visit", "/gifts", "/places", "/security", "/sections",
+const SCREENS = ["/", "/brief", "/health", "/health?view=mind", "/health?view=habits", "/inbox", "/tasks", "/career", "/fitness", "/shoes", "/fitness?view=activity", "/gym", "/gym?view=routines", "/gym?view=history", "/gym?view=progress", "/gym?view=settings", "/gym/workout", "/gym/workout#one", "/status", "/assistant", "/wrapup", "/year", "/work", "/work?wrapup=1", "/budget", "/meals", "/travel", "/things", "/life", "/homelab", "/week", "/plants", "/ask", "/done-for-you", "/site-visit", "/gifts", "/places", "/security", "/sections",
   "/act", "/wall", "/brain", "/capture", "/talk", "/car", "/changes", "/costs", "/cron", "/engineering", "/handbook", "/house", "/jobs", "/links", "/projects", "/projects/Kitchen", "/review", "/speed", "/tax", "/tax/car",
   "/terminal", "/timeline", "/trails", "/training", "/year/review"];
 // 7.5: an iPad too (the Work page is meant to stay open on one at work).

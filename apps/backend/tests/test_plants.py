@@ -48,7 +48,7 @@ def world(monkeypatch, tmp_path):
         if request.url.path == "/siris/hub/v1/forecast/hourly":
             w.forecasts += 1
             return httpx.Response(200, json={"hours": w.hours(), "past_rain_mm": w.fallen})
-        if request.url.path == "/siris/plants/identify":
+        if request.url.path in ("/siris/plants/identify", "/siris/plants/check-up"):
             assert JPEG in request.content
             return w.scan
         return httpx.Response(404, json={"detail": "Not Found"})
@@ -282,3 +282,81 @@ def test_many_plants_stay_readable():
     some = [{"name": n} for n in ("Fern", "Rose", "Basil", "Mint", "Olive", "Fig")]
     assert service.names(some[:1]) == "Fern" and service.names(some[:4]) == "Fern, Rose, Basil and Mint"
     assert service.names(some) == "Fern, Rose, Basil and 3 more"
+
+
+# -- NEXT_VERSION: a check-up, and every photo kept --
+
+SICK = {"looks": "unwell", "seen": "Yellow lower leaves, wet soil.", "problems": [{"what": "Too much water", "why": "The soil is wet", "do": "Let it dry out", "sure": "medium"}],
+        "water": "less", "look_again_days": 14}
+
+
+def look(client, plant_id, answer=None, world=None):
+    if answer is not None:
+        world.scan = answer
+    return client.post(f"{P}/{plant_id}/check-up", headers=AUTH, files={"file": ("p.jpg", JPEG, "image/jpeg")})
+
+
+def test_a_check_up_is_kept_with_its_photo_and_suggests_a_cycle(client, world):
+    p = add(client)  # every 7 days inside in summer
+    got = next(x for x in look(client, p["id"], httpx.Response(200, json=SICK), world).json()["plants"] if x["id"] == p["id"])
+    c = got["check"]
+    assert (c["looks"], c["water"], c["every_days"], c["again_on"], c["problems"][0]["do"]) == ("unwell", "less", 10, "2027-01-07", "Let it dry out")
+    assert got["photo"] == got["photos"][-1]["id"] and got["photos"][-1]["on"] == "2026-12-24" and got["every"] == 7
+    # Taking the suggestion changes the cycle; leaving it only stops asking.
+    got = client.patch(f"{P}/{p['id']}", headers=AUTH, json={"every_days": 10, "check": "taken"}).json()["plants"][0]
+    assert got["every"] == 10 and got["check"]["every_days"] is None and got["check"]["seen"]
+    assert client.delete(f"{P}/{p['id']}/check-up", headers=AUTH).json()["plants"][0]["check"] is None
+
+
+@pytest.mark.parametrize("answer, status, says", [
+    (httpx.Response(404, json={"detail": "Not Found"}), 502, "needs an update before it can check a plant"),
+    (httpx.Response(422, json={"detail": "That doesn't look like a plant."}), 422, "look like a plant"),
+])
+def test_a_check_up_that_fails_keeps_nothing(client, world, answer, status, says):
+    p = add(client)
+    r = look(client, p["id"], answer, world)
+    assert r.status_code == status and says in r.json()["detail"]
+    assert one(client, p["id"])["photos"] == [] and one(client, p["id"])["check"] is None
+    assert look(client, "nope").status_code == 404
+
+
+def test_a_reading_that_makes_no_sense_is_made_safe(client, world):
+    p = add(client)
+    odd = {"looks": "dreadful", "water": "buckets", "problems": ["x", {"what": "Mites"}], "look_again_days": 900}
+    c = look(client, p["id"], httpx.Response(200, json=odd), world).json()["plants"][0]["check"]
+    assert (c["looks"], c["water"], c["every_days"], len(c["problems"])) == ("watch", "same", None, 1) and c["again_on"] == "2027-02-22"
+
+
+@pytest.mark.parametrize("water, now, want", [("more", 7, 5), ("more", 2, 1), ("more", 1, None), ("less", 1, 2), ("less", 180, 180), ("same", 7, None)])
+def test_the_suggested_cycle(water, now, want):
+    assert service.suggested(water, now) == want
+
+
+def test_every_photo_is_kept_and_one_can_go(client, world):
+    p = add(client)
+    service.save_photo(p["id"], JPEG, TODAY)
+    doc = service.load()
+    doc.plants[0].photos = []  # as it was before they were all kept
+    service.save(doc)
+    world.today = TODAY + timedelta(days=90)
+    client.post(f"{P}/{p['id']}/photo", headers=AUTH, files={"file": ("p.jpg", JPEG, "image/jpeg")})
+    got = one(client, p["id"])
+    assert [x["on"] for x in got["photos"]] == ["2026-12-24", "2027-03-24"]
+    first, last = (x["id"] for x in got["photos"])
+    import os
+    os.utime(service.photo_path(first), (1, 1))
+    service.tidy_photos(service.load())
+    assert service.photo_path(first).is_file()  # old, but part of how it's grown
+    got = client.delete(f"{P}/{p['id']}/photos/{last}", headers=AUTH).json()["plants"][0]
+    assert got["photo"] == first and len(got["photos"]) == 1
+    assert client.delete(f"{P}/{p['id']}/photos/{last}", headers=AUTH).status_code == 404
+
+
+def test_told_to_look_again_on_the_day(client, world, monkeypatch):
+    p = add(client, last_watered=TODAY.isoformat())
+    look(client, p["id"], httpx.Response(200, json={**SICK, "look_again_days": 3}), world)
+    assert push() == []
+    (m,) = push(day=TODAY + timedelta(days=3))
+    assert m["key"] == "plant-check:2026-12-27" and m["title"] == "How is Monstera going?"
+    monkeypatch.setattr(push_store, "sent", lambda: {m["key"]})
+    assert push(day=TODAY + timedelta(days=3)) == []

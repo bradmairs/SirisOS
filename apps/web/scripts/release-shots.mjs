@@ -66,6 +66,21 @@ const SHOTS = [
   { name: "ups", at: "/status", card: "UPS", api: { "/api/v1/ups": { set_up: true, host: "192.0.2.20", answering: true, error: null, at: "2026-12-24T08:00:00+00:00", cut: null, listening: ["192.0.2.20", "192.0.2.10"],
     now: { state: "mains", low: false, charging: false, replace_battery: false, overloaded: false, model: "Sample UPS 900", charge: 100, minutes_left: 46, load: 11, watts: 50, volts: 235 },
     cuts: [{ start: "2026-12-12T09:14:00+00:00", minutes: 12, charge: 71 }, { start: "2026-11-03T16:40:00+00:00", minutes: 1, charge: 98 }] } } },
+  { name: "what-woke-you", at: "/health?view=sleep", card: "What woke you", now: "2026-11-20T09:00:00" },
+  { name: "plant-check-up", at: "/plants", card: "Check-up", before: (page) => page.getByRole("button", { name: "Edit Lemon tree" }).click(), api: { "/api/v1/plants": (() => {
+    const sample = FIXTURES.find(([p]) => p === "/api/v1/plants")[1];
+    return { ...sample, plants: sample.plants.map((p) => (p.id === "b" ? { ...p, check: { on: "2026-11-21", looks: "unwell", seen: "Yellow lower leaves, and the soil looks wet.", water: "less", every_days: 7, again_on: "2026-12-05",
+      problems: [{ what: "Too much water", why: "The soil is still wet and the oldest leaves went first", do: "Let the top few centimetres dry out before you water it again.", sure: "medium" }] } } : p)) };
+  })() } },
+  { name: "shoes", at: "/shoes", card: "Your shoes", now: "2026-11-21T09:00:00" },
+  { name: "hot-day-plan", at: "/", card: "Hot day plan", now: "2026-11-21T18:00:00", api: { "/api/v1/hot-day": { settings: { on: true, hot_c: 35 }, plan: { date: "2026-11-22", tomorrow: true, high_c: 38, low_c: 17, close_by: "08:00", open_from: "21:00",
+    plants: ["Lemon tree", "Rose"], text: [], run: { start: "05:00", end: "07:00", temp_c: 18, skip: false } } } } },
+  { name: "power-cut-shutdown", at: "/status", card: "UPS", api: { "/api/v1/ups": { set_up: true, host: "192.0.2.20", answering: true, error: null, at: "2026-12-24T08:00:00+00:00", cut: null, listening: ["192.0.2.20", "192.0.2.10"], cuts: [],
+    now: { state: "mains", low: false, charging: false, replace_battery: false, overloaded: false, model: "Sample UPS 900", charge: 100, minutes_left: 46, load: 11, watts: 50, volts: 235 } },
+    "/api/v1/ups/shutdown": { available: true, two_factor: true, servers: [{ name: "nas", has_ups: true, set_up: false, listening: true, practised_at: null, practice: null },
+      { name: "server", has_ups: false, set_up: true, listening: true, practised_at: new Date(Date.now() - 3600_000).toISOString(), practice: "worked" }, { name: "pi", has_ups: false, set_up: false, listening: false, practised_at: null, practice: null }] } } },
+  { name: "shorter-menu", at: "/", menu: true, before: (page) => page.getByRole("button", { name: "Open menu" }).click(), api: { "/api/v1/home/usage": { on: true, phases: {}, menu_hidden: [], counting_since: "2026-01-01",
+    sections: { "/tasks": 26, "/gym": 18, "/health": 27, "/budget": 9, "/week": 7, "/work": 20, "/assistant": 3, "/status": 2 } } } },
   { name: "cron-add-server", at: "/cron", card: "Add a server", before: (page) => page.getByRole("button", { name: "Add a server" }).click(), api: { "/api/v1/cron": { available: true, at: null, cached: false, two_factor: true,
     hosts: [{ host: "me@server.test", hostname: "server", reachable: true, jobs: [] }] } } },
 ];
