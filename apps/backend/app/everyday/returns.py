@@ -144,5 +144,6 @@ async def push_messages(hub: Any, local: datetime) -> list[dict[str, Any]]:
         when = "today" if w["days_left"] == 0 else "tomorrow" if w["days_left"] == 1 else f"{date.fromisoformat(w['by']):%A}"
         cost = f" (${w['amount']:,.2f})" if w.get("amount") else ""
         out.append(message(f"returns:{w['id']}:{w['by']}", "home", f"Last day to return it {when}" if w["days_left"] <= 1 else f"Return window closes {when}",
-                           f"{w['shop']}: {w['title']}{cost}. Keeping it?", "/life?view=returns", "normal"))
+                           f"{w['shop']}: {w['title']}{cost}. Keeping it?", "/life?view=returns", "normal",
+                           f"returns:{w['id']}", [{"id": "keeping", "title": "Keeping it"}, {"id": "returned", "title": "Returned"}]))
     return out

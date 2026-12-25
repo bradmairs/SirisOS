@@ -196,6 +196,21 @@ def test_the_app_collects_its_notifications(client, tmp_path, monkeypatch):
     # The button works from the app with the token, as from the /act page.
     assert client.post("/api/v1/push/act", json={"token": item["token"], "action": "done"}).status_code in (200, 404, 502)  # 404: no such inbox item here
 
+    # App 0.27.0 (NEXT_VERSION): it says its buttons take text, and gets the sets of buttons to register, by name.
+    more = client.put("/api/v1/push/app", headers=bearer, json={"topics": ["inbox"], "label": "iPhone", "replies": True}).json()
+    for c in more["categories"]:
+        _keys(c, "id", "actions")
+        _keys(c["actions"][0], "action", "title")
+    [typed] = [a for c in more["categories"] for a in c["actions"] if a["action"] == "km"][:1]
+    _keys(typed["input"], "placeholder", "button")
+    assert asyncio.run(notifier.deliver([notifier.message("odometer:start:x", "inbox", "Odometer", "", "/", target="odometer:start:2026-12-23",
+                                                          actions=[{"id": "km", "title": "Type", "input": typed["input"]}])])) == 1
+    item = client.get("/api/v1/push/app/collect?after=0", headers=bearer).json()["items"][-1]
+    _keys(item, "category", "topic", "timely")
+    said = client.post("/api/v1/push/act", headers=bearer, json={"token": item["token"], "action": "km", "text": "84210"}).json()
+    _keys(said, "done", "message", "url")
+    assert client.post("/api/v1/push/act/opened", headers=bearer, json={"key": item["key"]}).status_code == 200
+
     assert client.delete("/api/v1/push/app", headers=bearer).json() == {"ok": True}
     assert client.get("/api/v1/push/app", headers=bearer).json()["registered"] is False
 

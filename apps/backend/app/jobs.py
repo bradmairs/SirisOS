@@ -71,6 +71,13 @@ REMINDERS: dict[str, str] = {
     "breach": "Data breach watch", "tracker": "Still on this job?", "odometer": "Odometer on work trips", "car": "Car service and tyres",
     "year-review": "Year in review", "rested": "How rested do you feel?", "speed": "Screens getting slower",
 }
+def _event_labels() -> dict[str, str]:
+    from app.push import events
+
+    return {name: label for name, (label, _) in events.SOURCES.items()}
+
+
+REMINDERS |= _event_labels()  # NEXT_VERSION
 for _name, _label in REMINDERS.items():
     JOBS[f"reminder-{_name}"] = (f"Reminder: {_label}", "Works out whether this notification is due.", 60, "push")
 
@@ -83,6 +90,7 @@ WARN: dict[str, str] = {
     "reminder-home-watch": "You won't be told about a door left open, a warm fridge or a leak.",
     "reminder-breach": "You won't be told when your email turns up in a data breach.",
     "ups": "You won't be told about a power cut, and it isn't added to the list.",
+    "reminder-security": "You won't be told when a passkey or device is added, or when someone keeps getting the password wrong.",
     "reminder-ups": "You won't be told about a power cut.",
     "backup": "SirisOS's data is no longer backed up each night.",
     "watch": "You won't be told when SirisAI stops answering.",

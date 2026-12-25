@@ -235,5 +235,5 @@ def push_message(local_now: datetime) -> list[dict[str, Any]]:
         out.append({"key": f"travel:ooo:{t['id']}", "topic": "brief", "title": "Set your out-of-office",
                     "body": f"You're off to {t['destination']} from {date.fromisoformat(t['start']):%a %d %b}. "
                             "Set your email's automatic reply and calendar before you finish today.",
-                    "url": "/travel", "urgency": "normal"})
+                    "url": "/travel", "urgency": "normal", "target": f"travel:{t['id']}", "actions": [{"id": "done", "title": "Done"}]})
     return out

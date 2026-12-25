@@ -92,4 +92,4 @@ async def push_message(hub: Hub, local_now: datetime) -> list[dict[str, Any]]:
     if not c.get("water") or c.get("last_watered") == local_now.date().isoformat():
         return []
     return [{"key": f"garden:{local_now.date().isoformat()}", "topic": "brief", "title": "Water the garden today", "body": c["why"],
-             "url": "/", "urgency": "normal"}]
+             "url": "/", "urgency": "normal", "target": f"garden:{local_now.date().isoformat()}", "actions": [{"id": "done", "title": "Watered"}]}]

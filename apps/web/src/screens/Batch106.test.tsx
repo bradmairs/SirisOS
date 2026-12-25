@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { clearResources } from "../api/resource";
@@ -78,5 +78,21 @@ describe("SirisOS 10.6", () => {
     await userEvent.selectOptions(screen.getByLabelText("Catch-ups: how"), "off");
     await waitFor(() => expect(calls.some((c) => c.url.endsWith("/kinds/catchup") && body(c).mode === "off")).toBe(true));
     expect(NotificationSettings).toBeTruthy();
+  });
+
+  it("lists every kind by group, so one can be turned off before it first comes", async () => {
+    signIn();
+    const kind = (k: string, label: string, group: string, more = {}) => ({ kind: k, label, group, pushed: 0, opened: 0, ignored: 0, spared: 0, mode: "auto" as const, effective: "normal" as const, demoted: false, explicit: false, ...more });
+    const s: Smart = { on: true, cap: 6, week: { pushed: 1, opened: 1, ignored: 0, spared: 0 }, using_now: false, devices: 1, waiting: 0, groups: ["Home and travel", "Money", "Work"],
+      kinds: [kind("bins", "Bin night", "Home and travel", { pushed: 1, opened: 1 }), kind("dinner", "Tonight's dinner", "Home and travel"), kind("budget-over", "Budget lines gone over", "Money", { mode: "off" })] };
+    const calls = mockFetch({ "/api/v1/push/smart/kinds/": () => jsonResponse(s), "/api/v1/push/smart": () => jsonResponse(s) });
+    render(<SmartSettings />);
+    const all = within(await screen.findByRole("region", { name: "Every notification" }));
+    expect(all.queryByText("Bin night")).toBeNull();
+    expect(all.getByText("1, 1 off")).toBeInTheDocument();
+    expect(all.queryByText("Work")).toBeNull();
+    await userEvent.click(all.getByText("Home and travel"));
+    await userEvent.selectOptions(all.getByLabelText("Tonight's dinner: how"), "normal");
+    await waitFor(() => expect(calls.some((c) => c.url.endsWith("/kinds/dinner") && body(c).mode === "normal")).toBe(true));
   });
 });

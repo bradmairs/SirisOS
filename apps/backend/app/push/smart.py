@@ -39,14 +39,18 @@ IGNORED_AFTER_HOURS = 12
 IGNORED_STREAK = 5
 LATER_HOURS = 18
 # At a time you chose: never held for sleep, meetings or the cap, never moved to the roundup by being ignored.
-EXPLICIT = ("task", "fuel", "nudge", "sirisai-wind-down", "sirisai-bedtime", "travel", "push-check", "timesheet", "cashflow", "bedroom", "rested", "plants")
+EXPLICIT = ("task", "fuel", "nudge", "sirisai-wind-down", "sirisai-bedtime", "travel", "push-check", "timesheet", "cashflow", "bedroom", "rested", "plants",
+            "odometer", "tracker-focus", "tracker-still", "tracker-stopped")
+# NEXT_VERSION: shown through a Focus (iOS's Time Sensitive), if you let SirisOS do that. Urgent ones always are.
+TIMELY = ("task", "fuel", "nudge", "sirisai-wind-down", "sirisai-bedtime", "odometer", "tracker-focus", "tracker-still")
 # 11.8.0: a reminder at a time you chose is only "seen already" if you saw it in the app this close to it. The fuel card
 # is on Home from 6pm the evening before with the same key as the 5:30am push, so seeing it on Tuesday evening dropped
 # Wednesday morning's reminder.
 EXPLICIT_SEEN_HOURS = 2
 HOME_ONLY = ("bins", "garden", "plants", "plant-check", "bedroom", "appliance")  # 12.18: the washing's done waits for someone home
 # One notification per item: these never replace each other on the lock screen.
-PER_ITEM = ("inbox", "task", "renewal", "homejob", "shoes")
+PER_ITEM = ("inbox", "task", "renewal", "homejob", "shoes", "security", "app-back", "habit-run", "gym-record", "goal-reached", "walk", "budget-over",
+            "returns", "ask", "career", "travel")
 LABELS = {
     "ups": "Power cuts", "inbox": "Inbox and app alerts", "brief": "Daily brief", "task": "Tasks at their time", "nudge": "Nudges (bedtime, breaks)",
     "sirisai-wind-down": "Wind down", "sirisai-bedtime": "Lights out and go-to-bed nudges", "digest": "Roundups", "wrapup": "Wrap up your day", "work-wrapup": "Wrap up work",
@@ -59,6 +63,30 @@ LABELS = {
     "spending": "Did you mean to?", "together": "Usually comes next", "energy-story": "Your week's power", "picks": "This weekend's picks",
     "read-later": "Read later digest", "returns": "Return windows closing", "appliance": "Appliances finishing", "gifts": "Birthdays and gift ideas",
     "breach": "Data breaches", "rested": "How rested do you feel?", "slow-screen": "A screen getting slower",
+    "odometer": "Odometer on work trips", "tracker-focus": "Focus block done", "tracker-still": "Still on this job?", "tracker-stopped": "Timer stopped for you",
+    "ask": "SirisAI's answers", "job-failing": "A background job failing", "job-stale": "A background job stopped", "feed-stale": "Data stopped coming in",
+    "standard-updated": "Standards updated", "goals": "Goals to set or review", "goal-steer": "Goals that slip", "pattern": "Patterns", "price-up": "Price rises",
+    "car": "Car service and tyres", "year-review": "Year in review", "mind": "A moment for you",
+    # NEXT_VERSION (push/events.py)
+    "security": "Sign-ins, passkeys and devices", "updated": "SirisOS updated", "update-ready": "A new version waiting", "app-back": "An app is back",
+    "night": "Last night's sleep", "sleep-owed": "Sleep owed", "habits": "Habits left today", "habit-run": "Habit runs and goals",
+    "gym-record": "New bests", "gym-missed": "A missed workout", "gym-lighter": "A lighter week", "goal-reached": "Goals reached", "walk": "New walks",
+    "work-break": "Time for a break", "site-visit": "A site visit left open", "budget-over": "Budget lines gone over", "budget-sort": "Spends to sort",
+    "dinner": "Tonight's dinner", "today-tasks": "Today's tasks", "power-day": "A day of heavy power use", "memory": "One year ago",
+    "decision": "How decisions turned out",
+}
+# NEXT_VERSION: how Inbox → Notifications groups them. A kind that isn't here is under "Everything else".
+GROUPS: dict[str, tuple[str, ...]] = {
+    "SirisAI and your day": ("inbox", "ask", "brief", "task", "today-tasks", "stale-tasks", "repeats", "together", "wrapup", "review", "recap", "memory",
+                             "decision", "goals", "goal-steer", "goal-reached", "pattern", "catchup", "gifts", "read-later", "year-review"),
+    "Health and habits": ("night", "sleep-owed", "rested", "nudge", "sirisai-wind-down", "sirisai-bedtime", "bedroom", "habits", "habit-run", "mind"),
+    "Training and walks": ("gym", "gym-record", "gym-missed", "gym-lighter", "walk", "shoes", "weekend", "hot-day"),
+    "Work": ("work-wrapup", "work-break", "tracker-focus", "tracker-still", "tracker-stopped", "site-visit", "odometer", "career", "standard-updated"),
+    "Money": ("budget-over", "budget-sort", "spending", "cashflow", "price-up", "renewal", "returns"),
+    "Home and travel": ("dinner", "bins", "garden", "plants", "plant-check", "homejob", "appliance", "home-watch", "power-day", "energy-story", "car", "fuel",
+                        "travel", "picks"),
+    "SirisOS and security": ("security", "breach", "netdev", "internet-slow", "ups", "app-back", "updated", "update-ready", "job-failing", "job-stale", "feed-stale",
+                             "slow-screen"),
 }
 _HHMM = re.compile(r"(?:T|\b)([01]\d|2[0-3]):([0-5]\d)")
 
@@ -323,11 +351,17 @@ def log_view(now: datetime, days: int = 7) -> list[dict[str, Any]]:
 
 # -- the routing ------------------------------------------------------------------------------------------------------
 
-async def still_true(hub: Any, msgs: list[dict[str, Any]], today: date) -> list[dict[str, Any]]:
+def lapsed(m: dict[str, Any], now: datetime | None = None) -> bool:
+    """NEXT_VERSION: past the time it was any use (tonight's dinner, once dinner's over)."""
+    until = _parse(m.get("until"))
+    return bool(until and until < _utc(now or datetime.now(timezone.utc)))
+
+
+async def still_true(hub: Any, msgs: list[dict[str, Any]], today: date, now: datetime | None = None) -> list[dict[str, Any]]:
     """Drop held notifications that no longer apply."""
     if not msgs:
         return msgs
-    keep = msgs
+    keep = [m for m in msgs if not lapsed(m, now)]
     if any(kind(m["key"]) == "inbox" for m in msgs):
         try:
             from app.attention import service as attention
@@ -382,7 +416,7 @@ async def route(hub: Any, fresh: list[dict[str, Any]], now: datetime) -> tuple[l
     ctx = await context(hub, now)
     doc = load()  # context() saved it
     _ignored(doc, now)
-    released = await still_true(hub, seen_filter(doc, _release(doc, now), now), now.date())
+    released = await still_true(hub, seen_filter(doc, _release(doc, now), now), now.date(), now)
     candidates = fresh + released
     _titles(doc, candidates)
     send, roundup = [], []
@@ -418,15 +452,20 @@ async def route(hub: Any, fresh: list[dict[str, Any]], now: datetime) -> tuple[l
         send.append(m)
     save(doc)
     # The roundup's own rules (what can wait) for the rest, then the cap.
-    straight, wait = digest.split(send)
+    always = {k for k, v in doc["kinds"].items() if v.get("mode") == "normal"}  # "Always" means now, not the next roundup
+    straight, wait = digest.split(send, always)
     roundup += wait
     return straight, roundup, done
+
+
+# What's kept of a notification that waits. NEXT_VERSION: its buttons too; they're signed when it goes out.
+HELD = ("key", "topic", "title", "body", "url", "urgency", "target", "actions", "until")
 
 
 def _later(doc: dict[str, Any], m: dict[str, Any], now: datetime, until: datetime | None = None, need_home: bool = False) -> None:
     if any(x["msg"]["key"] == m["key"] for x in doc["later"]):
         return
-    doc["later"].append({"msg": {k: m.get(k) for k in ("key", "topic", "title", "body", "url", "urgency")},
+    doc["later"].append({"msg": {k: m.get(k) for k in HELD},
                          "until": _utc(until).isoformat(timespec="seconds") if until else None, "home": need_home, "at": _iso(now)})
 
 
@@ -446,7 +485,7 @@ def _release(doc: dict[str, Any], now: datetime) -> list[dict[str, Any]]:
         over = (x.get("until") and x["until"] <= _iso(now)) or (x.get("home") and home is not False)
         (out if over else keep).append(x)
     doc["later"] = keep
-    return [x["msg"] | {"target": None, "actions": []} for x in out]
+    return [{"target": None, "actions": [], **x["msg"]} for x in out]
 
 
 def deliver_plan(msgs: list[dict[str, Any]], now: datetime) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -535,20 +574,22 @@ def report(now: datetime) -> dict[str, Any]:
             w[e["what"]] += 1
         elif e["what"] in ("seen", "off", "in the app") or e["what"].startswith(("roundup", "asleep", "busy", "waiting")):
             w["spared"] += 1
-    kinds = sorted(set(week) | {k for k, v in doc["kinds"].items() if v.get("mode") not in (None, "auto") or v.get("demoted")})
+    # NEXT_VERSION: every kind there is, so one can be turned off (or made Always) before it first comes.
+    kinds = sorted(set(week) | set(LABELS) - {"digest", "timesheet", "push-check"} | {k for k, v in doc["kinds"].items() if v.get("mode") not in (None, "auto") or v.get("demoted")})
     rows = []
     for k in kinds:
         entry = doc["kinds"].get(k) or {}
         w = week.get(k) or {"pushed": 0, "opened": 0, "ignored": 0, "spared": 0}
         rows.append({"kind": k, "label": LABELS.get(k, k.replace("-", " ").capitalize()), **w, "mode": entry.get("mode") or "auto",
-                     "effective": mode(doc, k), "demoted": bool(entry.get("demoted")), "explicit": k.startswith(EXPLICIT)})
+                     "effective": mode(doc, k), "demoted": bool(entry.get("demoted")), "explicit": k.startswith(EXPLICIT),
+                     "group": next((g for g, ks in GROUPS.items() if k in ks), "Everything else")})
     rows.sort(key=lambda r: (-r["pushed"], r["label"]))
     totals = {x: sum(r[x] for r in rows) for x in ("pushed", "opened", "ignored", "spared")}
-    return {"on": doc["on"], "cap": doc["cap"], "kinds": rows, "week": totals, "using_now": using_now(doc, now),
+    return {"on": doc["on"], "cap": doc["cap"], "kinds": rows, "groups": [*GROUPS, "Everything else"], "week": totals, "using_now": using_now(doc, now),
             "devices": len(doc["active"]), "waiting": len(doc["later"])}
 
 
-async def prune_held(hub: Any, held: list[dict[str, Any]], today: date) -> list[dict[str, Any]]:
+async def prune_held(hub: Any, held: list[dict[str, Any]], today: date, now: datetime | None = None) -> list[dict[str, Any]]:
     """The roundup's waiting notifications, less those seen or no longer true."""
     doc = load()
     if not doc["on"]:
@@ -558,4 +599,4 @@ async def prune_held(hub: Any, held: list[dict[str, Any]], today: date) -> list[
         if m not in keep:
             _log(doc, m["key"], "seen")
     save(doc)
-    return await still_true(hub, keep, today)
+    return await still_true(hub, keep, today, now)

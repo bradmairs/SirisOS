@@ -153,4 +153,4 @@ async def push_messages(hub: Any, local: datetime) -> list[dict[str, Any]]:
 
     doc["pushed"] += [f["id"] for f in new]
     save(doc)
-    return [message(f"spending:{f['id']}", "budget", "Did you mean to?", f"{f['title']}. {f['why']}", "/budget?view=checks") for f in new[:3]]
+    return [message(f"spending:{f['id']}", "brief", "Did you mean to?", f"{f['title']}. {f['why']}", "/budget?view=checks") for f in new[:3]]

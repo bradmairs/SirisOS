@@ -156,4 +156,4 @@ async def push_messages(hub: Any, local: datetime) -> list[dict[str, Any]]:
     doc["pushed"] += [f"{s['id']}@{s['on']}" for s in found]
     save(doc)
     s = found[0]
-    return [message(f"together:{s['id']}@{s['on']}", "tasks", "Usually comes next", s["text"], "/?view=together")]
+    return [message(f"together:{s['id']}@{s['on']}", "nudges", "Usually comes next", s["text"], "/?view=together")]

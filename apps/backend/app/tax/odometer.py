@@ -159,6 +159,10 @@ def state(now: datetime) -> dict[str, Any]:
     return {"ask": ask(now), "open": doc["open_trip"], "days": days(), "today": now.date().isoformat()}
 
 
+# NEXT_VERSION: typed in the notification itself.
+KM: dict[str, Any] = {"id": "km", "title": "Type the reading", "input": {"placeholder": "Odometer, in km", "button": "Save"}}
+
+
 def push_message(now: datetime) -> list[dict[str, Any]]:
     """One notification for each reading asked for, `now` in local time."""
     a = ask(now)
@@ -166,6 +170,8 @@ def push_message(now: datetime) -> list[dict[str, Any]]:
         return []
     if a["kind"] == "start":
         return [{"key": f"odometer:start:{a['date']}", "topic": "brief", "title": "Odometer: start of your work trip",
-                 "body": "Add the km reading before you head off.", "url": "/", "urgency": "normal"}]
+                 "body": "Add the km reading before you head off.", "url": "/", "urgency": "normal", "target": f"odometer:start:{a['date']}",
+                 "actions": [KM, {"id": "not", "title": "Not driving"}]}]
     return [{"key": f"odometer:end:{a['date']}", "topic": "brief", "title": "Odometer: end of your work trip",
-             "body": f"Add the km reading now you're back. It started at {a['start_km']:,.0f} km.", "url": "/", "urgency": "normal"}]
+             "body": f"Add the km reading now you're back. It started at {a['start_km']:,.0f} km.", "url": "/", "urgency": "normal",
+             "target": f"odometer:end:{a['date']}", "actions": [KM]}]

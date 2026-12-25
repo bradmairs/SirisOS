@@ -6,8 +6,12 @@ act on (a task or an inbox item) and the buttons it may press. A token works
 once and runs out after two days. The push payload is end-to-end encrypted
 to the device, so only that phone ever sees it.
 
-iPhone notifications have no buttons, so tapping an actionable one opens
-`/act?t=<token>`: the same buttons, full screen, before signing in.
+The iPhone app shows them on the notification itself. A browser on an iPhone shows none, so tapping an actionable one
+there opens `/act?t=<token>`: the same buttons, full screen, before signing in.
+
+NEXT_VERSION: a button can take typed text (`input`: its placeholder and the send button's name), like the odometer
+reading or a reply to SirisAI. Those also need a sign-in, which the app has: the token alone isn't enough, and the
+iPhone asks to be unlocked first. Only apps that say they can (PUT /push/app `replies`) are sent them.
 """
 
 from __future__ import annotations
@@ -31,6 +35,10 @@ MAX_USED = 1000
 TITLES = {"done": "Done", "later": "In an hour", "snooze": "Snooze 3 h", "dismiss": "Dismiss"}
 
 
+REPLY: dict[str, Any] = {"id": "reply", "title": "Reply", "input": {"placeholder": "Reply to SirisAI", "button": "Send"}}
+MAX_TEXT = 2000
+
+
 class BadToken(Exception):
     pass
 
@@ -48,7 +56,35 @@ def _unb64(text: str) -> bytes:
     return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
 
 
-def sign(target: str, actions: list[dict[str, str]], title: str, body: str, url: str, now: float | None = None) -> str:
+def shown(action: dict[str, Any]) -> dict[str, Any]:
+    """A button as the phone gets it."""
+    return {"action": action["id"], "title": action["title"], **({"input": action["input"]} if action.get("input") else {})}
+
+
+def typed(payload: dict[str, Any], action: str) -> bool:
+    return any(a["id"] == action and a.get("input") for a in payload.get("a") or [])
+
+
+def known() -> list[list[dict[str, Any]]]:
+    """The sets of buttons SirisOS sends, so the app has them ready before one first comes (iOS wants them registered
+    beforehand). An inbox item can have its own; the app learns those from its queue."""
+    from app.health import morning
+    from app.tax.odometer import KM
+
+    def b(ident: str, title: str) -> dict[str, Any]:
+        return {"id": ident, "title": title}
+
+    done, pause = b("done", "Done"), b("pause", "Pause the timer")
+    snooze, dismiss = b("snooze", TITLES["snooze"]), b("dismiss", TITLES["dismiss"])
+    outcome = {"id": "outcome", "title": "Answer", "input": {"placeholder": "How it turned out", "button": "Save"}}
+    sets = [[done], for_task(""), [snooze, dismiss], [done, snooze], [snooze, dismiss, REPLY], [done, snooze, REPLY], [REPLY],
+            [KM, b("not", "Not driving")], [KM], [b("keep", "Keep going"), b("stop", "Stop")], [pause], [outcome, b("later", "Next week")],
+            [b("keeping", "Keeping it"), b("returned", "Returned")], [b("done", "Watered"), b("snooze", "Soil's still damp")], [b("done", "Watered")], [done, b("snooze", "Next week")], [b("done", "Already have")],
+            [b("trust", "It's mine"), b("block", "Block it")], morning.buttons()]
+    return [[shown(a) for a in s] for s in sets]
+
+
+def sign(target: str, actions: list[dict[str, Any]], title: str, body: str, url: str, now: float | None = None) -> str:
     """`actions` are [{id, title}]; `target` is task:<id> or inbox:<id>."""
     payload = {"t": target, "a": actions, "ti": title[:200], "b": body[:300], "u": url,
                "e": int((now or time.time()) + TTL_SECONDS), "n": secrets.token_urlsafe(9)}
@@ -88,21 +124,27 @@ def mark_used(nonce: str, action: str, expires: int) -> None:
     json_store.write(_used_path(), dict(list(value.items())[-MAX_USED:]))
 
 
-def for_task(task_id: str) -> list[dict[str, str]]:
+def for_task(task_id: str) -> list[dict[str, Any]]:
     return [{"id": "done", "title": TITLES["done"]}, {"id": "later", "title": TITLES["later"]}]
 
 
-def for_inbox(item: dict[str, Any]) -> list[dict[str, str]]:
-    """An inbox item's own safe actions (no confirm, not danger), then snooze; two at most."""
+def for_inbox(item: dict[str, Any]) -> list[dict[str, Any]]:
+    """An inbox item's own safe actions (no confirm, not danger), then snooze; two at most. SirisAI's can be answered too."""
     own = [{"id": a["id"], "title": a.get("label") or a["id"]} for a in item.get("actions") or []
            if isinstance(a, dict) and a.get("id") and not a.get("confirm") and a.get("style") != "danger" and a["id"] != "dismiss"]
-    return (own + [{"id": "snooze", "title": TITLES["snooze"]}, {"id": "dismiss", "title": TITLES["dismiss"]}])[:2]
+    return (own + [{"id": "snooze", "title": TITLES["snooze"]}, {"id": "dismiss", "title": TITLES["dismiss"]}])[:2] + ([REPLY] if item.get("origin") == "sirisai" else [])
 
 
-async def perform(hub, payload: dict[str, Any], action: str, now: datetime | None = None, pin: str | None = None) -> str:
+async def perform(hub, payload: dict[str, Any], action: str, now: datetime | None = None, pin: str | None = None,
+                  text: str | None = None) -> str:
     """Run one button; returns what happened, in words."""
     if action not in {a["id"] for a in payload.get("a") or []}:
         raise BadToken("That button isn't on this notification.")
+    text = (text or "").strip()[:MAX_TEXT]
+    if typed(payload, action) and not text:
+        raise ValueError("Type something first.")
+    if action == REPLY["id"]:
+        return reply(hub, payload, text)
     kind, _, ref = str(payload.get("t")).partition(":")
     if kind == "task":
         from app.tasks import service as tasks
@@ -164,7 +206,114 @@ async def perform(hub, payload: dict[str, Any], action: str, now: datetime | Non
         if action == "block":
             await netwatch.set_blocked(hub, ref, True)
             return "Blocked. Unblock it on the Smart home page if that was a mistake."
+    said = await _more(hub, kind, ref, action, text, now)
+    if said is not None:
+        return said
     raise BadToken("SirisOS doesn't know what this notification is for.")
+
+
+async def _more(hub, kind: str, ref: str, action: str, text: str, now: datetime | None) -> str | None:
+    """NEXT_VERSION's buttons."""
+    from app.brief.service import zone
+
+    at = (now or datetime.now(zone())).astimezone(zone())
+    if kind == "odometer":
+        from app.tax import odometer
+
+        which, _, day = ref.partition(":")
+        if action == "not":
+            odometer.not_driving(day)
+            return "Not driving today. SirisOS won't ask."
+        km = number(text)
+        if which == "start":
+            odometer.start({"km": km, "date": day}, at.date())
+            return f"Started at {km:,.0f} km. SirisOS asks again when you're home."
+        trip = odometer.finish({"km": km})
+        return f"Logged: {trip['end_km'] - trip['start_km']:,.0f} km."
+    if kind == "habits":
+        from app.mind import service as mind
+
+        day, _, ids = ref.partition(":")
+        for ident in ids.split(","):
+            try:
+                mind.mark_habit(ident, True, day)
+            except LookupError:  # removed since
+                continue
+        return "Done."
+    if kind == "tracker":
+        from app.work import tracker
+
+        running = tracker.running()
+        if running is None or running.get("started") != ref:  # stopped, or something else since
+            raise LookupError(ref)
+        if action == "keep":
+            tracker.keep(at)
+            return f"Still on {running['what']}."
+        if action == "stop":
+            tracker.stop(at)
+            return "Stopped."
+        tracker.pause(at)
+        return "Paused. Carry on in Work when you're back."
+    if kind == "travel":
+        from app.travel import service as travel
+
+        if travel.change(ref, {"ooo_done": True}) is None:
+            raise LookupError(ref)
+        return "Ticked off. Have a good trip."
+    if kind == "decision":
+        from app.smart import memories
+
+        if action == "later":
+            memories.later(ref, at.date())
+            return "SirisOS will ask again in a week."
+        return (await memories.answer(hub, ref, text, at.date()))["text"]
+    if kind == "catchup":
+        from app.routines import catchups
+
+        await catchups.caught_up(hub, int(ref), at.date())
+        return "Noted: caught up today."
+    if kind == "returns":
+        from app.everyday import returns
+
+        returns.change(ref, state=action)
+        return "Keeping it." if action == "keeping" else "Marked as returned."
+    if kind == "garden":
+        from app.outdoors import garden
+
+        garden.watered(at.date())
+        return "Watered."
+    return None
+
+
+def number(text: str) -> float:
+    """A reading as typed: "84,210 km" is 84210."""
+    cleaned = text.lower().removesuffix("km").replace(",", "").replace(" ", "")
+    try:
+        value = float(cleaned)
+    except ValueError:
+        raise ValueError("That isn't a number. Type the reading, like 84210.") from None
+    if not 0 < value < 10_000_000:
+        raise ValueError("That reading doesn't look right.")
+    return value
+
+
+def reply(hub, payload: dict[str, Any], text: str) -> str:
+    """Typed to SirisAI from the notification, with what it was about. The answer comes back as a notification of its
+    own, since it can take longer than iOS gives a button. Anything needing a confirmation still waits for you in the app."""
+    import asyncio
+
+    from app.assist import asklater
+
+    kind, _, ref = str(payload.get("t")).partition(":")
+    card = None if kind == "chat" else {"id": int(ref.rsplit(":", 1)[-1]) if kind == "inbox" and ref.rsplit(":", 1)[-1].isdigit() else None,
+                                        "title": payload.get("ti") or "", "body": payload.get("b") or "", "app": "SirisAI"}
+    task = asyncio.create_task(asklater.answer(hub, text, ref if kind == "chat" else None, datetime.now().isoformat(), card))  # noqa: DTZ005
+    _asking.add(task)
+    task.add_done_callback(_asking.discard)
+    return "Asked. SirisAI's answer comes as a notification."
+
+
+_asking: set[Any] = set()  # held, so a reply isn't dropped half way
 
 
 def later(task_id: str, now: datetime | None = None) -> str:

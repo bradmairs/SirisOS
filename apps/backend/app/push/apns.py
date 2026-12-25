@@ -138,14 +138,14 @@ def payload(item: dict[str, Any], category: str | None) -> dict[str, Any]:
     aps: dict[str, Any] = {
         "alert": {"title": item.get("title") or "SirisOS", "body": item.get("body") or ""},
         "sound": "default",
-        "thread-id": item.get("tag") or item.get("key") or "sirisos",
-        "interruption-level": "time-sensitive" if urgency == "high" else "passive" if urgency == "very-low" else "active",
+        "thread-id": item.get("topic") or item.get("tag") or item.get("key") or "sirisos",
+        "interruption-level": "time-sensitive" if urgency == "high" or item.get("timely") else "passive" if urgency == "very-low" else "active",
     }
     if category:
         aps["category"] = category
     if urgency == "very-low":
         aps.pop("sound")
-    out: dict[str, Any] = {"aps": aps, "url": item.get("url") or "/", "seq": item.get("seq")}
+    out: dict[str, Any] = {"aps": aps, "url": item.get("url") or "/", "seq": item.get("seq"), "key": item.get("key")}  # key: so a tap counts as opened
     if item.get("token"):
         out["token"] = item["token"]
     return out
@@ -156,6 +156,8 @@ def category(item: dict[str, Any]) -> str | None:
     actions = item.get("actions") or []
     if not actions or not item.get("token"):
         return None
+    if item.get("category"):  # NEXT_VERSION: named by the server
+        return str(item["category"])
     return "sirisos." + ".".join(str(a.get("action")) for a in actions)
 
 

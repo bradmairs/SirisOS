@@ -127,6 +127,9 @@ def add(name: str, platform: str, app_version: str | None = None) -> tuple[Devic
     d = Device(id=secrets.token_hex(8), name=name.strip()[:60] or "Device", platform=platform.strip()[:20],
                key_hash=_hash(key), created_at=_now(), app_version=(app_version or "").strip()[:20] or None)
     _save(items + [d])
+    from app.push import events
+
+    events.security("Device paired", f"{d.name} can now use SirisOS. If that wasn't you, remove it under Security.")
     return d, key
 
 
@@ -149,6 +152,11 @@ def remove(device_id: str) -> bool:
     items = devices()
     kept = [d for d in items if d.id != device_id]
     _save(kept)
+    for d in items:
+        if d.id == device_id:
+            from app.push import events
+
+            events.security("Device removed", f"{d.name} can't use SirisOS any more.")
     return len(kept) != len(items)
 
 
