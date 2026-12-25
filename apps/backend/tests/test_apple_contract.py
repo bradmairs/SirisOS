@@ -60,6 +60,8 @@ APP_ROUTES = [
     ("GET", "/api/v1/glance/app"),  # 12.49: the Home Screen and Lock Screen widgets
     ("POST", "/api/v1/plants/watered"),  # app 0.25: the Plants widget's Watered
     ("POST", "/api/v1/health/rested"),  # app 0.25: the How rested widget
+    ("GET", "/api/v1/health"),  # app 0.26: its own Health screen
+    ("GET", "/api/v1/changes"),  # app 0.26: shake to undo
 ]
 
 
@@ -318,6 +320,29 @@ def test_the_apps_own_tasks_screen(client, monkeypatch, tmp_path):
     assert client.post(f"/api/v1/changes/{done['undo']}/undo", headers=AUTH).status_code == 200
     back = client.get("/api/v1/tasks?all=true", headers=AUTH).json()["groups"]
     assert sorted(t["id"] for g in back.values() for t in g) == sorted(ids)
+
+
+def test_shake_to_undo(client, monkeypatch, tmp_path):
+    """App 0.26.0 (Changes.swift): the newest change that's yours, in words, then undone by its save's id."""
+    monkeypatch.setenv("SIRISOS_CHANGES", "1")
+    monkeypatch.setenv("SIRISOS_TASKS_PATH", str(tmp_path / "tasks.json"))
+    monkeypatch.setenv("SIRISOS_CHANGES_PATH", str(tmp_path / "changes.db"))
+    assert client.post("/api/v1/tasks", headers=AUTH, json={"text": "call the vet"}).status_code < 300
+    saves = client.get("/api/v1/changes?by=me&limit=10", headers=AUTH).json()["saves"]
+    newest = next(s for s in saves if s["undoable"])
+    _keys(newest, "id", "at", "area", "total", "undoable", "changes")
+    _keys(newest["changes"][0], "action", "label", "detail")
+    assert newest["area"] == "Tasks" and newest["changes"][0]["action"] in ("added", "removed", "changed")
+    assert "vet" in client.post(f"/api/v1/changes/{newest['id']}/undo", headers=AUTH).json()["text"].lower()
+    assert not any(s["undoable"] for s in client.get("/api/v1/changes?by=me", headers=AUTH).json()["saves"] if s["id"] == newest["id"])
+
+
+def test_health_says_when_there_is_nothing_to_show(client, monkeypatch):
+    """App 0.26.0 (HealthBoard.swift): `today` and `available` are the two it can't do without. With SirisAI not
+    answering, `sources.sirisai` is false, so the app keeps its last figures."""
+    body = client.get("/api/v1/health", headers=AUTH).json()
+    _keys(body, "today", "available", "guest_mode", "sources", "readiness", "sleep", "vitals", "energy" if body["available"] else "bedtime")
+    assert body["available"] is False and body["sources"]["sirisai"] is False
 
 
 def test_a_fill_up_at_the_pump(client, monkeypatch, tmp_path):
