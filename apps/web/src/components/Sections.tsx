@@ -77,7 +77,7 @@ export function sectionFor(path: string): { section: Section; tab: SectionTab } 
 /** Tabs within a tab that have addresses of their own (the rest use ?view=, see tabMemory). */
 const TAB_PAGES: Record<string, string[]> = { "/tax": ["/tax/car"] };
 
-/** Where a section's menu entry goes: the tab last used in it since the app was opened, else its first (NEXT_VERSION). */
+/** Where a section's menu entry goes: the tab last used in it since the app was opened, else its first (12.89.3). */
 export function sectionHref(section: Section): string {
   const last = lastTab(`section:${section.id}`);
   return screenHref(section.tabs.find((t) => t.to === last)?.to ?? section.tabs[0].to);

@@ -34,7 +34,7 @@ const menu = (name: string) => within(screen.getByRole("navigation", { name: "Sc
 
 afterEach(() => vi.restoreAllMocks());
 
-describe("each section's last tab, while the app is in use (NEXT_VERSION)", () => {
+describe("each section's last tab, while the app is in use (12.89.3)", () => {
   it("opens every section on its first tab after a full close, whatever was used before", () => {
     localStorage.setItem("sirisos.section.fitness", "/shoes");  // where older versions kept it, for good
     for (const s of SECTIONS.flatMap((g) => g.sections)) expect(sectionHref(s)).toBe(s.tabs[0].to);

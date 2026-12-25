@@ -114,7 +114,7 @@ function useDockTabs() {
   const navigate = useNavigate();
   const tabs = dockItems(ctx.data ?? null, adaptive(), now);
   const active = activeTab(tabs, location.pathname);
-  // NEXT_VERSION: a tab opens where you last were in it, since the app was opened; the one you're on goes back to its start.
+  // 12.89.3: a tab opens where you last were in it, since the app was opened; the one you're on goes back to its start.
   const hrefs = tabs.map((t, i) => (i === active ? t.to : openHref(t.to, t.label, tabs.map((o) => o.to))));
   return { tabs, active, badges, hrefs, location, navigate };
 }
@@ -331,7 +331,7 @@ function WebDock() {
   );
 }
 
-/** Which tab is the page you're on, or -1. NEXT_VERSION: a page with no tab of its own lights the one that goes by its
+/** Which tab is the page you're on, or -1. 12.89.3: a page with no tab of its own lights the one that goes by its
  *  section's name (Site visit lights Work), as that tab can now open it. */
 export function activeTab(tabs: (Pick<Tab, "to" | "end"> & { label?: string })[], pathname: string): number {
   const own = tabs.findIndex((t) => (t.end ? pathname === t.to : pathname === t.to || pathname.startsWith(`${t.to}/`)));

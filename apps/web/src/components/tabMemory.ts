@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { inPrepFrame } from "../api/prepare";
 
 /**
- * NEXT_VERSION: which tab each section and screen was last on, while the app is in use (Brad's choice, 2026-12-26).
+ * 12.89.3: which tab each section and screen was last on, while the app is in use (Brad's choice, 2026-12-26).
  *
  * After the app is fully closed, every section opens on its first tab. Until then it reopens on the tab last used. So
  * it's kept in sessionStorage: iOS and browsers empty it when the app (or the browser tab) closes, while a reload for a
