@@ -149,7 +149,7 @@ def from_setstra(sent: dict[str, Any], now: datetime) -> list[dict[str, Any]] | 
     """12.51: My SETSTRA's report worked out for now: each muscle's last hard work and the hours it needs to be fully
     recovered from it (its soreness and, for a run or a ride, how long and hard it was, already in them), so the
     percentage moves on with the clock exactly as it does in the app, rounded the same way (half to even).
-    NEXT_VERSION: from where the workout left it (`start`), as a few easy sets don't take a muscle to nothing."""
+    12.90.0: from where the workout left it (`start`), as a few easy sets don't take a muscle to nothing."""
     by = {m.get("muscle"): m for m in sent.get("muscles") or [] if isinstance(m, dict)}
     if not by:
         return None

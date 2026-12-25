@@ -642,7 +642,7 @@ class RecoveryMuscle(BaseModel):
     muscle: str = Field(min_length=1, max_length=30)
     last: str | None = Field(default=None, max_length=40)
     needs_h: float | None = Field(default=None, gt=0, le=24 * 30)
-    # NEXT_VERSION: how recovered it was straight after (My SETSTRA 0.98). An older app doesn't say, and it's 0.
+    # 12.90.0: how recovered it was straight after (My SETSTRA 0.98). An older app doesn't say, and it's 0.
     start: float | None = Field(default=None, ge=0, le=100)
     via: Literal["main", "helper"] | None = None
     outside: str | None = Field(default=None, max_length=120)
