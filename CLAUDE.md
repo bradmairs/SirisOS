@@ -16,6 +16,12 @@ Read [README.md](README.md) (the handover) and [docs/roadmap.md](docs/roadmap.md
 - After the merge, `.github/workflows/release.yml` numbers the change, tags `v<version>` and publishes the GitHub release by
   itself. Pull main before starting the next branch.
 
+## A changed rule applies to the past too (his rule since 2026-12-25)
+
+When how something is worked out changes (recovery, effort, readiness, energy, records), work out again everything already
+saved from the old way, on the first start after the update, and test it. Never change what Brad logged himself. Say in the
+release note what was updated.
+
 ## Suggestions: don't offer one again once Brad has passed it over (his rule since 2026-12-04)
 
 When Brad picks from a list of suggestions, the ones he didn't pick are declined: don't suggest them again, or anything
