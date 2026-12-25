@@ -664,6 +664,8 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `PUT /api/v1/health/tags/list` | 12.73: add a tag to the ones you're asked about, or turn a suggested one down so it's never offered again. |
 | `GET /api/v1/health/today` |  |
 | `GET /api/v1/health/week` | 12.78.0: your week, together (app/health/week.py). `ask` says SirisAI can be asked about it. |
+| `GET /api/v1/health/woke` | NEXT_VERSION: the times you woke against the bedroom's temperature, noise and movement: `causes` with how often each was there when you woke and when you didn't, the last nights' wake-ups, and the sensors chosen and to choose from. |
+| `PUT /api/v1/health/woke/sensors` | NEXT_VERSION: which Home Assistant sensors are the bedroom's. |
 
 ### `/api/v1/history`
 
@@ -698,6 +700,13 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/homelab` |  |
 | `DELETE /api/v1/homelab/{node_id:path}` |  |
 | `PATCH /api/v1/homelab/{node_id:path}` |  |
+
+### `/api/v1/hot-day`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/hot-day` |  |
+| `PUT /api/v1/hot-day` |  |
 
 ### `/api/v1/house`
 
@@ -910,7 +919,10 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/plants/watered` |  |
 | `DELETE /api/v1/plants/{plant_id}` |  |
 | `PATCH /api/v1/plants/{plant_id}` |  |
+| `DELETE /api/v1/plants/{plant_id}/check-up` |  |
+| `POST /api/v1/plants/{plant_id}/check-up` |  |
 | `POST /api/v1/plants/{plant_id}/photo` |  |
+| `DELETE /api/v1/plants/{plant_id}/photos/{photo}` |  |
 
 ### `/api/v1/power`
 
@@ -1052,6 +1064,16 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `DELETE /api/v1/share/key` |  |
 | `GET /api/v1/share/key` |  |
 | `POST /api/v1/share/key` |  |
+
+### `/api/v1/shoes`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/shoes` |  |
+| `POST /api/v1/shoes` |  |
+| `PUT /api/v1/shoes/worn` |  |
+| `DELETE /api/v1/shoes/{shoe_id}` |  |
+| `PATCH /api/v1/shoes/{shoe_id}` |  |
 
 ### `/api/v1/siris-projects`
 
@@ -1272,6 +1294,8 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `DELETE /api/v1/ups` |  |
 | `GET /api/v1/ups` |  |
 | `PUT /api/v1/ups` |  |
+| `GET /api/v1/ups/shutdown` |  |
+| `POST /api/v1/ups/shutdown` |  |
 
 ### `/api/v1/wall`
 

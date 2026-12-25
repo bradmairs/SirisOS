@@ -44,6 +44,7 @@ from app.resurface.api import router as resurface_router
 from app.maintenance.api import router as maintenance_router
 from app.netwatch.api import router as netwatch_router
 from app.plants.api import router as plants_router
+from app.fitness.shoes_api import router as shoes_router
 from app.power.api import router as power_router
 from app.standby.api import router as standby_router
 from app.gym.api import router as gym_router, voice_router as gym_voice_router
@@ -118,6 +119,7 @@ for router in (
     resurface_router,
     maintenance_router,
     plants_router,
+    shoes_router,
     netwatch_router,
     power_router,
     standby_router,

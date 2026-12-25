@@ -68,7 +68,9 @@ export interface Bedtime { bedtime: string; wake: string; sleep_target_h: number
 export interface RestedToday { date: string; available: boolean; today: number | null }
 export interface SleepFactor { factor: string; evenings: number; others: number; sleep_diff_h: number; readiness_diff: number | null; rested_diff: number | null; weight: number; text?: string; costs?: boolean;
   /** 12.86.0: about the night itself (awake over an hour), not the evening before. */
-  night?: boolean }
+  night?: boolean;
+  /** How far back it was weighed: 365 for something too rare for the usual weeks. */
+  days?: number }
 /** 12.44 (SirisAI 4.49): the 8-hour sleep plan. Lights out moves earlier 15 minutes a week, after 5 nights made. */
 export interface SleepPlan {
   on: boolean; target_h: number; wake: string; wake_set: boolean; goal_bed: string; bed: string; at_goal: boolean; step_min: number; made_needed: number;
@@ -174,7 +176,18 @@ export interface HealthWeek {
   body?: { part: string; label: string; unit: string; date: string; value: number; before: number | null; since: string | null; change: number | null; direction: Way }[];
   notes?: { key: string; text: string; good: boolean | null }[];
 }
+export type WokeKind = "temperature" | "noise" | "movement";
+/** Your wake-ups against the bedroom's sensors in Home Assistant (SirisAI's app/health/woke.py). */
+export interface Woke {
+  guest_mode: boolean; available: boolean; sensors: Record<WokeKind, string[]> | null; chosen: boolean;
+  choices: Record<WokeKind, { id: string; name: string }[]> | null; text: string | null;
+  causes: { kind: string; likely: boolean; text: string }[] | null; nights: number; wakeups: number; read: number;
+  recent: { day: string; wakes: { at: string; minutes: number; temperature: number | null; noise: boolean | null; movement: boolean | null }[] }[] | null;
+}
+
 export const health = {
+  woke: () => api<Woke>("/api/v1/health/woke"),
+  setWokeSensors: (sensors: Record<WokeKind, string[]>) => api<Woke>("/api/v1/health/woke/sensors", { method: "PUT", body: JSON.stringify(sensors) }),
   week: () => api<HealthWeek>("/api/v1/health/week"),
   sources: (day: string) => api<Sources>(`/api/v1/health/sources?day=${day}`),
   get: () => api<Health>("/api/v1/health"),

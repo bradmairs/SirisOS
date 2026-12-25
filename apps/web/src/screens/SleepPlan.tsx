@@ -297,7 +297,7 @@ export function SleepFactorsCard({ h }: { h: Health }) {
           <ul style={{ margin: 0, paddingLeft: 18 }}>{helping.map((x) => <li key={x.factor}>{x.text}</li>)}</ul>
         </>
       )}
-      {(costing.length > 0 || helping.length > 0 || nights.length > 0) && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Patterns in your data over the last two months, not proof of cause.</p>}
+      {(costing.length > 0 || helping.length > 0 || nights.length > 0) && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Patterns in your data over the last {f.factors.some((x) => (x.days ?? 0) > 60) ? "year" : "two months"}, not proof of cause.</p>}
     </Glass>
   );
 }

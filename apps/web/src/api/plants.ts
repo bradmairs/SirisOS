@@ -13,7 +13,13 @@ export interface PlantFields {
   rain: boolean;
   light: string; notes: string; last_watered: string | null;
 }
+/** SirisAI's reading of a photo of it. `every_days` is a watering cycle it suggests, until you take it or leave it. */
+export interface CheckUp { on: string; looks: "healthy" | "watch" | "unwell"; seen: string; water: "less" | "same" | "more"; every_days: number | null; again_on: string | null;
+  problems: { what: string; why: string; do: string; sure: string }[] }
 export interface Plant extends PlantFields {
+  /** Every photo kept, oldest first. */
+  photos?: { id: string; on: string }[];
+  check?: CheckUp | null;
   id: string; photo: string | null; snoozed_until: string | null; every: number; recommended: number; due_on: string; days: number;
   state: "due" | "rain" | "ok"; why: string;
 }
@@ -31,9 +37,12 @@ export const plants = {
   scan: (photo: Blob) => api<Scan>(`${P}/scan`, form(photo)),
   lookup: (name: string) => api<{ found: { thirst: Thirst; light: string } | null }>(`${P}/lookup?name=${encodeURIComponent(name)}`),
   add: (plant: PlantFields) => api<Plants & { added: string }>(P, json(plant)),
-  change: (id: string, change: Partial<PlantFields>) => api<Plants>(`${P}/${id}`, { ...json(change), method: "PATCH" }),
+  change: (id: string, change: Partial<PlantFields> & { check?: "taken" | "left" }) => api<Plants>(`${P}/${id}`, { ...json(change), method: "PATCH" }),
   remove: (id: string) => api<Plants>(`${P}/${id}`, { method: "DELETE" }),
   photo: (id: string, photo: Blob) => api<Plants>(`${P}/${id}/photo`, form(photo)),
+  removePhoto: (id: string, photo: string) => api<Plants>(`${P}/${id}/photos/${photo}`, { method: "DELETE" }),
+  checkUp: (id: string, photo: Blob) => api<Plants>(`${P}/${id}/check-up`, form(photo)),
+  checkDone: (id: string) => api<Plants>(`${P}/${id}/check-up`, { method: "DELETE" }),
   watered: (ids: string[]) => api<Plants>(`${P}/watered`, json({ ids })),
   damp: (ids: string[]) => api<Plants>(`${P}/damp`, json({ ids })),
   settings: (change: { on?: boolean; at?: string }) => api<Plants>(`${P}/settings`, { ...json(change), method: "PUT" }),

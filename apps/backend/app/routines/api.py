@@ -4,6 +4,7 @@ what to watch tonight (and new episodes), container updates, internet speed, and
     GET  /api/v1/weekend                 Saturday and Sunday's best windows outside, each with one of your routes
     PUT  /api/v1/weekend/routes          {routes: [{name, kind, hours, km?, link?, notes?}]}
     GET  /api/v1/garden                  water today or not, and why; PUT {on?, protocol?}; POST /garden/watered
+    GET  /api/v1/hot-day                 (NEXT_VERSION) the plan for a very hot day, from 3pm the day before; PUT {on?, hot_c?}
     GET  /api/v1/fuel                    the cheapest fuel within the first 30 km of the drive; PUT /fuel/settings
     GET  /api/v1/bins                    next collection and which bins; PUT {bins: [{kind, every_weeks, first}]}
     GET  /api/v1/bedroom                 the bedroom now, against your range, and which temperatures go with good sleep; PUT settings
@@ -28,7 +29,7 @@ from app.brief.service import zone
 from app.household import bedroom, bins
 from app.hub import sirisai_api
 from app.hub.service import Hub, get_hub
-from app.outdoors import fuel, garden, weekend
+from app.outdoors import fuel, garden, hot_day, weekend
 from app.routines import catchups, lab
 
 router = APIRouter(prefix="/api/v1", tags=["routines"], dependencies=[Depends(require_user)])
@@ -97,6 +98,24 @@ async def put_garden(body: GardenIn, hub: Hub = Depends(get_hub)) -> dict[str, A
 async def post_watered(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     garden.watered(_now().date())
     return await garden.today_check(hub, _now().date())
+
+
+# -- a very hot day -------------------------------------------------------------------------------------------
+
+class HotDayIn(BaseModel):
+    on: bool | None = None
+    hot_c: int | None = Field(None, ge=25, le=48)
+
+
+@router.get("/hot-day")
+async def get_hot_day(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    return await hot_day.view(hub, _now())
+
+
+@router.put("/hot-day")
+async def put_hot_day(body: HotDayIn, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    hot_day.save_settings(body.on, body.hot_c)
+    return await hot_day.view(hub, _now())
 
 
 # -- fuel -----------------------------------------------------------------------------------------------------

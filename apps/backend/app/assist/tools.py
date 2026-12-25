@@ -110,6 +110,8 @@ TOOLS: tuple[Tool, ...] = (
     Tool("gift-ideas", "Gift ideas", "Gift ideas", "/gifts", ("POST gifts/(ideas|given)",), 30, ("/gifts",), ("gifts",)),
     Tool("trips", "Adding trips", "Trips", "/travel", ("POST travel",), 365, ("/travel#Add a trip",)),
     Tool("garden", "Garden watering", "Around the week", "/week", ("POST garden/watered",), 30, ("*#Garden",), ("garden",)),
+    Tool("plant-check", "Plant check-up", "Plants", "/plants", (rf"POST plants/{_I}/check-up",), 30, ("*#Check-up",), ("plant-check",)),
+    Tool("shoes", "Shoes and boots", "Health", "/shoes", ("POST shoes", rf"PATCH shoes/{_I}", "PUT shoes/worn"), 30, ("/shoes",), ("shoes",)),
     Tool("plants", "Watering plants", "Plants", "/plants", ("POST plants", "POST plants/(watered|damp)", rf"PATCH plants/{_I}"), 30, ("/plants", "*#Water the plants"), ("plants",)),
     Tool("weekend-routes", "Weekend routes", "Around the week", "/week", ("PUT weekend/routes",), 365, ("/week#Weekend routes",)),
     # Work

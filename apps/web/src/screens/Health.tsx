@@ -14,6 +14,7 @@ import { PageHead } from "../components/PageHead";
 import { HealthSyncCard } from "./HealthSync";
 import { HEALTH_SENDER, SHOW_HEALTH_AUTO_EXPORT } from "../features";
 import { HabitsView, MindView } from "./HealthMind";
+import { WokeCard } from "./WokeCard";
 import { RestedCard, RestedLearningCard, SleepFactorsCard, SleepPlanCard } from "./SleepPlan";
 import { SleepDebtCard } from "./SleepDebt";
 import { WeekTogetherCard } from "./HealthWeek";
@@ -479,6 +480,7 @@ function SleepView({ h }: { h: Health }) {
       </Glass>
       <SleepDebtCard h={h} />
       <RestedLearningCard h={h} />
+      <WokeCard />
       <SleepFactorsCard h={h} />
     </Cards>
   );

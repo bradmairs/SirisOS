@@ -54,6 +54,7 @@ FILES: dict[str, tuple[str, str, str]] = {
     "gifts.json": ("SIRISOS_GIFTS_PATH", "Gift ideas", "/gifts"),
     "garden.json": ("SIRISOS_GARDEN_PATH", "Garden", "/week"),
     "plants.json": ("SIRISOS_PLANTS_PATH", "Plants", "/plants"),
+    "shoes.json": ("SIRISOS_SHOES_PATH", "Shoes and boots", "/shoes"),
     "bins.json": ("SIRISOS_BINS_PATH", "Bins", "/week"),
     "weekend.json": ("SIRISOS_WEEKEND_PATH", "Weekend", "/week"),
     "decisions.json": ("SIRISOS_DECISIONS_PATH", "Decisions", "/life"),

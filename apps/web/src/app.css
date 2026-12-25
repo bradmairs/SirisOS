@@ -899,6 +899,25 @@ h3.note__heading { font-size: 17px; }
 .plant__scan { gap: 14px; align-items: center; }
 .plant__cycle { display: grid; gap: 2px; font-size: 14px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--good) 12%, transparent); }
 
+.plant__check { display: grid; gap: 8px; font-size: 14px; padding: 10px 12px; border-radius: 12px; background: rgba(95, 211, 255, 0.06); overflow-wrap: anywhere; }
+.plant__check em { font-style: normal; color: var(--ink-2); }
+.plant__growth { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.plant__growth button { flex: none; width: 84px; display: grid; gap: 4px; padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; cursor: pointer; }
+.plant__growth img, .plant__growth button > span { width: 84px; height: 84px; object-fit: cover; border-radius: 12px; background: color-mix(in srgb, var(--good) 14%, transparent); }
+.plant__growth small { font-size: 11px; }
+.plant__compare { display: flex; gap: 8px; }
+.plant__compare figure { flex: 1; min-width: 0; margin: 0; }
+.plant__compare img { width: 100%; max-height: 55vh; object-fit: contain; border-radius: 12px; }
+.plant__compare figcaption { font-size: 12px; color: var(--ink-2); text-align: center; }
+.hot-day { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 15px; }
+.hot-day li { display: flex; gap: 10px; align-items: flex-start; }
+.hot-day svg { flex: none; margin-top: 2px; color: var(--accent); }
+.sidebar__fold { display: flex; align-items: center; justify-content: space-between; width: calc(100% - 12px); margin: 8px 6px 2px; padding: 8px 6px; border: 0; border-radius: 10px; background: none; cursor: pointer;
+  font-family: inherit; font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
+.sidebar__fold:hover { color: var(--ink); }
+.sidebar__fold svg { transition: transform 0.2s var(--ease); }
+.sidebar__fold[aria-expanded="true"] svg { transform: rotate(180deg); }
+
 /* Training (5.5) */
 .training__weeks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .training__week { display: grid; gap: 4px; font-size: 14px; }

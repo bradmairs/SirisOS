@@ -11,12 +11,17 @@
     PUT    /api/v1/plants/settings          {on?, at?: "HH:MM"}
     POST   /api/v1/plants/{id}/photo        a JPEG
     GET    /api/v1/plants/photos/{photo}
+    DELETE /api/v1/plants/{id}/photos/{photo}   one of the kept photos
+    POST   /api/v1/plants/{id}/check-up     (NEXT_VERSION) a JPEG of it looking unwell: kept with its photos, and SirisAI's reading
+                                            in `check`: looks, seen, problems, and `every_days`, a watering cycle to take or leave
+    DELETE /api/v1/plants/{id}/check-up     done with that reading
 """
 
 from __future__ import annotations
 
+import json
 from datetime import date
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, UploadFile
 from fastapi.responses import FileResponse
@@ -53,6 +58,7 @@ class PlantChange(BaseModel):
     species: str | None = Field(default=None, max_length=120)
     thirst: service.Thirst | None = None
     every_days: int | None = Field(default=None, ge=1, le=180)
+    check: Literal["taken", "left"] | None = Field(default=None, description="The check-up's watering suggestion was taken or left")
     rain: bool | None = None
     light: str | None = Field(default=None, max_length=120)
     notes: str | None = Field(default=None, max_length=1000)
@@ -102,20 +108,15 @@ async def add(body: NewPlant, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     return {**await service.overview(hub, _today()), "added": plant.id}
 
 
-@router.post("/scan")
-async def scan(file: UploadFile = File(...), hub: Hub = Depends(get_hub)) -> dict[str, Any]:
-    data = await file.read(service.MAX_PHOTO_BYTES + 1)
-    if not data:
-        raise HTTPException(status_code=422, detail="The photo is empty.")
-    if len(data) > service.MAX_PHOTO_BYTES:
-        raise HTTPException(status_code=413, detail="That photo is over 8 MB.")
+async def _look(hub: Hub, path: str, data: bytes, kind: str | None, otherwise: str, to_do: str, about: dict[str, Any] | None = None) -> dict[str, Any]:
+    """SirisAI's reading of a photo, or why there isn't one."""
     try:
-        r = await sirisai_api.raw(hub, "POST", "/siris/plants/identify", timeout=180.0,
-                                  files={"file": ("plant.jpg", data, file.content_type or "image/jpeg")})
+        r = await sirisai_api.raw(hub, "POST", path, timeout=180.0, files={"file": ("plant.jpg", data, kind or "image/jpeg")},
+                                  **({"data": {"about": json.dumps(about)}} if about else {}))
     except sirisai_api.SirisAIError:
-        raise HTTPException(status_code=502, detail="SirisAI couldn't be reached to look at the photo. Fill it in below.") from None
+        raise HTTPException(status_code=502, detail=f"SirisAI couldn't be reached to look at the photo. {otherwise}") from None
     if r.status_code in (404, 405):
-        raise HTTPException(status_code=502, detail="SirisAI needs an update before it can name plants. Fill it in below.")
+        raise HTTPException(status_code=502, detail=f"SirisAI needs an update before it can {to_do}. {otherwise}")
     try:
         got = r.json()
     except ValueError:
@@ -123,7 +124,18 @@ async def scan(file: UploadFile = File(...), hub: Hub = Depends(get_hub)) -> dic
     if r.status_code >= 400 or not isinstance(got, dict):
         detail = got.get("detail") if isinstance(got, dict) else None
         raise HTTPException(status_code=422 if r.status_code == 422 else 502,
-                            detail=detail if isinstance(detail, str) else "SirisAI couldn't read that photo. Fill it in below.")
+                            detail=detail if isinstance(detail, str) else f"SirisAI couldn't read that photo. {otherwise}")
+    return got
+
+
+@router.post("/scan")
+async def scan(file: UploadFile = File(...), hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    data = await file.read(service.MAX_PHOTO_BYTES + 1)
+    if not data:
+        raise HTTPException(status_code=422, detail="The photo is empty.")
+    if len(data) > service.MAX_PHOTO_BYTES:
+        raise HTTPException(status_code=413, detail="That photo is over 8 MB.")
+    got = await _look(hub, "/siris/plants/identify", data, file.content_type, "Fill it in below.", "name plants")
     known = species.look_up(got.get("species"), got.get("name"))
     thirst = known["thirst"] if known else got.get("thirst")
     return {"name": got.get("name") or "", "species": got.get("species") or "", "sure": got.get("sure") or "low",
@@ -183,7 +195,9 @@ async def edit(plant_id: PlantId, body: PlantChange, hub: Hub = Depends(get_hub)
     except LookupError:
         raise _missing() from None
     before = plant.last_watered
-    change(plant, body.model_dump(exclude_unset=True))
+    change(plant, body.model_dump(exclude_unset=True, exclude={"check"}))
+    if body.check and plant.check:
+        plant.check.every_days = None
     if plant.last_watered != before:
         plant.snoozed_until = None
     service.save(doc)
@@ -205,9 +219,48 @@ async def remove(plant_id: PlantId, hub: Hub = Depends(get_hub)) -> dict[str, An
 async def add_photo(plant_id: PlantId, file: UploadFile = File(...), hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     raw = await file.read(service.MAX_PHOTO_BYTES + 1)
     try:
-        service.save_photo(plant_id, raw)
+        service.save_photo(plant_id, raw, _today())
     except LookupError:
         raise _missing() from None
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from None
+    return await service.overview(hub, _today())
+
+
+@router.delete("/{plant_id}/photos/{photo}")
+async def remove_photo(plant_id: PlantId, photo: Annotated[str, Path(max_length=12)], hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    try:
+        service.remove_photo(plant_id, photo)
+    except LookupError:
+        raise HTTPException(status_code=404, detail="No such photo.") from None
+    return await service.overview(hub, _today())
+
+
+@router.post("/{plant_id}/check-up")
+async def check_up(plant_id: PlantId, file: UploadFile = File(...), hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    raw = await file.read(service.MAX_PHOTO_BYTES + 1)
+    try:
+        plant = service.find(service.load(), plant_id)
+        service.check_photo(raw)
+    except LookupError:
+        raise _missing() from None
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    got = await _look(hub, "/siris/plants/check-up", raw, "image/jpeg", "Try again in a while.", "check a plant", service.about(plant, _today()))
+    try:
+        service.save_photo(plant_id, raw, _today())  # only once it's been read: a photo of the cat isn't its growth
+        service.keep_check(plant_id, got, _today())
+    except LookupError:
+        raise _missing() from None
+    return await service.overview(hub, _today())
+
+
+@router.delete("/{plant_id}/check-up")
+async def check_done(plant_id: PlantId, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    doc = service.load()
+    try:
+        service.find(doc, plant_id).check = None
+    except LookupError:
+        raise _missing() from None
+    service.save(doc)
     return await service.overview(hub, _today())

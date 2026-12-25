@@ -5,6 +5,7 @@ import { useResource } from "../api/resource";
 import { ups, type PowerCut, type Ups, type UpsNow } from "../api/ups";
 import { Glass } from "../components/Glass";
 import { List } from "../components/List";
+import { UpsShutdown } from "./UpsShutdown";
 
 const long = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`);
 const day = (iso: string) => new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -31,6 +32,7 @@ export function UpsCard() {
         {label && <span className={`chip status-chip status-chip--${tone}`} style={{ marginLeft: "auto" }}>{label}</span>}</header>
       {d.set_up ? <Watching d={d} now={d.now ?? null} /> : <Connect busy={busy} onConnect={(host) => run(() => ups.connect(host))} />}
       {error && <p className="tone-warning" role="alert" style={{ margin: 0 }}>{error}</p>}
+      {d.set_up && <UpsShutdown />}
       <Cuts cuts={d.cuts} watching={d.set_up} />
       {d.set_up && (
         <div className="row" style={{ justifyContent: "flex-end" }}>

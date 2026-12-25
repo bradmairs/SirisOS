@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { Bell, Camera, Droplets, Image as ImageIcon, Leaf, Plus, Trash2 } from "lucide-react";
+import { Bell, Camera, Droplets, Stethoscope, Image as ImageIcon, Leaf, Plus, Trash2 } from "lucide-react";
 import {
   cycleText, days, dueText, photoUrl, plants as api, type Place, type Plant, type PlantFields, type Plants, type Scan, type Thirst,
 } from "../api/plants";
@@ -13,6 +13,7 @@ import { ShowMoreToggle, capped, useShowMore } from "../components/ShowMore";
 import { SeenMark, today as seenToday, useSeenPage } from "../components/Smart";
 import { Cards } from "../components/WidgetBoundary";
 import { shrinkTo } from "../lib/photoPrep";
+import { CheckUpPart, Growth } from "./PlantCheck";
 
 /** Plants: scan one to add it, a watering cycle for each, and what needs water today. */
 
@@ -33,7 +34,7 @@ function usePlants() {
   return { res, data: res.data && Array.isArray(res.data.plants) ? res.data : null, error, busy, run };
 }
 
-function Photo({ photo, size = 44 }: { photo: string | null; size?: number }) {
+export function Photo({ photo, size = 44 }: { photo: string | null; size?: number }) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let here = true;
@@ -50,6 +51,7 @@ function PlantRow({ plant: p, run, busy, onEdit }: { plant: Plant; run: (r: Prom
       <span className="item__title career-wrap">{p.name}</span>
       <span className="item__subtitle career-wrap">{[p.place === "inside" ? "Inside" : "Outside", days(p.every), dueText(p)].join(" · ")}</span>
       {p.why && <span className="item__subtitle career-wrap">{p.why}</span>}
+      {p.check && p.check.looks !== "healthy" && <span className="item__subtitle career-wrap tone-warning"><Stethoscope size={13} aria-hidden="true" /> {p.check.problems[0]?.what || (p.check.looks === "unwell" ? "Unwell" : "Keep an eye on it")}</span>}
     </>
   );
   return (
@@ -211,6 +213,7 @@ function PlantSheet({ plant, data, onClose, onSaved }: { plant: Plant | null; da
     try { onSaved(await api.remove(plant.id)); onClose(); } catch (err) { setError(said(err)); }
   }
 
+  const now = plant ? data.plants.find((p) => p.id === plant.id) ?? null : null;  // as it is after a check-up in here
   const cycle = f.place ? data.cycles[f.thirst][f.place] : null;
   return (
     <Sheet label={plant ? `Edit ${plant.name}` : "Add a plant"} onClose={onClose}>
@@ -234,6 +237,8 @@ function PlantSheet({ plant, data, onClose, onSaved }: { plant: Plant | null; da
           </div>
         )}
         {error && <p className="tone-critical" role="alert" style={{ margin: 0, fontSize: 14 }}>{error}</p>}
+        {now && <CheckUpPart plant={now} onSaved={onSaved} onCycle={(every_days) => set({ every_days })} />}
+        {now && <Growth plant={now} onSaved={onSaved} />}
         <label className="career-app__field"><span className="career-app__label">Name</span>
           <input className="field" value={f.name} maxLength={80} placeholder="e.g. Kitchen monstera" onChange={(e) => set({ name: e.target.value })} onBlur={() => { if (!f.species.trim()) void look(f.name); }} /></label>
         <label className="career-app__field"><span className="career-app__label">Kind of plant</span>

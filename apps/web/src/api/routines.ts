@@ -17,6 +17,11 @@ export interface Weekend { days: string[]; windows: WeekendWindow[]; routes: Wee
 
 export interface Garden { on: boolean; protocol: string | null; last_watered: string | null; water?: boolean; why?: string; hot?: boolean; coming_mm?: number; past_mm?: number; high_c?: number | null; unavailable?: boolean }
 
+/** The plan for a very hot day, from 3pm the day before. */
+export interface HotDay { settings: { on: boolean; hot_c: number }; unavailable?: boolean;
+  plan: { date: string; tomorrow: boolean; high_c: number; low_c: number; close_by: string | null; open_from: string | null; plants: string[]; text: string[];
+    run: { start: string; end: string; temp_c: number; skip: boolean } | null } | null }
+
 export interface FuelStation { id: string; name: string; brand: string | null; address: string; lat: number; lon: number; price: number; updated: string | null; off_km: number; km_in: number; maps: string }
 export interface FuelSettings { on: boolean; weekday: number; leave: string; fuel_type: string; first_km: number; off_route_km: number; destination: { name: string; lat: number; lon: number }; home: { lat: number; lon: number } | null }
 export interface Fuel {
@@ -58,6 +63,8 @@ export interface Catchups { available: boolean; overdue: Overdue[]; free: { date
 export const routines = {
   weekend: () => api<Weekend>("/api/v1/weekend"),
   setRoutes: (routes: Partial<WeekendRoute>[]) => api<Weekend>("/api/v1/weekend/routes", put({ routes })),
+  hotDay: () => api<HotDay>("/api/v1/hot-day"),
+  setHotDay: (body: { on?: boolean; hot_c?: number }) => api<HotDay>("/api/v1/hot-day", put(body)),
   garden: () => api<Garden>("/api/v1/garden"),
   setGarden: (body: { on?: boolean; protocol?: string | null }) => api<Garden>("/api/v1/garden", put(body)),
   watered: () => api<Garden>("/api/v1/garden/watered", { method: "POST" }),

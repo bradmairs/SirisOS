@@ -247,6 +247,28 @@ async def tags_list(body: TagsListRequest, hub: Hub = Depends(get_hub)) -> dict[
     return await _send(hub, "PUT", "/siris/hub/v1/health/tags/list", body.model_dump(), "SirisAI needs 4.72 or later to change your tags.")
 
 
+WOKE_NEEDS = "SirisAI needs an update to work out what woke you."
+
+
+class WokeSensors(BaseModel):
+    temperature: list[str] = Field(default_factory=list, max_length=1)
+    noise: list[str] = Field(default_factory=list, max_length=5)
+    movement: list[str] = Field(default_factory=list, max_length=5)
+
+
+@router.get("/woke")
+async def woke(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """NEXT_VERSION: the times you woke against the bedroom's temperature, noise and movement: `causes` with how often each
+    was there when you woke and when you didn't, the last nights' wake-ups, and the sensors chosen and to choose from."""
+    return await _send(hub, "GET", "/siris/hub/v1/health/woke", None, WOKE_NEEDS)
+
+
+@router.put("/woke/sensors")
+async def woke_sensors(body: WokeSensors, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """NEXT_VERSION: which Home Assistant sensors are the bedroom's."""
+    return await _send(hub, "PUT", "/siris/hub/v1/health/woke/sensors", body.model_dump(), WOKE_NEEDS)
+
+
 class AppReadinessRequest(BaseModel):
     days: list[dict[str, Any]] = Field(max_length=200)
     signature: str = Field(max_length=40)
