@@ -6,7 +6,8 @@ paste it into the widget script, and make a new one (which stops the old) if a p
                                    a renewal due within 30 days
     GET    /api/v1/glance/app      the same, for the iPhone app's own widgets (12.49), signed in with its device's
                                    session; adds the year's goals that are tracked, and (12.50) the last 7 days of
-                                   health, today's agenda, each habit and the gym week, for the app's charts
+                                   health, today's agenda, each habit and the gym week, for the app's charts; and
+                                   (NEXT_VERSION) the tasks themselves, energy, the plants to water and the next bins
     GET    /api/v1/glance/key      whether a key is set (signed in)
     POST   /api/v1/glance/key      a new key, shown once (signed in)
     DELETE /api/v1/glance/key      stop the widget (signed in)
@@ -90,10 +91,46 @@ async def glance(key: str = Query(default="", max_length=100), hub: Hub = Depend
 @router.get("/app", dependencies=[Depends(require_user)])
 async def app_glance(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     """12.49: the iPhone app's Home Screen and Lock Screen widgets. No widget key: the app signs in as its device."""
-    out = await _feed(hub)
-    goals_now, days, agenda = await asyncio.gather(_quiet(_goals(hub), 8.0), _quiet(_days(hub), 8.0), _quiet(_agenda(hub)))
-    out.update(goals=goals_now, days=days, agenda=agenda, habit_list=_safe(_habit_list), gym_week=_safe(_gym_week), sleep_goal=8)
+    out = await _feed(hub, energy=True)
+    goals_now, days, agenda, task_list, plants = await asyncio.gather(
+        _quiet(_goals(hub), 8.0), _quiet(_days(hub), 8.0), _quiet(_agenda(hub)), _quiet(_task_list(hub)), _quiet(_plants(hub)))
+    out.update(goals=goals_now, days=days, agenda=agenda, habit_list=_safe(_habit_list), gym_week=_safe(_gym_week), sleep_goal=8,
+               task_list=task_list, plants=plants, bins=_safe(_bins))
     return out
+
+
+# NEXT_VERSION: the Tasks, Energy, Plants and Bin night widgets.
+async def _task_list(hub: Hub) -> list[dict[str, Any]]:
+    """What's overdue, then today's, then the rest of the week's, at most 8: enough to tick one off from a widget."""
+    from app.tasks import service as tasks
+
+    groups = (await tasks.collect(hub))["groups"]
+    return [{"id": t["id"], "title": t["title"], "due": t["due"], "time": t["time"], "group": g}
+            for g in ("overdue", "today", "week") for t in groups[g]][:8]
+
+
+async def _plants(hub: Hub) -> dict[str, Any]:
+    """The plants to water today, and the next one after them. `of` is how many there are: 0 is none added yet."""
+    from app.plants import service as plants
+    from app.tasks import service as tasks
+
+    every = (await plants.overview(hub, tasks.today()))["plants"]
+    waiting = next((p for p in every if p["state"] != "due" and p["days"] > 0), None)
+    return {"of": len(every), "due": [{"id": p["id"], "name": p["name"], "late": max(0, -p["days"])} for p in every if p["state"] == "due"],
+            "next": {"name": waiting["name"], "days": waiting["days"]} if waiting else None}
+
+
+def _bins() -> dict[str, Any] | None:
+    """The next collection: which bins, and how many days away. None when no bins are set."""
+    from app.brief.service import zone
+    from app.household import bins
+
+    today = datetime.now(zone()).date()
+    found = bins.next_collection(today)
+    if not found:
+        return None
+    day, kinds = found
+    return {"date": day.isoformat(), "days": (day - today).days, "kinds": kinds, "text": bins.words(kinds).capitalize()}
 
 
 # 12.50: the series the app's widgets draw. Each part is None when its source didn't answer in time.
@@ -170,12 +207,12 @@ async def _goals(hub: Hub) -> list[dict[str, Any]] | None:
              "today_logged": g.get("today_logged")} for g in shown[:4]]
 
 
-async def _feed(hub: Hub) -> dict[str, Any]:
+async def _feed(hub: Hub, energy: bool = False) -> dict[str, Any]:
     from app.brief.service import zone
 
     now = datetime.now(zone())
     today = now.date()
-    out: dict[str, Any] = {"at": now.isoformat(timespec="minutes")}
+    out: dict[str, Any] = {"at": now.isoformat(timespec="minutes"), **({"energy": None} if energy else {})}
 
     async def tasks_part():
         from app.tasks import service as tasks
@@ -195,7 +232,11 @@ async def _feed(hub: Hub) -> dict[str, Any]:
     async def readiness_part():
         from app.health import service as health
 
-        r = await health.readiness(hub)
+        body = await health.today(hub)  # readiness and energy come together: one ask of SirisAI for both
+        r, e = body.get("readiness"), body.get("energy")
+        if energy and e:
+            out["energy"] = {"now": e.get("now"), "start": e.get("start"), "band": e.get("band"), "summary": e.get("summary"),
+                             "timeline": e.get("timeline") or []}
         return {"score": r.get("score"), "band": r.get("band")} if r else None
 
     tasks_now, event, ready = await asyncio.gather(_quiet(tasks_part()), _quiet(event_part()), _quiet(readiness_part()))
