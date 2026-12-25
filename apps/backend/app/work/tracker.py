@@ -325,12 +325,13 @@ def push_message(local_now: datetime) -> list[dict[str, Any]]:
     if isinstance(focus, dict) and focus.get("ends") and local_now >= datetime.fromisoformat(focus["ends"]):
         out.append({"key": f"tracker-focus:{focus['ends']}", "topic": "brief", "title": "Focus block done",
                     "body": f"{focus['minutes']} minutes on {r['what']}. Take {focus.get('break_min') or 5}.",
-                    "url": "/work", "urgency": "normal"})
+                    "url": "/work", "urgency": "normal", "target": f"tracker:{r['started']}", "actions": [{"id": "pause", "title": "Pause the timer"}]})
     fin = _finish(local_now.date())
     if fin and r.get("kept") != local_now.date().isoformat():
         end = local_now.replace(hour=fin[0], minute=fin[1], second=0, microsecond=0)
         if started < end <= local_now < end + timedelta(minutes=GRACE_MIN):
             out.append({"key": f"tracker-still:{local_now.date().isoformat()}", "topic": "brief", "title": f"Still on {r['what']}?",
                         "body": f"It's past {end:%H:%M}. Keep it going in Work, or it stops at {end:%H:%M} in an hour.",
-                        "url": "/work?still=1", "urgency": "normal"})
+                        "url": "/work?still=1", "urgency": "normal", "target": f"tracker:{r['started']}",
+                        "actions": [{"id": "keep", "title": "Keep going"}, {"id": "stop", "title": "Stop"}]})
     return out

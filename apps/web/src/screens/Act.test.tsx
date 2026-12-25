@@ -8,7 +8,7 @@ import { ActScreen } from "./Act";
 const note = { title: "Call the plumber", body: "Due now", url: "/tasks", actions: [{ id: "done", title: "Done" }, { id: "later", title: "In an hour" }], done: null };
 
 function show(signedIn = false) {
-  render(
+  return render(
     <MemoryRouter initialEntries={["/act?t=tok.en"]}>
       <Routes>
         <Route path="/act" element={<ActScreen signedIn={signedIn} />} />
@@ -70,5 +70,26 @@ describe("<ActScreen />", () => {
     await user.click(screen.getByRole("button", { name: "Install updates" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Install updates: done.");
     expect(bodies).toEqual([{ token: "tok.en", action: "install" }, { token: "tok.en", action: "install", pin: "4321" }]);
+  });
+
+  it("takes typed text when signed in, and leaves that button out when not", async () => {
+    const odometer = { ...note, title: "Odometer: start of your work trip", actions: [
+      { id: "km", title: "Type the reading", input: { placeholder: "Odometer, in km", button: "Save" } }, { id: "not", title: "Not driving" }] };
+    const bodies: unknown[] = [];
+    mockFetch({
+      "/api/v1/push/act?t=": () => jsonResponse(odometer),
+      "/api/v1/push/act": (_url, init) => { bodies.push(JSON.parse(String(init.body))); return jsonResponse({ done: "km", message: "Started at 84,210 km.", url: "/" }); },
+    });
+    const user = userEvent.setup();
+    const { unmount } = show();
+    expect(await screen.findByRole("button", { name: "Not driving" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Type the reading" })).toBeNull();
+    unmount();
+    show(true);
+    await user.click(await screen.findByRole("button", { name: "Type the reading" }));
+    await user.type(screen.getByLabelText("Odometer, in km"), "84210");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Started at 84,210 km.");
+    expect(bodies).toEqual([{ token: "tok.en", action: "km", text: "84210" }]);
   });
 });

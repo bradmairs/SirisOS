@@ -40,6 +40,12 @@ def _load() -> dict[str, list[list[Any]]]:
     return _samples
 
 
+def samples() -> dict[str, list[list[Any]]]:
+    """Each app's samples, oldest first: [time, code, latency, detail]."""
+    with _lock:
+        return {k: list(v) for k, v in _load().items()}
+
+
 def reset() -> None:
     """Forget the in-memory copy (tests)."""
     global _samples

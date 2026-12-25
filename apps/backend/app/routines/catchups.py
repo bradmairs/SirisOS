@@ -78,4 +78,5 @@ async def push_message(hub: Hub, local_now: datetime) -> list[dict[str, Any]]:
     when = date.fromisoformat(afternoons[0]["date"])
     since = f"{who['days_since']} days" if who["days_since"] is not None else "a while"
     return [{"key": f"catchup:{local_now.date().isoformat()}", "topic": "brief", "title": f"Catch up with {who['name']}?",
-             "body": f"It's been {since}. {when:%A} afternoon's free.", "url": "/", "urgency": "normal"}]
+             "body": f"It's been {since}. {when:%A} afternoon's free.", "url": "/", "urgency": "normal",
+             **({"target": f"catchup:{who['id']}", "actions": [{"id": "done", "title": "Already have"}]} if who.get("id") else {})}]

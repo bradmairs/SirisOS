@@ -25,7 +25,11 @@ from typing import Any
 from app.services import json_store
 
 DEFAULT_TIMES = ["07:30", "18:00"]
-NOW_PREFIXES = ("task:", "timesheet:", "cashflow:", "nudge:", "push-check:", "digest:", "travel:", "fuel:", "bins:", "bedroom:", "rested:")
+NOW_PREFIXES = ("task:", "timesheet:", "cashflow:", "nudge:", "push-check:", "digest:", "travel:", "fuel:", "bins:", "bedroom:", "rested:",
+                # NEXT_VERSION: these were held too, so "lights out" could come at half past seven the next morning.
+                "sirisai-bedtime:", "sirisai-wind-down:", "plants:", "odometer:", "tracker-focus:", "tracker-still:", "tracker-stopped:", "appliance:",
+                "night:", "habits:", "habit-run:", "gym-record:", "goal-reached:", "walk:", "app-back:", "work-break:", "site-visit:", "dinner:",
+                "today-tasks:", "decision:", "updated:")
 MAX_HELD = 60
 _TIME = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
 
@@ -71,12 +75,12 @@ def straight_away(msg: dict[str, Any]) -> bool:
     return msg.get("urgency") == "high" or str(msg.get("key", "")).startswith(NOW_PREFIXES)
 
 
-def split(messages: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """(send now, hold for the roundup). With the digest off, everything goes now."""
+def split(messages: list[dict[str, Any]], always: set[str] | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """(send now, hold for the roundup). With the digest off, everything goes now; `always` are the kinds set to Always."""
     if not load()["on"]:
         return messages, []
-    now = [m for m in messages if straight_away(m)]
-    return now, [m for m in messages if not straight_away(m)]
+    go = [straight_away(m) or str(m.get("key", "")).split(":", 1)[0] in (always or ()) for m in messages]
+    return [m for m, g in zip(messages, go) if g], [m for m, g in zip(messages, go) if not g]
 
 
 def hold(messages: list[dict[str, Any]], local_now: datetime) -> None:
@@ -85,7 +89,7 @@ def hold(messages: list[dict[str, Any]], local_now: datetime) -> None:
     doc = load()
     have = {m["key"] for m in doc["held"]}
     at = local_now.strftime("%Y-%m-%d %H:%M")
-    doc["held"] += [{k: m.get(k) for k in ("key", "topic", "title", "body", "url")} | {"at": at} for m in messages if m["key"] not in have]
+    doc["held"] += [{k: m.get(k) for k in ("key", "topic", "title", "body", "url", "target", "actions", "until")} | {"at": at} for m in messages if m["key"] not in have]
     save(doc)
 
 
@@ -122,7 +126,7 @@ def due(local_now: datetime) -> dict[str, Any] | None:
         return None
     if len(held) == 1:
         m = held[0]
-        return {**m, "key": f"digest:{slot}", "urgency": "normal", "target": None, "actions": []}
+        return {**m, "key": f"digest:{slot}", "urgency": "normal", "target": m.get("target"), "actions": m.get("actions") or []}
     morning = slot[11:] < "12:00"
     lines = [f"• {m['title']}" for m in held[:6]]
     if len(held) > 6:

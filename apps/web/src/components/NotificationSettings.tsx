@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { BellOff, BellRing, KeyRound, Send } from "lucide-react";
-import { push, smart, type Digest, type KindMode, type Phones, type Smart } from "../api/push";
+import { push, smart, type Digest, type KindMode, type Phones, type Smart, type SmartKind } from "../api/push";
 import { inNativeApp, openAppSettings } from "../api/nativeApp";
 import { Glass } from "./Glass";
 import { List } from "./List";
@@ -178,6 +178,11 @@ export function SmartSettings() {
     setError(null);
     try { setD(await job()); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
   };
+  const setMode = (kind: string, mode: KindMode) => void save(() => smart.setKind(kind, mode));
+  const used = (k: SmartKind) => k.pushed + k.opened + k.ignored + k.spared > 0 || k.demoted;
+  const week = d.kinds.filter(used);
+  const rest = d.kinds.filter((k) => !used(k));
+  const groups = d.groups ?? [...new Set(rest.map((k) => k.group ?? OTHER))];
   return (
     <section aria-label="Smarter notifications" className="stack" style={{ gap: 8 }}>
       <label className="notify__topic">
@@ -200,28 +205,54 @@ export function SmartSettings() {
             <strong>This week:</strong> {d.week.pushed} sent, {d.week.opened} opened, {d.week.spared} spared
             {d.waiting ? `, ${d.waiting} waiting for you to be home or free` : ""}.
           </p>
-          {d.kinds.length > 0 && (
-            <List className="items" aria-label="By kind">
-              {d.kinds.map((k) => (
-                <li key={k.kind} className="item">
-                  <span className="item__text">
-                    <span className="item__title">{k.label}</span>
-                    <span className="item__subtitle">
-                      {k.pushed} sent · {k.opened} opened{k.spared ? ` · ${k.spared} spared` : ""}
-                      {k.demoted && k.mode === "auto" ? " · moved to the roundup: you weren't opening these" : ""}
-                    </span>
-                  </span>
-                  <select className="field" aria-label={`${k.label}: how`} value={k.mode} style={{ width: "auto" }}
-                    onChange={(e) => void save(() => smart.setKind(k.kind, e.target.value as KindMode))}>
-                    {(Object.keys(MODE_LABEL) as KindMode[]).map((m) => <option key={m} value={m}>{MODE_LABEL[m]}</option>)}
-                  </select>
-                </li>
-              ))}
-            </List>
+          {week.length > 0 && <Kinds label="By kind" kinds={week} onMode={setMode} />}
+          {rest.length > 0 && (
+            <section aria-label="Every notification" className="stack" style={{ gap: 6 }}>
+              <h3 className="maint__h" style={{ margin: "6px 0 0" }}>Every notification</h3>
+              <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+                Everything SirisOS can tell you, before it first comes. Always comes straight away, Roundup only waits for the next one, Off never comes (urgent ones still do).
+              </p>
+              {groups.map((g) => {
+                const kinds = rest.filter((k) => (k.group ?? OTHER) === g);
+                const off = kinds.filter((k) => k.mode === "off").length;
+                return kinds.length > 0 && (
+                  <details key={g} className="notify__group">
+                    <summary>{g} <span className="muted">{kinds.length}{off ? `, ${off} off` : ""}</span></summary>
+                    <Kinds label={g} kinds={kinds} onMode={setMode} open />
+                  </details>
+                );
+              })}
+            </section>
           )}
         </>
       )}
       {error && <p className="tone-warning" role="status" style={{ margin: 0, fontSize: 13 }}>{error}</p>}
     </section>
+  );
+}
+
+const OTHER = "Everything else";
+
+/** Kinds of notification, each with how it should come. */
+function Kinds({ label, kinds, onMode, open }: { label: string; kinds: SmartKind[]; onMode: (kind: string, mode: KindMode) => void; open?: boolean }) {
+  return (
+    <List className={open ? "items items--wrap" : "items"} aria-label={label} startOpen={open}>
+      {kinds.map((k) => (
+        <li key={k.kind} className="item">
+          <span className="item__text">
+            <span className="item__title">{k.label}</span>
+            {!open && (
+              <span className="item__subtitle">
+                {k.pushed} sent · {k.opened} opened{k.spared ? ` · ${k.spared} spared` : ""}
+                {k.demoted && k.mode === "auto" ? " · moved to the roundup: you weren't opening these" : ""}
+              </span>
+            )}
+          </span>
+          <select className="field" aria-label={`${k.label}: how`} value={k.mode} style={{ width: "auto" }} onChange={(e) => onMode(k.kind, e.target.value as KindMode)}>
+            {(Object.keys(MODE_LABEL) as KindMode[]).map((m) => <option key={m} value={m}>{MODE_LABEL[m]}</option>)}
+          </select>
+        </li>
+      ))}
+    </List>
   );
 }

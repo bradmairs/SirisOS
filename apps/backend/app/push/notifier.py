@@ -40,10 +40,10 @@ def brief_hour() -> int:
 
 
 def message(key: str, topic: str, title: str, body: str = "", url: str = "/", urgency: str = "normal",
-            target: str | None = None, actions: list[dict[str, str]] | None = None) -> dict[str, Any]:
-    """`target` and `actions` put buttons on it (push/actions.py)."""
+            target: str | None = None, actions: list[dict[str, Any]] | None = None, until: datetime | None = None) -> dict[str, Any]:
+    """`target` and `actions` put buttons on it (push/actions.py). `until`: held past it (asleep, busy, a roundup), it's dropped."""
     return {"key": key, "topic": topic, "title": title, "body": body, "url": url, "urgency": urgency,
-            "target": target, "actions": actions or []}
+            "target": target, "actions": actions or [], "until": until.isoformat(timespec="seconds") if until else None}
 
 
 WIND_DOWN = re.compile(r"\bwind(ing)?[ -]down\b", re.I)
@@ -356,6 +356,12 @@ async def collect(hub: Hub, now: datetime) -> list[dict[str, Any]]:
     with _source("extras"):  # 12.12: something not right at home, tasks that keep slipping, things that repeat
         _on("extras")
         out += await extras(hub, now)
+    from app.push import events  # NEXT_VERSION: sign-ins, habits, bests, trips, tonight's dinner and the rest
+
+    for name, (_, check) in events.SOURCES.items():
+        with _source(name):
+            _on(name)
+            out += await check(hub, local)
     return out
 
 
@@ -394,7 +400,7 @@ def payload_for(msg: dict[str, Any]) -> dict[str, Any]:
     payload = {k: msg[k] for k in ("title", "body", "url")} | {"tag": smart.tag(msg), "key": msg["key"]}
     if msg.get("target") and msg.get("actions"):
         token = actions.sign(msg["target"], msg["actions"], msg["title"], msg["body"], msg["url"])
-        payload |= {"actions": [{"action": a["id"], "title": a["title"]} for a in msg["actions"]], "url": f"/act?t={token}"}
+        payload |= {"actions": [actions.shown(a) for a in msg["actions"]], "url": f"/act?t={token}"}
     return payload
 
 
@@ -423,7 +429,7 @@ async def deliver(messages: list[dict[str, Any]]) -> int:
         payload = payload_for(msg)
         for sub in targets:
             if sub.endpoint.startswith(appfeed.PREFIX):
-                appfeed.add(sub.device, payload, msg["urgency"])
+                appfeed.add(sub.device, payload | {"topic": msg["topic"], "timely": smart.kind(msg["key"]) in smart.TIMELY}, msg["urgency"])
                 count += 1
                 continue
             try:
@@ -501,7 +507,7 @@ async def run_once(hub: Hub, now: datetime | None = None) -> int:
     digest.hold(later, local)
     store.mark_sent([m["key"] for m in later] + done)
     if digest.slot_due(local):
-        digest.replace_held(await smart.prune_held(hub, digest.load()["held"], local.date()))
+        digest.replace_held(await smart.prune_held(hub, digest.load()["held"], local.date(), local))
     roundup = digest.due(local)
     push, banners = smart.deliver_plan(send_now + ([roundup] if roundup else []), local)
     over_cap = [m for m in push if m.get("hold")]

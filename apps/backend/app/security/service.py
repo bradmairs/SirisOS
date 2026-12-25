@@ -107,7 +107,13 @@ def blocked_for(client: str) -> int:
 
 def failed(client: str) -> None:
     with _lock:
-        _failures.setdefault(client, deque()).append(time.monotonic())
+        recent = _failures.setdefault(client, deque())
+        recent.append(time.monotonic())
+        locked = len(recent) == MAX_FAILURES
+    if locked:  # NEXT_VERSION
+        from app.push import events
+
+        events.security("Too many wrong sign-ins", f"{MAX_FAILURES} from {client}. SirisOS has stopped it trying for {FAILURE_WINDOW // 60} minutes.")
 
 
 def succeeded(client: str) -> None:

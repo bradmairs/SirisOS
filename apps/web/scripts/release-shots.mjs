@@ -33,6 +33,19 @@ async function scanPlant(page) {
   await page.getByRole("radio", { name: "Inside" }).click();
 }
 
+const kinds = (group, labels) => labels.map((label) => ({ kind: label.toLowerCase().replace(/[^a-z]+/g, "-"), label, group, pushed: 0, opened: 0, ignored: 0, spared: 0,
+  mode: label === "Today's tasks" ? "off" : label === "Last night's sleep" ? "normal" : "auto", effective: "normal", demoted: false, explicit: false }));
+const everyKind = { on: true, cap: 6, week: { pushed: 0, opened: 0, ignored: 0, spared: 0 }, using_now: false, devices: 1, waiting: 0,
+  groups: ["SirisAI and your day", "Health and habits", "Training and walks", "Work", "Money", "Home and travel", "SirisOS and security"], kinds: [
+    ...kinds("SirisAI and your day", ["Daily brief", "Goals reached", "How decisions turned out", "One year ago", "SirisAI's answers", "Today's tasks"]),
+    ...kinds("Health and habits", ["Habit runs and goals", "Habits left today", "How rested do you feel?", "Last night's sleep", "Lights out and go-to-bed nudges", "Sleep owed"]),
+    ...kinds("Training and walks", ["A lighter week", "A missed workout", "New bests", "New walks"]), ...kinds("Work", ["A site visit left open", "Odometer on work trips", "Still on this job?", "Time for a break"]),
+    ...kinds("Money", ["Budget lines gone over", "Return windows closing", "Spends to sort"]), ...kinds("Home and travel", ["Bin night", "Plants to water", "Tonight's dinner", "Trips"]),
+    ...kinds("SirisOS and security", ["An app is back", "Sign-ins, passkeys and devices", "SirisOS updated"])] };
+async function openNotifications(page) {
+  await page.getByText("Health and habits").click();
+}
+
 /** `card` is the accessible name of the part to picture (or `menu`); `now` a date to pretend it is; `api` answers instead of the usual sample data. */
 const SHOTS = [
   { name: "toothbrush-goal", at: "/year", card: /goals/i, now: "2027-01-12T20:30:00", api: { "/api/v1/goals": { year: 2027, today: "2027-01-12", through_year: 3, set_them: false, goals: [nights], measures: [],
@@ -83,6 +96,7 @@ const SHOTS = [
       { name: "server", has_ups: false, set_up: true, listening: true, practised_at: new Date(Date.now() - 3600_000).toISOString(), practice: "worked" }, { name: "pi", has_ups: false, set_up: false, listening: false, practised_at: null, practice: null }] } } },
   { name: "cron-add-server", at: "/cron", card: "Add a server", before: (page) => page.getByRole("button", { name: "Add a server" }).click(), api: { "/api/v1/cron": { available: true, at: null, cached: false, two_factor: true,
     hosts: [{ host: "me@server.test", hostname: "server", reachable: true, jobs: [] }] } } },
+  { name: "every-notification", at: "/inbox", card: "Every notification", before: openNotifications, api: { "/api/v1/push/smart": everyKind } },
 ];
 
 const only = process.argv.slice(2);

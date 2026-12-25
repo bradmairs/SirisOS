@@ -23,6 +23,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.auth import require_user
+from app.push import events
 from app.security import service, webauthn
 
 router = APIRouter(tags=["authentication"])
@@ -76,6 +77,7 @@ def register(body: Ceremony) -> dict[str, Any]:
                            public_key=webauthn.b64url(auth.public_key), alg=auth.alg, sign_count=auth.sign_count,
                            rp_id=rp_id, created_at=service._now())
     service.add_passkey(item)
+    events.security("Passkey added", f"{item.label} can now sign in to SirisOS. If that wasn't you, remove it under Security.")
     return service.public(item)
 
 
@@ -124,8 +126,10 @@ def list_passkeys() -> dict[str, Any]:
 
 @router.delete("/api/v1/auth/passkeys/{cred_id}", dependencies=[Depends(require_user)])
 def delete_passkey(cred_id: str) -> dict[str, Any]:
+    gone = next((p for p in service.passkeys() if p.id == cred_id), None)
     if not service.remove_passkey(cred_id):
         raise HTTPException(status_code=404, detail="No such passkey.")
+    events.security("Passkey removed", f"{gone.label if gone else 'It'} can't sign in to SirisOS any more.")
     return {"removed": True}
 
 
@@ -141,8 +145,11 @@ class PasswordSignin(BaseModel):
 @router.put("/api/v1/security/password-signin", dependencies=[Depends(require_user)])
 def put_password_signin(body: PasswordSignin) -> dict[str, Any]:
     """Passkey only (7.2): turn password sign-in off once there's a passkey, or back on."""
+    before = service.password_signin()
     try:
         on = service.set_password_signin(body.on)
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if on and not before:
+        events.security("Password sign-in is back on", "The password can sign in to SirisOS again, as well as your passkeys.")
     return {"password_signin": on, "checks": service.checks()}

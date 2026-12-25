@@ -34,13 +34,17 @@ def _record(item: dict[str, Any]) -> None:
     json_store.write(_path(), doc)
 
 
-async def answer(hub: Hub, prompt: str, conversation_id: str | None, asked_at: str | None) -> dict[str, Any]:
+async def answer(hub: Hub, prompt: str, conversation_id: str | None, asked_at: str | None,
+                 card: dict[str, Any] | None = None) -> dict[str, Any]:
+    """`card`: the notification it was typed on (NEXT_VERSION)."""
     key = "ask:" + hashlib.sha256(f"{asked_at}|{prompt}".encode()).hexdigest()[:16]
     if any(a["key"] == key for a in history()):
         return {"key": key, "duplicate": True}  # the same question synced twice: asked once
     body: dict[str, Any] = {"prompt": prompt}
     if conversation_id:
         body["conversation_id"] = conversation_id
+    if card:
+        body["card"] = {k: v for k, v in card.items() if v is not None}
     try:
         out = await sirisai_api.post(hub, "/siris/chat", json=body, timeout=180.0) or {}
     except Exception as exc:  # noqa: BLE001 - say so rather than lose it
@@ -59,9 +63,11 @@ async def answer(hub: Hub, prompt: str, conversation_id: str | None, asked_at: s
             "conversation_id": conv, "answer": text[:4000]}
     _record(item)
     msg = {"key": key, "topic": "inbox", "title": f"SirisAI answered: {prompt[:60]}", "body": text[:300],
-           "url": f"/assistant?c={conv}" if conv else "/assistant", "urgency": "normal", "target": None, "actions": []}
+           "url": f"/assistant?c={conv}" if conv else "/assistant", "urgency": "normal", "target": f"chat:{conv}" if conv and not out.get("confirmation_required") else None}
     try:
-        from app.push import notifier, store
+        from app.push import actions, notifier, store
+
+        msg["actions"] = [actions.REPLY] if msg["target"] else []
 
         await notifier.deliver([msg])
         store.mark_sent([key])

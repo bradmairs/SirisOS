@@ -16,17 +16,19 @@ export function ActScreen({ signedIn }: { signedIn: boolean }) {
   const [said, setSaid] = useState<string | null>(null);
   const [needsPin, setNeedsPin] = useState<string | null>(null);
   const [pin, setPin] = useState("");
+  const [typing, setTyping] = useState<Act["actions"][number] | null>(null);  // a button you type into
+  const [text, setText] = useState("");
 
   useEffect(() => {
     document.title = "Notification · SirisOS";
     act.get(token).then(setData).catch((e) => setError(e.message));
   }, [token]);
 
-  async function press(id: string, withPin?: string) {
+  async function press(id: string, withPin?: string, typed?: string) {
     setBusy(id);
     setError(null);
     try {
-      setSaid((await act.press(token, id, withPin)).message);
+      setSaid((await act.press(token, id, withPin, typed)).message);
       setNeedsPin(null);
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
@@ -60,12 +62,18 @@ export function ActScreen({ signedIn }: { signedIn: boolean }) {
                   {data.actions.find((a) => a.id === needsPin)?.title ?? "Approve"}
                 </button>
               </form>
+            ) : typing && !pressed ? (
+              <form className="act-card__buttons" aria-label={typing.title} onSubmit={(e) => { e.preventDefault(); if (text.trim()) void press(typing.id, undefined, text.trim()); }}>
+                <input className="field" autoFocus value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} aria-label={typing.input?.placeholder} placeholder={typing.input?.placeholder} />
+                <button type="submit" className="button button--primary" disabled={busy !== null || !text.trim()}>{busy ? "…" : typing.input?.button ?? "Send"}</button>
+                <button type="button" className="button" onClick={() => { setTyping(null); setError(null); }}>Back</button>
+              </form>
             ) : pressed ? (
               <p className="tone-good" role="status" style={{ margin: 0 }}><Check size={16} aria-hidden="true" style={{ verticalAlign: "-3px" }} /> {pressed}</p>
             ) : (
               <div className="act-card__buttons">
-                {data.actions.map((a, i) => (
-                  <button key={a.id} type="button" className={`button ${i === 0 ? "button--primary" : ""}`} disabled={busy !== null} onClick={() => press(a.id)}>
+                {data.actions.filter((a) => signedIn || !a.input).map((a, i) => (
+                  <button key={a.id} type="button" className={`button ${i === 0 ? "button--primary" : ""}`} disabled={busy !== null} onClick={() => (a.input ? setTyping(a) : void press(a.id))}>
                     {busy === a.id ? "…" : a.title}
                   </button>
                 ))}

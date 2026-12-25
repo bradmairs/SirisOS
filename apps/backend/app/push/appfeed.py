@@ -11,6 +11,8 @@ A device is "app:<device id>" wherever the push code expects an endpoint (smart.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -51,10 +53,11 @@ def targets() -> list[Target]:
     return [Target(d, v.get("topics") or [], v.get("label") or "") for d, v in _load()["devices"].items() if d in paired]
 
 
-def register(device: str, topics: list[str], label: str, apns: str | None = None, apns_env: str | None = None) -> dict[str, Any]:
+def register(device: str, topics: list[str], label: str, apns: str | None = None, apns_env: str | None = None,
+             replies: bool = False) -> dict[str, Any]:
     doc = _load()
     entry = doc["devices"].setdefault(device, {"queue": [], "seq": 0})
-    entry.update(topics=topics, label=label, registered_at=entry.get("registered_at") or _now().isoformat(timespec="seconds"))
+    entry.update(topics=topics, label=label, replies=replies, registered_at=entry.get("registered_at") or _now().isoformat(timespec="seconds"))
     if apns:  # 12.32: the phone's push token, for instant notifications through Apple (push/apns.py)
         if entry.get("apns") != apns:
             entry["last_error"] = None  # a new token: what went wrong with the old one is over
@@ -77,7 +80,27 @@ def status(device: str) -> dict[str, Any]:
     if not entry:
         return {"registered": False, "topics": [], "seq": 0, "instant": False}
     return {"registered": True, "topics": entry.get("topics") or [], "seq": entry.get("seq", 0),
-            "last_collected": entry.get("last_collected"), "instant": bool(entry.get("apns")) and apns.configured()}
+            "last_collected": entry.get("last_collected"), "instant": bool(entry.get("apns")) and apns.configured(),
+            "categories": buttons(bool(entry.get("replies")))}
+
+
+def category(shown: list[dict[str, Any]]) -> str:
+    """NEXT_VERSION: a set of buttons by name. Its titles count too: "Done, Snooze" isn't one set when the snoozes differ."""
+    raw = json.dumps(shown, sort_keys=True).encode()
+    return f"sirisos-{hashlib.sha256(raw).hexdigest()[:12]}"
+
+
+def buttons(replies: bool) -> list[dict[str, Any]]:
+    """NEXT_VERSION: the sets of buttons to have ready (actions.known), as this app can show them."""
+    from app.push import actions
+
+    sets = [_usable(s, replies) for s in actions.known()]
+    return [{"id": category(s), "actions": s} for i, s in enumerate(sets) if s and s not in sets[:i]]
+
+
+def _usable(shown: list[dict[str, Any]], replies: bool) -> list[dict[str, Any]]:
+    """An app from before 0.27.0 can't take typed text, so it isn't offered a button that needs it."""
+    return shown if replies else [a for a in shown if not a.get("input")]
 
 
 def add(device: str, payload: dict[str, Any], urgency: str = "normal") -> None:
@@ -87,9 +110,12 @@ def add(device: str, payload: dict[str, Any], urgency: str = "normal") -> None:
     if entry is None:
         return
     entry["seq"] = entry.get("seq", 0) + 1
-    item = {k: payload[k] for k in ("title", "body", "url", "tag", "key") if k in payload}
-    if payload.get("actions"):
-        item["actions"] = payload["actions"]
+    item = {k: payload[k] for k in ("title", "body", "url", "tag", "key", "topic", "timely") if k in payload}
+    usable = _usable(payload.get("actions") or [], bool(entry.get("replies")))
+    if usable:
+        item["actions"] = usable
+        if entry.get("replies"):
+            item["category"] = category(usable)
         url = str(payload.get("url") or "")
         if url.startswith("/act?t="):
             item["token"] = url.removeprefix("/act?t=")
