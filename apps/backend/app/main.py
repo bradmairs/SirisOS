@@ -55,6 +55,8 @@ app = FastAPI(
     description="The hub for the Siris apps, plus the SirisOS engineering module (ADR 106).",
     version=API_VERSION,
     default_response_class=SafeJSONResponse,
+    # FastAPI can report requests and errors to a monitoring service. Nothing about SirisOS goes anywhere.
+    telemetry={"tracing": False, "metrics": False, "logs": False, "operation_spans": False, "auto_configure": False},
 )
 app.add_exception_handler(RequestValidationError, invalid)
 app.add_exception_handler(OverflowError, too_far)

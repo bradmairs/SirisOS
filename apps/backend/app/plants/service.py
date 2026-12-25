@@ -48,8 +48,7 @@ MOST_PHOTOS = 60  # of one plant; past that the first stays and the next oldest 
 MAX_PHOTO_BYTES = 8 * 1024 * 1024
 KEEP_PHOTO_DAYS = 31  # after its plant is removed, so undoing that within the 30 days of changes brings it back
 PHOTO_ID = re.compile(r"[0-9a-f]{12}")
-_WEATHER_S = 30 * 60
-_wx: tuple[float, dict[str, Any] | None] | None = None
+_wx = weather.Kept(days=3, past_days=1)
 
 
 class Photo(BaseModel):
@@ -178,18 +177,11 @@ def view(p: Plant, today: date, wx: dict[str, Any] | None, rained_on: str | None
 
 async def _forecast(hub: Hub, doc: Document) -> dict[str, Any] | None:
     """Only when an outside plant needs it, and at most every half hour."""
-    global _wx
-    if not any(p.place == "outside" for p in doc.plants):
-        return None
-    now = time.monotonic()
-    if _wx is None or now - _wx[0] > _WEATHER_S:
-        _wx = (now, await weather.hourly(hub, days=3, past_days=1))
-    return _wx[1]
+    return await _wx.get(hub) if any(p.place == "outside" for p in doc.plants) else None
 
 
 def forget_weather() -> None:
-    global _wx
-    _wx = None
+    _wx.forget()
 
 
 async def overview(hub: Hub, today: date) -> dict[str, Any]:

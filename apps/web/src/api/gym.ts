@@ -1,4 +1,5 @@
 import { api, json, request } from "./client";
+import { today } from "../lib/day";
 
 /** 12.37: when SETSTRA last sent its workouts. */
 export type SetstraStatus = { last_sync: string | null; app_version: string | null; removed: number };
@@ -303,7 +304,7 @@ export const gym = {
     const blob = await (await request(`${G}/export.${kind}`)).blob();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `setstra-${new Date().toISOString().slice(0, 10)}.${kind}`;
+    a.download = `setstra-${today()}.${kind}`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   },

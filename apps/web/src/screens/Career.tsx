@@ -45,6 +45,7 @@ import { PageHead } from "../components/PageHead";
 import { Sheet } from "../components/Sheet";
 import { ApplicationTab } from "./CareerApplication";
 import { useShowMore } from "../components/ShowMore";
+import { today } from "../lib/day";
 
 const VIEWS = [
   { id: "overview", label: "Overview" },
@@ -441,7 +442,7 @@ function Pathways({ doc, onSave }: { doc: CareerDocument; onSave: (d: CareerDocu
                       className={`icon-link ${st.tone}`}
                       onClick={() => {
                         const next = NEXT_STATUS[s.status];
-                        update(p.id, s.id, { status: next, done_on: next === "done" ? new Date().toISOString().slice(0, 10) : null });
+                        update(p.id, s.id, { status: next, done_on: next === "done" ? today() : null });
                       }}
                       aria-label={`${s.title}: ${st.label}. Change status`}
                       title={`${st.label}. Tap to change`}

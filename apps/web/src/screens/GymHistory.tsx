@@ -7,17 +7,18 @@ import { Glass } from "../components/Glass";
 import { fmtDay, setsOf } from "./GymShared";
 import { RecentList } from "./GymToday";
 import { Cards } from "../components/WidgetBoundary";
+import { dayOf, today } from "../lib/day";
 
 /** SETSTRA's History tab and the importer (split out of Gym.tsx in 8.9). */
 
 export function HistoryView({ g, onChange }: { g: Gym; onChange: () => void }) {
-  const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [month, setMonth] = useState(() => today().slice(0, 7));
   const res = useResource(`gym:month:${month}`, () => gym.sessions(month), {});
   const days = useMemo(() => new Set((res.data?.sessions ?? []).map((s) => s.date)), [res.data]);
   const first = new Date(`${month}-01T12:00:00`);
   const lead = (first.getDay() + 6) % 7;
   const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-  const shift = (n: number) => { const d = new Date(first); d.setMonth(d.getMonth() + n); setMonth(d.toISOString().slice(0, 7)); };
+  const shift = (n: number) => { const d = new Date(first); d.setMonth(d.getMonth() + n); setMonth(dayOf(d).slice(0, 7)); };
   return (
     <Cards>
       <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Calendar">

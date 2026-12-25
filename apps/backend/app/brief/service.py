@@ -36,7 +36,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from app import quiet
+from app import clock, quiet
 from app.services import json_store
 from app.brief import history
 from app.brief.news import news_service
@@ -61,11 +61,7 @@ def _top3(day: date) -> list[str]:
 
 
 def zone() -> ZoneInfo:
-    try:
-        return ZoneInfo(os.getenv("SIRISOS_TIMEZONE", "Australia/Melbourne"))
-    except Exception:  # noqa: BLE001 - an unknown zone name falls back rather than breaking the brief
-        quiet.note()
-        return ZoneInfo("Australia/Melbourne")
+    return clock.zone()
 
 
 def now_local() -> datetime:

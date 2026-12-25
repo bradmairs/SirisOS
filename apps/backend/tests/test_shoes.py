@@ -129,3 +129,22 @@ def test_bad_input(world):
     assert client.post(S, json={"name": "X", "worn_for": ["run"], "since": "2027-01-01"}).status_code == 422
     assert client.post(S, json={"name": "X", "worn_for": ["swim"]}).status_code == 422
     assert client.patch(f"{S}/no", json={"name": "Y"}).status_code == 404 and client.delete(f"{S}/no").status_code == 404
+
+
+def test_a_pair_removed_and_added_again_gets_its_workouts_back(world):
+    client, _ = world
+    first = client.post(S, json={"name": "Peg", "worn_for": ["run"], "since": "2026-11-01"}).json()
+    assert pair(first, "Peg")["km"] == 15.0
+    gone = client.delete(f"{S}/{first['added']}").json()
+    assert {w["shoe"] for w in gone["recent"]} == {None}  # not a pair that isn't there
+    again = client.post(S, json={"name": "Pegasus", "worn_for": ["run"], "since": "2026-11-01"}).json()
+    assert pair(again, "Pegasus")["km"] == 15.0
+
+
+def test_putting_the_day_right_lets_go_of_earlier_workouts(world):
+    client, _ = world
+    body = client.post(S, json={"name": "Peg", "worn_for": ["run", "walk"], "since": "2026-11-01"}).json()
+    hike = next(w for w in body["recent"] if w["kind"] == "hike")
+    client.put(f"{S}/worn", json={"key": hike["key"], "shoe": body["added"]})
+    after = client.patch(f"{S}/{body['added']}", json={"since": "2026-12-19"}).json()
+    assert pair(after, "Peg")["km"] == 22.5  # the run since, and the hike you chose yourself; not the older run and walk

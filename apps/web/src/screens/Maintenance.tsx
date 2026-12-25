@@ -11,6 +11,7 @@ import { FLOORS, roomById } from "../house/layout";
 import { Glass } from "../components/Glass";
 import { Sheet } from "../components/Sheet";
 import { capped, ShowMoreToggle, useShowMore } from "../components/ShowMore";
+import { today } from "../lib/day";
 
 const roomName = (id: string) => roomById(id)?.name ?? id;
 const fmt = (iso: string | null) => iso ? new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
@@ -54,7 +55,7 @@ function JobRow({ job, run, onEdit, showRoom = true }: { job: HomeJob; run: (p: 
       </button>
       {job.state === "unset" ? (
         <form className="row maint__when" onSubmit={(e) => { e.preventDefault(); if (when) run(api.changeJob(job.id, { last_done: when })); }}>
-          <input className="field" type="date" value={when} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setWhen(e.target.value)} aria-label={`When you last did: ${job.title}`} />
+          <input className="field" type="date" value={when} max={today()} onChange={(e) => setWhen(e.target.value)} aria-label={`When you last did: ${job.title}`} />
           <button type="submit" className="button button--small" disabled={!when}>Save</button>
         </form>
       ) : (
