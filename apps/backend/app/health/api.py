@@ -258,14 +258,14 @@ class WokeSensors(BaseModel):
 
 @router.get("/woke")
 async def woke(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
-    """NEXT_VERSION: the times you woke against the bedroom's temperature, noise and movement: `causes` with how often each
+    """12.88.0: the times you woke against the bedroom's temperature, noise and movement: `causes` with how often each
     was there when you woke and when you didn't, the last nights' wake-ups, and the sensors chosen and to choose from."""
     return await _send(hub, "GET", "/siris/hub/v1/health/woke", None, WOKE_NEEDS)
 
 
 @router.put("/woke/sensors")
 async def woke_sensors(body: WokeSensors, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
-    """NEXT_VERSION: which Home Assistant sensors are the bedroom's."""
+    """12.88.0: which Home Assistant sensors are the bedroom's."""
     return await _send(hub, "PUT", "/siris/hub/v1/health/woke/sensors", body.model_dump(), WOKE_NEEDS)
 
 

@@ -3,7 +3,7 @@
     GET    /api/v1/ups    mains or battery, charge, time left, who's listening, and the last power cuts
     PUT    /api/v1/ups    {host}: the machine the UPS is plugged into. It's asked first, and saved only if it answers
     DELETE /api/v1/ups    stop watching it; the power cuts are kept
-    GET    /api/v1/ups/shutdown    (NEXT_VERSION) each server SirisAI looks after: does it shut itself down in a power cut, and has it practised?
+    GET    /api/v1/ups/shutdown    (12.88.0) each server SirisAI looks after: does it shut itself down in a power cut, and has it practised?
     POST   /api/v1/ups/shutdown    {key, server, action: setup|practice|remove, user?, password?}: SirisAI does it over SSH, up to 3 minutes
 
 The POST is guarded like the server buttons (serverpower/api.py): a 2FA key, and SirisAI's PIN or the server's sudo password
@@ -55,7 +55,7 @@ async def disconnect() -> dict[str, Any]:
     return service.view()
 
 
-# -- shutting down in a power cut (NEXT_VERSION) ---------------------------------------------------------------------------
+# -- shutting down in a power cut (12.88.0) ---------------------------------------------------------------------------
 
 
 def _only_here(host: str) -> bool:

@@ -58,7 +58,7 @@ class Photo(BaseModel):
 
 
 class CheckUp(BaseModel):
-    """What SirisAI saw in a photo of it (NEXT_VERSION)."""
+    """What SirisAI saw in a photo of it (12.88.0)."""
     on: str = Field(max_length=10)
     looks: Literal["healthy", "watch", "unwell"] = "watch"
     seen: str = Field(default="", max_length=600)

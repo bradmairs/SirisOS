@@ -1,4 +1,4 @@
-"""NEXT_VERSION: the plan for a very hot day, the evening before."""
+"""12.88.0: the plan for a very hot day, the evening before."""
 
 from __future__ import annotations
 

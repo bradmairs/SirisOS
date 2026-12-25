@@ -1,4 +1,4 @@
-"""Shoes and boots (NEXT_VERSION). See shoes.py. Every answer is the whole page.
+"""Shoes and boots (12.88.0). See shoes.py. Every answer is the whole page.
 
     GET    /api/v1/shoes          each pair's distance and state (ok, nearly, worn), and the last workouts with their pair
     POST   /api/v1/shoes          {name, worn_for: [run|walk|hike], since?, start_km?, limit_km?}

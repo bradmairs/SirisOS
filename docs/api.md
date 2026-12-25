@@ -664,8 +664,8 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `PUT /api/v1/health/tags/list` | 12.73: add a tag to the ones you're asked about, or turn a suggested one down so it's never offered again. |
 | `GET /api/v1/health/today` |  |
 | `GET /api/v1/health/week` | 12.78.0: your week, together (app/health/week.py). `ask` says SirisAI can be asked about it. |
-| `GET /api/v1/health/woke` | NEXT_VERSION: the times you woke against the bedroom's temperature, noise and movement: `causes` with how often each was there when you woke and when you didn't, the last nights' wake-ups, and the sensors chosen and to choose from. |
-| `PUT /api/v1/health/woke/sensors` | NEXT_VERSION: which Home Assistant sensors are the bedroom's. |
+| `GET /api/v1/health/woke` | 12.88.0: the times you woke against the bedroom's temperature, noise and movement: `causes` with how often each was there when you woke and when you didn't, the last nights' wake-ups, and the sensors chosen and to choose from. |
+| `PUT /api/v1/health/woke/sensors` | 12.88.0: which Home Assistant sensors are the bedroom's. |
 
 ### `/api/v1/history`
 

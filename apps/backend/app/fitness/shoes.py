@@ -1,4 +1,4 @@
-"""Shoes and boots (NEXT_VERSION): each pair adds up the distance of your runs, walks and hikes, and says when it's worn out.
+"""Shoes and boots (12.88.0): each pair adds up the distance of your runs, walks and hikes, and says when it's worn out.
 
 - **Which pair:** each pair is worn for running, walking, hiking or any of them. A new workout goes to the pair in use for
   its kind; if you wore another, change it on the workout. Only one pair is in use for each kind at a time.

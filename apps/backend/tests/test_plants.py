@@ -284,7 +284,7 @@ def test_many_plants_stay_readable():
     assert service.names(some) == "Fern, Rose, Basil and 3 more"
 
 
-# -- NEXT_VERSION: a check-up, and every photo kept --
+# -- 12.88.0: a check-up, and every photo kept --
 
 SICK = {"looks": "unwell", "seen": "Yellow lower leaves, wet soil.", "problems": [{"what": "Too much water", "why": "The soil is wet", "do": "Let it dry out", "sure": "medium"}],
         "water": "less", "look_again_days": 14}

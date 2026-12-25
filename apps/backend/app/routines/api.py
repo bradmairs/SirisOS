@@ -4,7 +4,7 @@ what to watch tonight (and new episodes), container updates, internet speed, and
     GET  /api/v1/weekend                 Saturday and Sunday's best windows outside, each with one of your routes
     PUT  /api/v1/weekend/routes          {routes: [{name, kind, hours, km?, link?, notes?}]}
     GET  /api/v1/garden                  water today or not, and why; PUT {on?, protocol?}; POST /garden/watered
-    GET  /api/v1/hot-day                 (NEXT_VERSION) the plan for a very hot day, from 3pm the day before; PUT {on?, hot_c?}
+    GET  /api/v1/hot-day                 (12.88.0) the plan for a very hot day, from 3pm the day before; PUT {on?, hot_c?}
     GET  /api/v1/fuel                    the cheapest fuel within the first 30 km of the drive; PUT /fuel/settings
     GET  /api/v1/bins                    next collection and which bins; PUT {bins: [{kind, every_weeks, first}]}
     GET  /api/v1/bedroom                 the bedroom now, against your range, and which temperatures go with good sleep; PUT settings

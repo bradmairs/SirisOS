@@ -22,7 +22,7 @@ from app.services.responses import SafeJSONResponse, invalid, too_far
 
 quiet.setup()
 
-API_VERSION = "12.87.1"
+API_VERSION = "12.88.0"
 AUTH_USERNAME = os.getenv("SIRISOS_ADMIN_USERNAME", "brad")
 
 JWT_EXPIRY_HOURS = int(os.getenv("SIRISOS_JWT_EXPIRY_HOURS", "24"))

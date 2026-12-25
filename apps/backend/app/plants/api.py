@@ -12,7 +12,7 @@
     POST   /api/v1/plants/{id}/photo        a JPEG
     GET    /api/v1/plants/photos/{photo}
     DELETE /api/v1/plants/{id}/photos/{photo}   one of the kept photos
-    POST   /api/v1/plants/{id}/check-up     (NEXT_VERSION) a JPEG of it looking unwell: kept with its photos, and SirisAI's reading
+    POST   /api/v1/plants/{id}/check-up     (12.88.0) a JPEG of it looking unwell: kept with its photos, and SirisAI's reading
                                             in `check`: looks, seen, problems, and `every_days`, a watering cycle to take or leave
     DELETE /api/v1/plants/{id}/check-up     done with that reading
 """

@@ -1,4 +1,4 @@
-"""The hot day plan (NEXT_VERSION): the evening before a very hot day, one card with what to do about it.
+"""The hot day plan (12.88.0): the evening before a very hot day, one card with what to do about it.
 
 - **The house:** open it up overnight while it's cooler out than in, close the windows and blinds before it passes 24°
   outside, and open up again once it's back under that.

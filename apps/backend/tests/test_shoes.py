@@ -1,4 +1,4 @@
-"""NEXT_VERSION: each pair of shoes adds up its runs and walks, and says when it's worn out."""
+"""12.88.0: each pair of shoes adds up its runs and walks, and says when it's worn out."""
 
 from __future__ import annotations
 

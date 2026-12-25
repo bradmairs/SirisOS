@@ -1,4 +1,4 @@
-"""NEXT_VERSION: each server shutting itself down in a power cut, set up and practised through SirisAI."""
+"""12.88.0: each server shutting itself down in a power cut, set up and practised through SirisAI."""
 
 import json
 
