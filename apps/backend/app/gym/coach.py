@@ -148,7 +148,8 @@ def recovery(doc: GymDoc, now: datetime) -> list[dict[str, Any]]:
 def from_setstra(sent: dict[str, Any], now: datetime) -> list[dict[str, Any]] | None:
     """12.51: My SETSTRA's report worked out for now: each muscle's last hard work and the hours it needs to be fully
     recovered from it (its soreness and, for a run or a ride, how long and hard it was, already in them), so the
-    percentage moves on with the clock exactly as it does in the app, rounded the same way (half to even)."""
+    percentage moves on with the clock exactly as it does in the app, rounded the same way (half to even).
+    NEXT_VERSION: from where the workout left it (`start`), as a few easy sets don't take a muscle to nothing."""
     by = {m.get("muscle"): m for m in sent.get("muscles") or [] if isinstance(m, dict)}
     if not by:
         return None
@@ -164,7 +165,8 @@ def from_setstra(sent: dict[str, Any], now: datetime) -> list[dict[str, Any]] | 
             out.append({"muscle": m, "last": None, "hours": None, "ready": None, "via": None})
             continue
         hours = (now - when).total_seconds() / 3600
-        ready = min(100, max(0, round(hours / float(needs) * 100)))
+        start = float(r.get("start") or 0)
+        ready = min(100, max(0, round(start + (100 - start) * max(0.0, hours) / float(needs))))
         out.append({"muscle": m, "last": when.isoformat(), "hours": round(hours), "ready": ready, "via": r.get("via"),
                     "from": "setstra", **({"outside": r["outside"]} if r.get("outside") else {})})
     return out

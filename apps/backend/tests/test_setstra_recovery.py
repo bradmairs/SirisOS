@@ -47,6 +47,19 @@ def test_the_app_s_numbers_move_on_with_the_clock(client):
     assert later["quads"]["ready"] == 50 and later["triceps"]["ready"] == 100
 
 
+def test_it_starts_from_where_the_workout_left_the_muscle(client):
+    """My SETSTRA 0.98: five sets with three reps left leave the shoulders at 56%, recovered in 28 hours."""
+    sent = report(NOW, shoulders=(NOW, 28.0, "main"), chest=(NOW, 48.0, "main"))
+    next(m for m in sent["muscles"] if m["muscle"] == "shoulders")["start"] = 56.0
+    assert client.put("/api/v1/gym/setstra/recovery", headers=AUTH, json=sent).status_code == 200
+    def ready(hours: float) -> tuple[int, int]:
+        by = {x["muscle"]: x["ready"] for x in coach.recovery(gym.load(), NOW + timedelta(hours=hours))}
+        return by["shoulders"], by["chest"]
+    assert [ready(h) for h in (0, 14, 28, 48)] == [(56, 0), (78, 29), (100, 58), (100, 100)]  # chest: an app that doesn't say
+    sent["muscles"][0]["start"] = 101
+    assert client.put("/api/v1/gym/setstra/recovery", headers=AUTH, json=sent).status_code == 422
+
+
 def test_a_workout_logged_here_after_the_report_still_counts(client):
     client.put("/api/v1/gym/setstra/recovery", headers=AUTH, json=report(NOW - timedelta(hours=10), chest=(NOW - timedelta(hours=60), 48.0, "main")))
     doc = gym.load()
