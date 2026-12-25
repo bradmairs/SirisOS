@@ -7,7 +7,7 @@ paste it into the widget script, and make a new one (which stops the old) if a p
     GET    /api/v1/glance/app      the same, for the iPhone app's own widgets (12.49), signed in with its device's
                                    session; adds the year's goals that are tracked, and (12.50) the last 7 days of
                                    health, today's agenda, each habit and the gym week, for the app's charts; and
-                                   (NEXT_VERSION) the tasks themselves, energy, the plants to water and the next bins
+                                   (12.87.0) the tasks themselves, energy, the plants to water and the next bins
     GET    /api/v1/glance/key      whether a key is set (signed in)
     POST   /api/v1/glance/key      a new key, shown once (signed in)
     DELETE /api/v1/glance/key      stop the widget (signed in)
@@ -99,7 +99,7 @@ async def app_glance(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     return out
 
 
-# NEXT_VERSION: the Tasks, Energy, Plants and Bin night widgets.
+# 12.87.0: the Tasks, Energy, Plants and Bin night widgets.
 async def _task_list(hub: Hub) -> list[dict[str, Any]]:
     """What's overdue, then today's, then the rest of the week's, at most 8: enough to tick one off from a widget."""
     from app.tasks import service as tasks
