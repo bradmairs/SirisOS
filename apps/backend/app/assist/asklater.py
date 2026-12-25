@@ -36,7 +36,7 @@ def _record(item: dict[str, Any]) -> None:
 
 async def answer(hub: Hub, prompt: str, conversation_id: str | None, asked_at: str | None,
                  card: dict[str, Any] | None = None) -> dict[str, Any]:
-    """`card`: the notification it was typed on (NEXT_VERSION)."""
+    """`card`: the notification it was typed on (12.89.0)."""
     key = "ask:" + hashlib.sha256(f"{asked_at}|{prompt}".encode()).hexdigest()[:16]
     if any(a["key"] == key for a in history()):
         return {"key": key, "duplicate": True}  # the same question synced twice: asked once

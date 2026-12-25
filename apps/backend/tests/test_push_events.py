@@ -1,4 +1,4 @@
-"""NEXT_VERSION: the notifications for what nothing told you about, their buttons, and typed replies."""
+"""12.89.0: the notifications for what nothing told you about, their buttons, and typed replies."""
 
 from __future__ import annotations
 

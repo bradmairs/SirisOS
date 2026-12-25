@@ -22,13 +22,13 @@ The SirisOS iPhone app (12.25), with its device session; its queue is push/appfe
     POST   /api/v1/push/app/test         (12.55) a real notification to this iPhone, and how it went
     (12.32: PUT also takes {apns, apns_env}, the phone's push token. With an APNs key on the server each notification is
     sent at once through Apple, and marked `pushed` in the queue so the app doesn't show it twice. See push/apns.py.)
-    (NEXT_VERSION: PUT takes {replies: true} from an app whose buttons can take text, and answers with `categories`, the
+    (12.89.0: PUT takes {replies: true} from an app whose buttons can take text, and answers with `categories`, the
     sets of buttons to register.)
 
 Notification buttons (3.8), no sign-in: the signed token is the permission (push/actions.py).
 
     GET    /api/v1/push/act?t=           what the notification is, its buttons, and what was already pressed
-    POST   /api/v1/push/act              {token, action, text?}: press one. One you type into also needs a sign-in (NEXT_VERSION)
+    POST   /api/v1/push/act              {token, action, text?}: press one. One you type into also needs a sign-in (12.89.0)
     POST   /api/v1/push/act/opened       {key}: a notification was tapped (10.6; counts only keys SirisOS pushed)
 
 Smarter notifications (10.6, push/smart.py):
@@ -62,7 +62,7 @@ class Press(BaseModel):
     token: str = Field(min_length=10, max_length=4000)
     action: str = Field(min_length=1, max_length=40)
     pin: str | None = Field(default=None, max_length=32)
-    text: str | None = Field(default=None, max_length=actions.MAX_TEXT)  # NEXT_VERSION: for a button you type into
+    text: str | None = Field(default=None, max_length=actions.MAX_TEXT)  # 12.89.0: for a button you type into
 
 
 def _checked(token: str) -> dict[str, Any]:
@@ -81,7 +81,7 @@ def what(t: str) -> dict[str, Any]:
 @act_router.post("")
 async def press(body: Press, hub: Hub = Depends(get_hub), authorization: Annotated[str | None, Header()] = None) -> dict[str, Any]:
     p = _checked(body.token)
-    if actions.typed(p, body.action):  # NEXT_VERSION: typed text needs a sign-in as well as the token
+    if actions.typed(p, body.action):  # 12.89.0: typed text needs a sign-in as well as the token
         require_user(authorization)
     if (before := actions.used(p["n"])) is not None:
         raise HTTPException(status_code=409, detail=f"Already done from this notification ({before}).")
@@ -316,7 +316,7 @@ class AppIn(BaseModel):
     # 12.32: the phone's APNs token (hex) and which of Apple's services it's for, for instant notifications.
     apns: str | None = Field(default=None, pattern=r"^[0-9a-fA-F]{32,200}$")
     apns_env: str | None = Field(default=None, pattern=r"^(production|sandbox)$")
-    replies: bool = False  # NEXT_VERSION: this app's notifications can take typed text (0.27.0)
+    replies: bool = False  # 12.89.0: this app's notifications can take typed text (0.27.0)
 
 
 def _app_device(authorization: Annotated[str | None, Header()] = None) -> str:

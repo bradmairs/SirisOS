@@ -110,7 +110,7 @@ def failed(client: str) -> None:
         recent = _failures.setdefault(client, deque())
         recent.append(time.monotonic())
         locked = len(recent) == MAX_FAILURES
-    if locked:  # NEXT_VERSION
+    if locked:  # 12.89.0
         from app.push import events
 
         events.security("Too many wrong sign-ins", f"{MAX_FAILURES} from {client}. SirisOS has stopped it trying for {FAILURE_WINDOW // 60} minutes.")

@@ -4,7 +4,7 @@ export interface Act {
   title: string;
   body: string;
   url: string;
-  /** `input` (NEXT_VERSION): a button you type into, which also needs you signed in. */
+  /** `input` (12.89.0): a button you type into, which also needs you signed in. */
   actions: { id: string; title: string; input?: { placeholder: string; button: string } }[];
   /** The button already pressed on this notification, if any. */
   done: string | null;

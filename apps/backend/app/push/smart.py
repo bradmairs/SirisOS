@@ -41,7 +41,7 @@ LATER_HOURS = 18
 # At a time you chose: never held for sleep, meetings or the cap, never moved to the roundup by being ignored.
 EXPLICIT = ("task", "fuel", "nudge", "sirisai-wind-down", "sirisai-bedtime", "travel", "push-check", "timesheet", "cashflow", "bedroom", "rested", "plants",
             "odometer", "tracker-focus", "tracker-still", "tracker-stopped")
-# NEXT_VERSION: shown through a Focus (iOS's Time Sensitive), if you let SirisOS do that. Urgent ones always are.
+# 12.89.0: shown through a Focus (iOS's Time Sensitive), if you let SirisOS do that. Urgent ones always are.
 TIMELY = ("task", "fuel", "nudge", "sirisai-wind-down", "sirisai-bedtime", "odometer", "tracker-focus", "tracker-still")
 # 11.8.0: a reminder at a time you chose is only "seen already" if you saw it in the app this close to it. The fuel card
 # is on Home from 6pm the evening before with the same key as the 5:30am push, so seeing it on Tuesday evening dropped
@@ -67,7 +67,7 @@ LABELS = {
     "ask": "SirisAI's answers", "job-failing": "A background job failing", "job-stale": "A background job stopped", "feed-stale": "Data stopped coming in",
     "standard-updated": "Standards updated", "goals": "Goals to set or review", "goal-steer": "Goals that slip", "pattern": "Patterns", "price-up": "Price rises",
     "car": "Car service and tyres", "year-review": "Year in review", "mind": "A moment for you",
-    # NEXT_VERSION (push/events.py)
+    # 12.89.0 (push/events.py)
     "security": "Sign-ins, passkeys and devices", "updated": "SirisOS updated", "update-ready": "A new version waiting", "app-back": "An app is back",
     "night": "Last night's sleep", "sleep-owed": "Sleep owed", "habits": "Habits left today", "habit-run": "Habit runs and goals",
     "gym-record": "New bests", "gym-missed": "A missed workout", "gym-lighter": "A lighter week", "goal-reached": "Goals reached", "walk": "New walks",
@@ -75,7 +75,7 @@ LABELS = {
     "dinner": "Tonight's dinner", "today-tasks": "Today's tasks", "power-day": "A day of heavy power use", "memory": "One year ago",
     "decision": "How decisions turned out",
 }
-# NEXT_VERSION: how Inbox → Notifications groups them. A kind that isn't here is under "Everything else".
+# 12.89.0: how Inbox → Notifications groups them. A kind that isn't here is under "Everything else".
 GROUPS: dict[str, tuple[str, ...]] = {
     "SirisAI and your day": ("inbox", "ask", "brief", "task", "today-tasks", "stale-tasks", "repeats", "together", "wrapup", "review", "recap", "memory",
                              "decision", "goals", "goal-steer", "goal-reached", "pattern", "catchup", "gifts", "read-later", "year-review"),
@@ -352,7 +352,7 @@ def log_view(now: datetime, days: int = 7) -> list[dict[str, Any]]:
 # -- the routing ------------------------------------------------------------------------------------------------------
 
 def lapsed(m: dict[str, Any], now: datetime | None = None) -> bool:
-    """NEXT_VERSION: past the time it was any use (tonight's dinner, once dinner's over)."""
+    """12.89.0: past the time it was any use (tonight's dinner, once dinner's over)."""
     until = _parse(m.get("until"))
     return bool(until and until < _utc(now or datetime.now(timezone.utc)))
 
@@ -458,7 +458,7 @@ async def route(hub: Any, fresh: list[dict[str, Any]], now: datetime) -> tuple[l
     return straight, roundup, done
 
 
-# What's kept of a notification that waits. NEXT_VERSION: its buttons too; they're signed when it goes out.
+# What's kept of a notification that waits. 12.89.0: its buttons too; they're signed when it goes out.
 HELD = ("key", "topic", "title", "body", "url", "urgency", "target", "actions", "until")
 
 
@@ -574,7 +574,7 @@ def report(now: datetime) -> dict[str, Any]:
             w[e["what"]] += 1
         elif e["what"] in ("seen", "off", "in the app") or e["what"].startswith(("roundup", "asleep", "busy", "waiting")):
             w["spared"] += 1
-    # NEXT_VERSION: every kind there is, so one can be turned off (or made Always) before it first comes.
+    # 12.89.0: every kind there is, so one can be turned off (or made Always) before it first comes.
     kinds = sorted(set(week) | set(LABELS) - {"digest", "timesheet", "push-check"} | {k for k, v in doc["kinds"].items() if v.get("mode") not in (None, "auto") or v.get("demoted")})
     rows = []
     for k in kinds:

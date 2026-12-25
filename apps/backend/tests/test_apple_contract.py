@@ -196,7 +196,7 @@ def test_the_app_collects_its_notifications(client, tmp_path, monkeypatch):
     # The button works from the app with the token, as from the /act page.
     assert client.post("/api/v1/push/act", json={"token": item["token"], "action": "done"}).status_code in (200, 404, 502)  # 404: no such inbox item here
 
-    # App 0.27.0 (NEXT_VERSION): it says its buttons take text, and gets the sets of buttons to register, by name.
+    # App 0.27.0 (12.89.0): it says its buttons take text, and gets the sets of buttons to register, by name.
     more = client.put("/api/v1/push/app", headers=bearer, json={"topics": ["inbox"], "label": "iPhone", "replies": True}).json()
     for c in more["categories"]:
         _keys(c, "id", "actions")

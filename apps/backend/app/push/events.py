@@ -1,4 +1,4 @@
-"""More things worth a notification (NEXT_VERSION): what happens in SirisOS that nothing told you about.
+"""More things worth a notification (12.89.0): what happens in SirisOS that nothing told you about.
 
 Each source below is checked with the rest every minute (push/notifier.collect), has its own switch on the Jobs page and
 its own line in Inbox → Notifications, and goes through the same rules (push/smart.py): seen already, asleep, busy, the

@@ -85,13 +85,13 @@ def status(device: str) -> dict[str, Any]:
 
 
 def category(shown: list[dict[str, Any]]) -> str:
-    """NEXT_VERSION: a set of buttons by name. Its titles count too: "Done, Snooze" isn't one set when the snoozes differ."""
+    """12.89.0: a set of buttons by name. Its titles count too: "Done, Snooze" isn't one set when the snoozes differ."""
     raw = json.dumps(shown, sort_keys=True).encode()
     return f"sirisos-{hashlib.sha256(raw).hexdigest()[:12]}"
 
 
 def buttons(replies: bool) -> list[dict[str, Any]]:
-    """NEXT_VERSION: the sets of buttons to have ready (actions.known), as this app can show them."""
+    """12.89.0: the sets of buttons to have ready (actions.known), as this app can show them."""
     from app.push import actions
 
     sets = [_usable(s, replies) for s in actions.known()]

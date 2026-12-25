@@ -356,7 +356,7 @@ async def collect(hub: Hub, now: datetime) -> list[dict[str, Any]]:
     with _source("extras"):  # 12.12: something not right at home, tasks that keep slipping, things that repeat
         _on("extras")
         out += await extras(hub, now)
-    from app.push import events  # NEXT_VERSION: sign-ins, habits, bests, trips, tonight's dinner and the rest
+    from app.push import events  # 12.89.0: sign-ins, habits, bests, trips, tonight's dinner and the rest
 
     for name, (_, check) in events.SOURCES.items():
         with _source(name):

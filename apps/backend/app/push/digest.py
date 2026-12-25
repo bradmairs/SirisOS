@@ -26,7 +26,7 @@ from app.services import json_store
 
 DEFAULT_TIMES = ["07:30", "18:00"]
 NOW_PREFIXES = ("task:", "timesheet:", "cashflow:", "nudge:", "push-check:", "digest:", "travel:", "fuel:", "bins:", "bedroom:", "rested:",
-                # NEXT_VERSION: these were held too, so "lights out" could come at half past seven the next morning.
+                # 12.89.0: these were held too, so "lights out" could come at half past seven the next morning.
                 "sirisai-bedtime:", "sirisai-wind-down:", "plants:", "odometer:", "tracker-focus:", "tracker-still:", "tracker-stopped:", "appliance:",
                 "night:", "habits:", "habit-run:", "gym-record:", "goal-reached:", "walk:", "app-back:", "work-break:", "site-visit:", "dinner:",
                 "today-tasks:", "decision:", "updated:")

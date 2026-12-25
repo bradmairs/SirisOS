@@ -9,7 +9,7 @@ to the device, so only that phone ever sees it.
 The iPhone app shows them on the notification itself. A browser on an iPhone shows none, so tapping an actionable one
 there opens `/act?t=<token>`: the same buttons, full screen, before signing in.
 
-NEXT_VERSION: a button can take typed text (`input`: its placeholder and the send button's name), like the odometer
+12.89.0: a button can take typed text (`input`: its placeholder and the send button's name), like the odometer
 reading or a reply to SirisAI. Those also need a sign-in, which the app has: the token alone isn't enough, and the
 iPhone asks to be unlocked first. Only apps that say they can (PUT /push/app `replies`) are sent them.
 """
@@ -213,7 +213,7 @@ async def perform(hub, payload: dict[str, Any], action: str, now: datetime | Non
 
 
 async def _more(hub, kind: str, ref: str, action: str, text: str, now: datetime | None) -> str | None:
-    """NEXT_VERSION's buttons."""
+    """12.89.0's buttons."""
     from app.brief.service import zone
 
     at = (now or datetime.now(zone())).astimezone(zone())

@@ -159,7 +159,7 @@ def state(now: datetime) -> dict[str, Any]:
     return {"ask": ask(now), "open": doc["open_trip"], "days": days(), "today": now.date().isoformat()}
 
 
-# NEXT_VERSION: typed in the notification itself.
+# 12.89.0: typed in the notification itself.
 KM: dict[str, Any] = {"id": "km", "title": "Type the reading", "input": {"placeholder": "Odometer, in km", "button": "Save"}}
 
 

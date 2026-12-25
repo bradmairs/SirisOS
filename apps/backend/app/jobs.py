@@ -77,7 +77,7 @@ def _event_labels() -> dict[str, str]:
     return {name: label for name, (label, _) in events.SOURCES.items()}
 
 
-REMINDERS |= _event_labels()  # NEXT_VERSION
+REMINDERS |= _event_labels()  # 12.89.0
 for _name, _label in REMINDERS.items():
     JOBS[f"reminder-{_name}"] = (f"Reminder: {_label}", "Works out whether this notification is due.", 60, "push")
 

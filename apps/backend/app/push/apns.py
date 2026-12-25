@@ -156,7 +156,7 @@ def category(item: dict[str, Any]) -> str | None:
     actions = item.get("actions") or []
     if not actions or not item.get("token"):
         return None
-    if item.get("category"):  # NEXT_VERSION: named by the server
+    if item.get("category"):  # 12.89.0: named by the server
         return str(item["category"])
     return "sirisos." + ".".join(str(a.get("action")) for a in actions)
 
