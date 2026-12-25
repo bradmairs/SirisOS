@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { openHref } from "./Sections";
 import { ListTodo, Play, Timer } from "lucide-react";
 import { refreshLists } from "../api/resource";
 import { dueLabel, tasks } from "../api/tasks";
@@ -46,7 +47,7 @@ export function Shortcuts() {
       if (jumping.current && Date.now() - jumping.current < JUMP_MS) {
         jumping.current = 0;
         const jump = JUMPS.find((j) => j.key === key);
-        if (jump) { e.preventDefault(); navigate(jump.to); }
+        if (jump) { e.preventDefault(); navigate(openHref(jump.to, jump.label)); }
         return;
       }
       jumping.current = 0;

@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { usePageContext } from "../api/pageContext";
-import { useSearchParams } from "react-router-dom";
 import { gym, inSetstra } from "../api/gym";
 import { PageHead } from "../components/PageHead";
+import { useTabView } from "../components/tabMemory";
 import { ExercisesView } from "./GymExercises";
 import { HistoryView } from "./GymHistory";
 import { ProgressView } from "./GymProgress";
@@ -27,10 +27,9 @@ type View = (typeof VIEWS)[number]["id"];
 
 export function GymScreen() {
   const res = useGym();
-  const [params, setParams] = useSearchParams();
   const setstra = inSetstra(res.data);
   const views = VIEWS.filter((v) => !setstra || (v.id !== "routines" && v.id !== "settings")).map((v) => (setstra && v.id === "today" ? { ...v, label: "Overview" } : v));
-  const view = (views.find((v) => v.id === params.get("view"))?.id ?? "today") as View;
+  const [view, setView] = useTabView<View>("/gym", views.map((v) => v.id));
   useEffect(() => { document.title = "SETSTRA · SirisOS"; }, []);
   // Recent workouts get the Watch's verdict (7.1), so what to lift and the rest timer can use it.
   useEffect(() => { gym.refreshEffort().catch(() => {}); }, []);
@@ -42,7 +41,7 @@ export function GymScreen() {
       <div className="row career-views" role="tablist" aria-label="Gym views">
         {views.map((v) => (
           <button key={v.id} type="button" role="tab" data-tab={v.label} aria-selected={view === v.id} className={`chip chip--button ${view === v.id ? "chip--active" : ""}`}
-            onClick={() => setParams(v.id === "today" ? {} : { view: v.id }, { replace: true })}>{v.label}</button>
+            onClick={() => setView(v.id)}>{v.label}</button>
         ))}
       </div>
       {!g && res.error && <div className="error-banner" role="alert">{res.error}</div>}

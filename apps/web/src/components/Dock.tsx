@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Sunrise } from "lucide-react";
 import { brain } from "../api/hub";
 import { adaptive, homeContext, localPhase, type DayPhase, type HomeContext } from "../api/home";
@@ -8,6 +8,7 @@ import type { InboxItem } from "../api/types";
 import { Glass } from "./Glass";
 import { useInbox } from "./Inbox";
 import { NAV } from "./Sidebar";
+import { openHref, sectionFor } from "./Sections";
 import { nativeTabBar, onNativeTab, sendTabs, type NativeTab } from "../api/nativeApp";
 
 type Tab = (typeof NAV)[number];
@@ -113,7 +114,9 @@ function useDockTabs() {
   const navigate = useNavigate();
   const tabs = dockItems(ctx.data ?? null, adaptive(), now);
   const active = activeTab(tabs, location.pathname);
-  return { tabs, active, badges, location, navigate };
+  // NEXT_VERSION: a tab opens where you last were in it, since the app was opened; the one you're on goes back to its start.
+  const hrefs = tabs.map((t, i) => (i === active ? t.to : openHref(t.to, t.label, tabs.map((o) => o.to))));
+  return { tabs, active, badges, hrefs, location, navigate };
 }
 
 /** Phone tab bar. Wide screens use the sidebar instead (hidden in CSS). 12.47: in the iPhone app on iOS 26 the app
@@ -125,7 +128,7 @@ export function Dock({ hidden = false }: { hidden?: boolean }) {
 
 /** 12.47: no bar on the page: the app's Liquid Glass bar shows these tabs, and a tap there comes back here. */
 function NativeDock({ hidden }: { hidden: boolean }) {
-  const { tabs, active, badges, location, navigate } = useDockTabs();
+  const { tabs, active, badges, hrefs, location, navigate } = useDockTabs();
   const [covered, setCovered] = useState(() => !!document.querySelector(COVERS));
   useEffect(() => {
     let frame = 0;
@@ -152,16 +155,18 @@ function NativeDock({ hidden }: { hidden: boolean }) {
   useEffect(() => () => sendTabs([], -1, true), []);
   const here = useRef(location);
   here.current = location;
+  const goes = useRef<Record<string, string>>({});
+  goes.current = Object.fromEntries(tabs.map((t, i) => [t.to, hrefs[i]]));
   useEffect(() => onNativeTab((to) => {
     // As on the web bar: the tab you're on goes back to the top.
     if (here.current.pathname === to && !here.current.search) window.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" });
-    else navigate(to);
+    else navigate(goes.current[to] ?? to);
   }), [navigate]);
   return null;
 }
 
 function WebDock() {
-  const { tabs, active, badges, location, navigate } = useDockTabs();
+  const { tabs, active, badges, hrefs, location, navigate } = useDockTabs();
 
   // 10.3: one bubble (the "lens") that slides to the tab you're on, and follows your finger when you drag along the
   // bar, like iOS's Liquid Glass tab bar. Let go over a tab to open it.
@@ -290,7 +295,7 @@ function WebDock() {
     window.setTimeout(() => { g.swallowClick = false; }, 80);
     setDragging(false);
     setOver(-1);
-    const to = tabs[g.over]?.to;
+    const to = hrefs[g.over];
     const s = spots.current[g.over];
     if (go && to && g.over !== active) {
       if (s) place(s.x, s.w, false);  // land on the tab now; the page follows
@@ -306,8 +311,8 @@ function WebDock() {
       onPointerCancel={(e: ReactPointerEvent<HTMLElement>) => finish(e, false)}
       onClickCapture={(e: React.MouseEvent) => { if (gesture.current.swallowClick) { e.preventDefault(); e.stopPropagation(); } }}>
       <span className="dock__lens" ref={lens} aria-hidden="true" style={{ opacity: 0 }}><span className="dock__lens-glass" /></span>
-      {tabs.map(({ to, label, Icon, end }, i) => (
-        <NavLink key={to} to={to} end={end} className={`dock__item${dragging && over === i ? " dock__item--over" : ""}`} aria-label={badges[to] ? `${label}: ${badges[to]}` : undefined}
+      {tabs.map(({ to, label, Icon }, i) => (
+        <Link key={to} to={hrefs[i]} aria-current={i === active ? "page" : undefined} className={`dock__item${dragging && over === i ? " dock__item--over" : ""}`} aria-label={badges[to] ? `${label}: ${badges[to]}` : undefined}
           onClick={(e) => {
             // 9.8: tapping the tab you're already on goes back to the top of the page, as in iOS apps.
             if (location.pathname === to && !location.search) {
@@ -320,13 +325,17 @@ function WebDock() {
             {badges[to] && <span className="dock__dot" aria-hidden="true" />}
           </span>
           <span>{label}</span>
-        </NavLink>
+        </Link>
       ))}
     </Glass>
   );
 }
 
-/** Which tab is the page you're on (as NavLink decides it), or -1. */
-export function activeTab(tabs: Pick<Tab, "to" | "end">[], pathname: string): number {
-  return tabs.findIndex((t) => (t.end ? pathname === t.to : pathname === t.to || pathname.startsWith(`${t.to}/`)));
+/** Which tab is the page you're on, or -1. NEXT_VERSION: a page with no tab of its own lights the one that goes by its
+ *  section's name (Site visit lights Work), as that tab can now open it. */
+export function activeTab(tabs: (Pick<Tab, "to" | "end"> & { label?: string })[], pathname: string): number {
+  const own = tabs.findIndex((t) => (t.end ? pathname === t.to : pathname === t.to || pathname.startsWith(`${t.to}/`)));
+  if (own >= 0) return own;
+  const section = sectionFor(pathname)?.section;
+  return section && section.id !== "home" ? tabs.findIndex((t) => t.to === section.tabs[0].to && t.label === section.label) : -1;
 }

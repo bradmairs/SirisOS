@@ -1,6 +1,6 @@
 import { List } from "../components/List";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
   Award,
@@ -42,6 +42,7 @@ import {
 import { useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
 import { PageHead } from "../components/PageHead";
+import { useTabView } from "../components/tabMemory";
 import { Sheet } from "../components/Sheet";
 import { ApplicationTab } from "./CareerApplication";
 import { useShowMore } from "../components/ShowMore";
@@ -79,8 +80,7 @@ const hours = (h: number) => `${Number.isInteger(h) ? h : h.toFixed(1)} h`;
 
 export function Career() {
   const { career, error, mutate } = useCareer();
-  const [params, setParams] = useSearchParams();
-  const view = (VIEWS.find((v) => v.id === params.get("view"))?.id ?? "overview") as View;
+  const [view, setView] = useTabView<View>("/career", VIEWS.map((v) => v.id));
   const [saveError, setSaveError] = useState<string | null>(null);
 
   async function save(next: CareerDocument) {
@@ -106,7 +106,7 @@ export function Career() {
             role="tab" data-tab={v.label}
             aria-selected={view === v.id}
             className={`chip chip--button ${view === v.id ? "chip--active" : ""}`}
-            onClick={() => setParams(v.id === "overview" ? {} : { view: v.id }, { replace: true })}
+            onClick={() => setView(v.id)}
           >
             {v.label}
           </button>

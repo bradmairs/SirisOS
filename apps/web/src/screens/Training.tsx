@@ -1,7 +1,7 @@
 import { List } from "../components/List";
 import { useEffect, useState, type FormEvent } from "react";
 import { HEALTH_SENDER } from "../features";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { CalendarPlus, Copy, Footprints, HeartPulse, Trophy } from "lucide-react";
 import { DISTANCES, training, type Race, type Training } from "../api/training";
 import { useResource } from "../api/resource";
@@ -10,6 +10,7 @@ import { FitnessView } from "./Health";
 import { Glass } from "../components/Glass";
 import { copyText } from "../components/Undo";
 import { PageHead } from "../components/PageHead";
+import { useTabView } from "../components/tabMemory";
 
 const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 const LEVEL: Record<Training["recovery"]["level"], string> = { good: "Recovered: train as planned", easy: "Recovery's down: take it easier", rest: "Rest today" };
@@ -33,8 +34,7 @@ export function TodaysRunWidget() {
 /** Fitness (8.5, was Training): running (the race plan) and activity (Apple Health's training load, steps and
  *  workouts, moved here from Health). */
 export function TrainingScreen() {
-  const [params, setParams] = useSearchParams();
-  const view = params.get("view") === "running" ? "running" : "activity";  // 12.20: Activity first (Brad's choice)
+  const [view, setView] = useTabView("/fitness", ["activity", "running"] as const);  // 12.20: Activity first (Brad's choice)
   useEffect(() => { document.title = "Fitness · SirisOS"; }, []);
   return (
     <>
@@ -42,7 +42,7 @@ export function TrainingScreen() {
       <div className="row career-views" role="tablist" aria-label="Fitness views">
         {([["activity", "Activity"], ["running", "Running"]] as const).map(([id, label]) => (
           <button key={id} type="button" role="tab" data-tab={label} aria-selected={view === id} className={`chip chip--button ${view === id ? "chip--active" : ""}`}
-            onClick={() => setParams(id === "activity" ? {} : { view: id }, { replace: true })}>{label}</button>
+            onClick={() => setView(id)}>{label}</button>
         ))}
       </div>
       {view === "running" ? <RunningView /> : <ActivityView />}
