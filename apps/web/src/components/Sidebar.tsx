@@ -145,8 +145,9 @@ export function Sidebar({
             .filter((g) => g.sections.length > 0).map((g) => (
             <Fragment key={g.heading ?? "top"}>
               {g.heading && <p className="sidebar__group">{g.heading}</p>}
+              {/* NEXT_VERSION: the tab you were last on in it; the section you're in goes back to its first */}
               {g.sections.map((sec) => (
-                <Link key={sec.id} to={sectionHref(sec)} className={`sidebar__link${current?.section.id === sec.id ? " active" : ""}`} aria-current={current?.section.id === sec.id ? "page" : undefined}>
+                <Link key={sec.id} to={current?.section.id === sec.id ? sec.tabs[0].to : sectionHref(sec)} onClick={onClose} className={`sidebar__link${current?.section.id === sec.id ? " active" : ""}`} aria-current={current?.section.id === sec.id ? "page" : undefined}>
                   <sec.Icon size={19} aria-hidden="true" />
                   <span>{sec.label}</span>
                 </Link>

@@ -6,5 +6,6 @@ import { clearResources } from "../api/resource";
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  sessionStorage.clear();
   clearResources();
 });

@@ -11,6 +11,7 @@ import { Cards } from "../components/WidgetBoundary";
 import { Glass } from "../components/Glass";
 import { LineChart } from "../components/Charts";
 import { PageHead } from "../components/PageHead";
+import { useTabView } from "../components/tabMemory";
 import { HealthSyncCard } from "./HealthSync";
 import { HEALTH_SENDER, SHOW_HEALTH_AUTO_EXPORT } from "../features";
 import { HabitsView, MindView } from "./HealthMind";
@@ -180,8 +181,8 @@ export function ImportStatus({ h }: { h: Health }) {
 
 export function HealthScreen() {
   const res = useResource<Health>("health", () => health.get(), { refreshMs: 10 * 60_000, staleMs: 60_000, persist: true });
-  const [params, setParams] = useSearchParams();
-  const view = (VIEWS.find((v) => v.id === params.get("view"))?.id ?? "today") as View;
+  const [params] = useSearchParams();
+  const [view, setView] = useTabView<View>("/health", VIEWS.map((v) => v.id));
   useEffect(() => { document.title = "Health · SirisOS"; }, []);
   if (params.get("view") === "fitness") return <Navigate to="/fitness?view=activity" replace />;  // 8.5: moved
   const h = res.data;
@@ -191,7 +192,7 @@ export function HealthScreen() {
       <div className="row career-views" role="tablist" aria-label="Health views">
         {VIEWS.map((v) => (
           <button key={v.id} type="button" role="tab" data-tab={v.label} aria-selected={view === v.id} className={`chip chip--button ${view === v.id ? "chip--active" : ""}`}
-            onClick={() => setParams(v.id === "today" ? {} : { view: v.id }, { replace: true })}>{v.label}</button>
+            onClick={() => setView(v.id)}>{v.label}</button>
         ))}
       </div>
       {!h && res.error && <div className="error-banner" role="alert">{res.error}</div>}

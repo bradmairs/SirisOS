@@ -3,6 +3,7 @@ import { useRemoved } from "./FeatureTracker";
 import { Link, useLocation, useNavigationType } from "react-router-dom";
 import { usage as homeUsage } from "../api/assist";
 import { inPrepFrame } from "../api/prepare";
+import { lastTab, rememberLastTab, screenHref } from "./tabMemory";
 import {
   Brain, BriefcaseBusiness, Dumbbell, Footprints, HeartPulse, House, HousePlug, LayoutGrid, ListTodo, MoonStar, Server, Sparkles, Wallet, FileText,
 } from "lucide-react";
@@ -73,21 +74,31 @@ export function sectionFor(path: string): { section: Section; tab: SectionTab } 
   return null;
 }
 
-const KEY = "sirisos.section.";
+/** Tabs within a tab that have addresses of their own (the rest use ?view=, see tabMemory). */
+const TAB_PAGES: Record<string, string[]> = { "/tax": ["/tax/car"] };
 
-/** Where a section's menu entry goes: the tab last used in it on this device, else its first. */
+/** Where a section's menu entry goes: the tab last used in it since the app was opened, else its first (NEXT_VERSION). */
 export function sectionHref(section: Section): string {
-  try {
-    const last = localStorage.getItem(KEY + section.id);
-    if (last && section.tabs.some((t) => t.to === last)) return last;
-  } catch { /* private mode */ }
-  return section.tabs[0].to;
+  const last = lastTab(`section:${section.id}`);
+  return screenHref(section.tabs.find((t) => t.to === last)?.to ?? section.tabs[0].to);
+}
+
+/** Where the tab bar and the keyboard's G jumps go. One that goes by its section's name (Work, Fitness) opens the
+ *  section as the menu does, unless the page it was last on has its own place in the bar; any other opens that screen. */
+export function openHref(to: string, label: string, bar: string[] = []): string {
+  if (to === "/") return to;
+  const hit = sectionFor(to);
+  if (!hit || hit.section.label !== label || hit.section.tabs[0].to !== to) return screenHref(to);
+  const last = lastTab(`section:${hit.section.id}`);
+  return last && last !== to && bar.includes(last) ? screenHref(to) : sectionHref(hit.section);
 }
 
 export function rememberTab(path: string) {
   const hit = sectionFor(path);
-  if (!hit || hit.section.tabs.length < 2) return;
-  try { localStorage.setItem(KEY + hit.section.id, hit.tab.to); } catch { /* private mode */ }
+  if (!hit) return;
+  if (hit.section.tabs.length > 1) rememberLastTab(`section:${hit.section.id}`, hit.tab.to);
+  const pages = TAB_PAGES[hit.tab.to];
+  if (pages && (path === hit.tab.to || pages.includes(path))) rememberLastTab(hit.tab.to, path);
 }
 
 /** The row of tabs above a screen that shares its section with others. */
@@ -101,7 +112,7 @@ export function SectionTabs() {
   return (
     <nav className="section-tabs" aria-label={hit.section.label}>
       {tabs.map((t) => (
-        <Link key={t.to} to={t.to} className={`section-tabs__tab${t === hit.tab ? " section-tabs__tab--on" : ""}`} aria-current={t === hit.tab ? "page" : undefined}>
+        <Link key={t.to} to={t === hit.tab ? t.to : screenHref(t.to)} className={`section-tabs__tab${t === hit.tab ? " section-tabs__tab--on" : ""}`} aria-current={t === hit.tab ? "page" : undefined}>
           {t.label}
         </Link>
       ))}
