@@ -1,11 +1,11 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect } from "react";
 import { useRemoved } from "./FeatureTracker";
 import { useResource } from "../api/resource";
 import { usage as homeUsage, type Usage } from "../api/assist";
-import { SECTIONS, mostUsed, sectionFor, sectionHref } from "./Sections";
+import { SECTIONS, sectionFor, sectionHref } from "./Sections";
 import { AskAbout } from "./AskAbout";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Activity, ArrowUpRight, Award, Brain, CalendarClock, CalendarRange, ChartColumn, Dumbbell, FileText, FolderKanban, Package, Wallet, Footprints, HeartPulse, House, HousePlug, PenLine, Inbox, LayoutGrid, ListTodo, LogOut, MoonStar, Ruler, Search, ShieldCheck, Sparkles, SquareTerminal, Sunrise, X, BriefcaseBusiness, Network, Plane, UtensilsCrossed, CalendarHeart, CloudOff, ReceiptText, Mountain, Timer, History, HandHelping, Gift, HardHat, Gauge, PlugZap, Car, BookOpenCheck, ChevronDown, Leaf, Settings } from "lucide-react";
+import { Activity, ArrowUpRight, Award, Brain, CalendarClock, CalendarRange, ChartColumn, Dumbbell, FileText, FolderKanban, Package, Wallet, Footprints, HeartPulse, House, HousePlug, PenLine, Inbox, LayoutGrid, ListTodo, LogOut, MoonStar, Ruler, Search, ShieldCheck, Sparkles, SquareTerminal, Sunrise, X, BriefcaseBusiness, Network, Plane, UtensilsCrossed, CalendarHeart, CloudOff, ReceiptText, Mountain, Timer, History, HandHelping, Gift, HardHat, Gauge, PlugZap, Car, BookOpenCheck, Leaf, Settings } from "lucide-react";
 import { inNativeApp, openAppSettings } from "../api/nativeApp";
 import { openOffline } from "./SyncBar";
 import { InboxBadge } from "./Inbox";
@@ -94,9 +94,6 @@ export function Sidebar({
   const menu = useResource<Usage>("home:usage", () => homeUsage.get(), { staleMs: 30 * 60_000, persist: true });
   const hiddenIds = new Set(menu.data?.menu_hidden ?? []);
   const removed = useRemoved();
-  // The ones you use most stay in view; the others fold into their group. Null while there isn't enough to go on: all of them show.
-  const used = mostUsed(menu.data ?? null, hiddenIds);
-  const [opened, setOpened] = useState<string[]>([]);
   useEffect(() => {
     onClose();
   }, [location.pathname, onClose]);
@@ -145,25 +142,17 @@ export function Sidebar({
             // 12.19: a page you removed (Sections you use) leaves its section's tabs; a section with none left leaves the menu
             .map((sec) => ({ ...sec, tabs: sec.tabs.filter((t) => !removed.has(t.to) || current?.tab.to === t.to) }))
             .filter((sec) => sec.tabs.length > 0 && (!hiddenIds.has(sec.id) || current?.section.id === sec.id)) }))
-            .filter((g) => g.sections.length > 0).map((g) => {
-            const key = g.heading ?? "top";
-            const folds = used && g.heading ? g.sections.filter((sec) => !used.has(sec.id) && current?.section.id !== sec.id) : [];
-            const isOpen = opened.includes(key);
-            return (
-            <Fragment key={key}>
-              {g.heading && (folds.length > 0
-                ? <button type="button" className="sidebar__fold" aria-expanded={isOpen} title={folds.map((sec) => sec.label).join(", ")} onClick={() => setOpened(isOpen ? opened.filter((x) => x !== key) : [...opened, key])}>
-                    <span>{g.heading}</span><ChevronDown size={15} aria-hidden="true" /></button>
-                : <p className="sidebar__group">{g.heading}</p>)}
-              {g.sections.filter((sec) => isOpen || !folds.includes(sec)).map((sec) => (
+            .filter((g) => g.sections.length > 0).map((g) => (
+            <Fragment key={g.heading ?? "top"}>
+              {g.heading && <p className="sidebar__group">{g.heading}</p>}
+              {g.sections.map((sec) => (
                 <Link key={sec.id} to={sectionHref(sec)} className={`sidebar__link${current?.section.id === sec.id ? " active" : ""}`} aria-current={current?.section.id === sec.id ? "page" : undefined}>
                   <sec.Icon size={19} aria-hidden="true" />
                   <span>{sec.label}</span>
                 </Link>
               ))}
             </Fragment>
-            );
-          })}
+          ))}
           <p className="sidebar__group">More</p>
           <NavLink to="/inbox" className="sidebar__link">
             <Inbox size={19} aria-hidden="true" />

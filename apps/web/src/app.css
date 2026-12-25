@@ -912,11 +912,6 @@ h3.note__heading { font-size: 17px; }
 .hot-day { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 15px; }
 .hot-day li { display: flex; gap: 10px; align-items: flex-start; }
 .hot-day svg { flex: none; margin-top: 2px; color: var(--accent); }
-.sidebar__fold { display: flex; align-items: center; justify-content: space-between; width: calc(100% - 12px); margin: 8px 6px 2px; padding: 8px 6px; border: 0; border-radius: 10px; background: none; cursor: pointer;
-  font-family: inherit; font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
-.sidebar__fold:hover { color: var(--ink); }
-.sidebar__fold svg { transition: transform 0.2s var(--ease); }
-.sidebar__fold[aria-expanded="true"] svg { transform: rotate(180deg); }
 
 /* Training (5.5) */
 .training__weeks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
