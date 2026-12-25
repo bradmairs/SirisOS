@@ -58,6 +58,8 @@ APP_ROUTES = [
     ("GET", "/api/v1/car"),  # app 0.21: a fill-up from the widget or Siri
     ("POST", "/api/v1/car/fills"),
     ("GET", "/api/v1/glance/app"),  # 12.49: the Home Screen and Lock Screen widgets
+    ("POST", "/api/v1/plants/watered"),  # app 0.25: the Plants widget's Watered
+    ("POST", "/api/v1/health/rested"),  # app 0.25: the How rested widget
 ]
 
 

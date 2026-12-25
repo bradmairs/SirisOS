@@ -14,7 +14,7 @@ from tests.test_hub import AUTH
 @pytest.fixture
 def client(monkeypatch, tmp_path):
     monkeypatch.setenv("SIRISOS_DATA_DIR", str(tmp_path))
-    for env in ("SIRISOS_RENEWALS_PATH", "SIRISOS_GLANCE_PATH", "SIRISOS_MIND_PATH", "SIRISOS_GYM_PATH"):
+    for env in ("SIRISOS_RENEWALS_PATH", "SIRISOS_GLANCE_PATH", "SIRISOS_MIND_PATH", "SIRISOS_GYM_PATH", "SIRISOS_TASKS_PATH", "SIRISOS_PLANTS_PATH", "SIRISOS_BINS_PATH"):
         monkeypatch.delenv(env, raising=False)
     return TestClient(app, headers=AUTH)
 
@@ -135,3 +135,58 @@ def test_the_apps_widgets_get_a_week_of_health_the_agenda_habits_and_the_gym_wee
     assert g["habit_list"] == [{"name": "Stretch", "done": False, "streak": 0}]
     assert len(g["gym_week"]["days"]) == 7 and g["gym_week"]["today"] == today.weekday()
     assert g["sleep_goal"] == 8
+
+
+def test_the_apps_widgets_get_tasks_energy_plants_and_bins(client, monkeypatch, tmp_path):
+    """The Tasks, Energy, Plants and Bin night widgets: ids to act on, and nothing made up when a part has nothing."""
+    from app.brief.service import zone
+    from app.health import service as health
+    from app.household import bins
+    from app.plants import service as plants
+    from app.tasks import service as tasks, store
+
+    asked = []
+
+    async def overview(hub, on=None):
+        asked.append(1)
+        return {"readiness": {"score": 74, "band": "good", "drivers": []}, "strain": None,
+                "energy": {"now": 58, "start": 80, "band": "Steady", "summary": "Enough for your planned workout.", "wake": "06:40",
+                           "timeline": [{"time": "06:40", "value": 80}, {"time": "12:00", "value": 58}]}}
+    monkeypatch.setattr(health, "overview", overview)
+
+    g = client.get("/api/v1/glance/app").json()
+    assert g["task_list"] == [] and g["bins"] is None and g["plants"] == {"of": 0, "due": [], "next": None}
+    assert g["energy"] == {"now": 58, "start": 80, "band": "Steady", "summary": "Enough for your planned workout.",
+                           "timeline": [{"time": "06:40", "value": 80}, {"time": "12:00", "value": 58}]}
+    assert g["readiness"] == {"score": 74, "band": "good"} and len(asked) == 1  # both from one ask
+
+    today = tasks.today()
+    store.save(store.TasksDocument(tasks=[
+        store.Task(id="later", title="Someday", due=None, area="personal"),
+        store.Task(id="now", title="Post the parcel", due=today.isoformat(), time="09:00", area="personal"),
+        store.Task(id="late", title="Pay rego", due=(today - timedelta(days=2)).isoformat(), area="personal"),
+        store.Task(id="done", title="Done one", due=today.isoformat(), done_at="2026-01-01T00:00:00+00:00", area="personal"),
+    ]))
+    plants.save(plants.Document(plants=[
+        plants.Plant(id="fern", name="Fern", place="inside", every_days=3, last_watered=(today - timedelta(days=5)).isoformat()),
+        plants.Plant(id="cactus", name="Cactus", place="inside", every_days=20, last_watered=today.isoformat()),
+    ]))
+    local = datetime.now(zone()).date()
+    bins.save([{"kind": "rubbish", "every_weeks": 1, "first": (local + timedelta(days=1)).isoformat()},
+               {"kind": "recycling", "every_weeks": 2, "first": (local + timedelta(days=1)).isoformat()}])
+    g = client.get("/api/v1/glance/app").json()
+    assert g["task_list"] == [
+        {"id": "sirisos:late", "title": "Pay rego", "due": (today - timedelta(days=2)).isoformat(), "time": None, "group": "overdue"},
+        {"id": "sirisos:now", "title": "Post the parcel", "due": today.isoformat(), "time": "09:00", "group": "today"}]
+    assert g["plants"] == {"of": 2, "due": [{"id": "fern", "name": "Fern", "late": 2}], "next": {"name": "Cactus", "days": 20}}
+    assert g["bins"] == {"date": (local + timedelta(days=1)).isoformat(), "days": 1, "kinds": ["rubbish", "recycling"],
+                         "text": "Rubbish and recycling"}
+
+    # The widget's own feed, and Scriptable's, stay as they were for older apps.
+    key = client.post("/api/v1/glance/key").json()["key"]
+    assert not {"energy", "task_list", "plants", "bins"} & set(client.get(f"/api/v1/glance?key={key}").json())
+    # Ticking and watering from a widget: the ids it was given work.
+    assert client.post("/api/v1/tasks/many", json={"ids": ["sirisos:late"], "action": "done"}).status_code == 200
+    assert client.post("/api/v1/plants/watered", json={"ids": ["fern"]}).status_code == 200
+    g = client.get("/api/v1/glance/app").json()
+    assert [t["id"] for t in g["task_list"]] == ["sirisos:now"] and g["plants"]["due"] == []
