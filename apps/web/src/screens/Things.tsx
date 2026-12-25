@@ -10,6 +10,7 @@ import { ReceiptView } from "./ReceiptView";
 import { AddReceipt } from "../components/AddReceipt";
 import { Cards } from "../components/WidgetBoundary";
 import { NotLoaded } from "../components/NotLoaded";
+import { daysAgo, today } from "../lib/day";
 
 const day = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
@@ -46,7 +47,7 @@ function GiveReceipt({ thing, onDone }: { thing: Thing; onDone: () => void }) {
       setBusy(false);
     }
   }
-  const bought = new Date(thing.bought ?? new Date().toISOString().slice(0, 10)).getTime();
+  const bought = new Date(thing.bought ?? today()).getTime();
   const near = [...(data ?? [])].sort((a, b) => Math.abs(new Date(a.added_at).getTime() - bought) - Math.abs(new Date(b.added_at).getTime() - bought)).slice(0, 20);
   return (
     <div className="stack" style={{ gap: 10 }}>
@@ -83,7 +84,7 @@ export function ThingsCard() {
   const [giving, setGiving] = useState<Thing | null>(null);  // 12.54: the thing being given its receipt
   const [form, setForm] = useState({ name: "", brand: "", bought: "", warranty_months: "", manual: "", room: "" });
   const [returning, setReturning] = useState<number | null>(null);
-  const recent = new Date(Date.now() - 60 * 86_400_000).toISOString().slice(0, 10);  // only bought lately: older ones can't go back  // the thing whose return date is being set (8.9)
+  const recent = daysAgo(60);  // only bought lately: older ones can't go back  // the thing whose return date is being set (8.9)
   const [error, setError] = useState<string | null>(null);
 
   async function add(e: FormEvent) {
@@ -215,7 +216,7 @@ export function PeopleCard() {
                 <p style={{ margin: "0 0 4px" }}><strong>Last caught up:</strong> {open.seen}</p>
                 <p style={{ margin: 0 }}><strong>Gift ideas:</strong> {open.ideas.length ? open.ideas.join("; ") : "Nothing in your notes yet. Tell SirisAI what they like."}</p>
                 <button type="button" className="button button--small" style={{ marginTop: 6 }}
-                  onClick={async () => { await people.update(p.id, { last_contact: new Date().toISOString().slice(0, 10) }); setOpen(null); await reload(true); }}>Caught up today</button>
+                  onClick={async () => { await people.update(p.id, { last_contact: today() }); setOpen(null); await reload(true); }}>Caught up today</button>
               </div>
             )}
           </li>

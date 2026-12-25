@@ -23,13 +23,13 @@ def _area(path: str) -> str:
 
 
 def section() -> str:
-    from fastapi.routing import APIRoute
+    from fastapi.routing import APIRoute, iter_route_contexts
 
     from app.entrypoint import app
 
     areas: dict[str, list[tuple[str, str, str]]] = defaultdict(list)
-    for r in app.routes:
-        if not isinstance(r, APIRoute) or not r.include_in_schema:
+    for r in iter_route_contexts(app.routes):
+        if not isinstance(r.original_route, APIRoute) or not r.original_route.include_in_schema:
             continue
         doc = (inspect.getdoc(r.endpoint) or "").split("\n\n")[0].replace("\n", " ").replace("|", "\\|").strip()
         for method in sorted(r.methods - {"HEAD", "OPTIONS"}):

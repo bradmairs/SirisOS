@@ -93,10 +93,16 @@ def in_use(doc: Document, kind: str, day: str) -> str | None:
 
 
 def claim(doc: Document) -> None:
-    """Workouts no pair has go to the one in use since then."""
+    """Workouts no pair has go to the one in use since then. So do a removed pair's, and ones from before a pair was in use
+    (its day was put right), unless you chose the pair yourself."""
     log = load_log()
+    since = {s.id: s.since for s in doc.shoes}
     changed = False
     for w in log.values():
+        if w["shoe"] and (w["shoe"] not in since or (w["date"] < since[w["shoe"]] and not w.get("chosen"))):
+            pair = in_use(doc, w["kind"], w["date"])
+            if pair or w["shoe"] in since:  # a removed pair keeps its distance until another takes it, in case it's brought back
+                w["shoe"], changed = pair, True
         if w["shoe"] is None and not w.get("none") and (pair := in_use(doc, w["kind"], w["date"])):
             w["shoe"] = pair
             changed = True
@@ -153,9 +159,10 @@ def view(doc: Document | None = None) -> dict[str, Any]:
         share = km / s.limit_km
         shoes.append({**s.model_dump(), "km": km, "share": round(share, 3), "left_km": max(0, round(s.limit_km - km)), "workouts": len(mine),
                       "last_on": max((w["date"] for w in mine), default=None), "state": "worn" if share >= 1 else "nearly" if share >= NEARLY else "ok"})
+    here = {s.id for s in doc.shoes}
     recent = sorted(((k, w) for k, w in log.items()), key=lambda kw: (kw[1]["date"], kw[0]), reverse=True)[:20]
     return {"shoes": sorted(shoes, key=lambda s: (bool(s["retired_on"]), not s["worn_for"], -s["km"])),
-            "recent": [{"key": k, **{f: w[f] for f in ("date", "name", "kind", "km", "shoe")}} for k, w in recent], "worn_km": WORN_KM}
+            "recent": [{"key": k, **{f: w[f] for f in ("date", "name", "kind", "km")}, "shoe": w["shoe"] if w["shoe"] in here else None} for k, w in recent], "worn_km": WORN_KM}
 
 
 async def overview(hub: Hub) -> dict[str, Any]:
@@ -172,6 +179,7 @@ def wear(key: str, shoe_id: str | None) -> None:
         find(load(), shoe_id)
     log[key]["shoe"] = shoe_id
     log[key]["none"] = shoe_id is None
+    log[key]["chosen"] = shoe_id is not None
     save_log(log)
 
 

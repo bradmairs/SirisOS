@@ -7,6 +7,7 @@ import { DecimalInput } from "../components/DecimalInput";
 import { Glass } from "../components/Glass";
 import { fmtDay } from "./GymShared";
 import { Cards } from "../components/WidgetBoundary";
+import { today } from "../lib/day";
 
 /** SETSTRA's Progress tab (split out of Gym.tsx in 8.9). */
 
@@ -84,8 +85,8 @@ export const LEVEL_TONE: Record<string, string> = { "starting out": "", beginner
 /** Body measurements against your weight (6.9). */
 export function BodyCard() {
   const res = useResource("gym:body", () => gym.body(), { staleMs: 60_000 });
-  const today = new Date().toISOString().slice(0, 10);
-  const [m, setM] = useState<Measurement>({ date: today });
+  const now = today();
+  const [m, setM] = useState<Measurement>({ date: now });
   const [adding, setAdding] = useState(false);
   const b = res.data;
   const keys: [keyof Measurement, string][] = [["weight", "Weight"], ["body_fat", "Body fat"], ["waist", "Waist"], ["chest", "Chest"], ["hips", "Hips"], ["neck", "Neck"],
@@ -107,7 +108,7 @@ export function BodyCard() {
     const vals = w.map((x) => x.trend ?? x.kg), lo = Math.min(...vals), hi = Math.max(...vals), span = Math.max(0.5, hi - lo);
     return vals.map((v, i) => `${(i / (vals.length - 1)) * 100},${30 - ((v - lo) / span) * 28}`).join(" ");
   })();
-  const save = async () => { await gym.addMeasurement(m); setAdding(false); setM({ date: today }); res.reload?.(true); };
+  const save = async () => { await gym.addMeasurement(m); setAdding(false); setM({ date: today() }); res.reload?.(true); };
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Body">
       <header className="widget__head"><Ruler aria-hidden="true" /><span>Body</span>
@@ -165,7 +166,7 @@ export function PhotosCard() {
   const up = async (f: File | undefined) => {
     if (!f) return;
     setBusy(true);
-    try { await gym.addPhoto(f, new Date().toISOString().slice(0, 10), pose); res.reload?.(true); } finally { setBusy(false); }
+    try { await gym.addPhoto(f, today(), pose); res.reload?.(true); } finally { setBusy(false); }
   };
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Progress photos">

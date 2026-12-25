@@ -108,3 +108,44 @@ def test_one_notification_at_five(world, monkeypatch):
 
 def test_half_a_day_of_forecast_is_not_a_plan():
     assert hot_day.plan(hours()[:27], date(2026, 12, 26), 35) is None
+
+
+def test_a_warm_midnight_isnt_when_to_close_up():
+    """The night before was hot too: 26 at midnight, 18 by five, warm again at nine."""
+    p = hot_day.plan(hours([26, 25, 23, 21, 19, 18, 19, 21, 23, 26, 29, 32, 35, 37, 39, 39, 38, 35, 31, 28, 26, 24, 23, 22]), date(2026, 12, 26), 35)
+    assert p["close_by"] == "09:00"
+
+
+def test_no_run_is_suggested_for_hours_that_have_gone():
+    day = date(2026, 12, 26)
+    assert hot_day.plan(hours(), day, 35)["run"]["start"] == "05:00"
+    later = hot_day.plan(hours(), day, 35, from_hour=9)["run"]
+    assert int(later["start"][:2]) >= 9
+    assert hot_day.plan(hours(), day, 35, from_hour=20)["run"] is None
+
+
+def test_too_hot_all_day_says_the_coolest_it_gets():
+    run = hot_day.plan(hours([30, 30, 30, 30, 30, 29, 31, 33, 35, 36, 37, 38, 39, 40, 41, 41, 40, 39, 38, 36, 34, 33, 32, 31]), date(2026, 12, 26), 35)["run"]
+    assert run["skip"] and run["temp_c"] == 29
+
+
+def test_one_missed_answer_doesnt_hide_the_card(monkeypatch):
+    from app.outdoors import weather
+
+    answers, clock = [{"hours": [1]}, None, {"hours": [2]}, None], [1000.0]
+
+    async def hourly(*_a, **_k):
+        return answers.pop(0)
+
+    monkeypatch.setattr(weather, "hourly", hourly)
+    monkeypatch.setattr(weather.time, "monotonic", lambda: clock[0])
+    kept = weather.Kept(days=3)
+
+    def at(seconds: float):
+        clock[0] = 1000.0 + seconds
+        return asyncio.run(kept.get(None))
+
+    assert at(0) == at(60) == {"hours": [1]}
+    assert at(1801) == {"hours": [1]}  # no answer: the last one stands
+    assert at(1801 + 121) == {"hours": [2]}  # and it asks again in two minutes, not half an hour
+    assert at(1922 + 3 * 3600 + 1) is None  # but not for ever

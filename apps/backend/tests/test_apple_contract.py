@@ -78,7 +78,7 @@ def client(monkeypatch, tmp_path):
 
 
 def test_every_route_the_app_calls_is_still_here():
-    have = {(m, r.path) for r in app.routes for m in getattr(r, "methods", ()) or ()}
+    have = {(method.upper(), path) for path, methods in app.openapi()["paths"].items() for method in methods}
     missing = [route for route in APP_ROUTES if route not in have]
     assert not missing, f"The iPhone app calls these: {missing}"
 
