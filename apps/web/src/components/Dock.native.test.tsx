@@ -57,7 +57,7 @@ describe("the iPhone app's own Liquid Glass tab bar (12.47)", () => {
     expect(document.documentElement.classList.contains("native-tabs")).toBe(false);
   });
 
-  it("says which page it's on, so the app can show its own Tasks there", async () => {
+  it("says which page it's on, so the app knows when you're in a workout", async () => {
     const post = inApp(true);
     show("/tasks?new=1");
     await waitFor(() => expect((last(post) as Sent & { path?: string }).path).toBe("/tasks?new=1"));

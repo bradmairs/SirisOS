@@ -38,6 +38,8 @@ close to them, unless he brings it up himself. Add each round's declined ones he
   keeping blood test results; dinners that use up food; a super tracker; an emergency page.
 - 2026-12-23: loading Home's lower cards only as he scrolls ("load them at once"); a text size setting ("keep it how it is").
 - 2026-12-24, removed because he doesn't want them: off-site (cloud) backup; an outside watchdog (healthchecks.io).
+- 2026-12-25, taken back out after he tried them: a shorter menu that folds away what he uses less; Health and Tasks as the
+  iPhone app's own screens (SirisOS's pages stay).
 
 ## The iPhone and Watch apps (Brad's rule since 2026-12-06)
 

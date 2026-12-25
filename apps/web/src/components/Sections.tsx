@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useRemoved } from "./FeatureTracker";
 import { Link, useLocation, useNavigationType } from "react-router-dom";
-import { usage as homeUsage, type Usage } from "../api/assist";
+import { usage as homeUsage } from "../api/assist";
 import { inPrepFrame } from "../api/prepare";
 import {
   Brain, BriefcaseBusiness, Dumbbell, Footprints, HeartPulse, House, HousePlug, LayoutGrid, ListTodo, MoonStar, Server, Sparkles, Wallet, FileText,
@@ -71,20 +71,6 @@ export function sectionFor(path: string): { section: Section; tab: SectionTab } 
     if (section.also?.includes(path)) return { section, tab: section.tabs[0] };
   }
   return null;
-}
-
-/** How many sections stay in view in the side menu, besides Home. */
-export const MENU_SHOWS = 6;
-const LEARN_DAYS = 7;
-
-/** The sections opened on the most days over the last four weeks. Null until a week has been counted and there are enough. */
-export function mostUsed(u: Usage | null, hidden: Set<string> = new Set(), now: Date = new Date()): Set<string> | null {
-  if (!u?.sections || !u.counting_since || (now.getTime() - new Date(`${u.counting_since}T00:00:00`).getTime()) / 86_400_000 < LEARN_DAYS) return null;
-  const days = (path: string) => u.sections?.[path] ?? 0;
-  const counted = ALL.filter((s) => s.id !== "home" && !hidden.has(s.id))
-    .map((s) => ({ id: s.id, days: Math.max(...[...s.tabs.map((t) => t.to), ...(s.also ?? [])].map(days)) })).filter((s) => s.days > 0);
-  if (counted.length < 3) return null;
-  return new Set(["home", ...counted.sort((a, b) => b.days - a.days).slice(0, MENU_SHOWS).map((s) => s.id)]);
 }
 
 const KEY = "sirisos.section.";
