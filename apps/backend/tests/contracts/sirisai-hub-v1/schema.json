@@ -434,7 +434,7 @@
             }
           ],
           "default": null,
-          "description": "NEXT_VERSION: the score unrounded, before what you logged goes on top",
+          "description": "12.92.0: the score unrounded, before what you logged goes on top",
           "title": "Base"
         },
         "drop": {
@@ -449,7 +449,7 @@
             }
           ],
           "default": null,
-          "description": "NEXT_VERSION: points HRV and resting heart rate already took off",
+          "description": "12.92.0: points HRV and resting heart rate already took off",
           "title": "Drop"
         }
       },
@@ -3584,7 +3584,7 @@
     },
     "LoggedMorning": {
       "additionalProperties": false,
-      "description": "What you logged that bears on one morning's readiness (NEXT_VERSION, app/health/logged.py).",
+      "description": "What you logged that bears on one morning's readiness (12.92.0, app/health/logged.py).",
       "properties": {
         "day": {
           "title": "Day",

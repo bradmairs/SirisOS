@@ -514,7 +514,7 @@ class BriefService:
 
     async def _fresh_readiness(self, hub: Hub, at: datetime, cached: dict[str, Any]) -> dict[str, Any]:
         """12.30: the cached brief reads this morning's readiness again, so it never shows an earlier score than Health does
-        (the night's sleep and overnight HRV often arrive after the brief was built). NEXT_VERSION: once it's kept too, as a
+        (the night's sleep and overnight HRV often arrive after the brief was built). 12.92.0: once it's kept too, as a
         drink, a rating or a symptom logged later moves it."""
         from app.health import service as health_service
 

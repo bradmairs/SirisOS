@@ -651,9 +651,9 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/health/import/test` | Test the sync (6.93): a small Health Auto Export-shaped sample for this hour goes the same way a phone's export would, to SirisAI as a dry run (nothing is kept), and comes back with what it read. |
 | `POST /api/v1/health/log` |  |
 | `POST /api/v1/health/meal` |  |
-| `DELETE /api/v1/health/notes/{note_id}` | NEXT_VERSION: take back a symptom or another health note logged by mistake. |
+| `DELETE /api/v1/health/notes/{note_id}` | 12.92.0: take back a symptom or another health note logged by mistake. |
 | `PUT /api/v1/health/readiness/app` | 12.62: My SETSTRA's kept readiness mornings. SirisAI uses them as they are, so SirisOS shows the very score the app does (they differed by a few points when each worked it out from its own copy of Apple Health). |
-| `GET /api/v1/health/readiness/logged` | NEXT_VERSION: what you logged that counts in readiness, by morning: drinks the evening before, how rested you felt, and how far a symptom holds the score (never its words). My SETSTRA puts it on its own mornings, so the two agree. |
+| `GET /api/v1/health/readiness/logged` | 12.92.0: what you logged that counts in readiness, by morning: drinks the evening before, how rested you felt, and how far a symptom holds the score (never its words). My SETSTRA puts it on its own mornings, so the two agree. |
 | `GET /api/v1/health/report` |  |
 | `GET /api/v1/health/rested` | 12.51: today's "how rested?" rating, or null: what Home's morning question goes on. It used to wait for the whole Health overview, the slowest thing SirisOS asks SirisAI for, and when that was slow or came back without the sleep plan the question never showed. This is one day of the daily records: a quick read. |
 | `POST /api/v1/health/rested` | This morning's "how rested do you feel?" (1-5, 20% a step). |
