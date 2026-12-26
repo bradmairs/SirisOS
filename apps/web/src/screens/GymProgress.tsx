@@ -79,7 +79,7 @@ export function MuscleTrendsCard() {
   );
 }
 
-/** As it's shown (NEXT_VERSION): one figure for both arms, forearms, thighs or calves is the left's and the right's, wherever that side
+/** As it's shown (12.93.1): one figure for both arms, forearms, thighs or calves is the left's and the right's, wherever that side
  *  wasn't measured itself. With both sides measured too, it stays. */
 export function bySide(m: Measurement): Measurement {
   const out = { ...m };

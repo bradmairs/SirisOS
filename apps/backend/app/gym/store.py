@@ -260,7 +260,7 @@ class Measurement(BaseModel):
     note: str = Field(default="", max_length=200)
 
     def by_side(self) -> "Measurement":
-        """As it's shown (NEXT_VERSION): one figure for both arms, forearms, thighs or calves is the left's and the right's,
+        """As it's shown (12.93.1): one figure for both arms, forearms, thighs or calves is the left's and the right's,
         wherever that side wasn't measured itself. With both sides measured too, it stays. What's kept doesn't change."""
         change: dict[str, float | None] = {}
         for part in ("arm", "forearm", "thigh", "calf"):
