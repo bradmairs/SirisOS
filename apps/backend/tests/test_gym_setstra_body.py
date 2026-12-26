@@ -63,3 +63,18 @@ def test_measurements_in_inches_is_kept(client):
     out = client.put("/api/v1/gym/setstra/app", headers=AUTH, json={"length": "cm"}).json()
     assert out["settings"]["length"] == "cm"
     assert client.put("/api/v1/gym/setstra/app", headers=AUTH, json={"length": "feet"}).status_code == 422
+
+
+MORE = {"shoulders": 124, "forearm": 32, "left_forearm": 31.5, "right_forearm": 32}
+
+
+def test_shoulders_and_forearms_are_kept_and_an_older_app_doesnt_lose_them(client):
+    assert sync(client, measurements=[{"id": "a", "date": "2026-12-20", "waist": 84, **MORE}])["skipped"] == []
+    assert {k: exported(client)["measurements"][0][k] for k in MORE} == MORE
+    sync(client, measurements=[{"id": "a", "date": "2026-12-20", "waist": 83, **SIDES}])  # an app that doesn't know them
+    m = exported(client)["measurements"][0]
+    assert {k: m[k] for k in MORE} == MORE and m["waist"] == 83
+    sync(client, measurements=[{"id": "a", "date": "2026-12-20", "waist": 83, "shoulders": None}])  # cleared in the app
+    m = exported(client)["measurements"][0]
+    assert m["shoulders"] is None and m["forearm"] == 32
+    assert sync(client, body_goals={"shoulders": {"target": 126, "set": "2026-12-20"}})["skipped"] == []

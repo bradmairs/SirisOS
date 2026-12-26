@@ -111,6 +111,9 @@ const SHOTS = [
   { name: "cron-add-server", at: "/cron", card: "Add a server", before: (page) => page.getByRole("button", { name: "Add a server" }).click(), api: { "/api/v1/cron": { available: true, at: null, cached: false, two_factor: true,
     hosts: [{ host: "me@server.test", hostname: "server", reachable: true, jobs: [] }] } } },
   { name: "every-notification", at: "/inbox", card: "Every notification", before: openNotifications, api: { "/api/v1/push/smart": everyKind } },
+  { name: "shoulders-forearms", at: "/gym?view=progress", card: "Body", now: "2026-11-21T09:00:00", api: { "/api/v1/gym/body": { photos: [], weight: [], goals: {}, measurements: [
+    { id: "a", date: "2026-08-01", waist: 88, chest: 104, shoulders: 121, left_arm: 37, right_arm: 37.5, left_forearm: 30.5, right_forearm: 31 },
+    { id: "b", date: "2026-11-01", waist: 84.5, chest: 106, shoulders: 124, left_arm: 38, right_arm: 38.5, left_forearm: 31.5, right_forearm: 32 }] } } },
   { name: "reminders-tasks", at: "/tasks", card: "Today", now: "2026-11-24T09:00:00", api: remindersApi(false) },
   { name: "reminders-move", at: "/tasks", card: "Moved to Apple Reminders", now: "2026-11-24T09:00:00", api: remindersApi(true), before: (page) => page.getByRole("button", { name: "Check each one" }).click() },
 ];

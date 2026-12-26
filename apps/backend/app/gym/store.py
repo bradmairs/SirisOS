@@ -252,12 +252,18 @@ class Measurement(BaseModel):
     right_thigh: float | None = Field(default=None, gt=0, le=150)
     left_calf: float | None = Field(default=None, gt=0, le=100)
     right_calf: float | None = Field(default=None, gt=0, le=100)
+    # NEXT_VERSION: from My SETSTRA too. A file can have one figure for both forearms, kept as it is.
+    shoulders: float | None = Field(default=None, gt=0, le=300)
+    forearm: float | None = Field(default=None, gt=0, le=100)
+    left_forearm: float | None = Field(default=None, gt=0, le=100)
+    right_forearm: float | None = Field(default=None, gt=0, le=100)
     note: str = Field(default="", max_length=200)
 
 
 # What a measurement can hold (12.77.0), in the order it's shown, with its unit.
-BODY_PARTS = {"weight": "kg", "body_fat": "%", "neck": "cm", "chest": "cm", "waist": "cm", "hips": "cm", "arm": "cm", "left_arm": "cm",
-              "right_arm": "cm", "thigh": "cm", "left_thigh": "cm", "right_thigh": "cm", "calf": "cm", "left_calf": "cm", "right_calf": "cm"}
+BODY_PARTS = {"weight": "kg", "body_fat": "%", "neck": "cm", "shoulders": "cm", "chest": "cm", "waist": "cm", "hips": "cm", "arm": "cm",
+              "left_arm": "cm", "right_arm": "cm", "forearm": "cm", "left_forearm": "cm", "right_forearm": "cm",
+              "thigh": "cm", "left_thigh": "cm", "right_thigh": "cm", "calf": "cm", "left_calf": "cm", "right_calf": "cm"}
 
 
 class BodyGoal(BaseModel):
