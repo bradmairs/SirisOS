@@ -18,9 +18,18 @@ self.addEventListener("activate", (event) =>
     caches
       .keys()
       .then((keys) => Promise.all(keys.filter((k) => k.startsWith("sirisos-shell-") && k !== SHELL).map((k) => caches.delete(k))))
+      .then(() => caches.open(SHELL))
+      // NEXT_VERSION: a kept copy that isn't the app (the server's check, from reloading /health) goes.
+      .then((c) => c.match("/").then((kept) => (kept && !isPage(kept) ? c.delete("/") : undefined)))
+      .catch(() => undefined)
       .then(() => self.clients.claim()),
   ),
 );
+
+/** The app's own page, not a file or an answer from the server that was opened by its address. */
+const isPage = (response) => (response.headers.get("content-type") || "").startsWith("text/html");
+/** Pages the server makes itself: the offline copy is never one of these. */
+const NOT_THE_APP = /^\/(docs|redoc)(\/|$)/;
 
 async function trim(cache) {
   const keys = (await cache.keys()).filter((r) => new URL(r.url).pathname.startsWith("/assets/"));
@@ -38,7 +47,10 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response.ok) caches.open(SHELL).then((c) => c.put("/", response.clone()));
+          if (response.ok && isPage(response) && !NOT_THE_APP.test(url.pathname)) {
+            const copy = response.clone();  // now: once the page has started reading it, it can't be copied
+            caches.open(SHELL).then((c) => c.put("/", copy)).catch(() => undefined);
+          }
           return response;
         })
         .catch(() => caches.open(SHELL).then((c) => c.match("/")).then((r) => r || Response.error())),
