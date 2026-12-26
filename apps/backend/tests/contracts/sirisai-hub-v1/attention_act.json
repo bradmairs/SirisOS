@@ -24,8 +24,8 @@
     ],
     "status": "done",
     "outcome": "Approved and ran home_assistant_call_service_fake",
-    "created_at": "2026-11-05T20:14:40.827845+00:00",
-    "updated_at": "2026-11-05T20:14:40.876936+00:00"
+    "created_at": "2026-12-26T04:41:42.004943+00:00",
+    "updated_at": "2026-12-26T04:41:42.046203+00:00"
   },
   "result": {
     "ok": true

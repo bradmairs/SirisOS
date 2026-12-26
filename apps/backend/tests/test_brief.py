@@ -394,14 +394,14 @@ def test_status_and_dismiss_endpoints(client, ai, monkeypatch) -> None:
     assert client.get("/api/v1/brief/status", headers=AUTH).json()["show"] is False
 
 
-def test_a_cached_brief_reads_readiness_again_until_the_morning_is_kept(client, ai, monkeypatch) -> None:
-    """12.30: the night's sleep and overnight HRV often arrive after the brief is built, so until the score is kept
-    (locked) the cached brief reads it again and matches Health."""
+def test_a_cached_brief_reads_readiness_again_so_it_matches_health(client, ai, monkeypatch) -> None:
+    """12.30: the night's sleep and overnight HRV often arrive after the brief is built, so the cached brief reads the score
+    again and matches Health. Once it's kept (locked) too: a drink or a symptom logged later moves it."""
     from app.health import service as health_service
 
     scores = iter([{"score": 48, "band": "Recover", "advice": "Go easy.", "locked": False},
                    {"score": 71, "band": "Primed", "advice": "Push.", "locked": True},
-                   {"score": 99, "band": "Primed", "advice": "Never read.", "locked": True}])
+                   {"score": 40, "band": "Recover", "advice": "Rest.", "locked": True}])
 
     async def today(_hub):
         return {"readiness": next(scores), "energy": None}
@@ -412,6 +412,6 @@ def test_a_cached_brief_reads_readiness_again_until_the_morning_is_kept(client, 
     second = client.get("/api/v1/brief", headers=AUTH).json()
     assert second["readiness"]["score"] == 71 and second["headline"][0].startswith("Readiness 71, primed")
     assert sum(1 for line in second["headline"] if line.startswith("Readiness ")) == 1
-    third = client.get("/api/v1/brief", headers=AUTH).json()  # kept: the cache stands
-    assert third["readiness"]["score"] == 71
+    third = client.get("/api/v1/brief", headers=AUTH).json()  # a fever logged at noon
+    assert third["readiness"]["score"] == 40 and third["headline"][0].startswith("Readiness 40, recover")
     assert ai.tools["weather_forecast"] == 1

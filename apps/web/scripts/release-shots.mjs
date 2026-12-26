@@ -84,6 +84,15 @@ const SHOTS = [
   { name: "ups", at: "/status", card: "UPS", api: { "/api/v1/ups": { set_up: true, host: "192.0.2.20", answering: true, error: null, at: "2026-12-24T08:00:00+00:00", cut: null, listening: ["192.0.2.20", "192.0.2.10"],
     now: { state: "mains", low: false, charging: false, replace_battery: false, overloaded: false, model: "Sample UPS 900", charge: 100, minutes_left: 46, load: 11, watts: 50, volts: 235 },
     cuts: [{ start: "2026-12-12T09:14:00+00:00", minutes: 12, charge: 71 }, { start: "2026-11-03T16:40:00+00:00", minutes: 1, charge: 98 }] } } },
+  { name: "readiness-by-what-you-log", at: "/health", card: "Readiness today", api: { "/api/v1/health": (() => {
+    const sample = FIXTURES.find(([p]) => p === "/api/v1/health")[1];
+    const part = (key, label, score, text) => ({ key, label, unit: "", value: null, baseline: null, score, text });
+    return { ...sample, readiness: { ...sample.readiness, score: 63, band: "Steady", early: false, locked: true, advice: "Train as planned, but keep the hard efforts measured.", contributors: [
+      part("rested", "How rested you feel", 30, "You felt 2 out of 5 rested"), part("alcohol", "Alcohol", 50, "3 drinks the evening before: 10 points off"),
+      part("heart_rate_variability", "Overnight HRV", 60, "Overnight HRV 61 ms, around your usual 61"), part("hrv_trend", "HRV this week", 66, "7-day HRV 62 ms, around your usual 61"),
+      part("sleep_quality", "Restful sleep", 79, "Awake for 32 min, woke 2 times, 1.1 h of deep sleep, usually 1.2"), part("sleep_hours", "Sleep", 93, "Slept 7.3 h of your 7.5 h target"),
+      part("load", "Recent training", 100, "The last three days' training was about your usual")] } };
+  })() } },
   { name: "what-woke-you", at: "/health?view=sleep", card: "What woke you", now: "2026-11-20T09:00:00" },
   { name: "plant-check-up", at: "/plants", card: "Check-up", before: (page) => page.getByRole("button", { name: "Edit Lemon tree" }).click(), api: { "/api/v1/plants": (() => {
     const sample = FIXTURES.find(([p]) => p === "/api/v1/plants")[1];

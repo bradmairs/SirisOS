@@ -434,7 +434,7 @@ class BriefService:
             if not fresh and self._cache and self._cache[1] == at.date().isoformat() \
                     and time.monotonic() - self._cache[0] < CACHE_SECONDS:
                 cached = self._cache[2]
-                if not cached.get("guest_mode") and not (cached.get("readiness") or {}).get("locked"):
+                if not cached.get("guest_mode"):
                     cached = await self._fresh_readiness(hub, at, cached)
                 return {**cached, "status": status(at)}
             failed: list[str] = []
@@ -513,8 +513,9 @@ class BriefService:
 
 
     async def _fresh_readiness(self, hub: Hub, at: datetime, cached: dict[str, Any]) -> dict[str, Any]:
-        """12.30: until this morning's readiness is kept (locked), the cached brief reads it again, so it never shows an
-        earlier score than Health does (the night's sleep and overnight HRV often arrive after the brief was built)."""
+        """12.30: the cached brief reads this morning's readiness again, so it never shows an earlier score than Health does
+        (the night's sleep and overnight HRV often arrive after the brief was built). NEXT_VERSION: once it's kept too, as a
+        drink, a rating or a symptom logged later moves it."""
         from app.health import service as health_service
 
         try:

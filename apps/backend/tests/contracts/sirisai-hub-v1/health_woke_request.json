@@ -1,0 +1,9 @@
+{
+  "temperature": [
+    "sensor.bedroom_temperature"
+  ],
+  "noise": [
+    "sensor.bedroom_sound"
+  ],
+  "movement": []
+}

@@ -1,0 +1,12 @@
+{
+  "guest_mode": false,
+  "days": [
+    {
+      "day": "2026-12-26",
+      "drinks": 2.0,
+      "rested": 4,
+      "cap": 60,
+      "tagged": false
+    }
+  ]
+}

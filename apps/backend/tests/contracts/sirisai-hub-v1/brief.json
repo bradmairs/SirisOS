@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-19T09:16:42.945064+00:00",
+  "generated_at": "2026-12-26T04:41:42.017500+00:00",
   "guest_mode": false,
   "hidden": [],
   "weather": {
@@ -98,11 +98,13 @@
   ],
   "energy": {
     "configured": true,
-    "cheap_now": false,
-    "reasons": [],
+    "cheap_now": true,
+    "reasons": [
+      "inside the cheap window 00:00-06:00"
+    ],
     "solar_watts": null,
     "price": null,
-    "next_cheap_window": "2026-11-20T00:00:00+00:00",
+    "next_cheap_window": null,
     "waiting_jobs": 0
   },
   "brain": {
