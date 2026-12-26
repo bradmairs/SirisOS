@@ -1085,7 +1085,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/siris-projects/{title}` |  |
 | `POST /api/v1/siris-projects/{title}/done` |  |
 | `POST /api/v1/siris-projects/{title}/restore` |  |
-| `POST /api/v1/siris-projects/{title}/tasks` | Plain words like the Tasks screen ("send levels friday"); it's put in the project here, in SirisOS only (NEXT_VERSION; its name used to go in the notes, which Reminders would show). |
+| `POST /api/v1/siris-projects/{title}/tasks` | Plain words like the Tasks screen ("send levels friday"); it's put in the project here, in SirisOS only (12.91.0; its name used to go in the notes, which Reminders would show). |
 
 ### `/api/v1/site-visit`
 

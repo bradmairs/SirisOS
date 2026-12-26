@@ -395,7 +395,7 @@ def undo(change_id: str) -> dict[str, Any]:
         _revert(doc, json.loads(r["place"]), json.loads(r["before"] or "null"), json.loads(r["after"] or "null"))
     before = [t.get("id") for t in (json_store.read(path, {}) or {}).get("tasks") or []] if file == "tasks.json" else []
     json_store.write(path, doc)
-    if before:  # NEXT_VERSION: an added task taken back leaves Apple Reminders too
+    if before:  # 12.91.0: an added task taken back leaves Apple Reminders too
         from app.tasks import reminders
 
         left = {t.get("id") for t in doc.get("tasks") or []}

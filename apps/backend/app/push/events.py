@@ -364,7 +364,7 @@ async def dinner(hub: Any, local: datetime) -> list[dict[str, Any]]:
 
 async def tasks_today(hub: Any, local: datetime) -> list[dict[str, Any]]:
     """In the morning: what's due today with no time of its own (one with a time has its own notification), and that Apple
-    Reminders won't tell you about itself (NEXT_VERSION)."""
+    Reminders won't tell you about itself (12.91.0)."""
     key = f"today-tasks:{local.date()}"
     if not 7 <= local.hour < 11 or _sent(key):
         return []

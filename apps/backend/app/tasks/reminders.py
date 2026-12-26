@@ -1,4 +1,4 @@
-"""Apple Reminders as the one task list (NEXT_VERSION).
+"""Apple Reminders as the one task list (12.91.0).
 
 Only the iPhone can read and change Reminders, so the SirisOS app does it: it sends everything in Reminders
 (`sync`), gets back what to change there, does it, and sends everything again, until there's nothing left to do. SirisOS's

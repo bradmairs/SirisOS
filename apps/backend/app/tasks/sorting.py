@@ -1,4 +1,4 @@
-"""Tasks into your projects (NEXT_VERSION), in SirisOS only: nothing here is ever sent to Apple Reminders.
+"""Tasks into your projects (12.91.0), in SirisOS only: nothing here is ever sent to Apple Reminders.
 
 A task goes in a project when, in this order:
 1. you put it there (or took it out): never changed after that;

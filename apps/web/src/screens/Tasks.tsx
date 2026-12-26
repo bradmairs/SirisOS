@@ -156,7 +156,7 @@ function Group({ label, late, items, onChanged, picking, projects }: { label: st
 
 type By = "day" | "list" | "project";
 
-/** NEXT_VERSION: the same tasks by day, by their Apple Reminders list, or by project. */
+/** 12.91.0: the same tasks by day, by their Apple Reminders list, or by project. */
 function grouped(data: TaskList, by: By): { key: string; label: string; late?: boolean; items: TaskItem[] }[] {
   if (by === "day") return ORDER.filter((g) => data.counts[g] > 0).map((g) => ({ key: g, label: GROUP_LABEL[g], late: g === "overdue", items: data.groups[g] }));
   const none = by === "list" ? "On its way to Reminders" : "No project";
@@ -168,7 +168,7 @@ function grouped(data: TaskList, by: By): { key: string; label: string; late?: b
   return [...found].sort(([a], [b]) => Number(a === none) - Number(b === none) || a.localeCompare(b)).map(([label, items]) => ({ key: label, label, items }));
 }
 
-/** The things to get done (2.9): Apple Reminders once the iPhone app is connected (NEXT_VERSION), SirisOS's own list until then. */
+/** The things to get done (2.9): Apple Reminders once the iPhone app is connected (12.91.0), SirisOS's own list until then. */
 /** Today on this device, as YYYY-MM-DD. */
 function localToday(): string {
   const d = new Date();

@@ -2091,7 +2091,7 @@ textarea.field.cron-mono { height: auto; padding: 10px 12px; resize: vertical; l
 .server-buttons__waiting { flex: 1 0 100%; display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .server-buttons__waiting .button { margin-left: auto; }
 
-/* NEXT_VERSION: tasks and Apple Reminders */
+/* 12.91.0: tasks and Apple Reminders */
 .task-sync { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0; font-size: 13px; }
 .task-sync .link-button { margin-left: auto; font-size: 13px; }
 .task-views { display: flex; flex-wrap: wrap; gap: 6px; }

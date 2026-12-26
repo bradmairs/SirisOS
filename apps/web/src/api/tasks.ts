@@ -19,10 +19,10 @@ export interface TaskItem {
   /** Work or personal (4.9): set on the task, else guessed from its words (`area_set` false). */
   area?: "work" | "personal";
   area_set?: boolean;
-  /** NEXT_VERSION: the Siris project it's in, in SirisOS only (`project_set`: you put it there, or took it out). */
+  /** 12.91.0: the Siris project it's in, in SirisOS only (`project_set`: you put it there, or took it out). */
   project?: string | null;
   project_set?: boolean;
-  /** NEXT_VERSION: its list in Apple Reminders, a repeat only Reminders can work out ("Every 3 months"), and whether what
+  /** 12.91.0: its list in Apple Reminders, a repeat only Reminders can work out ("Every 3 months"), and whether what
    *  changed here is still on its way there. */
   list?: string | null;
   repeat_words?: string | null;
@@ -36,11 +36,11 @@ export interface TaskList {
   /** 9.51: work tasks left out because it's the weekend, and whether it is. */
   hidden_work?: number;
   weekend?: boolean;
-  /** NEXT_VERSION: this list is Apple Reminders. */
+  /** 12.91.0: this list is Apple Reminders. */
   reminders?: boolean;
 }
 
-/** NEXT_VERSION: Apple Reminders as the task list, synced by the iPhone app. */
+/** 12.91.0: Apple Reminders as the task list, synced by the iPhone app. */
 export interface RemindersStatus {
   state: "new" | "on" | "undoing" | "off";
   last_sync: string | null;

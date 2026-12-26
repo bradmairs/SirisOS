@@ -79,7 +79,7 @@ export function onNativeTab(handler: (to: string) => void): () => void {
   return () => { if (w.sirisosTab === listener) delete w.sirisosTab; };
 }
 
-/** NEXT_VERSION: tasks changed here, so the app takes it to Apple Reminders now (app 0.28; an older one ignores it). A few
+/** 12.91.0: tasks changed here, so the app takes it to Apple Reminders now (app 0.28; an older one ignores it). A few
  *  changes together go as one. */
 let telling: number | undefined;
 export function tellTasksChanged(wait = 1200): void {

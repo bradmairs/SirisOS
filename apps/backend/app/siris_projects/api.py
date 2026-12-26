@@ -86,7 +86,7 @@ async def finish(title: str, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
 @router.post("/{title}/tasks")
 def add_task(title: str, body: NewTask) -> dict[str, Any]:
     """Plain words like the Tasks screen ("send levels friday"); it's put in
-    the project here, in SirisOS only (NEXT_VERSION; its name used to go in the notes, which Reminders would show)."""
+    the project here, in SirisOS only (12.91.0; its name used to go in the notes, which Reminders would show)."""
     if not body.text.strip():
         raise HTTPException(status_code=422, detail="Give the task a title.")
     task = tasks.due_today_unless_said(tasks.parse(body.text))

@@ -10,7 +10,7 @@ import { useShowMore } from "../components/ShowMore";
 const HOW = { moved: "Copied into Reminders", there: "Was there already", done: "Done", deleted: "Deleted since", waiting: "On its way", missing: "Not found" } as const;
 const s = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-/** NEXT_VERSION: Apple Reminders on the Tasks page: how the move went (and undoing it), what's still on its way, and
+/** 12.91.0: Apple Reminders on the Tasks page: how the move went (and undoing it), what's still on its way, and
  *  anything that needs you. When all's well it's one quiet line. */
 export function RemindersCard({ onChanged }: { onChanged: () => void }) {
   const res = useResource<RemindersStatus>("tasks:reminders", () => reminders.status(), { staleMs: 15_000, persist: true });

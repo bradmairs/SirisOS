@@ -3,7 +3,7 @@ added on the Tasks screen, by the wrap-up's top 3, by voice or by "remind me
 to…" in quick capture, with a due date, an optional time and a repeat. A
 repeating task moves to its next date when ticked.
 
-Since NEXT_VERSION the list is Apple Reminders, once the iPhone app is allowed to use it (reminders.py): what's here is a
+Since 12.91.0 the list is Apple Reminders, once the iPhone app is allowed to use it (reminders.py): what's here is a
 copy that goes both ways. It never mirrors the open `- [ ]` tasks in Siris notes or SirisAI's reminders. A project's page still shows
 its note's own tasks, and ticking one there (`siris:` ids) ticks it in the
 note. Each task comes back in one of these groups: overdue, today, this
@@ -368,7 +368,7 @@ def snooze_target(when: str, on: date | None = None) -> date:
 
 def due_now(now: datetime | None = None) -> list[store.Task]:
     """SirisOS tasks whose time has come and that haven't been notified yet (for push). Not ones whose time is in Apple
-    Reminders: it gives the alert (NEXT_VERSION)."""
+    Reminders: it gives the alert (12.91.0)."""
     now = (now or datetime.now(zone())).astimezone(zone())
     out = []
     apple = reminders.loaded()

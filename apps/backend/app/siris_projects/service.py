@@ -6,7 +6,7 @@ project (`/siris/brain/projects`), what's due and what's gone quiet
 SirisOS can find about it everywhere else, by its name and aliases:
 
 - the note itself: what it's about, its links and what links to it
-- open tasks: the note's own, plus SirisOS tasks (Apple Reminders since NEXT_VERSION) put in the project or that name it
+- open tasks: the note's own, plus SirisOS tasks (Apple Reminders since 12.91.0) put in the project or that name it
 - calendar: events in the last fortnight and next month that name it
 
 Only personal projects and the home lab (4.4): work ones are left out, i.e.

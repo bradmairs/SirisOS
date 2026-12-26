@@ -172,7 +172,7 @@ WHY = {
 
 
 def wake(device_token: str, env: str) -> bool:
-    """Ask iOS to run the app for a moment, with nothing shown (NEXT_VERSION: tasks waiting for Reminders). iOS decides."""
+    """Ask iOS to run the app for a moment, with nothing shown (12.91.0: tasks waiting for Reminders). iOS decides."""
     try:
         r = _client(env if env in HOSTS else "production").post(
             f"/3/device/{device_token}", json={"aps": {"content-available": 1}, "sync": "reminders"},

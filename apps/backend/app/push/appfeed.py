@@ -154,7 +154,7 @@ def test(device: str) -> dict[str, Any]:
 
 
 def wake(device: str) -> bool:
-    """NEXT_VERSION: run the app quietly on this phone, when Apple's push is set up."""
+    """12.91.0: run the app quietly on this phone, when Apple's push is set up."""
     from app.push import apns
 
     entry = _load()["devices"].get(device) or {}

@@ -114,7 +114,7 @@ async def home_list_done(entity_id: str, body: ListItemIn, hub: Hub = Depends(ge
         raise HTTPException(status_code=exc.status, detail=str(exc)) from None
 
 
-# -- Apple Reminders (NEXT_VERSION) ----------------------------------------------------------------------------------
+# -- Apple Reminders (12.91.0) ----------------------------------------------------------------------------------
 
 
 def _phone(authorization: str | None = Header(default=None)) -> str:
