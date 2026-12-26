@@ -56,6 +56,28 @@ describe("<HealthScreen />", () => {
     expect(screen.queryByText(/on stress/)).not.toBeInTheDocument();
   });
 
+  it("says what you logged did to readiness, and takes back a drink or a note logged by mistake", async () => {
+    signIn();
+    clearResources();
+    const sent: [string, string, unknown][] = [];
+    const contributors = [{ key: "alcohol", label: "Alcohol", unit: "drinks", value: 2, baseline: null, score: 70, points: -6, text: "2 drinks the evening before: 6 points off" }, ...data.readiness!.contributors];
+    const logged = { water_ml: null, caffeine_mg: null, alcohol_drinks: 2, mood: null, notes: [{ id: 7, day: "2026-12-25", kind: "symptom", text: "Sore throat" }] };
+    mockFetch({
+      "/api/v1/health/notes/7": (_url: string, init?: RequestInit) => { sent.push([init?.method ?? "GET", "note", null]); return jsonResponse({ removed: 7 }); },
+      "/api/v1/health/log": (_url: string, init?: RequestInit) => { sent.push([init?.method ?? "GET", "log", JSON.parse(String(init?.body))]); return jsonResponse({ logged: {} }); },
+      "/api/v1/health": () => jsonResponse({ ...data, logged, readiness: { ...data.readiness, contributors } }),
+    });
+    const user = userEvent.setup();
+    render(<MemoryRouter><HealthScreen /></MemoryRouter>);
+    expect(await screen.findByText("2 drinks the evening before: 6 points off")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Log" }));
+    await user.click(await screen.findByRole("button", { name: "Take a drink back" }));
+    expect(await screen.findByText("Took a drink back")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Remove: Sore throat" }));
+    expect(await screen.findByText("Removed")).toBeInTheDocument();
+    expect(sent).toEqual([["POST", "log", { kind: "alcohol", amount: -1, text: "" }], ["DELETE", "note", null]]);
+  });
+
   it("5.8: warns of illness, shows bedtime, weight, insights and goals, and logs and exports through SirisAI", async () => {
     signIn();
     clearResources();

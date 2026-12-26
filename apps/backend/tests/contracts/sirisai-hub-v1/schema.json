@@ -174,8 +174,20 @@
     "health_tags_list_request": {
       "$ref": "#/$defs/SleepTagsListChange"
     },
+    "health_woke": {
+      "$ref": "#/$defs/WhatWokeYou"
+    },
+    "health_woke_request": {
+      "$ref": "#/$defs/WokeSensors"
+    },
     "health_readiness_app": {
       "$ref": "#/$defs/AppReadinessKept"
+    },
+    "health_readiness_logged": {
+      "$ref": "#/$defs/LoggedMornings"
+    },
+    "health_note_removed": {
+      "$ref": "#/$defs/HealthNoteRemoved"
     },
     "controls": {
       "$ref": "#/$defs/Controls"
@@ -409,6 +421,36 @@
           "maxItems": 6,
           "title": "Flags",
           "type": "array"
+        },
+        "base": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "NEXT_VERSION: the score unrounded, before what you logged goes on top",
+          "title": "Base"
+        },
+        "drop": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "NEXT_VERSION: points HRV and resting heart rate already took off",
+          "title": "Drop"
         }
       },
       "required": [
@@ -2507,6 +2549,32 @@
       "title": "HealthMetric",
       "type": "object"
     },
+    "HealthNoteRemoved": {
+      "additionalProperties": false,
+      "properties": {
+        "guest_mode": {
+          "title": "Guest Mode",
+          "type": "boolean"
+        },
+        "removed": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Removed"
+        }
+      },
+      "required": [
+        "guest_mode"
+      ],
+      "title": "HealthNoteRemoved",
+      "type": "object"
+    },
     "HealthOverview": {
       "additionalProperties": false,
       "description": "Everything the Health section shows (SirisAI 3.51; SirisOS 5.8 reads it\ninstead of keeping its own store). The sections are open objects so they\ncan grow without a v2; see app/health/overview.py and scores.py.",
@@ -3512,6 +3580,87 @@
         "summary"
       ],
       "title": "ListItem",
+      "type": "object"
+    },
+    "LoggedMorning": {
+      "additionalProperties": false,
+      "description": "What you logged that bears on one morning's readiness (NEXT_VERSION, app/health/logged.py).",
+      "properties": {
+        "day": {
+          "title": "Day",
+          "type": "string"
+        },
+        "drinks": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Drinks the day and evening before, and after midnight; null with none logged",
+          "title": "Drinks"
+        },
+        "rested": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How rested you feel, 1 to 5",
+          "title": "Rested"
+        },
+        "cap": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The most readiness can be, from a symptom you logged",
+          "title": "Cap"
+        },
+        "tagged": {
+          "default": false,
+          "description": "The Alcohol tag with no number of drinks, so `drinks` is what it counts as",
+          "title": "Tagged",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "day"
+      ],
+      "title": "LoggedMorning",
+      "type": "object"
+    },
+    "LoggedMornings": {
+      "additionalProperties": false,
+      "properties": {
+        "guest_mode": {
+          "title": "Guest Mode",
+          "type": "boolean"
+        },
+        "days": {
+          "items": {
+            "$ref": "#/$defs/LoggedMorning"
+          },
+          "title": "Days",
+          "type": "array"
+        }
+      },
+      "required": [
+        "guest_mode"
+      ],
+      "title": "LoggedMornings",
       "type": "object"
     },
     "Network": {
@@ -5084,8 +5233,21 @@
             }
           ],
           "default": null,
-          "description": "[{key, label, on, source: you|apple_health|null, front, auto}]: front is shown before opening the rest (4.72), auto can be filled in from Apple Health",
+          "description": "[{key, label, on, source: you|apple_health|null, front, auto, night}]: front is shown before opening the rest (4.72), auto can be filled in from Apple Health, night is about the night that followed (4.82.0)",
           "title": "Tags"
+        },
+        "night": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How broken that night was, in a line (4.82.0): wake-ups, the longest and the time awake",
+          "title": "Night"
         },
         "suggest": {
           "anyOf": [
@@ -5929,6 +6091,128 @@
       "title": "WeatherNow",
       "type": "object"
     },
+    "WhatWokeYou": {
+      "additionalProperties": false,
+      "description": "Your wake-ups against the bedroom's temperature, noise and movement (4.84.0, app/health/woke.py).",
+      "properties": {
+        "guest_mode": {
+          "title": "Guest Mode",
+          "type": "boolean"
+        },
+        "available": {
+          "default": false,
+          "description": "Home Assistant answered",
+          "title": "Available",
+          "type": "boolean"
+        },
+        "sensors": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WokeSensors"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "chosen": {
+          "default": false,
+          "description": "You chose the sensors; false means they were found by name",
+          "title": "Chosen",
+          "type": "boolean"
+        },
+        "choices": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "items": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "temperature, noise and movement: [{id, name}], the bedroom's first",
+          "title": "Choices"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Text"
+        },
+        "causes": {
+          "anyOf": [
+            {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "[{kind, title, likely, enough, hits, of, text}], the likeliest first",
+          "title": "Causes"
+        },
+        "nights": {
+          "default": 0,
+          "title": "Nights",
+          "type": "integer"
+        },
+        "wakeups": {
+          "default": 0,
+          "title": "Wakeups",
+          "type": "integer"
+        },
+        "read": {
+          "default": 0,
+          "description": "Nights the sensors were read for",
+          "title": "Read",
+          "type": "integer"
+        },
+        "recent": {
+          "anyOf": [
+            {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The last 7 nights: [{day, wakes: [{at, minutes, temperature, noise, movement}]}]; noise and movement say whether there was any in the 5 minutes before",
+          "title": "Recent"
+        }
+      },
+      "required": [
+        "guest_mode"
+      ],
+      "title": "WhatWokeYou",
+      "type": "object"
+    },
     "Whereabouts": {
       "additionalProperties": false,
       "description": "4.36: where you are, from Home Assistant: the zone of your person entity and whether your phone says you're driving.",
@@ -6163,6 +6447,38 @@
         "unavailable"
       ],
       "title": "Widgets",
+      "type": "object"
+    },
+    "WokeSensors": {
+      "additionalProperties": false,
+      "description": "The bedroom sensors your wake-ups are checked against (4.84.0): Home Assistant entity ids.",
+      "properties": {
+        "temperature": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 1,
+          "title": "Temperature",
+          "type": "array"
+        },
+        "noise": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 5,
+          "title": "Noise",
+          "type": "array"
+        },
+        "movement": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 5,
+          "title": "Movement",
+          "type": "array"
+        }
+      },
+      "title": "WokeSensors",
       "type": "object"
     }
   }

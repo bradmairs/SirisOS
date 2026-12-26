@@ -7,11 +7,11 @@
     "drill_ok": null
   },
   "update": {
-    "current": "4.39",
+    "current": "4.85.1",
     "latest": null,
     "available": false,
     "checked_at": null,
-    "mode": "notify",
+    "mode": "auto",
     "updater_running": false,
     "waiting": null,
     "last": null

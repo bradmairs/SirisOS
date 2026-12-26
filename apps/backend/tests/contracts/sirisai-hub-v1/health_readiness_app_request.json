@@ -1,0 +1,29 @@
+{
+  "days": [
+    {
+      "day": "2026-12-25",
+      "score": 82,
+      "base": 81.6,
+      "drop": 2.0,
+      "band": "Primed",
+      "advice": "A good day to push: a hard session will land well.",
+      "early": false,
+      "summary": "Slept 7.6 h, your 7.5 h target met",
+      "flags": [],
+      "parts": [
+        {
+          "key": "sleep_hours",
+          "label": "Sleep",
+          "unit": "h",
+          "value": 7.6,
+          "usual": 7.5,
+          "score": 100,
+          "text": "Slept 7.6 h, your 7.5 h target met"
+        }
+      ]
+    }
+  ],
+  "signature": "7.50:on",
+  "rules": 7,
+  "app_version": "0.99.0"
+}

@@ -206,6 +206,7 @@ export const health = {
   goals: () => api<{ goals: Goal[] }>("/api/v1/health/goals"),
   addGoal: (goal: { metric: string; target: number; end: string; start?: string; title?: string }) => api<{ goal: Goal }>("/api/v1/health/goals", json(goal)),
   /** 12.20: stop tracking a goal (SirisAI 4.42). */
+  removeNote: (id: number) => api<{ removed: number }>(`/api/v1/health/notes/${id}`, { method: "DELETE" }),
   removeGoal: (id: number) => api<{ removed: number }>(`/api/v1/health/goals/${id}`, { method: "DELETE" }),
   /** 12.44: turn the 8-hour plan on or off, or change its target or wake-up time. */
   setSleepPlan: (change: { on?: boolean; target_h?: number; wake?: string; clear_wake?: boolean }) =>

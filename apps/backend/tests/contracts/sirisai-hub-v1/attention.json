@@ -11,16 +11,22 @@
       "link": null,
       "actions": [
         {
+          "id": "fix",
+          "label": "Fix it",
+          "style": "primary",
+          "confirm": "Check Plex, restart it if it isn't answering, and look for it at a new address if that doesn't work."
+        },
+        {
           "id": "acknowledge",
           "label": "Got it",
-          "style": "primary",
+          "style": "secondary",
           "confirm": null
         }
       ],
       "status": "open",
       "outcome": null,
-      "created_at": "2026-11-05T20:14:40.833037+00:00",
-      "updated_at": "2026-11-05T20:14:40.833136+00:00"
+      "created_at": "2026-12-26T04:41:42.007470+00:00",
+      "updated_at": "2026-12-26T04:41:42.007527+00:00"
     },
     {
       "id": 1,
@@ -47,8 +53,8 @@
       ],
       "status": "open",
       "outcome": null,
-      "created_at": "2026-11-05T20:14:40.827845+00:00",
-      "updated_at": "2026-11-05T20:14:40.827969+00:00"
+      "created_at": "2026-12-26T04:41:42.004943+00:00",
+      "updated_at": "2026-12-26T04:41:42.005026+00:00"
     },
     {
       "id": 4,
@@ -62,8 +68,8 @@
       "actions": [],
       "status": "open",
       "outcome": null,
-      "created_at": "2026-11-05T20:14:40.858752+00:00",
-      "updated_at": "2026-11-05T20:14:40.858837+00:00"
+      "created_at": "2026-12-26T04:41:42.031065+00:00",
+      "updated_at": "2026-12-26T04:41:42.031429+00:00"
     },
     {
       "id": 3,
@@ -71,14 +77,14 @@
       "kind": "review",
       "severity": "info",
       "title": "Siris links to review",
-      "body": "1 link about to be made automatically; 1 pair that could be linked.",
+      "body": "1 suggested link left this week; 1 automatic link to look over.",
       "source": "second-brain",
       "link": "brain:links",
       "actions": [],
       "status": "open",
       "outcome": null,
-      "created_at": "2026-11-05T20:14:40.856362+00:00",
-      "updated_at": "2026-11-05T20:14:40.856497+00:00"
+      "created_at": "2026-12-26T04:41:42.029355+00:00",
+      "updated_at": "2026-12-26T04:41:42.029903+00:00"
     }
   ],
   "counts": {

@@ -1,0 +1,21 @@
+{
+  "guest_mode": false,
+  "available": true,
+  "sensors": {
+    "temperature": [],
+    "noise": [],
+    "movement": []
+  },
+  "chosen": false,
+  "choices": {
+    "temperature": [],
+    "noise": [],
+    "movement": []
+  },
+  "text": "Nothing read yet. Each morning, last night's wake-ups are checked against the bedroom's sensors.",
+  "causes": [],
+  "nights": 0,
+  "wakeups": 0,
+  "read": 0,
+  "recent": []
+}

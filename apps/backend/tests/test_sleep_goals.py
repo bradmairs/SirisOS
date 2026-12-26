@@ -44,6 +44,10 @@ def handler(request: httpx.Request) -> httpx.Response:
         tags = [{"key": "late_caffeine", "label": "Late caffeine", "on": body.get("tags", {}).get("late_caffeine", True),
                  "source": "you" if "late_caffeine" in body.get("tags", {}) else "apple_health"}]
         return httpx.Response(200, json={"guest_mode": False, "date": body.get("date", "2027-01-04"), "tags": tags})
+    if path == "/siris/hub/v1/health/readiness/logged":
+        return httpx.Response(200, json={"guest_mode": False, "days": [{"day": "2027-01-04", "drinks": 2.0, "rested": None, "cap": 60, "tagged": False}]})
+    if path == "/siris/hub/v1/health/notes/7" and request.method == "DELETE":
+        return httpx.Response(200, json={"guest_mode": False, "removed": 7})
     if path == "/siris/hub/v1/health/charge/app":  # 12.69
         SEEN.append((request.method, path, json.loads(request.content)))
         return httpx.Response(200, json={"guest_mode": False, "kept": True, "day": "2027-01-04"})
@@ -179,6 +183,21 @@ def test_my_setstras_charge_goes_to_sirisai_as_the_app_sent_it(setup):
         assert client.put("/api/v1/health/charge/app", headers=AUTH, json={**charge, "start": 140}).status_code == 422
         assert client.put("/api/v1/health/charge/app", json=charge).status_code == 401
     assert SEEN == [("PUT", "/siris/hub/v1/health/charge/app", charge)]
+
+
+def test_what_you_log_is_shared_with_my_setstra_and_can_be_taken_back(setup):
+    """Alcohol, how rested you feel and symptoms count in readiness (Brad, 2026-12-26), the same in both."""
+    with TestClient(app) as client:
+        got = client.get("/api/v1/health/readiness/logged", headers=AUTH).json()
+        assert got["days"] == [{"day": "2027-01-04", "drinks": 2.0, "rested": None, "cap": 60, "tagged": False}]
+        assert client.get("/api/v1/health/readiness/logged").status_code == 401
+        assert client.delete("/api/v1/health/notes/7", headers=AUTH).json()["removed"] == 7
+        gone = client.delete("/api/v1/health/notes/8", headers=AUTH)
+        assert gone.status_code == 502 and "already gone" in gone.json()["detail"]
+        assert client.delete("/api/v1/health/notes/7").status_code == 401
+        # Only a drink goes back.
+        assert client.post("/api/v1/health/log", headers=AUTH, json={"kind": "water", "amount": -250}).status_code == 422
+        assert client.post("/api/v1/health/log", headers=AUTH, json={"kind": "alcohol", "amount": -1}).status_code != 422
 
 
 def test_a_suggested_tag_can_be_added_or_turned_down(setup):

@@ -17,8 +17,8 @@
     {
       "label": "All lights on (deterrent)",
       "tool": "home_assistant_call_service",
-      "would_run": false,
-      "reason": "it's daytime"
+      "would_run": true,
+      "reason": "it's night"
     }
   ]
 }

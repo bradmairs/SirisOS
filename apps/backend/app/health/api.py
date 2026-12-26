@@ -22,6 +22,8 @@
     PUT    /api/v1/health/tags/list         12.73: {"key", "action": "add" | "decline"}: add a tag, or turn one down
     PUT    /api/v1/health/readiness/app     12.62: My SETSTRA's kept mornings, which SirisOS then shows as they are
     PUT    /api/v1/health/charge/app        12.69: My SETSTRA's charge today, which Energy then shows
+    GET    /api/v1/health/readiness/logged  NEXT_VERSION: drinks, how rested and symptoms by morning, for My SETSTRA to count too
+    DELETE /api/v1/health/notes/{id}        NEXT_VERSION: take a health note back
 """
 
 from __future__ import annotations
@@ -30,7 +32,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, UploadFile
 from fastapi.responses import HTMLResponse, Response
-from pydantic import AwareDatetime, BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
 from app.auth import require_user
 from app.health import service, week
@@ -43,8 +45,14 @@ router = APIRouter(prefix="/api/v1/health", tags=["health"], dependencies=[Depen
 
 class LogRequest(BaseModel):
     kind: str = Field(pattern=r"^(water|caffeine|alcohol|mood|energy|symptom|supplement|medication|feeling|note)$")
-    amount: float | None = Field(default=None, ge=0, le=20000)
+    amount: float | None = Field(default=None, ge=-20, le=20000)
     text: str = Field(default="", max_length=500)
+
+    @model_validator(mode="after")
+    def _only_drinks_go_back(self) -> LogRequest:
+        if self.amount is not None and self.amount < 0 and self.kind != "alcohol":
+            raise ValueError("Only a drink can be taken back.")
+        return self
 
 
 class GoalRequest(BaseModel):
@@ -269,6 +277,9 @@ async def woke_sensors(body: WokeSensors, hub: Hub = Depends(get_hub)) -> dict[s
     return await _send(hub, "PUT", "/siris/hub/v1/health/woke/sensors", body.model_dump(), WOKE_NEEDS)
 
 
+LOGGED_NEEDS = "SirisAI needs an update to share what you log."
+
+
 class AppReadinessRequest(BaseModel):
     days: list[dict[str, Any]] = Field(max_length=200)
     signature: str = Field(max_length=40)
@@ -281,6 +292,19 @@ async def readiness_from_app(body: AppReadinessRequest, hub: Hub = Depends(get_h
     """12.62: My SETSTRA's kept readiness mornings. SirisAI uses them as they are, so SirisOS shows the very score the
     app does (they differed by a few points when each worked it out from its own copy of Apple Health)."""
     return await _send(hub, "PUT", "/siris/hub/v1/health/readiness/app", body.model_dump(), "SirisAI needs 4.63 or later to take My SETSTRA's readiness.")
+
+
+@router.get("/readiness/logged")
+async def readiness_logged(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """NEXT_VERSION: what you logged that counts in readiness, by morning: drinks the evening before, how rested you felt, and
+    how far a symptom holds the score (never its words). My SETSTRA puts it on its own mornings, so the two agree."""
+    return await _send(hub, "GET", "/siris/hub/v1/health/readiness/logged", None, LOGGED_NEEDS)
+
+
+@router.delete("/notes/{note_id}")
+async def remove_note(note_id: int = Path(ge=1), hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """NEXT_VERSION: take back a symptom or another health note logged by mistake."""
+    return await _send(hub, "DELETE", f"/siris/hub/v1/health/notes/{note_id}", None, "That note is already gone, or SirisAI needs an update to remove it.")
 
 
 class AppChargeWorkout(BaseModel):

@@ -243,7 +243,7 @@ function TodayView({ h }: { h: Health }) {
               <div style={{ display: "grid", gap: 6 }}>
                 <p style={{ margin: 0, fontSize: 16 }}>{r.advice}</p>
                 {r.early && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Early days: SirisOS needs a week of your data to know your usual, so this sharpens soon.</p>}
-                <p className="muted" style={{ margin: 0, fontSize: 13 }}>From last night's sleep, the sleep you owe over two weeks, overnight HRV and vitals. {lockedNote(r)}.</p>
+                <p className="muted" style={{ margin: 0, fontSize: 13 }}>From your night (HRV, resting heart rate, sleep and vitals), the last three days' training, and what you log: drinks, how rested you feel and symptoms. {lockedNote(r)}.</p>
               </div>
             </div>
             <List className="items">
@@ -642,6 +642,7 @@ function LogView({ h, onChange }: { h: Health; onChange: () => void }) {
         </div>
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
           {QUICK.map((q) => <button key={q.label} type="button" className="chip chip--button" disabled={busy} onClick={() => run(() => health.log(q.kind, q.amount), `Logged ${q.label.toLowerCase()}`)}>{q.label}</button>)}
+          {!!l?.alcohol_drinks && <button type="button" className="chip chip--button" disabled={busy} onClick={() => run(() => health.log("alcohol", -1), "Took a drink back")}>Take a drink back</button>}
           {[1, 2, 3, 4, 5].map((m) => <button key={m} type="button" className="chip chip--button" disabled={busy} aria-label={`Mood ${m} of 5`} onClick={() => run(() => health.log("mood", m), `Mood ${m}`)}>Mood {m}</button>)}
         </div>
         <form className="row" style={{ gap: 8, flexWrap: "wrap" }} onSubmit={(e) => { e.preventDefault(); if (text.trim()) run(() => health.log(kind, undefined, text.trim()), "Noted").then(() => setText("")); }}>
@@ -658,7 +659,8 @@ function LogView({ h, onChange }: { h: Health; onChange: () => void }) {
       {!!l?.notes?.length && (
         <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="This week's notes">
           <header className="widget__head"><NotebookPen aria-hidden="true" /><span>This week</span></header>
-          <List className="items">{l.notes.map((n) => <li key={n.id} className="item"><span className="item__text"><span className="item__title career-wrap">{n.text}</span><span className="item__subtitle">{day(n.day)} · {n.kind}</span></span></li>)}</List>
+          <List className="items">{l.notes.map((n) => <li key={n.id} className="item"><span className="item__text"><span className="item__title career-wrap">{n.text}</span><span className="item__subtitle">{day(n.day)} · {n.kind}</span></span>
+            <button type="button" className="chip chip--button" disabled={busy} aria-label={`Remove: ${n.text}`} onClick={() => run(() => health.removeNote(n.id), "Removed")}>Remove</button></li>)}</List>
         </Glass>
       )}
     </>

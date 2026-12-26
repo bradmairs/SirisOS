@@ -11,7 +11,7 @@
     "step_min": 15,
     "made_needed": 5,
     "week": {
-      "start": "2026-12-14",
+      "start": "2026-12-21",
       "made": 0,
       "nights": 1,
       "average_h": 7.2
@@ -35,6 +35,20 @@
       "text": "Not enough logged yet: each factor needs at least 4 evenings with it and 4 without (log drinks and caffeine, or let workouts sync)."
     },
     "gp": null,
-    "text": "Lights out 22:00: 8 hours asleep before 06:15 (your wake-up time), with 15 minutes to fall asleep."
+    "text": "Lights out 22:00: 8 hours asleep before 06:15 (your wake-up time), with 15 minutes to fall asleep.",
+    "learned": {
+      "mornings": 0,
+      "days": 90,
+      "readiness_match": null,
+      "sleep_match": null,
+      "rested_sleep_h": null,
+      "tired_sleep_h": null,
+      "rested_readiness": null,
+      "tired_readiness": null,
+      "target_h": 7.5,
+      "suggested_target_h": null,
+      "better_guide": null,
+      "text": "Rate how rested you feel each morning and SirisAI learns how your scores line up with it: 8 more mornings to go."
+    }
   }
 }
