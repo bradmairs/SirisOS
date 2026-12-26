@@ -19,7 +19,7 @@ self.addEventListener("activate", (event) =>
       .keys()
       .then((keys) => Promise.all(keys.filter((k) => k.startsWith("sirisos-shell-") && k !== SHELL).map((k) => caches.delete(k))))
       .then(() => caches.open(SHELL))
-      // NEXT_VERSION: a kept copy that isn't the app (the server's check, from reloading /health) goes.
+      // 12.91.2: a kept copy that isn't the app (the server's check, from reloading /health) goes.
       .then((c) => c.match("/").then((kept) => (kept && !isPage(kept) ? c.delete("/") : undefined)))
       .catch(() => undefined)
       .then(() => self.clients.claim()),

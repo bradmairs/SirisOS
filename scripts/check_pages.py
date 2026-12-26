@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Every page of the web app opens when it's loaded by its own address, on a running SirisOS (NEXT_VERSION).
+"""Every page of the web app opens when it's loaded by its own address, on a running SirisOS (12.91.2).
 
     python3 scripts/check_pages.py http://127.0.0.1:6464
 

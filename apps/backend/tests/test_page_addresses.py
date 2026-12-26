@@ -1,4 +1,4 @@
-"""A page's address belongs to the page (NEXT_VERSION). An iPhone reloads a page it dropped by its address, so one the server
+"""A page's address belongs to the page (12.91.2). An iPhone reloads a page it dropped by its address, so one the server
 keeps for itself shows as a line of JSON on a black screen, as /health did. CI also asks a running SirisOS
 (scripts/check_pages.py)."""
 
