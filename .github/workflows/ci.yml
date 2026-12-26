@@ -112,6 +112,9 @@ jobs:
             echo "$path -> $type"
             case "$type" in application/json*) ;; *) docker logs sirisos-ci | tail -40; exit 1 ;; esac
           done
+      # A page reloaded by its address is the app, never something the server keeps there (/health was).
+      - name: Every page opens by its own address
+        run: python3 scripts/check_pages.py http://127.0.0.1:6464
       # The app's files go out compressed when it was built, and come back the same.
       - name: The app's files are sent compressed
         run: |
