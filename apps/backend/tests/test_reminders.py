@@ -638,3 +638,42 @@ def test_a_second_iphone_waits_unless_you_choose_it():
     out = reminders.sync(reminders.Snapshot.model_validate(other), "ipad", "iPad")
     assert (out["connected"], out["reason"], out["other"]) == (False, "other", "iPhone")
     assert reminders.sync(reminders.Snapshot.model_validate({**other, "take_over": True}), "ipad", "iPad")["connected"]
+
+
+def test_a_task_added_or_changed_elsewhere_while_a_sync_is_running_is_kept(monkeypatch):
+    phone = Phone()
+    phone.put("Milk")
+    service.add(store.Task(title="Pay rego"))
+    phone.sync(send, connect=True)
+    phone.put("Eggs")
+    save, once = store.save, []
+
+    def slow_save(doc):
+        if not once:
+            once.append(1)
+            import threading
+
+            def other():  # another request, part way through this one
+                with json_store.scope():
+                    service.add(store.Task(title="Call Sam"))
+                    service.update(f"sirisos:{task('Milk').id}", {"project": "Shopping"})
+
+            t = threading.Thread(target=other)
+            t.start()
+            t.join(10)
+        save(doc)
+
+    monkeypatch.setattr(store, "save", slow_save)
+    phone.sync(send)
+    phone.sync(send)
+    assert [t[0] for t in ours()] == ["Call Sam", "Eggs", "Milk", "Pay rego"] == [i[0] for i in phone.open()]
+    assert task("Milk").project == "Shopping"
+
+
+def test_without_the_app_connected_tasks_are_as_they_were(monkeypatch):
+    """Nothing changes for the list, alerts or ticks until the iPhone app connects."""
+    t = service.add(store.Task(title="Call the plumber", due=day(0), time="09:00"))
+    at = datetime(TODAY.year, TODAY.month, TODAY.day, 9, 1, tzinfo=zone())
+    assert [x.id for x in service.due_now(at)] == [t.id]
+    service.delete(f"sirisos:{t.id}")
+    assert ours() == [] and reminders.status()["state"] == "new" and reminders._load()["links"] == {}
