@@ -6,7 +6,8 @@ from fastapi.testclient import TestClient
 import pytest
 
 from app.entrypoint import app
-from app.gym import store
+from app.gym import coach, store
+from app.health import week
 from tests.test_hub import AUTH
 
 SYNC = "/api/v1/gym/setstra/sync"
@@ -78,3 +79,17 @@ def test_shoulders_and_forearms_are_kept_and_an_older_app_doesnt_lose_them(clien
     m = exported(client)["measurements"][0]
     assert m["shoulders"] is None and m["forearm"] == 32
     assert sync(client, body_goals={"shoulders": {"target": 126, "set": "2026-12-20"}})["skipped"] == []
+
+
+def test_one_figure_for_both_is_shown_in_left_and_right_and_kept_as_it_was(client):
+    sync(client, measurements=[{"id": "a", "date": "2026-12-20", "arm": 36, "left_arm": 37.5, "thigh": 60, "forearm": 32, "calf": 42,
+                                "left_calf": 41, "right_calf": 41.5}])
+    kept = exported(client)["measurements"][0]
+    assert (kept["arm"], kept["right_arm"], kept["thigh"], kept["left_thigh"]) == (36, None, 60, None)  # so the app and SirisOS still agree
+    day = store.load().measurements[0].by_side()
+    assert (day.arm, day.left_arm, day.right_arm) == (None, 37.5, 36)  # a side measured itself keeps its number
+    assert (day.forearm, day.left_forearm, day.right_forearm, day.left_thigh, day.right_thigh) == (None, 32, 32, 60, 60)
+    assert (day.calf, day.left_calf, day.right_calf) == (42, 41, 41.5)
+    assert week.body_series(store.load(), [])["right_arm"] == [("2026-12-20", 36.0)]
+    parts = coach.body_for_sirisai(store.load())["parts"]
+    assert "thigh" not in parts and parts["right_thigh"] == [{"date": "2026-12-20", "value": 60}]

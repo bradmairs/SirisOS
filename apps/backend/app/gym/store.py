@@ -245,19 +245,29 @@ class Measurement(BaseModel):
     arm: float | None = Field(default=None, gt=0, le=100)
     thigh: float | None = Field(default=None, gt=0, le=150)
     calf: float | None = Field(default=None, gt=0, le=100)
-    # 12.77.0: each side on its own, from My SETSTRA. One logged without a side stays as it is, never guessed into one.
+    # 12.77.0: each side on its own, from My SETSTRA. One logged without a side is kept as it was, and shown in both (`by_side`).
     left_arm: float | None = Field(default=None, gt=0, le=100)
     right_arm: float | None = Field(default=None, gt=0, le=100)
     left_thigh: float | None = Field(default=None, gt=0, le=150)
     right_thigh: float | None = Field(default=None, gt=0, le=150)
     left_calf: float | None = Field(default=None, gt=0, le=100)
     right_calf: float | None = Field(default=None, gt=0, le=100)
-    # 12.93.0: from My SETSTRA too. A file can have one figure for both forearms, kept as it is.
+    # 12.93.0: from My SETSTRA too. A file can have one figure for both forearms.
     shoulders: float | None = Field(default=None, gt=0, le=300)
     forearm: float | None = Field(default=None, gt=0, le=100)
     left_forearm: float | None = Field(default=None, gt=0, le=100)
     right_forearm: float | None = Field(default=None, gt=0, le=100)
     note: str = Field(default="", max_length=200)
+
+    def by_side(self) -> "Measurement":
+        """As it's shown (NEXT_VERSION): one figure for both arms, forearms, thighs or calves is the left's and the right's,
+        wherever that side wasn't measured itself. With both sides measured too, it stays. What's kept doesn't change."""
+        change: dict[str, float | None] = {}
+        for part in ("arm", "forearm", "thigh", "calf"):
+            empty = [side for side in (f"left_{part}", f"right_{part}") if getattr(self, side) is None]
+            if (value := getattr(self, part)) is not None and empty:
+                change |= {part: None, **dict.fromkeys(empty, value)}
+        return self.model_copy(update=change) if change else self
 
 
 # What a measurement can hold (12.77.0), in the order it's shown, with its unit.

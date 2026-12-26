@@ -144,7 +144,7 @@ def body_series(doc: store.GymDoc, days: list[dict[str, Any]]) -> dict[str, list
     """What was measured or typed in, with Apple Health's weight and body fat first where it has the day."""
     parts = [n for n in store.Measurement.model_fields if n not in ("id", "date", "note")]
     found: dict[str, dict[str, float]] = {}
-    for m in doc.measurements:
+    for m in (x.by_side() for x in doc.measurements):
         for p in parts:
             if (v := getattr(m, p)) is not None:
                 found.setdefault(p, {})[m.date] = float(v)
