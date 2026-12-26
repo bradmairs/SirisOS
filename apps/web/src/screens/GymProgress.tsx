@@ -79,6 +79,19 @@ export function MuscleTrendsCard() {
   );
 }
 
+/** As it's shown (NEXT_VERSION): one figure for both arms, forearms, thighs or calves is the left's and the right's, wherever that side
+ *  wasn't measured itself. With both sides measured too, it stays. */
+export function bySide(m: Measurement): Measurement {
+  const out = { ...m };
+  for (const part of ["arm", "forearm", "thigh", "calf"] as const) {
+    const empty = ([`left_${part}`, `right_${part}`] as const).filter((side) => m[side] == null);
+    if (m[part] == null || !empty.length) continue;
+    for (const side of empty) out[side] = m[part];
+    out[part] = null;
+  }
+  return out;
+}
+
 export const LEVEL_TONE: Record<string, string> = { "starting out": "", beginner: "", novice: "tone-good", intermediate: "tone-good", advanced: "tone-warning" };
 
 /** Strength against bodyweight and the year in review (6.8). */
@@ -91,11 +104,11 @@ export function BodyCard() {
   const b = res.data;
   const keys: [keyof Measurement, string][] = [["weight", "Weight"], ["body_fat", "Body fat"], ["waist", "Waist"], ["chest", "Chest"], ["shoulders", "Shoulders"], ["hips", "Hips"], ["neck", "Neck"],
     ["left_arm", "Left arm"], ["right_arm", "Right arm"], ["left_forearm", "Left forearm"], ["right_forearm", "Right forearm"], ["left_thigh", "Left thigh"], ["right_thigh", "Right thigh"], ["left_calf", "Left calf"], ["right_calf", "Right calf"]];
-  /** From before each side had its own (12.77.0): shown where there are any, not asked for. */
+  /** One figure for both sides, on a day each side was measured too (see bySide): not asked for. */
   const older: [keyof Measurement, string][] = [["arm", "Arm"], ["forearm", "Forearm"], ["thigh", "Thigh"], ["calf", "Calf"]];
   const tenth = (v: number) => Math.round(v * 10) / 10;  // typed in inches, a kept centimetre has a long tail
   const unit = (k: keyof Measurement) => (k === "weight" ? "kg" : k === "body_fat" ? "%" : "cm");
-  const ms = b?.measurements ?? [];
+  const ms = (b?.measurements ?? []).map(bySide);
   /** Each one's first and latest: a day with only a weight doesn't hide the rest. */
   const shown = [...keys, ...older].flatMap(([k, label]) => {
     const had = ms.filter((x) => x[k] != null);

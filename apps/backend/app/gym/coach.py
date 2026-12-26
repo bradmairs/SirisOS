@@ -395,7 +395,7 @@ BODY_KEPT = 60  # of each measurement: five years of once a month
 
 def body_for_sirisai(doc: GymDoc) -> dict[str, Any]:
     """12.78.1: every measurement's history and the goals, so SirisAI can answer about them."""
-    rows = sorted(doc.measurements, key=lambda m: m.date)
+    rows = sorted((m.by_side() for m in doc.measurements), key=lambda m: m.date)
     parts = {k: [{"date": m.date, "value": v} for m in rows if (v := getattr(m, k)) is not None][-BODY_KEPT:] for k in BODY_PARTS}
     return {"parts": {k: v for k, v in parts.items() if v}, "goals": {k: g.model_dump() for k, g in doc.body_goals.items()}}
 
@@ -431,7 +431,7 @@ def for_sirisai(doc: GymDoc, today: date) -> dict[str, Any]:
     return {"today": today.isoformat(), "total_sessions": len(counted(doc)), "streak_weeks": service.streak(doc, today), "recent": recent,
             "lifts": lifts, "week": service.week(doc, today), "muscles": [m for m in muscles(doc, today) if m["status"] != "in range"],
             "records_30d": records[-12:], "deload": deload(doc, today), "next": nxt,
-            "measurements": [m.model_dump(exclude={"id"}) for m in doc.measurements[-3:]],
+            "measurements": [m.by_side().model_dump(exclude={"id"}) for m in doc.measurements[-3:]],
             "body": body_for_sirisai(doc),
             "niggles": [{"area": n.area, "since": n.started, "note": n.note} for n in active_niggles(doc)],
             "same_weight": watch.fitter(doc)}

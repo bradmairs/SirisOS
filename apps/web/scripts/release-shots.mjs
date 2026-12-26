@@ -114,6 +114,8 @@ const SHOTS = [
   { name: "shoulders-forearms", at: "/gym?view=progress", card: "Body", now: "2026-11-21T09:00:00", api: { "/api/v1/gym/body": { photos: [], weight: [], goals: {}, measurements: [
     { id: "a", date: "2026-08-01", waist: 88, chest: 104, shoulders: 121, left_arm: 37, right_arm: 37.5, left_forearm: 30.5, right_forearm: 31 },
     { id: "b", date: "2026-11-01", waist: 84.5, chest: 106, shoulders: 124, left_arm: 38, right_arm: 38.5, left_forearm: 31.5, right_forearm: 32 }] } } },
+  { name: "one-figure-both-sides", at: "/gym?view=progress", card: "Body", now: "2026-11-21T09:00:00", api: { "/api/v1/gym/body": { photos: [], weight: [], goals: {}, measurements: [
+    { id: "a", date: "2026-08-01", waist: 88, arm: 37, forearm: 31 }, { id: "b", date: "2026-11-01", waist: 84.5, arm: 38, forearm: 32 }] } } },
   { name: "reminders-tasks", at: "/tasks", card: "Today", now: "2026-11-24T09:00:00", api: remindersApi(false) },
   { name: "reminders-move", at: "/tasks", card: "Moved to Apple Reminders", now: "2026-11-24T09:00:00", api: remindersApi(true), before: (page) => page.getByRole("button", { name: "Check each one" }).click() },
 ];
