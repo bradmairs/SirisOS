@@ -17,7 +17,7 @@ from typing import Any
 from app.services import json_store
 
 KEEP = 3000
-TASK_FIELDS = ("title", "due", "time", "notes", "repeat", "every_days", "area", "done_at", "dropped")
+TASK_FIELDS = ("title", "due", "time", "notes", "repeat", "every_days", "area", "project", "done_at", "dropped")
 LINE_FIELDS = ("name", "amount", "every", "day", "note")
 
 

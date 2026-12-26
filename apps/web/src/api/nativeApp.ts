@@ -79,6 +79,25 @@ export function onNativeTab(handler: (to: string) => void): () => void {
   return () => { if (w.sirisosTab === listener) delete w.sirisosTab; };
 }
 
+/** NEXT_VERSION: tasks changed here, so the app takes it to Apple Reminders now (app 0.28; an older one ignores it). A few
+ *  changes together go as one. */
+let telling: number | undefined;
+export function tellTasksChanged(wait = 1200): void {
+  if (!inNativeApp()) return;
+  window.clearTimeout(telling);
+  telling = window.setTimeout(() => {
+    try {
+      const sent = bridge()?.postMessage({ type: "tasks" });
+      if (sent && typeof (sent as Promise<unknown>).catch === "function") (sent as Promise<unknown>).catch(() => undefined);
+    } catch {
+      /* the app went away */
+    }
+  }, wait);
+}
+
+/** Saves that can change a task. */
+export const CHANGES_TASKS = /^\/api\/v1\/(tasks|wrapup|work|capture|assist|command|share|siris-projects|site-visits?|changes|history)(\/|$|\?)/;
+
 /** 12.55: open the app's own Settings (notifications, Apple Health, Face ID). False when the app is older than 0.20. */
 export async function openAppSettings(): Promise<boolean> {
   try {

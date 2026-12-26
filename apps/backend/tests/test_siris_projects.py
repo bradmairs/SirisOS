@@ -126,7 +126,7 @@ def test_aliases_find_tasks_and_meetings(client, monkeypatch):
 def test_unknown_project_and_actions(client):
     assert client.get("/api/v1/siris-projects/Nope", headers=AUTH).status_code == 404
     made = client.post("/api/v1/siris-projects/Home Lab Rebuild/tasks", headers=AUTH, json={"text": "send levels tomorrow"}).json()
-    assert made["notes"] == "Project: Home Lab Rebuild" and made["due"] == (TODAY + timedelta(days=1)).isoformat()
+    assert made["project"] == "Home Lab Rebuild" and made["notes"] == "" and made["due"] == (TODAY + timedelta(days=1)).isoformat()
     body = client.get("/api/v1/siris-projects/Home Lab Rebuild", headers=AUTH).json()
     assert any(t["id"] == f"sirisos:{made['id']}" for t in body["tasks"])
     assert client.post("/api/v1/siris-projects/Home Lab Rebuild/done", headers=AUTH).json()["action"] == "project-done"

@@ -2090,3 +2090,16 @@ textarea.field.cron-mono { height: auto; padding: 10px 12px; resize: vertical; l
 .server-buttons__button--danger, .server-buttons__button--danger svg { color: var(--critical); }
 .server-buttons__waiting { flex: 1 0 100%; display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .server-buttons__waiting .button { margin-left: auto; }
+
+/* NEXT_VERSION: tasks and Apple Reminders */
+.task-sync { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0; font-size: 13px; }
+.task-sync .link-button { margin-left: auto; font-size: 13px; }
+.task-views { display: flex; flex-wrap: wrap; gap: 6px; }
+.task-views .chip--button { text-transform: none; }
+.task-views .chip--button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
+.task__project { display: inline-flex; align-items: center; min-width: 0; }
+.task__project select, .task-bar__project { font: inherit; color: inherit; border: 0; min-width: 0; max-width: 120px; text-overflow: ellipsis; cursor: pointer; }
+.task__project select { appearance: none; background: none; padding: 0; }
+.task-bar__project { font-size: 13px; }
+.task__project--none { opacity: 0.65; }
+.task__project option, .task-bar__project option { color: initial; }

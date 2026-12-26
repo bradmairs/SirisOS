@@ -74,7 +74,7 @@ FILES: dict[str, tuple[str, str, str]] = {
     "home-schedule.json": ("SIRISOS_HOME_SCHEDULE_PATH", "Home layout", "/"),
 }
 # Bookkeeping on an item that isn't worth a line of its own.
-QUIET = {"reminded_for", "snoozes", "triaged", "updated_at", "updated", "seen_at", "ai_pending", "synced", "synced_at", "checked_at", "line_id", "rev"}
+QUIET = {"reminded_for", "snoozes", "triaged", "updated_at", "updated", "seen_at", "ai_pending", "synced", "synced_at", "checked_at", "line_id", "rev", "project_by"}
 QUIET_KEYS = {"_marks", "deduped", "dupes_removed", "seeded", "pushed", "notes_seen", "running", "counts", "updated_at", "cleaned_empty", "import_times_local",
               "import_titles", "muscles_filled", "rained_on", "made", "gps", "trip_days"}
 PRIVATE = {"mind.json": ("journal", "sessions", "clarity")}
@@ -393,7 +393,13 @@ def undo(change_id: str) -> dict[str, Any]:
     # Deleted ones go back lowest first, so each lands where it was.
     for r in [x for x in rows if x["after"] is not None] + [x for x in reversed(rows) if x["after"] is None]:
         _revert(doc, json.loads(r["place"]), json.loads(r["before"] or "null"), json.loads(r["after"] or "null"))
+    before = [t.get("id") for t in (json_store.read(path, {}) or {}).get("tasks") or []] if file == "tasks.json" else []
     json_store.write(path, doc)
+    if before:  # NEXT_VERSION: an added task taken back leaves Apple Reminders too
+        from app.tasks import reminders
+
+        left = {t.get("id") for t in doc.get("tasks") or []}
+        reminders.undone([i for i in before if i not in left])
     with closing(_open()) as db, db:
         db.executemany("UPDATE changes SET undone_at = ? WHERE id = ?", [(datetime.now(timezone.utc).isoformat(timespec="seconds"), r["id"]) for r in rows])
     first = _describe(rows[-1])

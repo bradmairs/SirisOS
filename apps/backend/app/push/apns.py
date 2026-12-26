@@ -171,6 +171,19 @@ WHY = {
 }
 
 
+def wake(device_token: str, env: str) -> bool:
+    """Ask iOS to run the app for a moment, with nothing shown (NEXT_VERSION: tasks waiting for Reminders). iOS decides."""
+    try:
+        r = _client(env if env in HOSTS else "production").post(
+            f"/3/device/{device_token}", json={"aps": {"content-available": 1}, "sync": "reminders"},
+            headers={"authorization": f"bearer {_token()}", "apns-topic": topic(), "apns-push-type": "background", "apns-priority": "5",
+                     "apns-expiration": str(int(time.time()) + 3600), "apns-collapse-id": "sirisos-sync"})
+    except Exception as exc:  # noqa: BLE001 - it syncs when the app next opens instead
+        logger.info("APNs: couldn't wake the app: %s", type(exc).__name__)
+        return False
+    return r.status_code == 200
+
+
 def send(device_token: str, env: str, item: dict[str, Any]) -> tuple[str, str]:
     """One notification to one iPhone: "sent", "wrong-env" (the token is for Apple's other service), "gone" (the app was
     deleted or the token changed), or "failed"; with why it didn't go, in plain words."""

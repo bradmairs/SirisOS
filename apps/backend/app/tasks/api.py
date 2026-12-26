@@ -2,10 +2,16 @@
 
     GET    /api/v1/tasks                  the list, grouped: overdue, today, week, later, someday
     POST   /api/v1/tasks                  {title, due?, time?, repeat?, notes?} or {text: "remind me to…"}
-    POST   /api/v1/tasks/many             several at once: done, delete, move, area
+    POST   /api/v1/tasks/many             several at once: done, delete, move, area, project
     PATCH  /api/v1/tasks/{id}             change a SirisOS task
     DELETE /api/v1/tasks/{id}             remove a SirisOS task
     POST   /api/v1/tasks/{id}/done        tick it (in its note, for Siris tasks; cancels a reminder)
+    GET    /api/v1/tasks/reminders         Apple Reminders: connected, last sync, what's waiting, how the move went
+    POST   /api/v1/tasks/reminders/sync    the iPhone app: everything in Reminders in, what to change there out (reminders.py)
+    POST   /api/v1/tasks/reminders/lost    the iPhone app: it isn't allowed to use Reminders any more
+    POST   /api/v1/tasks/reminders/undo    back to SirisOS's own list
+    POST   /api/v1/tasks/reminders/checked the move went well: put its card away
+    POST   /api/v1/tasks/reminders/held    many reminders went at once: {action: remove | restore}
     POST   /api/v1/tasks/{id}/snooze      {until: "tomorrow" | "weekend" | "next-week" | YYYY-MM-DD}
 """
 
@@ -14,13 +20,13 @@ from __future__ import annotations
 import re
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
-from app.auth import require_user
+from app.auth import device_of, require_user
 from app.hub import sirisai_api
 from app.hub.service import Hub, get_hub
-from app.tasks import service, store
+from app.tasks import reminders, service, sorting, store
 from app.services.inputs import IsoDay
 
 router = APIRouter(prefix="/api/v1/tasks", tags=["tasks"], dependencies=[Depends(require_user)])
@@ -44,6 +50,11 @@ class Change(BaseModel):
     repeat: store.Repeat | None = None
     notes: str | None = Field(default=None, max_length=2000)
     area: Literal["work", "personal"] | None = None
+    project: str | None = Field(default=None, max_length=200, description="A Siris project's title, or null for none. In SirisOS only.")
+
+
+class Held(BaseModel):
+    action: Literal["remove", "restore"]
 
 
 class Snooze(BaseModel):
@@ -52,9 +63,10 @@ class Snooze(BaseModel):
 
 class Many(BaseModel):
     ids: list[str] = Field(min_length=1, max_length=500)
-    action: Literal["done", "delete", "move", "area"]
+    action: Literal["done", "delete", "move", "area", "project"]
     until: str | None = Field(default=None, pattern=r"^(tomorrow|weekend|next-week|\d{4}-\d{2}-\d{2})$", description="For move: when, or null for no date.")
     area: Literal["work", "personal"] | None = None
+    project: str | None = Field(default=None, max_length=200, description="For project: its title, or null for none.")
 
 
 class Done(BaseModel):
@@ -102,6 +114,58 @@ async def home_list_done(entity_id: str, body: ListItemIn, hub: Hub = Depends(ge
         raise HTTPException(status_code=exc.status, detail=str(exc)) from None
 
 
+# -- Apple Reminders (NEXT_VERSION) ----------------------------------------------------------------------------------
+
+
+def _phone(authorization: str | None = Header(default=None)) -> str:
+    device = device_of(authorization)
+    if device is None:
+        raise HTTPException(status_code=403, detail="Only the SirisOS app on your iPhone can do that.")
+    return device
+
+
+@router.get("/reminders")
+def reminders_status() -> dict[str, Any]:
+    return reminders.status()
+
+
+@router.post("/reminders/sync")
+def reminders_sync(body: reminders.Snapshot, later: BackgroundTasks, device: str = Depends(_phone), hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """The app sends everything in Reminders, does each of `ops`, and sends it all again until there are none."""
+    from app.devices import service as devices
+
+    label = next((d.name for d in devices.devices() if d.id == device), "")
+    out = reminders.sync(body, device, label)
+    if out["connected"] and not out["ops"]:
+        later.add_task(sorting.quietly, hub)
+    return out
+
+
+@router.post("/reminders/lost")
+def reminders_lost(device: str = Depends(_phone)) -> dict[str, Any]:
+    reminders.lost(device)
+    return {"ok": True}
+
+
+@router.post("/reminders/undo")
+def reminders_undo() -> dict[str, Any]:
+    try:
+        return reminders.undo()
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None
+
+
+@router.post("/reminders/checked")
+def reminders_checked() -> dict[str, Any]:
+    reminders.checked()
+    return reminders.status()
+
+
+@router.post("/reminders/held")
+def reminders_held(body: Held) -> dict[str, Any]:
+    return reminders.settle_held(body.action)
+
+
 @router.get("")
 async def list_tasks(hub: Hub = Depends(get_hub), all: bool = False) -> dict[str, Any]:
     """At the weekend, work tasks are left out unless ?all=true (9.51)."""
@@ -126,14 +190,14 @@ def add_task(body: NewTask) -> dict[str, Any]:
 
 @router.post("/many")
 def change_many(body: Many) -> dict[str, Any]:
-    """12.65: several at once: {ids, action: done | delete | move | area, until?, area?}. One save, so Undo takes it all back."""
+    """12.65: several at once: {ids, action: done | delete | move | area | project, until?, area?, project?}. One save, so Undo takes it all back."""
     if body.action == "area" and body.area is None:
         raise HTTPException(status_code=422, detail="Say work or personal.")
     try:
         until = service.snooze_target(body.until).isoformat() if body.until else None
     except ValueError:
         raise HTTPException(status_code=422, detail=f"{body.until} isn't a real date.") from None
-    out = service.many(body.ids, body.action, until, body.area)
+    out = service.many(body.ids, body.action, until, body.area, (body.project or "").strip() or None)
     if not out["changed"]:
         raise HTTPException(status_code=404, detail="Those tasks have gone: they were done or deleted somewhere else.")
     # What to undo it with (/api/v1/changes/{id}/undo).

@@ -1,5 +1,5 @@
 import { batching, readTogether, setListSender } from "./batch";
-import { nativeSession } from "./nativeApp";
+import { CHANGES_TASKS, nativeSession, tellTasksChanged } from "./nativeApp";
 import { clearResources } from "./resource";
 
 const TOKEN_KEY = "sirisos.token";
@@ -153,6 +153,7 @@ async function send(path: string, init: RequestInit = {}, renewed = false): Prom
     unauthorisedListeners.forEach((fn) => fn());
   }
   if (!response.ok) throw new ApiError(response.status, await detail(response), action);
+  if (action && CHANGES_TASKS.test(path)) tellTasksChanged();  // NEXT_VERSION: on to Apple Reminders
   return response;
 }
 

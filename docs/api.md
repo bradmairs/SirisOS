@@ -1085,7 +1085,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/siris-projects/{title}` |  |
 | `POST /api/v1/siris-projects/{title}/done` |  |
 | `POST /api/v1/siris-projects/{title}/restore` |  |
-| `POST /api/v1/siris-projects/{title}/tasks` | Plain words like the Tasks screen ("send levels friday"); the project's name goes in the notes, so it shows on this page. |
+| `POST /api/v1/siris-projects/{title}/tasks` | Plain words like the Tasks screen ("send levels friday"); it's put in the project here, in SirisOS only (NEXT_VERSION; its name used to go in the notes, which Reminders would show). |
 
 ### `/api/v1/site-visit`
 
@@ -1144,7 +1144,13 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/tasks/lists` | Home Assistant's to-do lists (a shopping list, chores), through SirisAI. |
 | `POST /api/v1/tasks/lists/{entity_id}/done` |  |
 | `POST /api/v1/tasks/lists/{entity_id}/items` |  |
-| `POST /api/v1/tasks/many` | 12.65: several at once: {ids, action: done \| delete \| move \| area, until?, area?}. One save, so Undo takes it all back. |
+| `POST /api/v1/tasks/many` | 12.65: several at once: {ids, action: done \| delete \| move \| area \| project, until?, area?, project?}. One save, so Undo takes it all back. |
+| `GET /api/v1/tasks/reminders` |  |
+| `POST /api/v1/tasks/reminders/checked` |  |
+| `POST /api/v1/tasks/reminders/held` |  |
+| `POST /api/v1/tasks/reminders/lost` |  |
+| `POST /api/v1/tasks/reminders/sync` | The app sends everything in Reminders, does each of `ops`, and sends it all again until there are none. |
+| `POST /api/v1/tasks/reminders/undo` |  |
 | `GET /api/v1/tasks/repeats` |  |
 | `DELETE /api/v1/tasks/repeats/{sid}` |  |
 | `POST /api/v1/tasks/repeats/{sid}` |  |

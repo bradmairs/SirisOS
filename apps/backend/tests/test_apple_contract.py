@@ -62,6 +62,8 @@ APP_ROUTES = [
     ("POST", "/api/v1/health/rested"),  # app 0.25: the How rested widget
     ("GET", "/api/v1/health"),  # app 0.26: its own Health screen
     ("GET", "/api/v1/changes"),  # app 0.26: shake to undo
+    ("POST", "/api/v1/tasks/reminders/sync"),  # app 0.28: Apple Reminders is the task list
+    ("POST", "/api/v1/tasks/reminders/lost"),
 ]
 
 
@@ -372,3 +374,30 @@ def test_a_fill_up_at_the_pump(client, monkeypatch, tmp_path):
     car = client.get("/api/v1/car", headers=AUTH).json()
     assert car["odometer"] == {"km": 81090, "date": "2026-11-30"}
     assert "recent_per_100" in car["fuel"]
+
+
+def test_reminders_sync_as_the_app_does_it(client, monkeypatch, tmp_path):
+    """App 0.28.0: everything in Reminders in, what to change there out, and how each went with the next round."""
+    monkeypatch.setenv("SIRISOS_DATA_DIR", str(tmp_path))
+    tasks.add(tasks.store.Task(title="Pay rego", due="2026-12-04", time="09:00", notes="Online"))
+    code = client.post("/api/v1/devices/pair", headers=AUTH).json()["code"]
+    token = client.post("/api/v1/devices/claim", json={"code": code, "name": "iPhone", "platform": "ios", "app_version": "0.28.0"}).json()["access_token"]
+    me = {"Authorization": f"Bearer {token}"}
+    milk = {"id": "A-1", "ext": "x-1", "list": "L", "title": "Milk", "notes": "", "repeat": "none", "done": False}
+    body = {"lists": [{"id": "L", "name": "Groceries", "default": True}], "reminders": [milk], "results": [], "connect": False, "take_over": False}
+    off = client.post("/api/v1/tasks/reminders/sync", headers=me, json=body).json()
+    assert (off["connected"], off["reason"], off["ops"]) == (False, "new", [])
+    out = client.post("/api/v1/tasks/reminders/sync", headers=me, json={**body, "connect": True}).json()
+    assert out["connected"] is True
+    (op,) = out["ops"]
+    assert {k: op[k] for k in ("kind", "title", "notes", "due", "time", "repeat", "every_days")} == {
+        "kind": "create", "title": "Pay rego", "notes": "Online", "due": "2026-12-04", "time": "09:00", "repeat": "none", "every_days": None}
+    made = {"id": "B-2", "ext": None, "list": "L", "title": "Pay rego", "notes": "Online", "due": "2026-12-04", "time": "09:00", "repeat": "none", "done": False, "mark": op["task"]}
+    out = client.post("/api/v1/tasks/reminders/sync", headers=me, json={**body, "reminders": [milk, made], "results": [
+        {"kind": "create", "task": op["task"], "ok": True, "id": "B-2", "ext": None}]}).json()
+    assert out["connected"] is True and out["ops"] == []
+    done = {**milk, "done": True, "done_at": "2026-12-01T08:30:00Z"}
+    client.post(f"/api/v1/tasks/sirisos:{op['task']}/done", headers=AUTH)
+    (tick,) = client.post("/api/v1/tasks/reminders/sync", headers=me, json={**body, "reminders": [done, made]}).json()["ops"]
+    assert (tick["kind"], tick["id"], tick["end"]) == ("complete", "B-2", False)
+    assert client.post("/api/v1/tasks/reminders/lost", headers=me).json() == {"ok": True}

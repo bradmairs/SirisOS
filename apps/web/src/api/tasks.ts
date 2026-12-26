@@ -19,6 +19,14 @@ export interface TaskItem {
   /** Work or personal (4.9): set on the task, else guessed from its words (`area_set` false). */
   area?: "work" | "personal";
   area_set?: boolean;
+  /** NEXT_VERSION: the Siris project it's in, in SirisOS only (`project_set`: you put it there, or took it out). */
+  project?: string | null;
+  project_set?: boolean;
+  /** NEXT_VERSION: its list in Apple Reminders, a repeat only Reminders can work out ("Every 3 months"), and whether what
+   *  changed here is still on its way there. */
+  list?: string | null;
+  repeat_words?: string | null;
+  waiting?: boolean;
 }
 
 export interface TaskList {
@@ -28,7 +36,31 @@ export interface TaskList {
   /** 9.51: work tasks left out because it's the weekend, and whether it is. */
   hidden_work?: number;
   weekend?: boolean;
+  /** NEXT_VERSION: this list is Apple Reminders. */
+  reminders?: boolean;
 }
+
+/** NEXT_VERSION: Apple Reminders as the task list, synced by the iPhone app. */
+export interface RemindersStatus {
+  state: "new" | "on" | "undoing" | "off";
+  last_sync: string | null;
+  phone: string | null;
+  problem: string | null;
+  waiting?: number;
+  default_list?: string | null;
+  checked?: boolean;
+  errors?: { title: string; error: string }[];
+  held?: string[];
+  move?: { at: string; total: number; arrived: number; tasks: { title: string; due: string | null; how: "moved" | "there" | "done" | "deleted" | "waiting" | "missing" }[] };
+}
+
+const R = "/api/v1/tasks/reminders";
+export const reminders = {
+  status: () => api<RemindersStatus>(R),
+  undo: () => api<{ back: number; text: string }>(`${R}/undo`, { method: "POST" }),
+  checked: () => api<RemindersStatus>(`${R}/checked`, { method: "POST" }),
+  held: (action: "remove" | "restore") => api<{ tasks: number; text: string }>(`${R}/held`, json({ action })),
+};
 
 export interface NewTask {
   text?: string;
@@ -38,6 +70,7 @@ export interface NewTask {
   repeat?: Repeat;
   notes?: string;
   area?: "work" | "personal";
+  project?: string | null;
 }
 
 /** 9.9: Home Assistant's to-do lists, through SirisAI 6.97. */
@@ -59,7 +92,7 @@ export const tasks = {
   snooze: (id: string, until: string) => api<{ id: string; snoozed_until: string }>(`/api/v1/tasks/${encodeURIComponent(id)}/snooze`, json({ until })),
   update: (id: string, changes: Partial<NewTask>) => api(`/api/v1/tasks/${encodeURIComponent(id)}`, { ...json(changes), method: "PATCH" }),
   /** 12.65: the same to several of SirisOS's own tasks at once. `undo` takes it all back (upkeep.undo). */
-  many: (ids: string[], action: "done" | "delete" | "move" | "area", more: { until?: string | null; area?: "work" | "personal" } = {}) =>
+  many: (ids: string[], action: "done" | "delete" | "move" | "area" | "project", more: { until?: string | null; area?: "work" | "personal"; project?: string | null } = {}) =>
     api<{ changed: number; missing: number; undo: string | null; queued?: boolean }>("/api/v1/tasks/many", json({ ids, action, ...more })),
   remove: (id: string) => api(`/api/v1/tasks/${encodeURIComponent(id)}`, { method: "DELETE" }),
 };

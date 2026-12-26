@@ -81,6 +81,15 @@ const lab = { clients: { total: 34, online: 21 }, sources: { network: true, serv
   { id: "server:unraid", label: "unraid", kind: "server", parent: "net:sw", online: null, found: "terminal", detail: "192.0.2.10" },
   { id: "docker", label: "Docker", kind: "docker", parent: "server:unraid", online: true, found: "sirisai", detail: "41 of 43 containers running", parent_guessed: true },
   { id: "own:ups", label: "Eaton UPS", kind: "ups", parent: "net:sw", online: null, found: "you" }] };
+/** Tasks, with Apple Reminders as the list. */
+const inReminders = (id, title, group, list, more = {}) => ({ id: `sirisos:${id}`, source: "sirisos", title, detail: null, due: null, time: null, repeat: "none", group, list, area: "personal", area_set: true, project: null, ...more });
+export const reminderTasks = (() => {
+  const all = [inReminders("a", "Pay the rego", "today", "Reminders", { due: "2026-11-24", time: "17:00" }), inReminders("b", "Order the kitchen tiles", "today", "House", { due: "2026-11-24", project: "Kitchen Renovation" }),
+    inReminders("c", "Milk and bread", "today", "Groceries", { due: "2026-11-24" }), inReminders("d", "Change the water filter", "today", "House", { due: "2026-11-24", repeat_words: "Every 3 months" })];
+  const groups = { overdue: [], today: all, week: [], later: [], someday: [] };
+  return { date: "2026-11-24", groups, counts: { overdue: 0, today: 4, week: 0, later: 0, someday: 0 }, reminders: true };
+})();
+
 export const FIXTURES = [
   // 12.19
   ["/api/v1/features", { counting_since: "2026-08-01", unused_days: 90, removed_ids: ["/travel"],
@@ -243,6 +252,10 @@ export const FIXTURES = [
     items: [{ id: "ai:1", who: "SirisAI", time: "2026-11-05T01:00:00Z", what: "restarted the ollama container", why: "fix it: learned, tried by itself", area: "docker", outcome: "done", undo: null },
             { id: "log:1", who: "SirisOS", time: "2026-11-04T16:00:00Z", what: "Backed up SirisOS: sirisos-20261105-030000-nightly.tar.gz", why: "the nightly backup", area: "backups", outcome: "done", undo: null }] }],
   // 12.12's cards
+  ["/api/v1/tasks", reminderTasks],
+  ["/api/v1/siris-projects", { available: true, projects: [{ title: "Kitchen Renovation", status: "active" }, { title: "Mooroopna Pump Station Electrical Upgrade", status: "active" }] }],
+  ["/api/v1/tasks/reminders", { state: "on", last_sync: "2026-11-24T08:58:00+11:00", connected_at: "2026-11-23T18:00:00+11:00", phone: "iPhone", problem: null, undone_at: null, waiting: 1, default_list: "Reminders",
+    lists: ["Reminders", "Groceries", "House"], checked: true, errors: [], held: [], move: null }],
   ["/api/v1/tasks/slipping", { items: [{ id: "sirisos:z", title: "Book the car service", due: "2026-10-20", snoozes: 5, why: "Snoozed 5 times, and 5 weeks overdue", step: "Look up times for the car service" }] }],
   ["/api/v1/tasks/repeats", { items: [{ id: "r1", source: "tasks", key: "haircut", title: "Haircut", every_days: 49, gap: "7 weeks", next: "2026-12-25", last: "2026-11-06", times: 3, why: "You've done it 3 times, about every 7 weeks." }] }],
   ["/api/v1/home/watch", { alerts: [{ key: "cold:sensor.freezer", kind: "cold", entity: "sensor.freezer", title: "The freezer is warming up", body: "-9 °C, usually about -18 °C.", since: "2026-11-05T05:00:00Z", urgent: false }], watching: 6, learned: { power: 24, cold: 2, doors: 2 } }],

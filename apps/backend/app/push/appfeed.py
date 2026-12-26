@@ -153,6 +153,14 @@ def test(device: str) -> dict[str, Any]:
             + ("Open the app once so it can send its push token." if apns_on() else "Add Apple's push key for instant ones.")}
 
 
+def wake(device: str) -> bool:
+    """NEXT_VERSION: run the app quietly on this phone, when Apple's push is set up."""
+    from app.push import apns
+
+    entry = _load()["devices"].get(device) or {}
+    return bool(entry.get("apns")) and apns.configured() and apns.wake(entry["apns"], entry.get("apns_env") or "production")
+
+
 def apns_on() -> bool:
     from app.push import apns
 

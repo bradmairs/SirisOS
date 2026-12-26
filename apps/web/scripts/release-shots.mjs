@@ -3,7 +3,7 @@
 // Point a release note at it with a line of its own: ![What it shows](images/<name>.jpg)
 import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
-import { FIXTURES, PICTURE } from "./fixtures.mjs";
+import { FIXTURES, PICTURE, reminderTasks } from "./fixtures.mjs";
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
 
 const PORT = 4198;
@@ -45,6 +45,11 @@ const everyKind = { on: true, cap: 6, week: { pushed: 0, opened: 0, ignored: 0, 
 async function openNotifications(page) {
   await page.getByText("Health and habits").click();
 }
+
+/** The Tasks page once Apple Reminders is the list (`by` its groups, or none for how the move went). */
+const remindersApi = (move) => ({ "/api/v1/tasks": reminderTasks, "/api/v1/siris-projects": { available: true, projects: [{ title: "Kitchen Renovation", status: "active" }] },
+  "/api/v1/tasks/reminders": { state: "on", last_sync: "2026-11-24T08:58:00+11:00", phone: "iPhone", problem: null, waiting: 0, default_list: "Reminders", checked: !move, errors: [], held: [],
+    move: { at: "2026-11-24T08:50:00+11:00", total: 3, arrived: 3, tasks: [{ title: "Pay the rego", due: "2026-11-24", how: "moved" }, { title: "Order the kitchen tiles", due: "2026-11-24", how: "moved" }, { title: "Milk and bread", due: null, how: "there" }] } } });
 
 /** `card` is the accessible name of the part to picture (or `menu`); `now` a date to pretend it is; `api` answers instead of the usual sample data. */
 const SHOTS = [
@@ -97,6 +102,8 @@ const SHOTS = [
   { name: "cron-add-server", at: "/cron", card: "Add a server", before: (page) => page.getByRole("button", { name: "Add a server" }).click(), api: { "/api/v1/cron": { available: true, at: null, cached: false, two_factor: true,
     hosts: [{ host: "me@server.test", hostname: "server", reachable: true, jobs: [] }] } } },
   { name: "every-notification", at: "/inbox", card: "Every notification", before: openNotifications, api: { "/api/v1/push/smart": everyKind } },
+  { name: "reminders-tasks", at: "/tasks", card: "Today", now: "2026-11-24T09:00:00", api: remindersApi(false) },
+  { name: "reminders-move", at: "/tasks", card: "Moved to Apple Reminders", now: "2026-11-24T09:00:00", api: remindersApi(true), before: (page) => page.getByRole("button", { name: "Check each one" }).click() },
 ];
 
 const only = process.argv.slice(2);
