@@ -31,7 +31,7 @@ isn't a duplicate or needs no fix. `setstra_sync` in the export says this SirisO
 fetches each through the photo routes.
 
 **And the Body tab (12.77.0).** Left and right arms, thighs and calves (with the measurements), body goals
-(`body_goals`, by the measurement's name), and centimetres or inches (`AppSettings.length`). Shoulders and forearms since NEXT_VERSION.
+(`body_goals`, by the measurement's name), and centimetres or inches (`AppSettings.length`). Shoulders and forearms since 12.93.0.
 """
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ ISO = r"^\d{4}-\d{2}-\d{2}$"
 # settings, exercise notes, plateau changes, soreness, missed workouts, moved days, and "not the same" and "keep as it is".
 # 3 (12.71): a typed weight and body fat, the app's own settings, and photos.
 # 4 (12.77.0): left and right measurements, body goals, and what measurements are shown in.
-# 5 (NEXT_VERSION): shoulders and forearms.
+# 5 (12.93.0): shoulders and forearms.
 SYNC_LEVEL = 5
 MAX_ROUTINE_DELETES = 3  # 12.43: routines deleted in SETSTRA at once; more is refused, as for workouts
 MAX_DELETES = 5  # a sync that wants to delete more than this is refused: it's far more likely a phone lost its store
@@ -278,7 +278,7 @@ def _everything_else(doc: store.GymDoc, body: SetstraSync, out: Applied) -> None
     for raw in body.measurements:
         try:
             was = doc.measurements[mine[raw["id"]]] if raw.get("id") in mine else None
-            # An app from before 12.71 (12.77.0, NEXT_VERSION) doesn't say these, so what's here stays (a null takes it away).
+            # An app from before 12.71 (12.77.0, 12.93.0) doesn't say these, so what's here stays (a null takes it away).
             m = store.Measurement.model_validate({**({k: getattr(was, k) for k in SAID} if was else {}), **raw})
         except ValueError:
             out.skipped.append(f"measurement {str(raw.get('id'))[:40]}")

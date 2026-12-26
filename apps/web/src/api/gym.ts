@@ -164,7 +164,7 @@ export interface Measurement { id?: string; date: string; /** 12.71: typed in, k
   arm?: number | null; thigh?: number | null; calf?: number | null; note?: string;
   /** 12.77.0: each side on its own, as in My SETSTRA. */
   left_arm?: number | null; right_arm?: number | null; left_thigh?: number | null; right_thigh?: number | null; left_calf?: number | null; right_calf?: number | null;
-  /** NEXT_VERSION: from My SETSTRA. `forearm` is one figure for both, from an imported file. */
+  /** 12.93.0: from My SETSTRA. `forearm` is one figure for both, from an imported file. */
   shoulders?: number | null; forearm?: number | null; left_forearm?: number | null; right_forearm?: number | null }
 export interface Photo { id: string; date: string; pose: "front" | "side" | "back" | "other"; note: string }
 export interface Body { measurements: Measurement[]; photos: Photo[]; weight: { date: string; kg: number; trend: number | null; typed?: boolean }[];

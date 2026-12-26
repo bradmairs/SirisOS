@@ -252,7 +252,7 @@ class Measurement(BaseModel):
     right_thigh: float | None = Field(default=None, gt=0, le=150)
     left_calf: float | None = Field(default=None, gt=0, le=100)
     right_calf: float | None = Field(default=None, gt=0, le=100)
-    # NEXT_VERSION: from My SETSTRA too. A file can have one figure for both forearms, kept as it is.
+    # 12.93.0: from My SETSTRA too. A file can have one figure for both forearms, kept as it is.
     shoulders: float | None = Field(default=None, gt=0, le=300)
     forearm: float | None = Field(default=None, gt=0, le=100)
     left_forearm: float | None = Field(default=None, gt=0, le=100)
