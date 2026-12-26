@@ -33,6 +33,10 @@ class Task(BaseModel):
     snoozes: int = 0
     triaged: str | None = None
     dropped: bool = False
+    # NEXT_VERSION: the Siris project it's for, in SirisOS only (never sent to Reminders), and who put it there. "you"
+    # with no project is "not in one", so it isn't sorted again.
+    project: str | None = Field(default=None, max_length=200)
+    project_by: Literal["you", "siris"] | None = None
 
 
 class Overlay(BaseModel):

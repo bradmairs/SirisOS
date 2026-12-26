@@ -1,13 +1,15 @@
 import { List } from "../components/List";
 import { useEffect, useState, type FormEvent } from "react";
 import { keep, unreachable } from "../api/outbox";
-import { AlarmClock, BrainCircuit, Briefcase, Check, CheckCircle2, Circle, House, ListChecks, ListTodo, Plus, Repeat2, Sparkles, Trash2 } from "lucide-react";
+import { AlarmClock, BrainCircuit, Briefcase, Check, CheckCircle2, Circle, CloudUpload, FolderKanban, House, ListChecks, ListTodo, Plus, Repeat2, Sparkles, Trash2 } from "lucide-react";
 import { useResource } from "../api/resource";
 import { dueLabel, GROUP_LABEL, homeLists, tasks, type HomeLists, type TaskGroup, type TaskItem, type TaskList } from "../api/tasks";
+import { FINISHED, projects as projectsApi } from "../api/projects";
 import { upkeep } from "../api/upkeep";
 import { Glass } from "../components/Glass";
 import { say } from "../components/Undo";
 import { useShowMore } from "../components/ShowMore";
+import { RemindersCard } from "./RemindersCard";
 import { RepeatsCard, SlippingCard, WhatChanged } from "./SmartCards";
 
 const ORDER: TaskGroup[] = ["overdue", "today", "week", "later", "someday"];
@@ -21,7 +23,7 @@ export function useTasks(all = false) {
 /** One task: tick it, push it to later, or (for SirisOS's own) delete it. */
 export interface Picking { picked: Set<string>; toggle: (id: string) => void }
 
-export function TaskRow({ task, onChanged, compact, picking }: { task: TaskItem; onChanged: (message: string) => void; compact?: boolean; picking?: Picking }) {
+export function TaskRow({ task, onChanged, compact, picking, projects }: { task: TaskItem; onChanged: (message: string) => void; compact?: boolean; picking?: Picking; projects?: string[] }) {
   const [busy, setBusy] = useState(false);
   const [snoozing, setSnoozing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +42,8 @@ export function TaskRow({ task, onChanged, compact, picking }: { task: TaskItem;
     }
   }
 
-  const sub = [dueLabel(task), task.source === "siris" ? task.detail : task.source === "reminder" ? "SirisAI reminder" : task.detail].filter(Boolean).join(" · ");
+  const sub = [dueLabel(task), task.repeat_words, task.source === "reminder" ? "SirisAI reminder" : task.detail, compact ? null : task.list].filter(Boolean).join(" · ");
+  const options = projects && task.project && !projects.includes(task.project) ? [task.project, ...projects] : projects ?? [];
   if (picking) {
     const on = picking.picked.has(task.id);
     return (
@@ -71,7 +74,8 @@ export function TaskRow({ task, onChanged, compact, picking }: { task: TaskItem;
         {(sub || !compact) && (
           <div className="item__subtitle task__sub">
             <Icon size={12} aria-label={SOURCE_LABEL[task.source]} />
-            {task.repeat !== "none" && <Repeat2 size={12} aria-label={`Repeats ${task.repeat === "every" ? `every ${task.every_days} days` : task.repeat}`} />}
+            {(task.repeat !== "none" || task.repeat_words) && <Repeat2 size={12} aria-label={`Repeats ${task.repeat_words ? task.repeat_words.toLowerCase() : task.repeat === "every" ? `every ${task.every_days} days` : task.repeat}`} />}
+            {task.waiting && !compact && <CloudUpload size={12} aria-label="On its way to Apple Reminders" />}
             <span>{sub || SOURCE_LABEL[task.source]}</span>
           </div>
         )}
@@ -107,6 +111,17 @@ export function TaskRow({ task, onChanged, compact, picking }: { task: TaskItem;
               {task.area === "work" ? <Briefcase size={12} aria-hidden="true" /> : <House size={12} aria-hidden="true" />} {task.area === "work" ? "Work" : "Personal"}
             </button>
           )}
+          {task.source === "sirisos" && !compact && options.length > 0 && (
+            <label className={`chip task__area task__project${task.project && !task.project_set ? " task__area--guess" : ""}${task.project ? "" : " task__project--none"}`} data-tool="tasks-project"
+              title={task.project && !task.project_set ? "Sorted by SirisAI: change it if it's wrong" : "Its project, in SirisOS only"}>
+              <FolderKanban size={12} aria-hidden="true" />
+              <select value={task.project ?? ""} disabled={busy} aria-label={`Project for ${task.title}`}
+                onChange={(e) => { const next = e.target.value || null; run(async () => { await tasks.update(task.id, { project: next }); return next ? `“${task.title}” is in ${next}` : `“${task.title}” isn't in a project`; }); }}>
+                <option value="">No project</option>
+                {options.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
+            </label>
+          )}
           {task.source === "sirisos" && !compact && (
             <WhatChanged icon refKey={task.id.startsWith("sirisos:") ? task.id : `sirisos:${task.id}`} label={task.title} onUndone={() => onChanged(`Undone on “${task.title}”`)} />
           )}
@@ -122,24 +137,38 @@ export function TaskRow({ task, onChanged, compact, picking }: { task: TaskItem;
   );
 }
 
-function Group({ group, items, onChanged, picking }: { group: TaskGroup; items: TaskItem[]; onChanged: (m: string) => void; picking?: Picking & { set: (ids: string[], on: boolean) => void } }) {
+function Group({ label, late, items, onChanged, picking, projects }: { label: string; late?: boolean; items: TaskItem[]; onChanged: (m: string) => void; picking?: Picking & { set: (ids: string[], on: boolean) => void }; projects?: string[] }) {
   const { shown: some, toggle } = useShowMore(items, 5);
   const shown = picking ? items : some;
   const all = !!picking && items.every((t) => picking.picked.has(t.id));
   return (
-    <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label={GROUP_LABEL[group]}>
+    <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label={label}>
       <header className="widget__head">
-        <span className={group === "overdue" ? "tone-critical" : undefined}>{GROUP_LABEL[group]}</span>
+        <span className={late ? "tone-critical" : undefined}>{label}</span>
         {picking ? <button type="button" className="chip chip--button" style={{ marginLeft: "auto" }} onClick={() => picking.set(items.map((t) => t.id), !all)}>{all ? "None" : `All ${items.length}`}</button>
           : <span className="widget__source">{items.length}</span>}
       </header>
-      <ul className="items">{shown.map((t) => <TaskRow key={t.id} task={t} onChanged={onChanged} picking={picking} />)}</ul>
+      <ul className="items">{shown.map((t) => <TaskRow key={t.id} task={t} onChanged={onChanged} picking={picking} projects={projects} />)}</ul>
       {!picking && toggle}
     </Glass>
   );
 }
 
-/** The few things to get done (2.9; only SirisOS's own since 4.4, not Siris notes or reminders). */
+type By = "day" | "list" | "project";
+
+/** NEXT_VERSION: the same tasks by day, by their Apple Reminders list, or by project. */
+function grouped(data: TaskList, by: By): { key: string; label: string; late?: boolean; items: TaskItem[] }[] {
+  if (by === "day") return ORDER.filter((g) => data.counts[g] > 0).map((g) => ({ key: g, label: GROUP_LABEL[g], late: g === "overdue", items: data.groups[g] }));
+  const none = by === "list" ? "On its way to Reminders" : "No project";
+  const found = new Map<string, TaskItem[]>();
+  for (const t of ORDER.flatMap((g) => data.groups[g] ?? [])) {
+    const key = (by === "list" ? t.list : t.project) || none;
+    found.set(key, [...(found.get(key) ?? []), t]);
+  }
+  return [...found].sort(([a], [b]) => Number(a === none) - Number(b === none) || a.localeCompare(b)).map(([label, items]) => ({ key: label, label, items }));
+}
+
+/** The things to get done (2.9): Apple Reminders once the iPhone app is connected (NEXT_VERSION), SirisOS's own list until then. */
 /** Today on this device, as YYYY-MM-DD. */
 function localToday(): string {
   const d = new Date();
@@ -211,7 +240,7 @@ export function TasksScreen() {
     set: (ids: string[], on: boolean) => setPicked((p) => { const n = new Set(p); ids.forEach((id) => (on ? n.add(id) : n.delete(id))); return n; }),
   } : undefined;
 
-  async function together(action: "done" | "delete" | "move" | "area", said: string, more: { until?: string | null; area?: "work" | "personal" } = {}) {
+  async function together(action: "done" | "delete" | "move" | "area" | "project", said: string, more: { until?: string | null; area?: "work" | "personal"; project?: string | null } = {}) {
     setAdding(true);
     setError(null);
     try {
@@ -233,6 +262,11 @@ export function TasksScreen() {
       setAdding(false);
     }
   }
+
+  const [by, setBy] = useState<By>("day");
+  const siris = useResource("siris-projects", () => projectsApi.list(), { staleMs: 60_000, persist: true });
+  const names = (Array.isArray(siris.data?.projects) ? siris.data!.projects : []).filter((p) => !FINISHED.includes(p.status)).map((p) => p.title);
+  const views: [By, string][] = [["day", "By day"], ...(data?.reminders ? [["list", "By list"] as [By, string]] : []), ...(names.length ? [["project", "By project"] as [By, string]] : [])];
 
   const today = data ? data.counts.overdue + data.counts.today : null;
   return (
@@ -269,8 +303,14 @@ export function TasksScreen() {
         {!data && !res.error && <div className="skeleton" style={{ height: 160 }} aria-label="Loading tasks" />}
         {!data && res.error && <p className="tone-critical">{res.error}</p>}
         {data && ORDER.every((g) => data.counts[g] === 0) && <p className="muted">No tasks. Add one above, or say “remind me to…” in quick capture.</p>}
+        <RemindersCard onChanged={() => res.reload(true).catch(() => undefined)} />
+        {everything.length > 0 && views.length > 1 && (
+          <div className="task-views" role="group" aria-label="Show tasks">
+            {views.map(([v, label]) => <button key={v} type="button" className="chip chip--button" aria-pressed={by === v} onClick={() => setBy(v)}>{label}</button>)}
+          </div>
+        )}
         <SlippingCard onChanged={() => res.reload(true).catch(() => undefined)} />
-        {data && ORDER.filter((g) => data.counts[g] > 0).map((g) => <Group key={g} group={g} items={data.groups[g]} onChanged={changed} picking={picking} />)}
+        {data && grouped(data, by).map((g) => <Group key={`${by}:${g.key}`} label={g.label} late={g.late} items={g.items} onChanged={changed} picking={picking} projects={names} />)}
         <RepeatsCard onChanged={() => res.reload(true).catch(() => undefined)} />
         <HomeListsCard />
       </div>
@@ -292,6 +332,14 @@ export function TasksScreen() {
               <button type="button" className="chip chip--button" disabled={adding || !chosen.length} onClick={() => setMoving(true)}><AlarmClock size={14} aria-hidden="true" /> Move</button>
               <button type="button" className="chip chip--button" disabled={adding || !chosen.length} onClick={() => together("area", "marked work", { area: "work" })}><Briefcase size={14} aria-hidden="true" /> Work</button>
               <button type="button" className="chip chip--button" disabled={adding || !chosen.length} onClick={() => together("area", "marked personal", { area: "personal" })}><House size={14} aria-hidden="true" /> Personal</button>
+              {names.length > 0 && (
+                <select className="chip task-bar__project" aria-label="Put them in a project" disabled={adding || !chosen.length} value=""
+                  onChange={(e) => { const p = e.target.value; if (p) together("project", p === "-" ? "taken out of their projects" : `put in ${p}`, { project: p === "-" ? null : p }); }}>
+                  <option value="">Project…</option>
+                  {names.map((p) => <option key={p} value={p}>{p}</option>)}
+                  <option value="-">No project</option>
+                </select>
+              )}
               <button type="button" className="chip chip--button" disabled={adding || !chosen.length} onClick={() => together("delete", "deleted")}><Trash2 size={14} aria-hidden="true" /> Delete</button>
             </>
           )}

@@ -134,7 +134,8 @@ async def messages(hub: Any, now: datetime) -> list[dict[str, Any]]:
     jobs = [j["title"] for j in maintenance.overview(today)["jobs"] if j["state"] in ("due", "overdue")]
     try:
         listing = await tasks.collect(hub, today)
-        due_tasks = [t["title"] for t in listing["groups"]["overdue"] + listing["groups"]["today"]]
+        # NEXT_VERSION: Apple Reminders alerts for its own.
+        due_tasks = [t["title"] for t in listing["groups"]["overdue"] + listing["groups"]["today"] if t.get("waiting") or not listing.get("reminders")]
     except Exception:  # noqa: BLE001
         quiet.note()
         due_tasks = []

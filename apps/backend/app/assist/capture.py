@@ -156,7 +156,7 @@ async def undo(u: dict[str, Any]) -> bool:
         from app.tasks import service as tasks
 
         try:
-            tasks.delete(str(u.get("id")))
+            tasks.delete(str(u.get("id")), undoing=True)
             return True
         except Exception:  # noqa: BLE001
             quiet.note()

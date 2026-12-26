@@ -363,14 +363,16 @@ async def dinner(hub: Any, local: datetime) -> list[dict[str, Any]]:
 
 
 async def tasks_today(hub: Any, local: datetime) -> list[dict[str, Any]]:
-    """In the morning: what's due today with no time of its own (one with a time has its own notification)."""
+    """In the morning: what's due today with no time of its own (one with a time has its own notification), and that Apple
+    Reminders won't tell you about itself (NEXT_VERSION)."""
     key = f"today-tasks:{local.date()}"
     if not 7 <= local.hour < 11 or _sent(key):
         return []
     from app.tasks import service as tasks
 
-    groups = (await tasks.collect(hub, local.date()))["groups"]
-    due = [t for t in groups["today"] if not t.get("time")]
+    listing = await tasks.collect(hub, local.date())
+    groups = listing["groups"]
+    due = [t for t in groups["today"] if not t.get("time") and (t.get("waiting") or not listing.get("reminders"))]
     if not due:
         return []
     late, evening = len(groups["overdue"]), local.replace(hour=20, minute=0)
@@ -378,6 +380,14 @@ async def tasks_today(hub: Any, local: datetime) -> list[dict[str, Any]]:
     if len(due) == 1:
         return [_message(key, "brief", due[0]["title"][:120], f"Due today.{more}", "/tasks", target=f"task:{due[0]['id']}", actions=[{"id": "done", "title": "Done"}], until=evening)]
     return [_message(key, "brief", f"{len(due)} tasks today", (", ".join(t["title"] for t in due[:5]) + ("…" if len(due) > 5 else ".") + more)[:300], "/tasks", until=evening)]
+
+
+async def wake_reminders(hub: Any, local: datetime) -> list[dict[str, Any]]:
+    """Sends nothing: a task changed here is waiting for Reminders, so ask the iPhone app to sync."""
+    from app.tasks import reminders
+
+    reminders.wake_phone(time.time())
+    return []
 
 
 async def power_day(hub: Any, local: datetime) -> list[dict[str, Any]]:
@@ -464,6 +474,6 @@ SOURCES: dict[str, tuple[str, Source]] = {
     "habits": ("Habits", habits), "gym-news": ("Bests, missed days and lighter weeks", gym), "goals-reached": ("Goals reached", goals_reached),
     "walks": ("New walks", walks), "packing": ("Packing for a trip", packing), "work-break": ("Time for a break", work_break),
     "site-visit": ("A site visit left open", site_visit), "budget": ("Budget lines gone over", budget), "dinner": ("Tonight's dinner", dinner),
-    "tasks-today": ("Today's tasks", tasks_today), "power-day": ("A day of heavy power use", power_day), "memory": ("One year ago", year_ago),
+    "tasks-today": ("Today's tasks", tasks_today), "reminders-sync": ("Task changes to Apple Reminders", wake_reminders), "power-day": ("A day of heavy power use", power_day), "memory": ("One year ago", year_ago),
     "decisions": ("How decisions turned out", decisions), "cpd-pace": ("CPD pace", cpd_pace),
 }

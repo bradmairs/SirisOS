@@ -3,8 +3,8 @@ added on the Tasks screen, by the wrap-up's top 3, by voice or by "remind me
 to…" in quick capture, with a due date, an optional time and a repeat. A
 repeating task moves to its next date when ticked.
 
-The list no longer mirrors the open `- [ ]` tasks in Siris notes or SirisAI's
-reminders (they doubled up on Apple Reminders). A project's page still shows
+Since NEXT_VERSION the list is Apple Reminders, once the iPhone app is allowed to use it (reminders.py): what's here is a
+copy that goes both ways. It never mirrors the open `- [ ]` tasks in Siris notes or SirisAI's reminders. A project's page still shows
 its note's own tasks, and ticking one there (`siris:` ids) ticks it in the
 note. Each task comes back in one of these groups: overdue, today, this
 week, later or someday.
@@ -20,7 +20,7 @@ from app import quiet
 from app.brief.service import zone
 from app.hub import sirisai_api
 from app.hub.service import Hub
-from app.tasks import store
+from app.tasks import reminders, store
 
 GROUPS = ("overdue", "today", "week", "later", "someday")
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
@@ -156,6 +156,7 @@ async def collect(hub: Hub, on: date | None = None, include_work: bool | None = 
         include_work = not weekend(on)
     doc = store.load()
     items: list[dict[str, Any]] = []
+    marks = reminders.marks()
 
     for t in doc.tasks:
         if t.done_at:
@@ -163,7 +164,9 @@ async def collect(hub: Hub, on: date | None = None, include_work: bool | None = 
         due = date.fromisoformat(t.due) if t.due else None
         items.append({"id": f"sirisos:{t.id}", "source": "sirisos", "title": t.title, "detail": t.notes or None,
                       "due": t.due, "time": t.time, "repeat": t.repeat, "every_days": t.every_days, "group": group_of(due, on),
-                      "area": area_of(t.title, t.notes, t.area), "area_set": t.area is not None})
+                      "area": area_of(t.title, t.notes, t.area), "area_set": t.area is not None,
+                      "project": t.project, "project_set": t.project_by == "you",
+                      **(marks.get(t.id) or {"list": None, "repeat_words": None, "waiting": False})})
 
     def order(i: dict[str, Any]) -> tuple:
         return (i["due"] is None, i["due"] or "", i.get("time") or "99:99", (i["title"] or "").lower())
@@ -174,7 +177,7 @@ async def collect(hub: Hub, on: date | None = None, include_work: bool | None = 
         items = [i for i in items if i["area"] != "work"]
     groups = {g: sorted((i for i in items if i["group"] == g), key=order) for g in GROUPS}
     return {"date": on.isoformat(), "groups": groups, "counts": {g: len(v) for g, v in groups.items()}, "hidden_work": hidden,
-            "weekend": weekend(on)}
+            "weekend": weekend(on), "reminders": bool(marks) or reminders.on()}
 
 
 def done_today(on: date | None = None) -> list[dict[str, Any]]:
@@ -223,18 +226,22 @@ def _own(doc: store.TasksDocument, task_id: str) -> store.Task:
 def update(task_id: str, changes: dict[str, Any]) -> store.Task:
     doc = store.load()
     t = _own(doc, task_id)
-    merged = store.Task.model_validate({**t.model_dump(), **{k: v for k, v in changes.items() if k in ("title", "due", "time", "notes", "repeat", "area", "every_days")}})
+    merged = store.Task.model_validate({**t.model_dump(), **{k: v for k, v in changes.items() if k in ("title", "due", "time", "notes", "repeat", "area", "every_days", "project")}})
+    if "project" in changes:
+        merged.project, merged.project_by = (changes["project"] or "").strip() or None, "you"
     doc.tasks = [merged if x.id == t.id else x for x in doc.tasks]
     store.save(doc)
     _changed(t, merged)
     return merged
 
 
-def delete(task_id: str) -> None:
+def delete(task_id: str, undoing: bool = False) -> None:
+    """Take it off the list, and out of Reminders. `undoing`: it was only just added, so a reminder you already had stays."""
     doc = store.load()
     t = _own(doc, task_id)
     doc.tasks = [x for x in doc.tasks if x.id != t.id]
     store.save(doc)
+    (reminders.undone if undoing else reminders.deleted)([t.id])
 
 
 async def complete(hub: Hub, task_id: str, *, note: str | None = None, title: str | None = None) -> dict[str, Any]:
@@ -256,6 +263,7 @@ async def _complete(hub: Hub, task_id: str, *, note: str | None = None, title: s
             nxt = store.next_due(max(base, today()) if base < today() else base, t.repeat, t.every_days)
             t.due, t.reminded_for = nxt.isoformat(), None
             store.save(doc)
+            reminders.ticked(t.id)
             _changed(before, t, "SirisOS", "done: the repeat rolled on")
             return {"id": task_id, "action": "repeated", "next_due": t.due}
         t.done_at = store.now()
@@ -272,9 +280,10 @@ async def _complete(hub: Hub, task_id: str, *, note: str | None = None, title: s
     raise NotFound(task_id)
 
 
-def many(ids: list[str], action: str, until: str | None = None, area: str | None = None) -> dict[str, Any]:
+def many(ids: list[str], action: str, until: str | None = None, area: str | None = None,
+         project: str | None = None) -> dict[str, Any]:
     """12.65: the same thing to several of SirisOS's own tasks, in one save: done, delete, move (to a date, or no date
-    with until None), or area. Ones that have gone since are skipped and counted."""
+    with until None), area, or project (None for not in one). Ones that have gone since are skipped and counted."""
     from app.smart import history
 
     doc = store.load()
@@ -282,12 +291,14 @@ def many(ids: list[str], action: str, until: str | None = None, area: str | None
     picked = [t for t in doc.tasks if f"sirisos:{t.id}" in wanted and not t.done_at]
     told: list[tuple[store.Task, store.Task, str, str]] = []
     finished = 0
+    rolled: list[str] = []
     for t in picked:
         before = t.model_copy()
         if action == "done" and t.repeat != "none":
             base = date.fromisoformat(t.due) if t.due else today()
             t.due, t.reminded_for = store.next_due(max(base, today()), t.repeat, t.every_days).isoformat(), None
             told.append((before, t, "SirisOS", "done: the repeat rolled on"))
+            rolled.append(t.id)
             finished += 1
         elif action == "done":
             t.done_at = store.now()
@@ -303,11 +314,18 @@ def many(ids: list[str], action: str, until: str | None = None, area: str | None
         elif action == "area":
             t.area = area  # type: ignore[assignment]
             told.append((before, t, "you", ""))
+        elif action == "project":
+            t.project, t.project_by = project, "you"
+            told.append((before, t, "you", ""))
     if action == "delete":
         gone = {t.id for t in picked}
         doc.tasks = [t for t in doc.tasks if t.id not in gone]
     if picked:
         store.save(doc)
+    if action == "delete":
+        reminders.deleted([t.id for t in picked])
+    for task_id in rolled:
+        reminders.ticked(task_id)
     for row in told:
         try:
             history.task_change(*row)
@@ -349,14 +367,18 @@ def snooze_target(when: str, on: date | None = None) -> date:
 
 
 def due_now(now: datetime | None = None) -> list[store.Task]:
-    """SirisOS tasks whose time has come and that haven't been notified yet (for push)."""
+    """SirisOS tasks whose time has come and that haven't been notified yet (for push). Not ones whose time is in Apple
+    Reminders: it gives the alert (NEXT_VERSION)."""
     now = (now or datetime.now(zone())).astimezone(zone())
     out = []
+    apple = reminders.loaded()
     for t in store.load().tasks:
         if t.done_at or not t.due or not t.time:
             continue
         if weekend(now.date()) and area_of(t.title, t.notes, t.area) == "work":
             continue  # 9.51: no work reminders at the weekend
+        if reminders.reached(t, apple):
+            continue
         at = datetime.combine(date.fromisoformat(t.due), time.fromisoformat(t.time), zone())
         if at <= now < at + timedelta(hours=6) and t.reminded_for != f"{t.due}T{t.time}":
             out.append(t)
