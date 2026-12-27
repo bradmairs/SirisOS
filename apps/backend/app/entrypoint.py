@@ -142,7 +142,7 @@ for router in (
     setup_router,
     health_router,
     life_router,
-    photo_receipts_router,  # NEXT_VERSION
+    photo_receipts_router,  # 12.97.0
     budget_router,
     budget_tap_router,
     tax_router,
@@ -235,7 +235,7 @@ async def lifespan(application):
         from app.photo_receipts import service as photo_receipts
 
         if photo_receipts.enabled():
-            tasks.append(asyncio.create_task(photo_receipts.loop()))  # NEXT_VERSION: receipts from Apple Photos
+            tasks.append(asyncio.create_task(photo_receipts.loop()))  # 12.97.0: receipts from Apple Photos
         try:
             yield state
         finally:

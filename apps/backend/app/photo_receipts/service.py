@@ -1,4 +1,4 @@
-"""Receipts from Apple Photos (NEXT_VERSION).
+"""Receipts from Apple Photos (12.97.0).
 
 Each night the iPhone app looks through recent photos for ones that read like a receipt (on the phone) and sends those
 here. SirisAI reads each one and keeps it only if it's plainly a receipt, with the shop, date and total all read from it.

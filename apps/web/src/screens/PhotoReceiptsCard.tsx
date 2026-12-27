@@ -21,7 +21,7 @@ function line(r: PhotoReceipt) {
   return [r.bought && day(r.bought), r.where, r.things?.length ? r.things.join(", ") : "", photo].filter(Boolean).join(" · ");
 }
 
-/** NEXT_VERSION: receipts the iPhone app found in Apple Photos: where each went, and which photos stayed and why. */
+/** 12.97.0: receipts the iPhone app found in Apple Photos: where each went, and which photos stayed and why. */
 export function PhotoReceiptsCard() {
   const list = useResource("photo-receipts", photoReceipts, { staleMs: 30_000 });
   const [open, setOpen] = useState<string | null>(null);

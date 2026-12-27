@@ -1,4 +1,4 @@
-"""Receipts from Apple Photos (NEXT_VERSION): what the iPhone app sends and asks, and the list on Life Admin."""
+"""Receipts from Apple Photos (12.97.0): what the iPhone app sends and asks, and the list on Life Admin."""
 
 from __future__ import annotations
 

@@ -41,7 +41,7 @@ export interface FromEmail {
 }
 export interface EmailStatus { connected: boolean; address: string | null; can_send: boolean; drafts_replies: boolean; label?: string | null; last: (FromEmail & { at: string }) | null }
 
-/** NEXT_VERSION: receipts the iPhone app found in Apple Photos, and where each went. */
+/** 12.97.0: receipts the iPhone app found in Apple Photos, and where each went. */
 export interface PhotoReceipt {
   id: string; state: "waiting" | "filed" | "unsure" | "deleted" | "kept"; taken: string; filed?: string | null; shop?: string | null; title?: string | null;
   bought?: string | null; total?: number | null; things?: string[] | null; why?: string | null; held?: string | null; doc_id?: number | null; problem?: string | null;
