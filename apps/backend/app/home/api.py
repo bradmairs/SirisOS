@@ -29,7 +29,7 @@ async def get_schedule() -> schedule.Schedule:
 
 @router.put("/schedule")
 async def put_schedule(body: schedule.Schedule) -> schedule.Schedule:
-    if "time_off" not in body.model_fields_set:  # a page from before NEXT_VERSION doesn't send it: keep what's saved
+    if "time_off" not in body.model_fields_set:  # a page from before 12.96.0 doesn't send it: keep what's saved
         body.time_off = schedule.load().time_off
     return schedule.save(body)
 

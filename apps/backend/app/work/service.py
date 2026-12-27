@@ -45,7 +45,7 @@ def day_hours(weekday: int) -> tuple[str, str] | None:
 
 
 def hours_on(day: date) -> tuple[str, str] | None:
-    """A date's working hours: its weekday's, or None in your time off (Times of day, NEXT_VERSION)."""
+    """A date's working hours: its weekday's, or None in your time off (Times of day, 12.96.0)."""
     from app.home import schedule
 
     return None if schedule.day_off(day) else day_hours(day.weekday())

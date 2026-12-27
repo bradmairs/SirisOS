@@ -10,7 +10,7 @@ bar's last two buttons ("auto" lets SirisOS pick: the brief in the morning,
 wrap up from wind down, Smart home when you're home, Career at work, Tasks
 when you're out). Saved on the server, so every device follows the same day.
 
-Time off (NEXT_VERSION): days between two dates run as a weekend does, whatever the weekday or Work's hours, and
+Time off (12.96.0): days between two dates run as a weekend does, whatever the weekday or Work's hours, and
 the day after the last one is back to normal by itself. The working hours saved in Work aren't touched.
 """
 
@@ -140,7 +140,7 @@ class Schedule(BaseModel):
     dock: dict[str, DockSlots] = Field(default_factory=_default_dock)
     # Minutes before an event with a place to suggest leaving (the morning card), without traffic.
     leave_minutes: int = Field(default=30, ge=0, le=180)
-    # NEXT_VERSION: days off work, when Home stays out of work and weekdays run as a weekend.
+    # 12.96.0: days off work, when Home stays out of work and weekdays run as a weekend.
     time_off: list[TimeOff] = Field(default_factory=_default_time_off, max_length=50)
     # 7.2: work starts at 8:00 (Brad's hours, 8 to 4:30). A schedule still on the old 8:30 default is moved once.
     work_8am: bool = True
