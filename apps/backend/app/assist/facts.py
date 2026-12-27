@@ -15,7 +15,7 @@ Read only, and one of the routes SirisAI's service key opens (service_key.py). T
   "when did I last do legs"), newest first. The journal is never included in either.
 - **walks** (12.6): SirisTrail's walks and hikes in a period (default this year), or every one matching `q` (a name,
   place, peak, park or track), with distance, time, climb and the weather.
-- **tasks** (NEXT_VERSION): open tasks that are overdue, due today and due in the next six days, with their days and times.
+- **tasks** (12.95.0): open tasks that are overdue, due today and due in the next six days, with their days and times.
   Work tasks are left out at the weekend, as on Home.
 """
 
