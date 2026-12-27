@@ -38,6 +38,14 @@ describe("What SirisAI will do", () => {
     expect(calls.some((c) => c.init.method === "PUT" && String(c.init.body) === '{"on":false}')).toBe(true);
   });
 
+  it("says when a day is being skipped, before the day and on it", async () => {
+    setup([{ ...ROWS[2], when: "skipping tomorrow", last_ran: "2026-12-26T12:00:00Z" }, { ...ROWS[2], id: "every:10", when: "skipping today", on: false }]);
+    render(<PlannedCard />);
+    expect(await screen.findByText("Skipping tomorrow, then as usual")).toBeInTheDocument();
+    expect(screen.getByText("Skipping today, then as usual")).toBeInTheDocument();
+    expect(screen.queryByText("Paused")).toBeNull();
+  });
+
   it("cancels one with a moment to undo it", async () => {
     const calls = setup(ROWS);
     const user = userEvent.setup();

@@ -4093,7 +4093,7 @@
     },
     "Planned": {
       "additionalProperties": false,
-      "description": "12.94.0: something SirisAI has been asked to do that hasn't happened yet, or happens every time.",
+      "description": "4.95.0: something SirisAI has been asked to do that hasn't happened yet, or happens every time.",
       "properties": {
         "id": {
           "description": "once:3, when:4 or every:1766800000000. Send it back to remove or pause it.",
@@ -4124,7 +4124,7 @@
             }
           ],
           "default": null,
-          "description": "In words: 'at 11 pm', 'when Sam gets home'. Null for every, whose name says it.",
+          "description": "In words: 'at 11 pm', 'when Sam gets home'. For every, null unless a day is being skipped: 'skipping tomorrow' (4.103.0).",
           "title": "When"
         },
         "at": {

@@ -117,6 +117,9 @@ const SHOTS = [
     { id: "when:5", kind: "when", what: "Tell you: The washing machine has finished", when: "when the washing machine finishes", until: "2027-01-03T08:00:00Z", on: true, broken: false },
     { id: "every:1", kind: "every", what: "Turn the Lounge Lamp off every day at 11:00 pm", on: true, broken: false, last_ran: null },
     { id: "every:2", kind: "every", what: "Turn the Porch Light on every day at sunset", on: false, broken: false, last_ran: null }] } } },
+  { name: "sirisai-skipping", at: "/house", card: "What SirisAI will do", api: { "/api/v1/assistant/planned": { guest_mode: false, planned: [
+    { id: "every:1", kind: "every", what: "Turn the Hallway Heater on every weekday at 6:30 am", when: "skipping tomorrow", on: true, broken: false, last_ran: null },
+    { id: "every:2", kind: "every", what: "Turn the Porch Light on every day half an hour before sunset", on: false, broken: false, last_ran: null }] } } },
   { name: "inbox-links", at: "/inbox", card: "Inbox", api: { "/api/v1/attention": { counts: { open: 1, urgent: 0 }, items: [
     { id: "ai:1", origin: "sirisai", source: "errands", app: "SirisAI", kind: "suggestion", severity: "info", title: "I looked into: a quiet pump for a small pond", url: null, link: null,
       body: "The Alpha 600 is the quietest of the three, at 28 dB, and costs about $80.\nhttps://www.example.com/pond-pumps/quietest\nhttps://example.org/reviews/alpha-600", actions: [{ id: "acknowledge", label: "Got it", style: "primary" }],
