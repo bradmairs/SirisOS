@@ -19,7 +19,7 @@ const ran = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function under(p: Planned): string {
-  if (p.kind === "every") return p.broken ? "Not working: something in it was renamed or removed" : p.when ? `${cap(p.when)}, then as usual` /* NEXT_VERSION: "skipping tomorrow" */ : !p.on ? "Paused" : p.last_ran ? `Last ran ${ran(p.last_ran)}` : "In Home Assistant";
+  if (p.kind === "every") return p.broken ? "Not working: something in it was renamed or removed" : p.when ? `${cap(p.when)}, then as usual` /* 12.94.1: "skipping tomorrow" */ : !p.on ? "Paused" : p.last_ran ? `Last ran ${ran(p.last_ran)}` : "In Home Assistant";
   const when = p.when ? cap(p.when) : "";
   return p.kind === "when" && p.until ? `${when} · waits until ${day(p.until)}` : when;
 }
