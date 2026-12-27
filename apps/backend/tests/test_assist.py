@@ -187,6 +187,25 @@ def test_facts_for_sirisai_with_the_service_key(c, monkeypatch):
     assert client.post("/api/v1/capture/route", json={"text": "x"}, headers=svc).status_code == 403  # read only
 
 
+def test_open_tasks_for_sirisai(c, monkeypatch):
+    client, _ = c
+    from app.tasks import service as tasks
+
+    on = tasks.today()
+    for title, days in (("Post the form", -2), ("Call the plumber", 0), ("Book the car in", 3), ("Paint the fence", 20)):
+        client.post("/api/v1/tasks", json={"title": title, "due": (on + timedelta(days=days)).isoformat(), "area": "personal"}, headers=AUTH)
+    client.post("/api/v1/tasks", json={"title": "Someday thing"}, headers=AUTH)
+    key = "k" * 32
+    monkeypatch.setenv("SIRISOS_SERVICE_KEY", key)
+    svc = {"Authorization": f"Bearer {key}"}
+    f = client.get("/api/v1/facts?topic=tasks", headers=svc).json()
+    names = {g: [t["title"] for t in f[g]] for g in ("overdue", "today", "week")}
+    assert names["overdue"] == ["Post the form"] and names["week"] == ["Book the car in"] and "Call the plumber" in names["today"]
+    assert f["week"][0]["due"] == (on + timedelta(days=3)).isoformat() and "notes" not in f["week"][0] and "detail" not in f["week"][0]
+    f = client.get("/api/v1/facts?topic=tasks&q=plumber", headers=svc).json()
+    assert [t["title"] for t in f["today"]] == ["Call the plumber"] and not f["overdue"] and not f["week"]
+
+
 # -- 7. goals that steer themselves ------------------------------------------------------------------------------
 
 def test_goal_pace_and_a_step():
