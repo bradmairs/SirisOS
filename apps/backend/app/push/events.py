@@ -466,6 +466,14 @@ async def cpd_pace(hub: Any, local: datetime) -> list[dict[str, Any]]:
     return [_message(f"career:pace:{local:%Y-%m}", "career", "CPD is behind pace", f"{g['label']}: {g['short']:g} hours short of what the next year needs. {g['tip']}".strip()[:300], "/career")]
 
 
+async def photo_receipts(hub: Any, local: datetime) -> list[dict[str, Any]]:
+    """In the morning: the receipts filed from Apple Photos overnight. The app opens its own page for it, where the photos go."""
+    from app.photo_receipts import service
+
+    m = service.message(local)
+    return [_message(m["key"], "brief", m["title"], m["body"], "/life/photo-receipts")] if m else []
+
+
 Source = Callable[[Any, datetime], Awaitable[list[dict[str, Any]]]]
 # name (its switch on the Jobs page is reminder-<name>): what it's called, and the check
 SOURCES: dict[str, tuple[str, Source]] = {
@@ -476,4 +484,5 @@ SOURCES: dict[str, tuple[str, Source]] = {
     "site-visit": ("A site visit left open", site_visit), "budget": ("Budget lines gone over", budget), "dinner": ("Tonight's dinner", dinner),
     "tasks-today": ("Today's tasks", tasks_today), "reminders-sync": ("Task changes to Apple Reminders", wake_reminders), "power-day": ("A day of heavy power use", power_day), "memory": ("One year ago", year_ago),
     "decisions": ("How decisions turned out", decisions), "cpd-pace": ("CPD pace", cpd_pace),
+    "photo-receipts": ("Receipts filed from your photos", photo_receipts),
 }

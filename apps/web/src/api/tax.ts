@@ -25,7 +25,7 @@ export interface CarReading { id: string; date: string; km: number; note?: strin
 export type CarKind = "fuel" | "service" | "parts" | "registration" | "insurance" | "roadside" | "loan" | "other";
 export interface CarExpense {
   id: string; date: string; vendor: string; description: string; kind: CarKind; amount: number | null; doc_id?: number | null;
-  has_receipt: boolean; source: "email" | "auto" | "manual" | "upload"; note?: string; check?: boolean; read_by?: string;
+  has_receipt: boolean; source: "email" | "auto" | "manual" | "upload" | "photo"; note?: string; check?: boolean; read_by?: string;
 }
 export interface CarYearSummary { fy: number; label: string; total_km: number; work_km: number; private_km: number; work_pct: number; trips: number; spent: number; deduction: number; tax_back?: number }
 export interface CarYear extends CarYearSummary {

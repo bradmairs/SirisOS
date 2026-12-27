@@ -1,3 +1,4 @@
+import { PhotoReceiptsCard } from "./PhotoReceiptsCard";
 import { List } from "../components/List";
 import { useEffect, useRef, useState } from "react";
 import { fileData, keep, unreachable } from "../api/outbox";
@@ -339,6 +340,7 @@ export function LifeScreen() {
         <RenewalsCard />
         <ReturnsCard />
         <ReceiptsCard />
+        <PhotoReceiptsCard />
         <TravelCard />
       </Cards></div>
     </>

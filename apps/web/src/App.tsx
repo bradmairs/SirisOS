@@ -293,6 +293,7 @@ function Shell({ user, onSignOut }: { user: string; onSignOut: () => void }) {
           <Route path="/gym/workout" element={<GymWorkoutScreen />} />
           <Route path="/health" element={<HealthScreen />} />
           <Route path="/life" element={<LifeScreen />} />
+          <Route path="/life/photo-receipts" element={<LifeScreen />} />
           <Route path="/budget" element={<BudgetScreen />} />
           <Route path="/tax" element={<TaxScreen />} />
           <Route path="/tax/car" element={<TaxCarScreen />} />

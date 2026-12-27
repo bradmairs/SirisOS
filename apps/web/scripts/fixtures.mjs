@@ -261,6 +261,10 @@ export const FIXTURES = [
   ["/api/v1/home/watch", { alerts: [{ key: "cold:sensor.freezer", kind: "cold", entity: "sensor.freezer", title: "The freezer is warming up", body: "-9 °C, usually about -18 °C.", since: "2026-11-05T05:00:00Z", urgent: false }], watching: 6, learned: { power: 24, cold: 2, doors: 2 } }],
   ["/api/v1/push/log", { items: [{ key: "fuel:2026-11-05", kind: "fuel", label: "Fuel", title: "Fill up today: 1.79 at Ampol", outcome: "Sent", at: "2026-11-05T05:00:00Z", steps: [{ at: "2026-11-05T05:00:00Z", what: "sent", why: "Sent" }] }] }],
   ["/api/v1/tasks/lists", { lists: [{ entity_id: "todo.shopping_list", name: "Shopping list", items: [{ summary: "Milk", status: "needs_action" }, { summary: "Sourdough", status: "needs_action" }, { summary: "Eggs", status: "completed" }] }] }],
+  ["/api/v1/photo-receipts", { on: true, waiting: 1, phone: { at: "2026-10-01T07:40:00+10:00", album: false }, items: [
+    { id: "a", state: "filed", taken: "2026-09-30T14:10:00+10:00", shop: "Sample Fuel", bought: "2026-09-30", total: 71.4, where: "Car logbook", doc_id: 1 },
+    { id: "b", state: "unsure", taken: "2026-09-29T18:20:00+10:00", why: "Looks like a receipt, but who it's from and the total couldn't be read for sure." },
+    { id: "c", state: "waiting", taken: "2026-09-30T19:00:00+10:00" }] }],
   ["/api/v1/life/things", thingsFixture],
   ["/api/v1/life/people", peopleFixture],
   ["/api/v1/work", workFixture],

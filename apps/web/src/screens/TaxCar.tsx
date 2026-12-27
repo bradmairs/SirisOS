@@ -306,7 +306,7 @@ function Expenses({ y, onChange }: { y: CarYear; onChange: () => void }) {
                   {e.vendor || e.description} · {e.amount != null ? `${money(e.amount)} → ${money(e.amount * y.work_pct / 100)}` : "no amount yet"}
                 </div>
                 <div className="item__subtitle">
-                  {day(e.date)} · {label(e.kind)}{e.source === "auto" ? " · from email" : e.source === "upload" ? " · read by SirisAI" : ""}
+                  {day(e.date)} · {label(e.kind)}{e.source === "auto" ? " · from email" : e.source === "upload" ? " · read by SirisAI" : e.source === "photo" ? " · from your photos" : ""}
                   {!e.has_receipt ? " · no receipt" : ""}{e.note ? ` · ${e.note}` : ""}
                 </div>
               </span>

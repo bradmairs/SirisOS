@@ -898,6 +898,16 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | --- | --- |
 | `GET /api/v1/patterns` |  |
 
+### `/api/v1/photo-receipts`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/photo-receipts` | What came from photos lately: where each was filed, and the ones left in Photos with why. |
+| `POST /api/v1/photo-receipts` | One photo that reads like a receipt, to be read and filed in the next few minutes. |
+| `POST /api/v1/photo-receipts/gone` | These are no longer in Apple Photos. |
+| `GET /api/v1/photo-receipts/phone` | For the app: the photos SirisOS has had already, and those that may now be deleted, each checked as you ask. |
+| `POST /api/v1/photo-receipts/{item_id}/leave` | Keep the photo in Apple Photos: the receipt stays filed, and the photo isn't offered for deletion again. |
+
 ### `/api/v1/picks`
 
 | Route | What it does |

@@ -42,6 +42,7 @@ JOBS: dict[str, tuple[str, str, int, str | None]] = {
     "gym-resend": ("Workouts to SirisAI", "Sends SirisAI any workouts it missed while it was down.", 300, None),
     "selftest": ("Daily self-test", "Checks SirisOS's own screens and data once a day.", 900, None),
     "standards": ("Standards updates", "Looks for new versions of your engineering standards (weekly).", 1800, None),
+    "photo-receipts": ("Receipts from photos", "Reads the receipts your iPhone finds in Apple Photos and files them.", 60, None),
     "trails": ("SirisTrail", "Names new walks, then the jobs below, every ten minutes.", 600, None),
     "trails-naming": ("Walk names", "Names walks from OpenStreetMap.", 600, "trails"),
     "trails-weather": ("Walk weather", "Looks up the weather on each walk (Open-Meteo).", 600, "trails"),
@@ -248,12 +249,14 @@ def _enabled() -> dict[str, bool]:
     from app.push import notifier
     from app.trails import places
 
+    from app.photo_receipts import service as photo_receipts
     from app.ups import service as ups
 
     out = {"push": notifier.enabled(), "status": os.getenv("SIRISOS_STATUS_SAMPLER", "1") not in ("0", "false", "no"),
            "backup": backups.enabled(), "power": power.enabled(), "watch": watch.enabled(), "gym-resend": watch.enabled(),
            "selftest": selftest.enabled(), "standards": os.getenv("SIRISOS_STANDARDS_UPDATES", "on").lower() not in ("off", "0", "false"),
-           "trails": places.enabled(), "ups": bool(ups.load().get("host"))}
+           "trails": places.enabled(), "ups": bool(ups.load().get("host")),
+           "photo-receipts": photo_receipts.enabled()}
     for name, (_, _, _, parent) in JOBS.items():
         if parent:
             out[name] = out.get(parent, True)
