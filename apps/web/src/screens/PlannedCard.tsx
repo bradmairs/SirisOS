@@ -7,7 +7,7 @@ import { List } from "../components/List";
 import { undoable } from "../components/Undo";
 import { without } from "../components/RowDelete";
 
-/** NEXT_VERSION: everything SirisAI has been asked to do: once at a time, once when something happens, and every time. An
+/** 12.94.0: everything SirisAI has been asked to do: once at a time, once when something happens, and every time. An
  *  older SirisAI has no list, and then there's no card. */
 const KINDS: Record<Planned["kind"], { label: string; Icon: typeof Clock }> = {
   once: { label: "Once", Icon: Clock }, when: { label: "When it happens", Icon: Hourglass }, every: { label: "Every time", Icon: Repeat },

@@ -121,7 +121,7 @@ export const inbox = {
   },
 };
 
-/** NEXT_VERSION (SirisAI): something it's been asked to do. `every` is a Home Assistant automation it made. */
+/** 12.94.0 (SirisAI): something it's been asked to do. `every` is a Home Assistant automation it made. */
 export interface Planned { id: string; kind: "once" | "when" | "every"; what: string; when?: string | null; at?: string | null; until?: string | null; on: boolean; broken: boolean; last_ran?: string | null }
 export interface PlannedList { guest_mode: boolean; planned: Planned[] | null }
 

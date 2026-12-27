@@ -4093,7 +4093,7 @@
     },
     "Planned": {
       "additionalProperties": false,
-      "description": "NEXT_VERSION: something SirisAI has been asked to do that hasn't happened yet, or happens every time.",
+      "description": "12.94.0: something SirisAI has been asked to do that hasn't happened yet, or happens every time.",
       "properties": {
         "id": {
           "description": "once:3, when:4 or every:1766800000000. Send it back to remove or pause it.",

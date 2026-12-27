@@ -711,7 +711,7 @@ class PlanSwitch(BaseModel):
 
 @router.get("/assistant/planned", tags=["assistant"])
 async def planned(connector: SirisAIConnector = Depends(_sirisai)) -> Any:
-    """What SirisAI has been asked to do: once at a time, once when something happens, or every time (NEXT_VERSION)."""
+    """What SirisAI has been asked to do: once at a time, once when something happens, or every time (12.94.0)."""
     return await _forward(connector, "GET", "/siris/hub/v1/planned")
 
 
