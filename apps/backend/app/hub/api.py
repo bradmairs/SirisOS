@@ -702,6 +702,30 @@ async def brain_edit(body: BrainEdit, connector: SirisAIConnector = Depends(_sir
     return await _forward(connector, "POST", "/siris/brain/edit", json=body.model_dump())
 
 
+PlanId = Annotated[str, Path(pattern=r"^(once|when|every):[A-Za-z0-9_-]{1,40}$")]
+
+
+class PlanSwitch(BaseModel):
+    on: bool
+
+
+@router.get("/assistant/planned", tags=["assistant"])
+async def planned(connector: SirisAIConnector = Depends(_sirisai)) -> Any:
+    """What SirisAI has been asked to do: once at a time, once when something happens, or every time (NEXT_VERSION)."""
+    return await _forward(connector, "GET", "/siris/hub/v1/planned")
+
+
+@router.put("/assistant/planned/{plan_id}", tags=["assistant"])
+async def planned_switch(plan_id: PlanId, body: PlanSwitch, connector: SirisAIConnector = Depends(_sirisai)) -> Any:
+    """Pause something that happens every time, or start it again. Answers with the whole list."""
+    return await _forward(connector, "PUT", f"/siris/hub/v1/planned/{plan_id}", json=body.model_dump())
+
+
+@router.delete("/assistant/planned/{plan_id}", tags=["assistant"])
+async def planned_remove(plan_id: PlanId, connector: SirisAIConnector = Depends(_sirisai)) -> Any:
+    return await _forward(connector, "DELETE", f"/siris/hub/v1/planned/{plan_id}")
+
+
 class PresencePhones(BaseModel):
     added: list[str] = Field(default_factory=list, max_length=12)
 

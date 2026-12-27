@@ -123,6 +123,12 @@
     "reminder_done": {
       "$ref": "#/$defs/ReminderDone"
     },
+    "planned": {
+      "$ref": "#/$defs/PlannedList"
+    },
+    "planned_change_request": {
+      "$ref": "#/$defs/PlannedChange"
+    },
     "email_with": {
       "$ref": "#/$defs/EmailWith"
     },
@@ -434,7 +440,7 @@
             }
           ],
           "default": null,
-          "description": "12.92.0: the score unrounded, before what you logged goes on top",
+          "description": "4.86.0: the score unrounded, before what you logged goes on top",
           "title": "Base"
         },
         "drop": {
@@ -449,7 +455,7 @@
             }
           ],
           "default": null,
-          "description": "12.92.0: points HRV and resting heart rate already took off",
+          "description": "4.86.0: points HRV and resting heart rate already took off",
           "title": "Drop"
         }
       },
@@ -3584,7 +3590,7 @@
     },
     "LoggedMorning": {
       "additionalProperties": false,
-      "description": "What you logged that bears on one morning's readiness (12.92.0, app/health/logged.py).",
+      "description": "What you logged that bears on one morning's readiness (4.86.0, app/health/logged.py).",
       "properties": {
         "day": {
           "title": "Day",
@@ -4083,6 +4089,145 @@
         "label"
       ],
       "title": "ParcelSummary",
+      "type": "object"
+    },
+    "Planned": {
+      "additionalProperties": false,
+      "description": "NEXT_VERSION: something SirisAI has been asked to do that hasn't happened yet, or happens every time.",
+      "properties": {
+        "id": {
+          "description": "once:3, when:4 or every:1766800000000. Send it back to remove or pause it.",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "description": "once: at a time. when: once, when something happens. every: a Home Assistant automation it made.",
+          "enum": [
+            "once",
+            "when",
+            "every"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "what": {
+          "title": "What",
+          "type": "string"
+        },
+        "when": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "In words: 'at 11 pm', 'when Sam gets home'. Null for every, whose name says it.",
+          "title": "When"
+        },
+        "at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ISO date-time, UTC, for once.",
+          "title": "At"
+        },
+        "until": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ISO date-time, UTC: when it stops waiting, for when.",
+          "title": "Until"
+        },
+        "on": {
+          "default": true,
+          "description": "False when an every is paused.",
+          "title": "On",
+          "type": "boolean"
+        },
+        "broken": {
+          "default": false,
+          "description": "Home Assistant can't run it any more.",
+          "title": "Broken",
+          "type": "boolean"
+        },
+        "last_ran": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ISO date-time, for every.",
+          "title": "Last Ran"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "what"
+      ],
+      "title": "Planned",
+      "type": "object"
+    },
+    "PlannedChange": {
+      "additionalProperties": false,
+      "description": "Pause or start again something that happens every time.",
+      "properties": {
+        "on": {
+          "title": "On",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "on"
+      ],
+      "title": "PlannedChange",
+      "type": "object"
+    },
+    "PlannedList": {
+      "additionalProperties": false,
+      "properties": {
+        "guest_mode": {
+          "default": false,
+          "title": "Guest Mode",
+          "type": "boolean"
+        },
+        "planned": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Planned"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "In the order they come; null in guest mode.",
+          "title": "Planned"
+        }
+      },
+      "title": "PlannedList",
       "type": "object"
     },
     "PowerSensor": {
