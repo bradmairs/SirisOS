@@ -15,6 +15,8 @@ Read only, and one of the routes SirisAI's service key opens (service_key.py). T
   "when did I last do legs"), newest first. The journal is never included in either.
 - **walks** (12.6): SirisTrail's walks and hikes in a period (default this year), or every one matching `q` (a name,
   place, peak, park or track), with distance, time, climb and the weather.
+- **tasks** (NEXT_VERSION): open tasks that are overdue, due today and due in the next six days, with their days and times.
+  Work tasks are left out at the weekend, as on Home.
 """
 
 from __future__ import annotations
@@ -24,7 +26,7 @@ from typing import Any
 
 from app.hub.service import Hub
 
-TOPICS = ("spending", "budget", "subscriptions", "meals", "goals", "plan", "walks", "day", "search")
+TOPICS = ("spending", "budget", "subscriptions", "meals", "goals", "plan", "walks", "day", "search", "tasks")
 
 
 def period(name: str | None, today: date, start: str | None = None, end: str | None = None) -> tuple[date, date, str]:
@@ -124,6 +126,14 @@ async def answer(hub: Hub, topic: str, today: date, now: Any, q: str | None = No
         if not q:
             raise ValueError("search needs q: the words to look for")
         return timeline.search(q, today, include_private=False)
+    if topic == "tasks":
+        from app.tasks import service as tasks
+
+        found = await tasks.collect(hub, today)
+        words = (q or "").lower().split()
+        brief = lambda g: [{k: i.get(k) for k in ("title", "due", "time", "area", "list")} for i in found["groups"][g]  # noqa: E731
+                           if all(w in str(i["title"]).lower() for w in words)]
+        return {"date": found["date"], "overdue": brief("overdue"), "today": brief("today"), "week": brief("week"), "hidden_work": found["hidden_work"]}
     if topic == "walks":
         from datetime import datetime, timezone
 
