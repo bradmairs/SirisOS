@@ -131,6 +131,11 @@ const SHOTS = [
     { id: "a", date: "2026-08-01", waist: 88, arm: 37, forearm: 31 }, { id: "b", date: "2026-11-01", waist: 84.5, arm: 38, forearm: 32 }] } } },
   { name: "time-off", at: "/", card: "Time off", now: "2026-12-28T10:30:00", api: { "/api/v1/home/schedule": { time_off: [{ start: "2026-12-25", end: "2027-01-05" }] } },
     before: async (page) => { await page.getByRole("button", { name: /Times of day/ }).first().click(); await page.waitForTimeout(600); } },
+  { name: "photo-receipts", at: "/life", card: "From your photos", now: "2026-12-28T08:00:00", api: { "/api/v1/photo-receipts": { on: true, waiting: 0, phone: { at: "2026-12-28T07:40:00+11:00", album: false }, items: [
+    { id: "a", state: "filed", taken: "2026-12-27T14:10:00+11:00", shop: "Sample Fuel", bought: "2026-12-27", total: 71.4, where: "Car logbook", doc_id: 1 },
+    { id: "b", state: "filed", taken: "2026-12-27T11:00:00+11:00", shop: "Sample Hardware", bought: "2026-12-27", total: 189, where: "Receipts and Things", things: ["Cordless drill"], doc_id: 2 },
+    { id: "c", state: "unsure", taken: "2026-12-26T18:20:00+11:00", why: "Looks like a receipt, but the total couldn't be read for sure." },
+    { id: "d", state: "deleted", taken: "2026-12-24T09:00:00+11:00", shop: "Sample Tyres", bought: "2026-12-24", total: 44, where: "Already in Car logbook", doc_id: 4 }] } } },
   { name: "reminders-tasks", at: "/tasks", card: "Today", now: "2026-11-24T09:00:00", api: remindersApi(false) },
   { name: "reminders-move", at: "/tasks", card: "Moved to Apple Reminders", now: "2026-11-24T09:00:00", api: remindersApi(true), before: (page) => page.getByRole("button", { name: "Check each one" }).click() },
 ];

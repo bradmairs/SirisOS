@@ -64,6 +64,7 @@ from app.training.api import router as training_router
 from app.setup.api import router as setup_router
 from app.health.api import router as health_router
 from app.life.api import router as life_router
+from app.photo_receipts.api import router as photo_receipts_router
 from app.budget.api import router as budget_router, tap_router as budget_tap_router
 from app.tax.api import router as tax_router
 from app.cron.api import router as cron_router
@@ -141,6 +142,7 @@ for router in (
     setup_router,
     health_router,
     life_router,
+    photo_receipts_router,  # NEXT_VERSION
     budget_router,
     budget_tap_router,
     tax_router,
@@ -230,6 +232,10 @@ async def lifespan(application):
 
         if trail_places.enabled():
             tasks.append(asyncio.create_task(trail_places.loop()))  # 12.1: walks named from where they went
+        from app.photo_receipts import service as photo_receipts
+
+        if photo_receipts.enabled():
+            tasks.append(asyncio.create_task(photo_receipts.loop()))  # NEXT_VERSION: receipts from Apple Photos
         try:
             yield state
         finally:

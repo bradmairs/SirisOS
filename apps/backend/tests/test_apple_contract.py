@@ -64,6 +64,10 @@ APP_ROUTES = [
     ("GET", "/api/v1/changes"),  # app 0.26: shake to undo
     ("POST", "/api/v1/tasks/reminders/sync"),  # app 0.28: Apple Reminders is the task list
     ("POST", "/api/v1/tasks/reminders/lost"),
+    ("GET", "/api/v1/photo-receipts/phone"),  # app 0.29: receipts from Apple Photos (test_photo_receipts.py walks through it)
+    ("POST", "/api/v1/photo-receipts"),
+    ("POST", "/api/v1/photo-receipts/gone"),
+    ("POST", "/api/v1/photo-receipts/{item_id}/leave"),
 ]
 
 
