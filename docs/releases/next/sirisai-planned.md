@@ -6,7 +6,7 @@ kind: feature
   ("when Sam gets home, turn on the kitchen light"), and every time ("every night at 11").
 - **Cancel any of them** with a tap, with a moment to undo. What happens every time can be paused instead.
 - **It says when one has stopped working,** because something in it was renamed or removed in Home Assistant.
-- It needs the next SirisAI update. Until then the card isn't there.
+- It needs SirisAI 4.95.0. Until then the card isn't there.
 
 ![The list of what SirisAI will do: one thing at 10:30 pm, two waiting for something to happen, and two that happen every day, one of them paused](images/sirisai-planned.jpg)
 
