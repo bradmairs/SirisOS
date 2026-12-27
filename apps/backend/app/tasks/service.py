@@ -149,11 +149,13 @@ async def collect(hub: Hub, on: date | None = None, include_work: bool | None = 
     """{groups: {overdue: [...], ...}, counts}: SirisOS's own open tasks.
 
     9.51: on a Saturday or Sunday, work tasks are left out (`hidden_work` says how many), so Home, the timeline,
-    nudges and the widget don't put work in front of you at the weekend. `include_work=True` keeps them (the Tasks
+    nudges and the widget don't put work in front of you at the weekend. NEXT_VERSION: the same in your time off. `include_work=True` keeps them (the Tasks
     page's "show them", and the Sunday review, which plans the week ahead)."""
     on = on or today()
     if include_work is None:
-        include_work = not weekend(on)
+        from app.home import schedule
+
+        include_work = not (weekend(on) or schedule.day_off(on))
     doc = store.load()
     items: list[dict[str, Any]] = []
     marks = reminders.marks()

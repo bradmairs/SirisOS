@@ -168,8 +168,8 @@ def reminders_held(body: Held) -> dict[str, Any]:
 
 @router.get("")
 async def list_tasks(hub: Hub = Depends(get_hub), all: bool = False) -> dict[str, Any]:
-    """At the weekend, work tasks are left out unless ?all=true (9.51)."""
-    return await service.collect(hub, include_work=True if all else None)
+    """At the weekend, work tasks are left out unless ?all=true (9.51). In your time off they stay on this page."""
+    return await service.collect(hub, include_work=all or not service.weekend(service.today()))
 
 
 @router.post("")

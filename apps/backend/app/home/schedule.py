@@ -9,12 +9,16 @@ order of Home's sections ("Now", "Today", "Home"), the widgets it hides
 bar's last two buttons ("auto" lets SirisOS pick: the brief in the morning,
 wrap up from wind down, Smart home when you're home, Career at work, Tasks
 when you're out). Saved on the server, so every device follows the same day.
+
+Time off (NEXT_VERSION): days between two dates run as a weekend does, whatever the weekday or Work's hours, and
+the day after the last one is back to normal by itself. The working hours saved in Work aren't touched.
 """
 
 from __future__ import annotations
 
+import os
 import re
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -108,6 +112,26 @@ def _default_dock() -> dict[str, DockSlots]:
     return {p: DockSlots() for p in PHASES}
 
 
+class TimeOff(BaseModel):
+    """Days off work, first to last, both included."""
+    start: date
+    end: date
+
+    @model_validator(mode="after")
+    def _in_order(self) -> "TimeOff":
+        if self.end < self.start:
+            raise ValueError("time off ends on or after the day it starts")
+        return self
+
+
+def _default_time_off() -> list[TimeOff]:
+    """The Christmas and New Year break Brad asked for (2026-12-28), until you change the list
+    (SIRISOS_BUILT_IN_TIME_OFF=0 leaves it out, for tests)."""
+    if os.environ.get("SIRISOS_BUILT_IN_TIME_OFF", "1") == "0":
+        return []
+    return [TimeOff(start=date(2026, 12, 25), end=date(2027, 1, 5))]
+
+
 class Schedule(BaseModel):
     weekday: DayTimes = Field(default_factory=lambda: DayTimes(morning="05:00", day="08:00", evening="16:30", night="23:00"))
     weekend: DayTimes = Field(default_factory=lambda: DayTimes(morning="05:00", day="10:00", evening="17:00", night="23:00"))
@@ -116,6 +140,8 @@ class Schedule(BaseModel):
     dock: dict[str, DockSlots] = Field(default_factory=_default_dock)
     # Minutes before an event with a place to suggest leaving (the morning card), without traffic.
     leave_minutes: int = Field(default=30, ge=0, le=180)
+    # NEXT_VERSION: days off work, when Home stays out of work and weekdays run as a weekend.
+    time_off: list[TimeOff] = Field(default_factory=_default_time_off, max_length=50)
     # 7.2: work starts at 8:00 (Brad's hours, 8 to 4:30). A schedule still on the old 8:30 default is moved once.
     work_8am: bool = True
     # 9.8: Home's readiness, strain and battery rings, added once to a saved schedule's hidden lists the way the defaults have them.
@@ -180,8 +206,19 @@ def load() -> Schedule:
 
 
 def save(schedule: Schedule) -> Schedule:
-    json_store.write(_path(), schedule.model_dump())
+    json_store.write(_path(), schedule.model_dump(mode="json"))
     return schedule
+
+
+def day_off(day: date, schedule: Schedule | None = None) -> bool:
+    """Whether a day is in your time off."""
+    return any(o.start <= day <= o.end for o in (schedule or load()).time_off)
+
+
+def day_times(day: date, schedule: Schedule | None = None) -> DayTimes:
+    """A day's times: the weekend's on a Saturday, a Sunday or a day off."""
+    s = schedule or load()
+    return s.weekend if day.weekday() >= 5 or day_off(day, s) else s.weekday
 
 
 def _work_hours(weekday: int) -> tuple[str, str] | str | None:
@@ -202,6 +239,8 @@ def _work_hours(weekday: int) -> tuple[str, str] | str | None:
 def phase(at: datetime, schedule: Schedule | None = None) -> str:
     own = _work_hours(at.weekday()) if schedule is None else None
     s = schedule or load()
+    if day_off(at.date(), s):
+        own = "off"
     weekend = at.weekday() >= 5 if own is None else own == "off"
     t = s.weekend if weekend else s.weekday
     if isinstance(own, tuple):  # 12.18: the day's own working hours (Work → Hours) set when work starts and ends

@@ -591,6 +591,10 @@ html, body { overflow-x: clip; }
 .times__head { font-size: 12px; font-weight: 600; color: var(--ink-3); text-align: center; }
 .times__label { font-size: 15px; }
 .times__input { width: 8.1em; padding: 6px 6px; font-size: 15px; }
+.times__off { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 4px 8px; align-items: end; margin-bottom: 10px; }
+.times__off label { display: grid; gap: 4px; font-size: 13px; min-width: 0; }
+.times__off .field { min-width: 0; width: 100%; font-size: 15px; padding: 6px 8px; }
+.times__off p { grid-column: 1 / -1; margin: 0; font-size: 13px; }
 .times__leave { gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 .times__leave .times__input { width: 5em; }
 .times__widgets { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; margin: 6px 0 4px; }

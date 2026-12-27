@@ -1144,7 +1144,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 
 | Route | What it does |
 | --- | --- |
-| `GET /api/v1/tasks` | At the weekend, work tasks are left out unless ?all=true (9.51). |
+| `GET /api/v1/tasks` | At the weekend, work tasks are left out unless ?all=true (9.51). In your time off they stay on this page. |
 | `POST /api/v1/tasks` |  |
 | `GET /api/v1/tasks/lists` | Home Assistant's to-do lists (a shopping list, chores), through SirisAI. |
 | `POST /api/v1/tasks/lists/{entity_id}/done` |  |

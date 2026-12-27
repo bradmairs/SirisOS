@@ -154,6 +154,6 @@ async def messages(hub: Any, now: datetime) -> list[dict[str, Any]]:
             pass
     from app.work import service as work
 
-    own = work.day_hours(now.weekday())
+    own = work.hours_on(now.date())
     hours = (int(own[0][:2]) * 60 + int(own[0][3:]), int(own[1][:2]) * 60 + int(own[1][3:])) if own else None
     return pick(now, events=cal["events"], due=jobs + due_tasks, bedtime=bed, bedtime_text=bed_text, sent_today=sent_today, work=hours)

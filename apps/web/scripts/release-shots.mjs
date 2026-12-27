@@ -129,6 +129,8 @@ const SHOTS = [
     { id: "b", date: "2026-11-01", waist: 84.5, chest: 106, shoulders: 124, left_arm: 38, right_arm: 38.5, left_forearm: 31.5, right_forearm: 32 }] } } },
   { name: "one-figure-both-sides", at: "/gym?view=progress", card: "Body", now: "2026-11-21T09:00:00", api: { "/api/v1/gym/body": { photos: [], weight: [], goals: {}, measurements: [
     { id: "a", date: "2026-08-01", waist: 88, arm: 37, forearm: 31 }, { id: "b", date: "2026-11-01", waist: 84.5, arm: 38, forearm: 32 }] } } },
+  { name: "time-off", at: "/", card: "Time off", now: "2026-12-28T10:30:00", api: { "/api/v1/home/schedule": { time_off: [{ start: "2026-12-25", end: "2027-01-05" }] } },
+    before: async (page) => { await page.getByRole("button", { name: /Times of day/ }).first().click(); await page.waitForTimeout(600); } },
   { name: "reminders-tasks", at: "/tasks", card: "Today", now: "2026-11-24T09:00:00", api: remindersApi(false) },
   { name: "reminders-move", at: "/tasks", card: "Moved to Apple Reminders", now: "2026-11-24T09:00:00", api: remindersApi(true), before: (page) => page.getByRole("button", { name: "Check each one" }).click() },
 ];
@@ -147,7 +149,7 @@ try {
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
   for (const shot of shots) {  // one at a time: the last can show one of the others
     const ctx = await browser.newContext({ viewport: shot.wide ? { width: 1100, height: 900 } : { width: 390, height: 844 }, isMobile: !shot.wide, hasTouch: !shot.wide,
-      deviceScaleFactor: 2, colorScheme: "dark", reducedMotion: "reduce" });
+      deviceScaleFactor: 2, colorScheme: "dark", reducedMotion: "reduce", locale: "en-AU" });
     await ctx.addInitScript(() => { localStorage.setItem("sirisos.token", "t"); localStorage.setItem("sirisos.user", "sample"); });
     await ctx.route("**/api/**", (route) => {
       const path = new URL(route.request().url()).pathname;

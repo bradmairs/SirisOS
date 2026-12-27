@@ -1,7 +1,7 @@
 import { List } from "../components/List";
 import { useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, RotateCcw } from "lucide-react";
-import { AUTO_DOCK, DAY_HIDDEN, DAY_WIDGETS, DOCK_CHOICES, SECTION_ORDER, move, schedule, whereZones, type DayPhase, type DayTimes, type HomeSchedule, type WhereZones } from "../api/home";
+import { ArrowDown, ArrowUp, RotateCcw, Trash2 } from "lucide-react";
+import { AUTO_DOCK, DAY_HIDDEN, DAY_WIDGETS, DOCK_CHOICES, SECTION_ORDER, move, schedule, whereZones, type DayPhase, type DayTimes, type HomeSchedule, type TimeOff, type WhereZones } from "../api/home";
 import { refreshResource } from "../api/resource";
 import { Link } from "react-router-dom";
 import { Sheet } from "../components/Sheet";
@@ -76,6 +76,10 @@ export function HomeTimes({ onClose, onSaved }: { onClose: () => void; onSaved: 
       setError("Each part of the day needs to start after the one before it.");
       return;
     }
+    if (plan.time_off?.some((o) => !o.start || o.end < o.start)) {
+      setError("Time off needs a last day on or after its first.");
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -109,6 +113,7 @@ export function HomeTimes({ onClose, onSaved }: { onClose: () => void; onSaved: 
             Work and home time follow each day's own working hours once you set them (12.18).{" "}
             <Link to="/work?hours=edit">Set work hours for each day</Link>
           </p>
+          <TimeOffList value={plan.time_off ?? []} onChange={(time_off) => setPlan({ ...plan, time_off })} />
           {PARTS.map(({ phase, label }) => {
             const hidden = plan.hidden[phase] ?? [];
             const showing = DAY_WIDGETS.filter((w) => !hidden.includes(w.id)).length;
@@ -162,7 +167,7 @@ export function HomeTimes({ onClose, onSaved }: { onClose: () => void; onSaved: 
           </p>
           {error && <div className="error-banner" role="alert" style={{ marginTop: 10 }}>{error}</div>}
           <div className="row" style={{ justifyContent: "space-between", marginTop: 18 }}>
-            <button type="button" className="button button--small" onClick={() => setPlan(DEFAULT)}>
+            <button type="button" className="button button--small" onClick={() => setPlan({ ...DEFAULT, time_off: plan.time_off })}>
               <RotateCcw size={15} aria-hidden="true" /> Reset
             </button>
             <button type="button" className="button button--small button--primary" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save"}</button>
@@ -170,6 +175,34 @@ export function HomeTimes({ onClose, onSaved }: { onClose: () => void; onSaved: 
         </>
       )}
     </Sheet>
+  );
+}
+
+const localDay = (d = new Date()) => d.toLocaleDateString("en-CA");
+/** The day after a date, in words: "Wed 6 Jan". */
+export function backOn(end: string): string {
+  const [y, m, d] = end.split("-").map(Number);
+  return new Date(y, m - 1, d + 1).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" });
+}
+
+/** Days off work: weekdays between the two dates run as a weekend, then go back to normal. Past ones aren't listed. */
+function TimeOffList({ value, onChange }: { value: TimeOff[]; onChange: (v: TimeOff[]) => void }) {
+  const today = localDay();
+  const set = (i: number, o: TimeOff) => onChange(value.map((x, j) => (j === i ? o : x)));
+  return (
+    <section className="customise__section" aria-label="Time off">
+      <h3 className="section-title" style={{ marginTop: 14 }}>Time off</h3>
+      <p className="muted" style={{ margin: "0 0 8px", fontSize: 13 }}>Home stays out of work on these days and runs as it does at a weekend. Your work hours don't change.</p>
+      {value.map((o, i) => (o.end && o.end < today && o.start <= o.end ? null : (
+        <div key={i} className="times__off">
+          <label><span>First day</span><input type="date" className="field" value={o.start} onChange={(e) => set(i, { ...o, start: e.target.value })} /></label>
+          <label><span>Last day</span><input type="date" className="field" min={o.start} value={o.end} onChange={(e) => set(i, { ...o, end: e.target.value })} /></label>
+          <button type="button" className="icon-link" aria-label="Remove this time off" onClick={() => onChange(value.filter((_, j) => j !== i))}><Trash2 size={16} aria-hidden="true" /></button>
+          {o.end >= o.start && o.end && <p className="muted">{o.start <= today ? "On now. " : ""}Back to normal on {backOn(o.end)}.</p>}
+        </div>
+      )))}
+      <button type="button" className="button button--small" onClick={() => onChange([...value, { start: today, end: today }])}>Add time off</button>
+    </section>
   );
 }
 

@@ -172,9 +172,8 @@ async def _sleep_debt(hub: Hub) -> dict[str, Any] | None:
     from app.home import schedule
 
     h = await health_service.overview(hub)
-    t = schedule.load()
     now = datetime.now(zone())
-    winddown = t.weekend.winddown if now.weekday() >= 5 else t.weekday.winddown
+    winddown = schedule.day_times(now.date()).winddown
     return dayplan._sleep(h, dayplan._m(winddown), [], now)  # noqa: SLF001
 
 
