@@ -196,11 +196,10 @@ async def today(hub: Hub, now: datetime) -> dict[str, Any]:
     sick = health.get("getting_sick") if isinstance(health.get("getting_sick"), dict) else None
     if sick and sick.get("level") == "likely":
         readiness = min(readiness if readiness is not None else 100, 35)  # 12.12: getting sick plans like a low-readiness day
-    sch = schedule.load()
-    t = sch.weekend if day.weekday() >= 5 else sch.weekday
+    t = schedule.day_times(day)
     from app.work import service as work_service
 
-    own = work_service.day_hours(day.weekday())  # 11.10: each day's own working hours, or none on a day off
+    own = work_service.hours_on(day)  # 11.10: each day's own working hours, or none on a day off
     work = (_m(own[0]), _m(own[1])) if own else None
     end = _m(t.winddown)
     sleep = _sleep(health, end, cal.get("events") or [], now)  # 12.14: a sleep debt protects an early night

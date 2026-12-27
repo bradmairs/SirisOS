@@ -107,7 +107,10 @@ export interface HomeSchedule {
   hidden: Record<DayPhase, string[]>;
   leave_minutes: number;
   dock: Record<DayPhase, DockSlots>;
+  /** Days off work (YYYY-MM-DD, both included): weekdays run as a weekend. Older servers leave it out. */
+  time_off?: TimeOff[];
 }
+export interface TimeOff { start: string; end: string }
 
 /** The tab bar's fourth and fifth buttons: "auto" (SirisOS picks), or a screen. */
 export interface DockSlots { fourth: string; fifth: string }

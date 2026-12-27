@@ -20,6 +20,7 @@ os.environ.setdefault("SIRISOS_CHANGES", "0")  # 12.64: kept only in its own tes
 os.environ.setdefault("SIRISOS_WATCH", "0")
 os.environ.setdefault("SIRISOS_SELFTEST", "0")
 os.environ.setdefault("SIRISOS_BUILT_IN_LINKS", "0")
+os.environ.setdefault("SIRISOS_BUILT_IN_TIME_OFF", "0")
 os.environ.setdefault("SIRISOS_BUILT_IN_GOALS", "0")  # 12.44: Brad's 2027 sleep goals stay out of the tests
 
 

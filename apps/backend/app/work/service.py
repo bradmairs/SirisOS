@@ -44,9 +44,16 @@ def day_hours(weekday: int) -> tuple[str, str] | None:
     return t.day, t.evening
 
 
+def hours_on(day: date) -> tuple[str, str] | None:
+    """A date's working hours: its weekday's, or None in your time off (Times of day, NEXT_VERSION)."""
+    from app.home import schedule
+
+    return None if schedule.day_off(day) else day_hours(day.weekday())
+
+
 def hours(at: datetime) -> dict[str, Any]:
     """The working day: start, finish, whether it's on now, minutes left. 11.10: each day's own hours, or a day off."""
-    today_ = day_hours(at.weekday())
+    today_ = hours_on(at.date())
     workday = today_ is not None
     if today_ is None:  # a day off: the next working day's hours, for "starts at"
         today_ = next((h for i in range(1, 8) if (h := day_hours((at.weekday() + i) % 7))), ("09:00", "17:00"))
@@ -64,7 +71,7 @@ def _work_project(p: dict[str, Any]) -> bool:
 
 
 async def _tasks(hub: Hub, day: date) -> dict[str, Any]:
-    found = await tasks.collect(hub, day)
+    found = await tasks.collect(hub, day, include_work=not tasks.weekend(day))  # time off keeps them on this page
     groups = {g: [t for t in found["groups"].get(g, []) if t.get("area") == "work"] for g in ("overdue", "today", "week")}
     return {"groups": groups, "counts": {g: len(v) for g, v in groups.items()}}
 
@@ -283,8 +290,11 @@ async def dashboard(hub: Hub, at: datetime) -> dict[str, Any]:
 # -- 7.5: the end-of-work wrap-up, at home time (Times of day's work end, 4:30) on workdays. --
 
 def next_workday(day: date) -> date:
+    from app.home import schedule
+
+    plan = schedule.load()
     nxt = day + timedelta(days=1)
-    while nxt.weekday() >= 5:
+    while nxt.weekday() >= 5 or schedule.day_off(nxt, plan):
         nxt += timedelta(days=1)
     return nxt
 
