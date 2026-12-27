@@ -114,6 +114,9 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/assistant/hud` |  |
 | `GET /api/v1/assistant/info` | Who SirisAI thinks is asking, whether guest mode is on, and which of its integrations are configured -- what the PWA shows and hides by. |
 | `GET /api/v1/assistant/network` | UniFi's gateway, switches, access points and clients with live traffic (SirisAI 2.76), for the house view. |
+| `GET /api/v1/assistant/planned` | What SirisAI has been asked to do: once at a time, once when something happens, or every time (NEXT_VERSION). |
+| `DELETE /api/v1/assistant/planned/{plan_id}` |  |
+| `PUT /api/v1/assistant/planned/{plan_id}` | Pause something that happens every time, or start it again. Answers with the whole list. |
 | `GET /api/v1/assistant/protocols` | Every protocol with its steps, and what a step can do: the editor (SirisAI 2.91). |
 | `POST /api/v1/assistant/protocols/undo` |  |
 | `DELETE /api/v1/assistant/protocols/{name}` | Delete yours; a built-in you'd changed comes back. |
