@@ -68,6 +68,13 @@ class FakeSirisAI:
             item["status"] = "done"
             assert json.loads(request.content) == {"action": "approve"}
             return httpx.Response(200, json={"item": item, "result": {"ok": True}})
+        if path.startswith("/siris/hub/v1/planned"):
+            rows = example("planned")["planned"]
+            if request.method == "PUT":
+                rows = [{**r, **json.loads(request.content)} if path.endswith(r["id"]) else r for r in rows]
+            elif request.method == "DELETE":
+                rows = [r for r in rows if not path.endswith(r["id"])]
+            return httpx.Response(200, json={"guest_mode": False, "planned": rows})
         if path == "/siris/hub/v1/protocols":
             return httpx.Response(200, json=example("protocols"))
         if path == "/siris/hub/v1/protocols/movie_night" and request.method == "PUT":
@@ -290,6 +297,16 @@ def test_stop_tracking_goes_through_to_sirisai(client, ai) -> None:
     assert off.status_code == 200 and off.json()["containers"][0]["tracked"] is False
     assert json.loads(next(r for r in reversed(ai.requests) if r.method == "PUT").content) == {"kind": "container", "name": "open-webui", "tracked": False, "why": ""}
     assert client.put("/api/v1/assistant/tracking", json={"kind": "device", "name": "x", "tracked": False}, headers=AUTH).status_code == 422
+
+
+def test_what_sirisai_will_do_is_listed_paused_and_removed(client, ai) -> None:
+    rows = client.get("/api/v1/assistant/planned", headers=AUTH).json()["planned"]
+    assert [r["kind"] for r in rows] == ["once", "when", "every"]
+    paused = client.put(f"/api/v1/assistant/planned/{rows[2]['id']}", json={"on": False}, headers=AUTH).json()["planned"]
+    assert [r["on"] for r in paused] == [True, True, False]
+    left = client.delete("/api/v1/assistant/planned/when:4", headers=AUTH).json()["planned"]
+    assert [r["kind"] for r in left] == ["once", "every"]
+    assert client.delete("/api/v1/assistant/planned/other:4", headers=AUTH).status_code == 422
 
 
 def test_read_it_to_me_speaks_through_sirisai(client, ai) -> None:

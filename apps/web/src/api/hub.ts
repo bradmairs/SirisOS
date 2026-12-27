@@ -121,7 +121,14 @@ export const inbox = {
   },
 };
 
+/** NEXT_VERSION (SirisAI): something it's been asked to do. `every` is a Home Assistant automation it made. */
+export interface Planned { id: string; kind: "once" | "when" | "every"; what: string; when?: string | null; at?: string | null; until?: string | null; on: boolean; broken: boolean; last_ran?: string | null }
+export interface PlannedList { guest_mode: boolean; planned: Planned[] | null }
+
 export const assistant = {
+  planned: () => api<PlannedList>("/api/v1/assistant/planned"),
+  pausePlanned: (id: string, on: boolean) => api<PlannedList>(`/api/v1/assistant/planned/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ on }) }),
+  removePlanned: (id: string) => api<PlannedList>(`/api/v1/assistant/planned/${encodeURIComponent(id)}`, { method: "DELETE" }),
   hud: () => api<Hud>("/api/v1/assistant/hud"),
   widgets: () => api<SirisWidgets>("/api/v1/assistant/widgets"),
   protocol: (name: string) => api<ProtocolPreview>(`/api/v1/assistant/protocols/${encodeURIComponent(name)}`),

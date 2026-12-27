@@ -1,0 +1,38 @@
+{
+  "guest_mode": false,
+  "planned": [
+    {
+      "id": "once:3",
+      "kind": "once",
+      "what": "Turn the Hallway Heater off",
+      "when": "at 10:30 pm",
+      "at": "2026-12-27T11:30:00+00:00",
+      "until": null,
+      "on": true,
+      "broken": false,
+      "last_ran": null
+    },
+    {
+      "id": "when:4",
+      "kind": "when",
+      "what": "Turn the Kitchen Light on",
+      "when": "when Sam gets home",
+      "at": null,
+      "until": "2027-01-03T08:00:00+00:00",
+      "on": true,
+      "broken": false,
+      "last_ran": null
+    },
+    {
+      "id": "every:1766800000000",
+      "kind": "every",
+      "what": "Turn the Lounge Lamp off every day at 11:00 pm",
+      "when": null,
+      "at": null,
+      "until": null,
+      "on": true,
+      "broken": false,
+      "last_ran": "2026-12-26T12:00:00+00:00"
+    }
+  ]
+}

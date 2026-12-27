@@ -15,6 +15,7 @@ import { ProtocolsManager } from "./ProtocolEditor";
 import { AppliancesCard, MaintenanceCard, RoomUpkeep, useMaintenance } from "./Maintenance";
 import { NetworkWatchCard } from "./NetworkWatch";
 import { PresencePhonesCard } from "./PresencePhones";
+import { PlannedCard } from "./PlannedCard";
 import { PowerCard } from "./PowerCard";
 import { netwatch } from "../api/netwatch";
 import { power, powerGlow, roomWatts } from "../api/power";
@@ -196,6 +197,7 @@ export function HouseScreen() {
       <div className="stack" style={{ marginTop: 16 }}>
         <MaintenanceCard />
         <AppliancesCard />
+        <PlannedCard />
         <ProtocolsManager />
 
         <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Network now">
