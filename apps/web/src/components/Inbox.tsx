@@ -12,6 +12,7 @@ import { NotificationSettings } from "./NotificationSettings";
 import { ShowMoreToggle, capped } from "./ShowMore";
 import { NotLoaded } from "./NotLoaded";
 import { CardReply } from "./CardReply";
+import { Linked, withoutLinks } from "./Linked";
 
 /**
  * The inbox (ADR 110): everything that needs Brad, from SirisAI's attention
@@ -217,7 +218,7 @@ export function InboxRow({ item, onAct, focused = false }: { item: InboxItem; on
   async function listen() {
     if (reading) { stopReading.current?.(); stopReading.current = null; setReading(null); return; }
     setReading("starting");
-    stopReading.current = await readAloud(item.body, () => { stopReading.current = null; setReading(null); });
+    stopReading.current = await readAloud(withoutLinks(item.body), () => { stopReading.current = null; setReading(null); });
     setReading((r) => (r ? "playing" : r));
   }
   // Opened from a push's "Approve in SirisOS" (7.3): show it and ask for the
@@ -278,7 +279,7 @@ export function InboxRow({ item, onAct, focused = false }: { item: InboxItem; on
       <Icon className="inbox-row__icon" aria-hidden="true" />
       <div className="inbox-row__text">
         <div className="inbox-row__title">{item.title}</div>
-        {item.body && !listens && <div className="inbox-row__body">{item.body}</div>}
+        {item.body && !listens && <div className="inbox-row__body"><Linked text={item.body} /></div>}
         <div className="inbox-row__meta">
           {item.app}
           {item.source && item.source !== item.app && item.source !== "hub" ? ` · ${item.source}` : ""}

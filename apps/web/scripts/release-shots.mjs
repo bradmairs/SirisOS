@@ -111,6 +111,10 @@ const SHOTS = [
   { name: "cron-add-server", at: "/cron", card: "Add a server", before: (page) => page.getByRole("button", { name: "Add a server" }).click(), api: { "/api/v1/cron": { available: true, at: null, cached: false, two_factor: true,
     hosts: [{ host: "me@server.test", hostname: "server", reachable: true, jobs: [] }] } } },
   { name: "every-notification", at: "/inbox", card: "Every notification", before: openNotifications, api: { "/api/v1/push/smart": everyKind } },
+  { name: "inbox-links", at: "/inbox", card: "Inbox", api: { "/api/v1/attention": { counts: { open: 1, urgent: 0 }, items: [
+    { id: "ai:1", origin: "sirisai", source: "errands", app: "SirisAI", kind: "suggestion", severity: "info", title: "I looked into: a quiet pump for a small pond", url: null, link: null,
+      body: "The Alpha 600 is the quietest of the three, at 28 dB, and costs about $80.\nhttps://www.example.com/pond-pumps/quietest\nhttps://example.org/reviews/alpha-600", actions: [{ id: "acknowledge", label: "Got it", style: "primary" }],
+      created_at: "2026-12-27T05:00:00Z", updated_at: "2026-12-27T05:00:00Z" }] } } },
   { name: "shoulders-forearms", at: "/gym?view=progress", card: "Body", now: "2026-11-21T09:00:00", api: { "/api/v1/gym/body": { photos: [], weight: [], goals: {}, measurements: [
     { id: "a", date: "2026-08-01", waist: 88, chest: 104, shoulders: 121, left_arm: 37, right_arm: 37.5, left_forearm: 30.5, right_forearm: 31 },
     { id: "b", date: "2026-11-01", waist: 84.5, chest: 106, shoulders: 124, left_arm: 38, right_arm: 38.5, left_forearm: 31.5, right_forearm: 32 }] } } },
