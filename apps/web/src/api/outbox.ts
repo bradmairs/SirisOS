@@ -1,7 +1,10 @@
 import { ApiError, api, json, setOfflineKeeper } from "./client";
+import { localDay } from "./day";
+import { forToday } from "./habitsToday";
 import { patchResource } from "./resource";
 import { bigStore, getItem, removeItem, setItem } from "./store";
 import { brain } from "./hub";
+import type { HabitList } from "./mind";
 import { tasks } from "./tasks";
 
 /** Offline capture (6.3): a note or task saved while SirisOS can't be reached
@@ -222,21 +225,34 @@ export function onQueued(fn: (label: string) => void): () => void {
   return () => queuedListeners.delete(fn);
 }
 
+const HABIT_TICK = /^\/api\/v1\/mind\/habits\/([^/]+)\/check$/;
+
+/** NEXT_VERSION: a habit ticked offline is for the day it was ticked, not the day it's sent. */
+function dated(method: string, path: string, body: string | null): string | null {
+  if (method !== "POST" || !body || !HABIT_TICK.test(path)) return body;
+  try {
+    const tick = JSON.parse(body) as { date?: string | null };
+    return JSON.stringify({ ...tick, date: tick.date ?? localDay() });
+  } catch { return body; }
+}
+
 /** 11.4: what an edit kept offline changes on screen straight away, where SirisOS can tell. */
 function applyLocally(method: string, path: string, body: string | null): void {
   try {
-    const habit = /^\/api\/v1\/mind\/habits\/([^/]+)\/check$/.exec(path);
+    const habit = HABIT_TICK.exec(path);
     if (habit && method === "POST" && body) {
       const id = decodeURIComponent(habit[1]);
-      const { done } = JSON.parse(body) as { done: boolean };
-      patchResource<{ habits: { id: string; today?: boolean; streak?: number }[] }>("mind:habits", (d) => ({
-        ...d, habits: d.habits.map((h) => (h.id === id ? { ...h, today: done, streak: Math.max(0, (h.streak ?? 0) + (done ? 1 : -1)) } : h)),
+      const { done, date } = JSON.parse(body) as { done: boolean; date?: string | null };
+      if (date && date !== localDay()) return;  // an earlier day: shown when it syncs
+      patchResource<HabitList>("mind:habits", (d, at) => ({
+        ...d, on: localDay(), habits: forToday(d, at).habits.map((h) => (h.id === id ? { ...h, today: done, streak: Math.max(0, (h.streak ?? 0) + (done ? 1 : -1)) } : h)),
       }));
     }
   } catch { /* shown when it syncs */ }
 }
 
 export function keepRequest(method: string, path: string, body: string | null, label: string): boolean {
+  body = dated(method, path, body);
   const ok = keep({ kind: "request", method, path, body, label });
   if (ok) {
     applyLocally(method, path, body);

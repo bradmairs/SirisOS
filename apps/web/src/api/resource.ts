@@ -294,11 +294,11 @@ export function oldestUpdate(keys: string[]): number | null {
 }
 
 /** 11.4: change a key's data on this device (an offline edit shown straight away), whether or not anything's reading it. */
-export function patchResource<T>(key: string, fn: (data: T) => T): boolean {
+export function patchResource<T>(key: string, fn: (data: T, updatedAt: number) => T): boolean {
   const e = entries.get(key) as Entry<T> | undefined;
   const base = e?.data ?? readPersisted<T>(key)?.data;
   if (base === undefined) return false;
-  const next = fn(base);
+  const next = fn(base, e?.updatedAt || readPersisted<T>(key)?.updatedAt || Date.now());
   if (e) {
     e.data = next;
     publish(e);

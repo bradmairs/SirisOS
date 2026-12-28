@@ -53,6 +53,8 @@ const remindersApi = (move) => ({ "/api/v1/tasks": reminderTasks, "/api/v1/siris
 
 /** `card` is the accessible name of the part to picture (or `menu`); `now` a date to pretend it is; `api` answers instead of the usual sample data. */
 const SHOTS = [
+  { name: "habits-unticked", at: "/health?view=habits", card: "Habits", api: { "/api/v1/mind/habits": { habits: [["h1", "Meditate", 6, 12, 73, 4], ["h2", "Read 20 pages", 2, 9, 63, 3]].map(([id, name, streak, best, rate, gap]) => ({
+    id, name, created: "2026-10-01", streak, best, rate, today: false, month: Array.from({ length: 30 }, (_, i) => ({ date: new Date(Date.UTC(2026, 9, 14 + i)).toISOString().slice(0, 10), done: i < 29 && (i > 28 - streak || i % gap !== 1) && i !== 28 - streak })) })) } } },
   { name: "week-power", at: "/", card: "Your week's power" },
   { name: "toothbrush-goal", at: "/year", card: /goals/i, now: "2027-01-12T20:30:00", api: { "/api/v1/goals": { year: 2027, today: "2027-01-12", through_year: 3, set_them: false, goals: [nights], measures: [],
     categories: [{ id: "health", label: "Health", goals: 1, done: 0, behind: 0 }] } } },

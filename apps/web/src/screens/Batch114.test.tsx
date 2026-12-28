@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { api, json } from "../api/client";
 import { clearResources, useResource } from "../api/resource";
 import { failed, flush, keepRequest, pending, retry, startOutbox, waiting } from "../api/outbox";
+import { localDay } from "../api/day";
 import { keepNote } from "../api/offlineNotes";
 import { brain } from "../api/hub";
 import { flightSoon } from "../api/prepare";
@@ -33,6 +34,7 @@ describe("SirisOS 11.4: working offline", () => {
     expect(await screen.findByText("Stretch: done (4)")).toBeInTheDocument();  // shown straight away
     expect(pending()).toHaveLength(1);
     expect(pending()[0]).toMatchObject({ kind: "request", method: "POST", path: "/api/v1/mind/habits/h1/check", label: "A habit" });
+    expect(JSON.parse((pending()[0] as { body: string }).body)).toEqual({ done: true, date: localDay() });  // sent tomorrow, it's still today's
     const calls = mockFetch({ "/api/v1/mind/habits/h1/check": () => jsonResponse({ habits: [] }) });
     expect(await flush()).toBe(1);
     expect(waiting()).toBe(0);

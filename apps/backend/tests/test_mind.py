@@ -179,18 +179,22 @@ def test_a_habit_for_some_days_only(client):
     assert got["when"] == "Weekdays"
 
 
-def test_mindful_minutes_tick_the_meditation_habit(client):
-    """12.30: Apple Health's mindful minutes tick a meditation habit by themselves; a day unticked by hand stays so."""
+def test_only_a_tap_ticks_a_habit(client, monkeypatch):
+    """Brad, 2026-12-28: habits start the day unticked and he ticks them (12.30 ticked meditation from Apple Health)."""
     t = service.today()
     hid = client.post("/api/v1/mind/habits", json={"name": "Meditate"}).json()["habits"][0]["id"]
-    client.post("/api/v1/mind/habits", json={"name": "Stretch"})
-    health = [{"date": (t - timedelta(days=i)).isoformat(), "metrics": {"mindful_minutes": m}} for i, m in ((0, 10), (1, 0), (2, 5))]
-    assert service.fill_from_health(health) == 2
-    h = {x["name"]: x for x in service.habits()}
-    assert h["Meditate"]["today"] and h["Meditate"]["streak"] == 1 and not h["Stretch"]["today"]
-    client.post(f"/api/v1/mind/habits/{hid}/check", json={"done": False})
-    assert service.fill_from_health(health) == 0
-    assert not {x["name"]: x for x in service.habits()}["Meditate"]["today"]
+    kept = (t - timedelta(days=2)).isoformat()
+    client.post(f"/api/v1/mind/habits/{hid}/check", json={"date": kept})
+
+    async def health(*a, **k):
+        return {"guest_mode": False, "days": [{"date": (t - timedelta(days=i)).isoformat(), "metrics": {"mindful_minutes": 10}} for i in range(5)]}
+
+    monkeypatch.setattr(mind_api.sirisai_api, "get", health)
+    client.post("/api/v1/mind/sessions", json={"tool": "breathing", "seconds": 300})
+    client.get("/api/v1/mind")
+    [h] = client.get("/api/v1/mind/habits").json()["habits"]
+    assert not h["today"] and [d["date"] for d in h["month"] if d["done"]] == [kept]  # what's saved stays
+    assert client.post(f"/api/v1/mind/habits/{hid}/check", json={}).json()["habits"][0]["today"]
 
 
 def test_a_habit_kept_for_its_goal_closes_out_into_achieved(client):
