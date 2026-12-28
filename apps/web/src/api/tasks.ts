@@ -76,12 +76,27 @@ export interface NewTask {
 /** 9.9: Home Assistant's to-do lists, through SirisAI 6.97. */
 export interface HomeListItem { summary: string; status: "needs_action" | "completed"; due?: string | null }
 export interface HomeList { entity_id: string; name: string; items: HomeListItem[] }
-export interface HomeLists { guest_mode: boolean; available: boolean; lists: HomeList[] | null }
+/** 12.100: your own lists, which SirisAI keeps (4.130.0). `own` is missing from an older SirisAI. */
+export interface OwnList { id: string; name: string; items: { text: string; done: boolean }[]; touched_at?: string | null }
+export interface HomeLists { guest_mode: boolean; available: boolean; lists: HomeList[] | null; own?: OwnList[] | null; can_restore?: string | null }
 
 export const homeLists = {
   get: () => api<HomeLists>("/api/v1/tasks/lists"),
   add: (id: string, item: string) => api<HomeLists>(`/api/v1/tasks/lists/${encodeURIComponent(id)}/items`, json({ item })),
   done: (id: string, item: string, done: boolean) => api<HomeLists>(`/api/v1/tasks/lists/${encodeURIComponent(id)}/done`, json({ item, done })),
+};
+
+const OWN = "/api/v1/tasks/lists/own";
+const own = (id: string, what: string, body: unknown = {}) => api<HomeLists>(`${OWN}/${encodeURIComponent(id)}/${what}`, json(body));
+
+export const ownLists = {
+  make: (name: string) => api<HomeLists>(OWN, json({ name })),
+  restore: () => api<HomeLists>(`${OWN}/restore`, json({})),
+  remove: (id: string) => api<HomeLists>(`${OWN}/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  again: (id: string) => own(id, "again"),
+  add: (id: string, item: string) => own(id, "items", { item }),
+  done: (id: string, item: string, done: boolean) => own(id, "done", { item, done }),
+  removeItem: (id: string, item: string) => own(id, "remove", { item }),
 };
 
 export const tasks = {

@@ -2198,7 +2198,7 @@
             }
           ],
           "default": null,
-          "description": "SIRISAI_ENERGY_GRID_ENTITY_ID: which power sensor is the whole house, if set (12.98.2).",
+          "description": "SIRISAI_ENERGY_GRID_ENTITY_ID: which power sensor is the whole house, if set (4.115.1).",
           "title": "House Power"
         },
         "rate": {
@@ -2211,7 +2211,7 @@
             }
           ],
           "default": null,
-          "description": "The electricity price per kWh from Settings, if set (12.98.2).",
+          "description": "The electricity price per kWh from Settings, if set (4.115.1).",
           "title": "Rate"
         },
         "power": {
@@ -3071,6 +3071,35 @@
           "default": null,
           "description": "null in guest mode",
           "title": "Lists"
+        },
+        "own": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/OwnList"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Your own lists, kept by SirisAI, the newest first; null in guest mode",
+          "title": "Own"
+        },
+        "can_restore": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The name of the own list deleted last, while it can be brought back",
+          "title": "Can Restore"
         }
       },
       "required": [
@@ -4076,6 +4105,67 @@
         "task"
       ],
       "title": "OverdueTask",
+      "type": "object"
+    },
+    "OwnList": {
+      "additionalProperties": false,
+      "description": "One you've made with SirisAI (a packing list, a camping checklist).",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "items": {
+          "description": "In the list's own order, ticked or not",
+          "items": {
+            "$ref": "#/$defs/OwnListItem"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "touched_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "When it was last used",
+          "title": "Touched At"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "OwnList",
+      "type": "object"
+    },
+    "OwnListItem": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "done": {
+          "default": false,
+          "title": "Done",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "OwnListItem",
       "type": "object"
     },
     "ParcelSummary": {

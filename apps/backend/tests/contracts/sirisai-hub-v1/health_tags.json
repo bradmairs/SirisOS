@@ -1,6 +1,6 @@
 {
   "guest_mode": false,
-  "date": "2026-12-25",
+  "date": "2026-12-27",
   "tags": [
     {
       "key": "late_workout",
@@ -19,6 +19,24 @@
       "front": true,
       "auto": true,
       "night": false
+    },
+    {
+      "key": "barely_moved",
+      "label": "Barely moved",
+      "on": false,
+      "source": "apple_health",
+      "front": true,
+      "auto": true,
+      "night": false
+    },
+    {
+      "key": "running_warm",
+      "label": "Running warm",
+      "on": false,
+      "source": "apple_health",
+      "front": true,
+      "auto": true,
+      "night": true
     },
     {
       "key": "late_caffeine",
@@ -88,6 +106,42 @@
       "label": "Travel",
       "on": false,
       "source": null,
+      "front": false,
+      "auto": false,
+      "night": false
+    },
+    {
+      "key": "noisy_evening",
+      "label": "Noisy evening",
+      "on": false,
+      "source": null,
+      "front": true,
+      "auto": true,
+      "night": false
+    },
+    {
+      "key": "sore",
+      "label": "Sore or in pain",
+      "on": false,
+      "source": null,
+      "front": true,
+      "auto": false,
+      "night": false
+    },
+    {
+      "key": "sleep_aid",
+      "label": "Sleep aid",
+      "on": false,
+      "source": null,
+      "front": true,
+      "auto": false,
+      "night": false
+    },
+    {
+      "key": "no_sleepbuds",
+      "label": "No sleepbuds",
+      "on": false,
+      "source": null,
       "front": true,
       "auto": false,
       "night": false
@@ -108,6 +162,60 @@
       "source": null,
       "front": true,
       "auto": true,
+      "night": true
+    },
+    {
+      "key": "little_rem",
+      "label": "Little REM sleep",
+      "on": false,
+      "source": null,
+      "front": true,
+      "auto": true,
+      "night": true
+    },
+    {
+      "key": "disturbed_breathing",
+      "label": "Disturbed breathing",
+      "on": false,
+      "source": null,
+      "front": true,
+      "auto": true,
+      "night": true
+    },
+    {
+      "key": "busy_mind",
+      "label": "Busy mind",
+      "on": false,
+      "source": null,
+      "front": true,
+      "auto": false,
+      "night": true
+    },
+    {
+      "key": "blocked_nose",
+      "label": "Blocked nose",
+      "on": false,
+      "source": null,
+      "front": true,
+      "auto": false,
+      "night": true
+    },
+    {
+      "key": "disturbed",
+      "label": "Disturbed by someone",
+      "on": false,
+      "source": null,
+      "front": true,
+      "auto": false,
+      "night": true
+    },
+    {
+      "key": "woke_headache",
+      "label": "Woke with headache",
+      "on": false,
+      "source": null,
+      "front": true,
+      "auto": false,
       "night": true
     }
   ],

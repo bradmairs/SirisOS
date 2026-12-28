@@ -23,5 +23,23 @@
         }
       ]
     }
-  ]
+  ],
+  "own": [
+    {
+      "id": "l1a2b3c",
+      "name": "Packing list",
+      "items": [
+        {
+          "text": "Passport",
+          "done": true
+        },
+        {
+          "text": "Phone charger",
+          "done": false
+        }
+      ],
+      "touched_at": "2026-11-19T08:00:00+11:00"
+    }
+  ],
+  "can_restore": "Camping checklist"
 }

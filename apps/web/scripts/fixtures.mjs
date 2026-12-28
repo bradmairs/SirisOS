@@ -260,7 +260,9 @@ export const FIXTURES = [
   ["/api/v1/tasks/repeats", { items: [{ id: "r1", source: "tasks", key: "haircut", title: "Haircut", every_days: 49, gap: "7 weeks", next: "2026-12-25", last: "2026-11-06", times: 3, why: "You've done it 3 times, about every 7 weeks." }] }],
   ["/api/v1/home/watch", { alerts: [{ key: "cold:sensor.freezer", kind: "cold", entity: "sensor.freezer", title: "The freezer is warming up", body: "-9 °C, usually about -18 °C.", since: "2026-11-05T05:00:00Z", urgent: false }], watching: 6, learned: { power: 24, cold: 2, doors: 2 } }],
   ["/api/v1/push/log", { items: [{ key: "fuel:2026-11-05", kind: "fuel", label: "Fuel", title: "Fill up today: 1.79 at Ampol", outcome: "Sent", at: "2026-11-05T05:00:00Z", steps: [{ at: "2026-11-05T05:00:00Z", what: "sent", why: "Sent" }] }] }],
-  ["/api/v1/tasks/lists", { lists: [{ entity_id: "todo.shopping_list", name: "Shopping list", items: [{ summary: "Milk", status: "needs_action" }, { summary: "Sourdough", status: "needs_action" }, { summary: "Eggs", status: "completed" }] }] }],
+  ["/api/v1/tasks/lists", { lists: [{ entity_id: "todo.shopping_list", name: "Shopping list", items: [{ summary: "Milk", status: "needs_action" }, { summary: "Sourdough", status: "needs_action" }, { summary: "Eggs", status: "completed" }] }],
+    own: [{ id: "l1", name: "Camping checklist", items: [{ text: "Tent and pegs", done: true }, { text: "Head torch", done: true }, { text: "Sleeping bags", done: false }, { text: "Gas for the stove", done: false }, { text: "Insect repellent", done: false }] },
+      { id: "l2", name: "Packing list for Lorne", items: [{ text: "Phone charger", done: false }, { text: "Swimmers", done: false }] }], can_restore: null }],
   ["/api/v1/photo-receipts", { on: true, waiting: 1, phone: { at: "2026-10-01T07:40:00+10:00", album: false }, items: [
     { id: "a", state: "filed", taken: "2026-09-30T14:10:00+10:00", shop: "Sample Fuel", bought: "2026-09-30", total: 71.4, where: "Car logbook", doc_id: 1 },
     { id: "b", state: "unsure", taken: "2026-09-29T18:20:00+10:00", why: "Looks like a receipt, but who it's from and the total couldn't be read for sure." },

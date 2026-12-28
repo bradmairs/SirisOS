@@ -9,6 +9,7 @@ import { upkeep } from "../api/upkeep";
 import { Glass } from "../components/Glass";
 import { say } from "../components/Undo";
 import { useShowMore } from "../components/ShowMore";
+import { OwnListsCard } from "./OwnListsCard";
 import { RemindersCard } from "./RemindersCard";
 import { RepeatsCard, SlippingCard, WhatChanged } from "./SmartCards";
 
@@ -313,6 +314,7 @@ export function TasksScreen() {
         {data && grouped(data, by).map((g) => <Group key={`${by}:${g.key}`} label={g.label} late={g.late} items={g.items} onChanged={changed} picking={picking} projects={names} />)}
         <RepeatsCard onChanged={() => res.reload(true).catch(() => undefined)} />
         <HomeListsCard />
+        <OwnListsCard />
       </div>
       {picked && (
         <div className="task-bar" role="toolbar" aria-label="Do to the picked tasks">

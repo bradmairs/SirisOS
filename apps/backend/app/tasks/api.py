@@ -115,6 +115,77 @@ async def home_list_done(entity_id: str, body: ListItemIn, hub: Hub = Depends(ge
         raise HTTPException(status_code=exc.status, detail=str(exc)) from None
 
 
+# -- your own lists, which SirisAI keeps (NEXT_VERSION, SirisAI 4.130.0): a packing list, a camping checklist --------------
+
+_OWN_ID = re.compile(r"[a-z0-9]{1,40}")
+
+
+class OwnListIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    items: list[str] = Field(default_factory=list, max_length=150)
+
+
+async def _own_list(hub: Hub, method: str, path: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
+    try:
+        response = await sirisai_api.raw(hub, method, f"/siris/hub/v1/lists/own{path}", timeout=20.0, json=body)
+    except sirisai_api.SirisAIError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from None
+    try:
+        found = response.json()
+    except ValueError:
+        found = {}
+    if response.status_code >= 400:
+        said = found.get("detail") if isinstance(found, dict) else None
+        raise HTTPException(status_code=502 if response.status_code in (401, 500) else response.status_code,
+                            detail=said if isinstance(said, str) else "SirisAI couldn't do that.")
+    return found
+
+
+def _own_id(list_id: str) -> str:
+    if not _OWN_ID.fullmatch(list_id):
+        raise HTTPException(status_code=404, detail="No such list.")
+    return list_id
+
+
+@router.post("/lists/own")
+async def own_list_make(body: OwnListIn, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """Start a list of your own. A packing list with nothing given starts with what the next trip needs."""
+    return await _own_list(hub, "POST", "", body.model_dump())
+
+
+@router.post("/lists/own/restore")
+async def own_list_restore(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """Bring back the one deleted last."""
+    return await _own_list(hub, "POST", "/restore")
+
+
+@router.delete("/lists/own/{list_id}")
+async def own_list_delete(list_id: str, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    return await _own_list(hub, "DELETE", f"/{_own_id(list_id)}")
+
+
+@router.post("/lists/own/{list_id}/again")
+async def own_list_again(list_id: str, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """Untick everything, to use it another time."""
+    return await _own_list(hub, "POST", f"/{_own_id(list_id)}/again")
+
+
+@router.post("/lists/own/{list_id}/items")
+async def own_list_add(list_id: str, body: ListItemIn, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    return await _own_list(hub, "POST", f"/{_own_id(list_id)}/items", {"item": body.item.strip()})
+
+
+@router.post("/lists/own/{list_id}/done")
+async def own_list_done(list_id: str, body: ListItemIn, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """Tick an item, or untick it with `done` false."""
+    return await _own_list(hub, "POST", f"/{_own_id(list_id)}/items/done", {"item": body.item, "done": body.done})
+
+
+@router.post("/lists/own/{list_id}/remove")
+async def own_list_remove(list_id: str, body: ListItemIn, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    return await _own_list(hub, "POST", f"/{_own_id(list_id)}/items/remove", {"item": body.item})
+
+
 # -- Apple Reminders (12.91.0) ----------------------------------------------------------------------------------
 
 

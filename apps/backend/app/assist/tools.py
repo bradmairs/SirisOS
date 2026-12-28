@@ -98,6 +98,7 @@ TOOLS: tuple[Tool, ...] = (
     Tool("meals", "Planning dinners", "Meals", "/meals", (rf"PUT meals/{_D}", "POST meals/suggest/accept"), 7, ("/meals#Dinners this week", "/meals#Suggest the week", "*#Dinner tonight")),
     Tool("shopping", "Shopping for the week", "Meals", "/meals", ("POST meals/shopping",), 7, ("/meals#Shopping for the week",)),
     Tool("shared-lists", "Shared shopping and to-do lists", "Tasks", "/tasks", (rf"POST tasks/lists/{_I}/(done|items)",), 7),
+    Tool("own-lists", "Your own lists, like packing", "Tasks", "/tasks", ("POST tasks/lists/own", rf"POST tasks/lists/own/{_I}/(done|items|again|remove)"), 30, ("/tasks#Your lists",)),
     Tool("home-jobs", "Jobs around the house", "Smart Home", "/house", ("POST maintenance/jobs", rf"POST maintenance/jobs/{_I}/done"), 30, ("*#Maintenance", "*#Around the house"), ("homejob",)),
     Tool("appliances", "Appliances and their manuals", "Smart Home", "/house", ("POST maintenance/(appliances|manuals/ask)", rf"PATCH maintenance/appliances/{_I}", rf"POST maintenance/appliances/{_I}/manual"), 365,
          ("*#Appliances",)),
