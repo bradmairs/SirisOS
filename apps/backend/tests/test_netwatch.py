@@ -113,7 +113,7 @@ def test_inventory_names_alerts_and_known_devices_stay_quiet(client, monkeypatch
     r = client.patch("/api/v1/netwatch/bb:01", headers=AUTH, json={"label": "NAS", "owner": "Brad", "type": "server"})
     nas = next(d for d in r.json()["devices"] if d["id"] == "bb:01")
     assert (nas["name"], nas["owner"], nas["type"], nas["room"], nas["unifi_name"]) == ("NAS", "Brad", "server", "Study", "NAS")
-    assert renamed == [("bb:01", "NAS")]  # NEXT_VERSION: it's the name in UniFi now, not only a label here
+    assert renamed == [("bb:01", "NAS")]  # 12.98.1: it's the name in UniFi now, not only a label here
     doc = service.load()
     service.observe(doc, [NODES[0], {**NODES[1], "name": "NAS", "named": True}, NODES[2]], 1900)
     late = service.observe(doc, [NODES[0], NODES[2]], 2000, rooms={"bb:01": "Study"})

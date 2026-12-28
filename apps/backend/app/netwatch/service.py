@@ -24,7 +24,7 @@ first-seen date and names, SirisOS leaves new devices to it rather than
 alert twice. Either way a device UniFi has a name for, or first saw over
 a day ago, isn't new.
 
-**Names go to UniFi** (NEXT_VERSION): naming a client here names it in UniFi,
+**Names go to UniFi** (12.98.1): naming a client here names it in UniFi,
 through SirisAI, and nothing is saved if UniFi refuses. UniFi then has the
 name, so no label is kept for it here. Gateways, switches and access points
 keep a label of SirisOS's own.

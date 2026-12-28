@@ -189,7 +189,7 @@ function pending(result: unknown): string | null {
   return r?.pending ? r.message ?? "Still working on it." : null;
 }
 
-/** NEXT_VERSION: Name it on a new device's card needs a name typed in, which goes to UniFi. */
+/** 12.98.1: Name it on a new device's card needs a name typed in, which goes to UniFi. */
 function asksName(item: InboxItem, action: string): boolean {
   return item.source === "devices" && action === "name";
 }

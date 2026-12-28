@@ -11,7 +11,7 @@ const roomName = (id: string) => roomById(id)?.name ?? id;
 
 const TYPES = ["Phone", "Laptop", "TV", "Speaker", "Camera", "Light", "Plug", "Appliance", "Console", "Server", "Other"];
 
-/** Name a device, say whose it is and what it is (6.2): alerts then read "Lounge TV (Lounge) is offline". NEXT_VERSION: the name
+/** Name a device, say whose it is and what it is (6.2): alerts then read "Lounge TV (Lounge) is offline". 12.98.1: the name
  * goes to UniFi, and what was typed stays put when it didn't get there. */
 function Describe({ d, busy, onSave }: { d: WatchedDevice; busy: boolean; onSave: (details: { label: string; owner: string; type: string }) => Promise<boolean> }) {
   const [open, setOpen] = useState(false);

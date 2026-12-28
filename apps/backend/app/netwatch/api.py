@@ -61,7 +61,7 @@ def important(node_id: str, body: Important) -> dict[str, Any]:
 
 @router.patch("/{node_id}")
 async def details(node_id: str, body: Details, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
-    """Name it (in UniFi too, NEXT_VERSION), say whose it is and what it is (6.2); its room comes from the 3D house."""
+    """Name it (in UniFi too, 12.98.1), say whose it is and what it is (6.2); its room comes from the 3D house."""
     try:
         await service.describe(hub, node_id, body.model_dump(exclude_unset=True))
     except LookupError:
