@@ -79,7 +79,7 @@ def known() -> list[list[dict[str, Any]]]:
     outcome = {"id": "outcome", "title": "Answer", "input": {"placeholder": "How it turned out", "button": "Save"}}
     sets = [[done], for_task(""), [snooze, dismiss], [done, snooze], [snooze, dismiss, REPLY], [done, snooze, REPLY], [REPLY],
             [KM, b("not", "Not driving")], [KM], [b("keep", "Keep going"), b("stop", "Stop")], [pause], [outcome, b("later", "Next week")],
-            [b("keeping", "Keeping it"), b("returned", "Returned")], [b("done", "Watered"), b("snooze", "Soil's still damp")], [b("done", "Watered")], [b("done", "Tick it")], [done, b("snooze", "Next week")], [b("done", "Already have")],
+            [b("keeping", "Keeping it"), b("returned", "Returned")], [b("done", "Watered"), b("snooze", "Soil's still damp")], [b("done", "Watered")], [done, b("snooze", "Next week")], [b("done", "Already have")],
             [b("trust", "It's mine"), b("block", "Block it")], morning.buttons()]
     return [[shown(a) for a in s] for s in sets]
 
@@ -230,15 +230,8 @@ async def _more(hub, kind: str, ref: str, action: str, text: str, now: datetime 
             return f"Started at {km:,.0f} km. SirisOS asks again when you're home."
         trip = odometer.finish({"km": km})
         return f"Logged: {trip['end_km'] - trip['start_km']:,.0f} km."
-    if kind == "habits":
-        from app.mind import service as mind
-
-        day, _, ids = ref.partition(":")
-        if "," in ids:  # NEXT_VERSION: sent before the update, when one press ticked every habit on it
-            raise ValueError("Nothing was ticked. Open SirisOS to tick each habit you did.")
-        if mind.mark_habit(ids, True, day) is None:  # removed since
-            raise LookupError(ids)
-        return "Ticked."
+    if kind == "habits":  # NEXT_VERSION: only on ones sent before it. One press ticked every habit; Brad ticks each himself
+        raise ValueError("Nothing was ticked. Open SirisOS to tick each habit you did.")
     if kind == "tracker":
         from app.work import tracker
 

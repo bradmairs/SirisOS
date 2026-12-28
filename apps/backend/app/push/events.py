@@ -225,9 +225,7 @@ async def habits(hub: Any, local: datetime) -> list[dict[str, Any]]:
         out.append(_message(f"habits:{today}", "nudges", left[0]["name"] if one else f"{len(left)} habits left today",
                             (f"Not ticked yet today.{' You are on ' + str(left[0]['streak']) + ' in a row.' if left[0]['streak'] > 1 else ''}" if one
                              else ", ".join(h["name"] for h in left))[:300], "/health?view=habits",
-                            target=f"habits:{today}:{','.join(h['id'] for h in left)}", until=local.replace(hour=22, minute=30),
-                            # NEXT_VERSION: a button only for one habit. "Done" on "4 habits left today" ticked all four at once.
-                            actions=[{"id": "done", "title": "Tick it"}] if one else []))
+                            until=local.replace(hour=22, minute=30)))  # NEXT_VERSION: no Done button; he ticks each one in Habits
     return out
 
 

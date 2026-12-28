@@ -179,7 +179,7 @@ def test_last_night_once_its_in_and_sleep_owed(monkeypatch):
     assert run(events.sleep_owed, at(17)) == []
 
 
-def test_habits_left_can_be_ticked_from_the_notification(monkeypatch):
+def test_habits_left_is_a_reminder_that_ticks_nothing(monkeypatch):
     from app.mind import service as mind
 
     monkeypatch.setattr(mind, "today", lambda: NOW.date())
@@ -188,17 +188,18 @@ def test_habits_left_can_be_ticked_from_the_notification(monkeypatch):
     assert run(events.habits, at(12)) == []
     [m] = run(events.habits, at(20))
     assert m["title"] == "2 habits left today" and m["topic"] == "nudges"
-    # One press can't tick several (Brad, 2026-12-28: all four ticked, none by him), nor from a notification sent before.
-    assert not m.get("actions") and m["url"] == "/health?view=habits"
-    with pytest.raises(ValueError, match="Nothing was ticked"):
-        asyncio.run(actions.perform(HUB, {"t": m["target"], "a": [{"id": "done", "title": "Done"}]}, "done"))
-    assert not any(h["today"] for h in mind.habits(NOW.date()))
-    # One left: its own button ticks that one.
+    # Only a reminder (Brad, 2026-12-28: its Done ticked all four), with one left too.
+    assert not m["actions"] and m["url"] == "/health?view=habits"
     mind.mark_habit(ids[0], True, NOW.date().isoformat())
     [m] = run(events.habits, at(20))
-    assert m["title"] == "Stretch" and [a["title"] for a in m["actions"]] == ["Tick it"] and [actions.shown(a) for a in m["actions"]] in actions.known()
-    assert asyncio.run(actions.perform(HUB, {"t": m["target"], "a": m["actions"]}, "done")) == "Ticked."
-    assert all(h["today"] for h in mind.habits(NOW.date())) and run(events.habits, at(20)) == []
+    assert m["title"] == "Stretch" and not m["actions"]
+    # Done on one sent before the update ticks nothing.
+    for old in (ids[1], ",".join(ids)):
+        with pytest.raises(ValueError, match="Nothing was ticked"):
+            asyncio.run(actions.perform(HUB, {"t": f"habits:{NOW.date()}:{old}", "a": [{"id": "done", "title": "Done"}]}, "done"))
+    assert [h["today"] for h in mind.habits(NOW.date())] == [True, False]
+    mind.mark_habit(ids[1], True, NOW.date().isoformat())
+    assert run(events.habits, at(20)) == []
 
 
 def test_a_run_of_a_habit(monkeypatch):
