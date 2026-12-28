@@ -19,7 +19,7 @@
     GET    /api/v1/health/rested            12.51: whether it's rated today, a quick read for Home's question
     GET    /api/v1/health/tags              12.62: yesterday's tags (late caffeine, alcohol, ...), ?date= for another evening
     PUT    /api/v1/health/tags              set them: {"date", "tags": {"late_screen": true}}
-    GET    /api/v1/health/tags/history      NEXT_VERSION: earlier evenings with their tags, and the night that followed (?until=&days=)
+    GET    /api/v1/health/tags/history      12.101.0: earlier evenings with their tags, and the night that followed (?until=&days=)
     PUT    /api/v1/health/tags/list         12.73: {"key", "action": "add" | "decline"}: add a tag, or turn one down
     PUT    /api/v1/health/readiness/app     12.62: My SETSTRA's kept mornings, which SirisOS then shows as they are
     PUT    /api/v1/health/charge/app        12.69: My SETSTRA's charge today, which Energy then shows
@@ -228,7 +228,7 @@ TAGS_NEEDS = "SirisAI needs 4.63 or later for yesterday's tags."
 
 class TagsRequest(BaseModel):
     date: IsoDay | None = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$")
-    tags: dict[str, bool | None] = Field(max_length=40)  # NEXT_VERSION: null takes back what you said
+    tags: dict[str, bool | None] = Field(max_length=40)  # 12.101.0: null takes back what you said
 
 
 @router.get("/tags")
@@ -249,7 +249,7 @@ async def tags_set(body: TagsRequest, hub: Hub = Depends(get_hub)) -> dict[str, 
 @router.get("/tags/history")
 async def tags_history(until: Annotated[IsoDay | None, Query(pattern=r"^\d{4}-\d{2}-\d{2}$")] = None, days: Annotated[int, Query(ge=1, le=62)] = 14,
                        hub: Hub = Depends(get_hub)) -> dict[str, Any]:
-    """NEXT_VERSION: earlier evenings, newest first, each with its tags, the hours slept, readiness and how rested you felt. `first`
+    """12.101.0: earlier evenings, newest first, each with its tags, the hours slept, readiness and how rested you felt. `first`
     is the earliest one that can be looked at and changed."""
     return await _send(hub, "GET", f"/siris/hub/v1/health/tags/history?days={days}" + (f"&until={until}" if until else ""), None,
                        "SirisAI needs an update to look back at earlier sleep tags.")

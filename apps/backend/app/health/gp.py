@@ -38,7 +38,7 @@ NOTES_BACK = 365  # as far as SirisAI lists notes
 
 
 def _drinks(data: dict[str, dict[str, float]]) -> dict[str, dict[str, float]]:
-    """NEXT_VERSION: each day's drinks by SirisAI's rule for readiness: the Alcohol tag turned off is none, whatever was
+    """12.101.0: each day's drinks by SirisAI's rule for readiness: the Alcohol tag turned off is none, whatever was
     logged, and on with no number counts as two."""
     out = {}
     for day, m in data.items():

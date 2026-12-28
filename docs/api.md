@@ -666,7 +666,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/health/sources` | The data inspector (6.93): each metric that day, every source's value and which one counts (from SirisAI 4.17). |
 | `GET /api/v1/health/tags` | 12.62: an evening's tags, yesterday's by default: each {key, label, on, source}, where source is "you", "apple_health" (ticked from what the iPhone sent) or null. 12.73: `front` tags show before you open the rest, `suggest` is one to try and `removed` the ones that went. |
 | `PUT /api/v1/health/tags` | 12.62: set an evening's tags. SirisAI weighs them against the next night's sleep, readiness and How rested. |
-| `GET /api/v1/health/tags/history` | NEXT_VERSION: earlier evenings, newest first, each with its tags, the hours slept, readiness and how rested you felt. `first` is the earliest one that can be looked at and changed. |
+| `GET /api/v1/health/tags/history` | 12.101.0: earlier evenings, newest first, each with its tags, the hours slept, readiness and how rested you felt. `first` is the earliest one that can be looked at and changed. |
 | `PUT /api/v1/health/tags/list` | 12.73: add a tag to the ones you're asked about, or turn a suggested one down so it's never offered again. |
 | `GET /api/v1/health/today` |  |
 | `GET /api/v1/health/week` | 12.78.0: your week, together (app/health/week.py). `ask` says SirisAI can be asked about it. |
