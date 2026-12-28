@@ -99,7 +99,8 @@ const SHOTS = [
   { name: "earlier-sleep-tags", at: "/health?view=sleep", card: "Earlier sleep tags", now: "2027-01-05T09:00:00", api: { "/api/v1/health/tags": { date: "2027-01-02", yours: true, night: "Woke 3 times for 5 minutes or more, the longest 25 min.", tags: [
     ...["Awake over an hour", "Woke 3+ times", "Late to bed"].map((label, i) => ({ key: `n${i}`, label, on: i === 1, source: "apple_health", front: true, auto: true, night: true })),
     ...["Alcohol", "Late meal", "Late caffeine", "Stressed", "Busy mind", "No sleepbuds"].map((label, i) => ({ key: `t${i}`, label, on: i < 2, source: i < 2 ? "you" : null, front: true, auto: false }))] } },
-    before: (page) => page.getByRole("button", { name: /Sat,? 2 Jan/ }).click() },
+    before: async (page) => { await page.getByRole("button", { name: "Earlier sleep tags" }).click(); await page.getByRole("button", { name: /Sat,? 2 Jan/ }).click(); } },
+  { name: "earlier-sleep-tags-folded", at: "/health?view=sleep", card: "Earlier sleep tags", now: "2027-01-05T09:00:00" },
   { name: "what-woke-you", at: "/health?view=sleep", card: "What woke you", now: "2026-11-20T09:00:00" },
   { name: "plant-check-up", at: "/plants", card: "Check-up", before: (page) => page.getByRole("button", { name: "Edit Lemon tree" }).click(), api: { "/api/v1/plants": (() => {
     const sample = FIXTURES.find(([p]) => p === "/api/v1/plants")[1];

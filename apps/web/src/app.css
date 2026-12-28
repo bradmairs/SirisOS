@@ -1463,7 +1463,7 @@ section:has(> .widget-grid:empty) { display: none; }
 .mind-breath span { width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 55%, transparent), color-mix(in srgb, var(--accent) 15%, transparent));
   transition: transform 0.25s linear; }
 @media (prefers-reduced-motion: reduce) { .mind-breath span { transition: none; } }
-.mind-fold { background: none; border: 0; color: inherit; font: inherit; padding: 0; cursor: pointer; width: 100%; text-align: left; }
+.mind-fold { background: none; border: 0; font-family: inherit; padding: 12px 0; margin: -12px 0; cursor: pointer; width: 100%; text-align: left; }
 .mind-fold svg:last-child { margin-left: auto; transition: transform 0.2s; }
 .mind-fold__open { transform: rotate(180deg); }
 .mind-month { display: grid; grid-template-columns: repeat(15, 1fr); gap: 4px; }

@@ -34,10 +34,25 @@ describe("earlier sleep tags", () => {
   }
   const sent = (calls: ReturnType<typeof mockFetch>) => calls.filter((c) => c.init?.method === "PUT").map((c) => JSON.parse(String(c.init!.body)));
 
+  it("starts folded, asks for nothing until it's opened, and folds again", async () => {
+    const calls = serve();
+    render(<EarlierTagsCard now={NOW} />);
+    const head = screen.getByRole("button", { name: "Earlier sleep tags" });
+    expect(head).toHaveAttribute("aria-expanded", "false");
+    expect(calls).toHaveLength(0);
+    fireEvent.click(head);
+    expect(await screen.findByRole("button", { name: /2 Jan/ })).toBeTruthy();
+    fireEvent.click(head);
+    expect(head).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: /2 Jan/ })).toBeNull();
+    expect(screen.queryByLabelText("Go to")).toBeNull();
+  });
+
   it("lists each evening with its tags and night, and changes the one you open", async () => {
     const calls = serve();
     const user = userEvent.setup();
     render(<EarlierTagsCard now={NOW} />);
+    fireEvent.click(screen.getByRole("button", { name: "Earlier sleep tags" }));
     const row = await screen.findByRole("button", { name: /2 Jan/ });
     expect(row.textContent).toMatch(/6h 30m · readiness 58 · rested 2\/5/);
     expect(row.textContent).toMatch(/Alcohol/);
@@ -52,6 +67,7 @@ describe("earlier sleep tags", () => {
     const calls = serve();
     const user = userEvent.setup();
     render(<EarlierTagsCard now={NOW} />);
+    fireEvent.click(screen.getByRole("button", { name: "Earlier sleep tags" }));
     await user.click(await screen.findByRole("button", { name: /2 Jan/ }));
     await user.click(await screen.findByRole("button", { name: "Clear my answers for this night" }));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Clear my answers for this night" })).toBeNull());
@@ -61,6 +77,7 @@ describe("earlier sleep tags", () => {
   it("goes to a date and back, and not past yesterday", async () => {
     const calls = serve();
     render(<EarlierTagsCard now={NOW} />);
+    fireEvent.click(screen.getByRole("button", { name: "Earlier sleep tags" }));
     await screen.findByRole("button", { name: /4 Jan/ });
     fireEvent.change(screen.getByLabelText("Go to"), { target: { value: "2027-01-02" } });
     await waitFor(() => expect(screen.queryByRole("button", { name: /4 Jan/ })).toBeNull());
