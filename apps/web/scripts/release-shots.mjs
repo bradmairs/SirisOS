@@ -133,7 +133,7 @@ const SHOTS = [
     before: async (page) => { await page.getByRole("button", { name: /Times of day/ }).first().click(); await page.waitForTimeout(600); } },
   { name: "name-new-devices", at: "/inbox", card: "Inbox", api: { "/api/v1/attention": { counts: { open: 1, urgent: 0 }, items: [
     { id: "ai:1", origin: "sirisai", source: "devices", app: "SirisAI", kind: "alert", severity: "attention", title: "New device: Espressif on IoT", url: null, link: null,
-      body: "Maker: Espressif\nWi-Fi: IoT\nIP: 10.0.20.9\nMAC: aa:bb:cc:dd:ee:ff\nIf you don't recognise it, block it.",
+      body: "Maker: Espressif\nWi-Fi: IoT\nIP: 192.0.2.9\nMAC: aa:bb:cc:dd:ee:ff\nIf you don't recognise it, block it.",
       actions: [{ id: "name", label: "Name it", style: "primary" }, { id: "block", label: "Block", style: "danger", confirm: "Block it?" }],
       created_at: "2026-12-28T05:00:00Z", updated_at: "2026-12-28T05:00:00Z" }] } },
     before: async (page) => { await page.getByRole("button", { name: "Name it" }).click(); await page.getByRole("textbox", { name: "Name" }).fill("Porch light"); } },
