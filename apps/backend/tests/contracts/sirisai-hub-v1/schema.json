@@ -213,6 +213,12 @@
     "network_block": {
       "$ref": "#/$defs/NetworkBlockResult"
     },
+    "network_name_request": {
+      "$ref": "#/$defs/NetworkNameRequest"
+    },
+    "network_name": {
+      "$ref": "#/$defs/NetworkNameResult"
+    },
     "energy_usage": {
       "$ref": "#/$defs/EnergyUsage"
     }
@@ -604,7 +610,7 @@
             }
           ],
           "default": null,
-          "description": "For a triage reply's 'send': the reply as edited, instead of the draft. For a new device's 'name': the name to give it.",
+          "description": "For a triage reply's 'send': the reply as edited, instead of the draft. For a new device's 'name': the name to give it in UniFi (needed since 4.114.0).",
           "title": "Body"
         },
         "pin": {
@@ -2181,6 +2187,32 @@
           "default": null,
           "description": "SIRISAI_ENERGY_METER_ENTITY_ID: the whole house's kWh meter, if set.",
           "title": "House Meter"
+        },
+        "house_power": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "SIRISAI_ENERGY_GRID_ENTITY_ID: which power sensor is the whole house, if set (NEXT_VERSION).",
+          "title": "House Power"
+        },
+        "rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The electricity price per kWh from Settings, if set (NEXT_VERSION).",
+          "title": "Rate"
         },
         "power": {
           "default": [],
@@ -3766,6 +3798,43 @@
         "blocked"
       ],
       "title": "NetworkBlockResult",
+      "type": "object"
+    },
+    "NetworkNameRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "4.114.0: the name to give the client in UniFi.",
+          "maxLength": 80,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "NetworkNameRequest",
+      "type": "object"
+    },
+    "NetworkNameResult": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "The client's MAC address.",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "description": "Its name in UniFi now, read back.",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "NetworkNameResult",
       "type": "object"
     },
     "NetworkNode": {

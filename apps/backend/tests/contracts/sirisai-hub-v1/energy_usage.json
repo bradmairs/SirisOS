@@ -3,6 +3,8 @@
   "house_watts": 1250.0,
   "solar_watts": null,
   "house_meter": null,
+  "house_power": "sensor.house_power",
+  "rate": null,
   "power": [
     {
       "entity_id": "sensor.dishwasher_power",

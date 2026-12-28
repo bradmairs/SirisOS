@@ -175,7 +175,7 @@ def overview(today: date, email_bills: list[dict[str, Any]] | None = None, year:
     years = sorted({int(m[:4]) for v in by.values() for m in v} | {today.year}, reverse=True)
     shown = [r for r in rows if (r.get("end") or r["date"])[:4] == str(year) or r["date"][:4] == str(year)]
     total, last_far = sum(k["total"] for k in kinds), sum(k["last_so_far"] for k in kinds)
-    return {"year": year, "today": today.isoformat(), "so_far": year == today.year, "months": months, "kinds": kinds,
+    return {"year": year, "today": today.isoformat(), "kwh_whole": power.covers(power.load()["days"], today)["whole_house"], "so_far": year == today.year, "months": months, "kinds": kinds,
             "total": round(total, 2), "last_so_far": round(last_far, 2), "last_total": round(sum(k["last_total"] for k in kinds), 2),
             "change": round(total - last_far, 2) if any(k["last_total"] for k in kinds) else None,
             "bills": sorted(shown, key=lambda r: r["date"], reverse=True), "ask": asking, "years": years,

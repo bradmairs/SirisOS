@@ -21,7 +21,8 @@ router = APIRouter(prefix="/api/v1/power", tags=["power"], dependencies=[Depends
 async def get_power(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     u = await service.usage(hub)
     today = tasks.today()
-    day = service.load()["days"].get(today.isoformat()) or {}
+    doc = service.load()
+    day = doc["days"].get(today.isoformat()) or {}
     return {
         "available": u is not None,
         "configured": bool(u and u.get("configured")),
@@ -32,5 +33,6 @@ async def get_power(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
         "today_kwh": day.get("kwh"),
         "method": day.get("method"),
         "by_device": service.top_devices(day),
-        "always_on": service.always_on(service.load()["days"], today, service.tariff()),
+        "always_on": service.always_on(doc["days"], today, service.tariff(doc)),
+        "covers": service.covers(doc["days"], today),
     }

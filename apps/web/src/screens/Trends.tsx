@@ -65,7 +65,7 @@ function metrics(data: Trends): Metric[] {
     { key: "tasks_done", title: "Tasks done", unit: "", Icon: ListChecks, total: "sum" },
     { key: "journal_days", title: "Journal days", unit: "", Icon: BookOpen, total: "sum", note: `${data.journal.current}-day streak now · longest ${data.journal.longest}` },
     { key: "inbox", title: "Inbox at its busiest", unit: "", Icon: Inbox, total: "avg", note: "Average of each day's most" },
-    ...(data.available.energy ? [{ key: "energy_kwh" as const, title: "Power used", unit: " kWh", Icon: Zap, total: "sum" as const, note: "From Home Assistant, counted by SirisOS" }] : []),
+    ...(data.available.energy ? [{ key: "energy_kwh" as const, title: "Power used", unit: " kWh", Icon: Zap, total: "sum" as const, note: data.available.energy_whole === false ? "Only the devices that measure their power" : "From Home Assistant, counted by SirisOS" }] : []),
   ];
 }
 

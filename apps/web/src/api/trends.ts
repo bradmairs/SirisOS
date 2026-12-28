@@ -21,7 +21,7 @@ export interface Trends {
   cpd: { window_total: number; required: number };
   journal: { current: number; longest: number };
   since: { health: string | null; log: string | null };
-  available: { health: boolean; energy?: boolean };
+  available: { health: boolean; energy?: boolean; energy_whole?: boolean };
 }
 
 export const trends = { get: () => api<Trends>("/api/v1/trends") };

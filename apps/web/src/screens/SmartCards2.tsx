@@ -204,9 +204,24 @@ export function EnergyCard({ story }: { story: NonNullable<SmartHome["energy"]> 
         {story.estimated ? " Some days were estimated." : ""}
       </p>
       {story.top.length > 0 && (
-        <RankBars data={story.top.map((t, i) => ({ key: `${i}`, label: t.name, value: t.kwh, color: "var(--accent, #60a5fa)" }))} format={(v) => `${v.toFixed(1)} kWh`} />
+        <List className="items" aria-label="What used the most">
+          {story.top.map((t) => (
+            <li key={t.name} className="item">
+              <span className="item__text"><span className="item__title">{t.name}</span>
+                {(t.cost != null || t.last_kwh != null) && (
+                  <span className="item__subtitle">{[t.cost != null ? money(t.cost) : null, t.last_kwh != null ? `${t.last_kwh.toFixed(1)} kWh last week` : null].filter(Boolean).join(" · ")}</span>
+                )}</span>
+              <strong>{t.kwh.toFixed(1)} kWh</strong>
+            </li>
+          ))}
+        </List>
       )}
       {story.tip && <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}>{story.tip}</p>}
+      {story.whole_house === false && (
+        <p className="muted" style={{ margin: "6px 0 0", fontSize: 13 }}>
+          {story.devices === 1 ? "This covers the one device that measures its power" : `This covers the ${story.devices} devices that measure their power`}, not the whole house.
+        </p>
+      )}
     </Glass>
   );
 }
