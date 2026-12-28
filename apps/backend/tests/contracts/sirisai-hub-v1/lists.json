@@ -9,19 +9,23 @@
         {
           "summary": "Milk",
           "status": "needs_action",
-          "due": null
+          "due": null,
+          "section": null
         },
         {
           "summary": "Bread",
           "status": "needs_action",
-          "due": null
+          "due": null,
+          "section": null
         },
         {
           "summary": "Eggs",
           "status": "completed",
-          "due": null
+          "due": null,
+          "section": null
         }
-      ]
+      ],
+      "sections": null
     }
   ],
   "own": [

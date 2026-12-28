@@ -7,7 +7,7 @@ import { sunHeadsUp } from "../api/home";
 import type { Actuals, Balances, Budget } from "../api/budget";
 import { jsonResponse, mockFetch, signIn } from "../test/helpers";
 import { BalancesCard, SpendingCard } from "./BudgetActuals";
-import { HomeListsCard } from "./Tasks";
+import { bySection, HomeListsCard } from "./Tasks";
 
 afterEach(() => { clearResources(); vi.restoreAllMocks(); });
 
@@ -107,6 +107,20 @@ describe("SirisOS 10.0", () => {
     await user.click(within(card).getByRole("button", { name: "Milk: done" }));
     expect(await within(card).findByText("All done")).toBeInTheDocument();
     expect(calls.some((c) => c.url === "/api/v1/tasks/lists/todo.shopping/done")).toBe(true);
+  });
+
+  it("puts the shopping list in the order of the shop", async () => {
+    signIn();
+    const item = (summary: string, section?: string) => ({ summary, status: "needs_action" as const, section });
+    const list = { entity_id: "todo.shopping", name: "Shopping", sections: ["Fruit and veg", "Fridge"], items: [item("Milk", "Fridge"), item("Apples", "Fruit and veg"), item("Eggs", "Fridge")] };
+    mockFetch({ "/api/v1/tasks/lists": () => jsonResponse({ lists: [list] }) });
+    render(<MemoryRouter><HomeListsCard /></MemoryRouter>);
+    const card = await screen.findByRole("region", { name: "Shopping" });
+    expect(within(card).getAllByRole("listitem").map((r) => r.textContent)).toEqual(["Fruit and veg", "Apples", "Fridge", "Milk", "Eggs"]);
+    // One section, an older SirisAI, or something it left out: nothing is lost.
+    expect(bySection({ ...list, sections: ["Fridge"] }, list.items)).toEqual([{ section: null, items: list.items }]);
+    expect(bySection({ ...list, sections: undefined }, list.items)).toHaveLength(1);
+    expect(bySection(list, [...list.items, item("Screws")]).at(-1)).toEqual({ section: "Not sorted", items: [item("Screws")] });
   });
 
   it("gives a sun and heat heads-up only when it's worth it", () => {

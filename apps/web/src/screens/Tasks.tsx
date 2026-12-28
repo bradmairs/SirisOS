@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { keep, unreachable } from "../api/outbox";
 import { AlarmClock, BrainCircuit, Briefcase, Check, CheckCircle2, Circle, CloudUpload, FolderKanban, House, ListChecks, ListTodo, Plus, Repeat2, Sparkles, Trash2 } from "lucide-react";
 import { useResource } from "../api/resource";
-import { dueLabel, GROUP_LABEL, homeLists, tasks, type HomeLists, type TaskGroup, type TaskItem, type TaskList } from "../api/tasks";
+import { dueLabel, GROUP_LABEL, homeLists, tasks, type HomeList, type HomeListItem, type HomeLists, type TaskGroup, type TaskItem, type TaskList } from "../api/tasks";
 import { FINISHED, projects as projectsApi } from "../api/projects";
 import { upkeep } from "../api/upkeep";
 import { Glass } from "../components/Glass";
@@ -351,6 +351,14 @@ export function TasksScreen() {
   );
 }
 
+/** What's left on a list, by the part of the shop it's in when SirisAI says and there's more than one. Anything without a section goes last. */
+export function bySection(list: HomeList, todo: HomeListItem[]): { section: string | null; items: HomeListItem[] }[] {
+  const names = (list.sections ?? []).filter((s) => todo.some((i) => i.section === s));
+  if (names.length < 2) return [{ section: null, items: todo }];
+  const rest = todo.filter((i) => !i.section || !names.includes(i.section));
+  return [...names.map((section) => ({ section, items: todo.filter((i) => i.section === section) })), ...(rest.length ? [{ section: "Not sorted", items: rest }] : [])];
+}
+
 /** 9.9: Home Assistant's lists (the shopping list, chores): tick things off and add to them, shared with whoever else uses them. */
 export function HomeListsCard() {
   const res = useResource<HomeLists>("tasks:home-lists", () => homeLists.get(), { staleMs: 30_000, persist: true });
@@ -371,13 +379,16 @@ export function HomeListsCard() {
         return (
           <Glass key={l.entity_id} as="section" data-tool="shared-lists" data-feature-skip className="widget" style={{ minHeight: 0 }} aria-label={l.name}>
             <header className="widget__head"><ListChecks aria-hidden="true" /><span>{l.name}</span><span className="widget__source">{todo.length ? `${todo.length} to get` : "All done"}</span></header>
-            <List className="items">
-              {todo.map((i) => (
-                <li key={i.summary} className="item">
-                  <button type="button" className="gym-sets__done" aria-label={`${i.summary}: done`} onClick={() => act(() => homeLists.done(l.entity_id, i.summary, true))}><Check size={16} aria-hidden="true" /></button>
-                  <span className="item__text"><span className="item__title">{i.summary}</span></span>
-                </li>
-              ))}
+            <List className="items" startOpen={bySection(l, todo).length > 1} key={bySection(l, todo).length > 1 ? "sections" : "plain"}>
+              {bySection(l, todo).flatMap(({ section, items }) => [
+                ...(section ? [<li key={`in-${section}`} className="muted" style={{ fontSize: 13, fontWeight: 600, paddingTop: 8 }}>{section}</li>] : []),
+                ...items.map((i) => (
+                  <li key={i.summary} className="item">
+                    <button type="button" className="gym-sets__done" aria-label={`${i.summary}: done`} onClick={() => act(() => homeLists.done(l.entity_id, i.summary, true))}><Check size={16} aria-hidden="true" /></button>
+                    <span className="item__text"><span className="item__title">{i.summary}</span></span>
+                  </li>
+                )),
+              ])}
               {showDone[l.entity_id] && done.map((i) => (
                 <li key={`done-${i.summary}`} className="item muted">
                   <button type="button" className="gym-sets__done gym-sets__done--on" aria-label={`${i.summary}: not done`} onClick={() => act(() => homeLists.done(l.entity_id, i.summary, false))}><Check size={16} aria-hidden="true" /></button>
