@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T04:41:41.363376+00:00",
+  "generated_at": "2026-12-28T08:51:56.861155+00:00",
   "guest_mode": false,
   "hidden": [],
   "car": {
@@ -27,13 +27,11 @@
   ],
   "energy": {
     "configured": true,
-    "cheap_now": true,
-    "reasons": [
-      "inside the cheap window 00:00-06:00"
-    ],
+    "cheap_now": false,
+    "reasons": [],
     "solar_watts": null,
     "price": null,
-    "next_cheap_window": null,
+    "next_cheap_window": "2026-12-29T00:00:00+00:00",
     "waiting_jobs": 0
   },
   "protocols": [
@@ -96,11 +94,11 @@
   "last_protocol": null,
   "cameras": [],
   "autonomy": {
-    "summary": "In the last 24 hours I took 1 action on my own. Other (1): 04:41 Restarted plex.",
+    "summary": "In the last 24 hours I took 1 action on my own. Other (1): 08:51 Restarted plex.",
     "items": [
       {
-        "time": "2026-12-26T04:41:41.097103+00:00",
-        "local_time": "04:41",
+        "time": "2026-12-28T08:51:56.531875+00:00",
+        "local_time": "08:51",
         "what": "Restarted plex",
         "why": "self-healing: watched container 'plex' is down",
         "tool": "docker_restart_container",

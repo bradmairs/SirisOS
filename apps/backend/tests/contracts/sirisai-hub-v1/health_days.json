@@ -2,11 +2,11 @@
   "guest_mode": false,
   "days": [
     {
-      "date": "2026-12-25",
+      "date": "2026-12-27",
       "metrics": {}
     },
     {
-      "date": "2026-12-26",
+      "date": "2026-12-28",
       "metrics": {
         "sleep_hours": 7.1,
         "steps": 9120.0,

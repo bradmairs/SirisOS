@@ -1157,6 +1157,13 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/tasks` | At the weekend, work tasks are left out unless ?all=true (9.51). In your time off they stay on this page. |
 | `POST /api/v1/tasks` |  |
 | `GET /api/v1/tasks/lists` | Home Assistant's to-do lists (a shopping list, chores), through SirisAI. |
+| `POST /api/v1/tasks/lists/own` | Start a list of your own. A packing list with nothing given starts with what the next trip needs. |
+| `POST /api/v1/tasks/lists/own/restore` | Bring back the one deleted last. |
+| `DELETE /api/v1/tasks/lists/own/{list_id}` |  |
+| `POST /api/v1/tasks/lists/own/{list_id}/again` | Untick everything, to use it another time. |
+| `POST /api/v1/tasks/lists/own/{list_id}/done` | Tick an item, or untick it with `done` false. |
+| `POST /api/v1/tasks/lists/own/{list_id}/items` |  |
+| `POST /api/v1/tasks/lists/own/{list_id}/remove` |  |
 | `POST /api/v1/tasks/lists/{entity_id}/done` |  |
 | `POST /api/v1/tasks/lists/{entity_id}/items` |  |
 | `POST /api/v1/tasks/many` | 12.65: several at once: {ids, action: done \| delete \| move \| area \| project, until?, area?, project?}. One save, so Undo takes it all back. |
