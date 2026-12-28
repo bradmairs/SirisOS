@@ -16,6 +16,7 @@ Read only, and one of the routes SirisAI's service key opens (service_key.py). T
 - **walks** (12.6): SirisTrail's walks and hikes in a period (default this year), or every one matching `q` (a name,
   place, peak, park or track), with distance, time, climb and the weather.
 - **tasks** (12.95.0): open tasks that are overdue, due today and due in the next six days, with their days and times.
+  NEXT_VERSION: their ids, later ones, ones with no date and what was ticked off today, so SirisAI can tick off and move them.
   Work tasks are left out at the weekend, as on Home.
 """
 
@@ -129,11 +130,14 @@ async def answer(hub: Hub, topic: str, today: date, now: Any, q: str | None = No
     if topic == "tasks":
         from app.tasks import service as tasks
 
-        found = await tasks.collect(hub, today)
+        # Asked for by name, a task is found wherever it is: work at the weekend too.
+        found = await tasks.collect(hub, today, include_work=True if q else None)
         words = (q or "").lower().split()
-        brief = lambda g: [{k: i.get(k) for k in ("title", "due", "time", "area", "list")} for i in found["groups"][g]  # noqa: E731
+        brief = lambda g: [{k: i.get(k) for k in ("id", "title", "due", "time", "repeat", "area", "list")} for i in found["groups"][g]  # noqa: E731
                            if all(w in str(i["title"]).lower() for w in words)]
-        return {"date": found["date"], "overdue": brief("overdue"), "today": brief("today"), "week": brief("week"), "hidden_work": found["hidden_work"]}
+        return {"date": found["date"], "overdue": brief("overdue"), "today": brief("today"), "week": brief("week"),
+                "later": brief("later"), "someday": brief("someday"), "done_today": [t["title"] for t in tasks.done_today(today)],
+                "hidden_work": found["hidden_work"]}
     if topic == "walks":
         from datetime import datetime, timezone
 

@@ -11,7 +11,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app.assist import away, capture, dayplan, goals_steer, homeuse, patterns
+from app.assist import away, capture, dayplan, facts, goals_steer, homeuse, patterns
 from app.brief.service import zone
 from app.budget import actuals
 from app.budget import service as budget
@@ -204,6 +204,41 @@ def test_open_tasks_for_sirisai(c, monkeypatch):
     assert f["week"][0]["due"] == (on + timedelta(days=3)).isoformat() and "notes" not in f["week"][0] and "detail" not in f["week"][0]
     f = client.get("/api/v1/facts?topic=tasks&q=plumber", headers=svc).json()
     assert [t["title"] for t in f["today"]] == ["Call the plumber"] and not f["overdue"] and not f["week"]
+
+
+def test_sirisais_key_may_add_tick_off_and_move_a_task_and_nothing_else(c, monkeypatch):
+    client, _ = c
+    from app.tasks import service as tasks
+    from app.tasks import store
+
+    key = "k" * 32
+    monkeypatch.setenv("SIRISOS_SERVICE_KEY", key)
+    svc = {"Authorization": f"Bearer {key}"}
+    on = tasks.today()
+    friday = (on + timedelta(days=12)).isoformat()
+    made = client.post("/api/v1/tasks", json={"title": "Call the bank", "due": on.isoformat(), "time": "09:00", "area": "work"}, headers=svc)
+    assert made.status_code == 200
+    f = client.get("/api/v1/facts?topic=tasks&q=bank", headers=svc).json()   # found at the weekend too, though it's work
+    one = f["today"][0]
+    assert one["title"] == "Call the bank" and one["id"] == f"sirisos:{made.json()['id']}"
+    assert client.post(f"/api/v1/tasks/{one['id']}/snooze", json={"until": friday, "time": "14:30"}, headers=svc).status_code == 200
+    f = client.get("/api/v1/facts?topic=tasks&q=bank", headers=svc).json()
+    assert [(t["due"], t["time"]) for t in f["later"]] == [(friday, "14:30")] and f["done_today"] == []
+    assert client.post(f"/api/v1/tasks/{one['id']}/snooze", json={"until": friday, "time": "25:00"}, headers=svc).status_code == 422
+    assert client.post(f"/api/v1/tasks/{one['id']}/snooze", json={"until": on.isoformat()}, headers=svc).status_code == 200
+    assert store.load().tasks[-1].time == "14:30"   # the time stays when only the day was given
+    assert client.post(f"/api/v1/tasks/{one['id']}/done", headers=svc).json()["action"] == "done"
+    real = datetime.now(zone())   # it was ticked off now, not on the pretend day
+    monkeypatch.setattr(tasks, "today", lambda: real.date())
+    assert asyncio.run(facts.answer(None, "tasks", real.date(), real))["done_today"] == ["Call the bank"]
+    # Everything else about tasks stays shut to the key.
+    refused = [("DELETE", f"/api/v1/tasks/{one['id']}", None), ("PATCH", f"/api/v1/tasks/{one['id']}", {"title": "x"}), ("GET", "/api/v1/tasks", None),
+               ("POST", "/api/v1/tasks/many", {"ids": [one["id"]], "action": "delete"}), ("POST", "/api/v1/tasks/siris:Note|A task/done", None),
+               ("POST", "/api/v1/tasks/reminder:4/done", None), ("POST", "/api/v1/tasks/reminders/undo", None), ("POST", "/api/v1/tasks/reminders/held", {"action": "remove"}),
+               ("POST", "/api/v1/tasks/lists/todo.shopping/items", {"item": "milk"}), ("POST", f"/api/v1/tasks/{one['id']}/triage", {"action": "drop"})]
+    for method, path, body in refused:
+        assert client.request(method, path, json=body, headers=svc).status_code == 403, (method, path)
+    assert any(t.title == "Call the bank" for t in store.load().tasks)
 
 
 # -- 7. goals that steer themselves ------------------------------------------------------------------------------
