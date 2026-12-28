@@ -11,8 +11,9 @@ const roomName = (id: string) => roomById(id)?.name ?? id;
 
 const TYPES = ["Phone", "Laptop", "TV", "Speaker", "Camera", "Light", "Plug", "Appliance", "Console", "Server", "Other"];
 
-/** Name a device, say whose it is and what it is (6.2): alerts then read "Lounge TV (Lounge) is offline". */
-function Describe({ d, busy, onSave }: { d: WatchedDevice; busy: boolean; onSave: (details: { label: string; owner: string; type: string }) => void }) {
+/** Name a device, say whose it is and what it is (6.2): alerts then read "Lounge TV (Lounge) is offline". NEXT_VERSION: the name
+ * goes to UniFi, and what was typed stays put when it didn't get there. */
+function Describe({ d, busy, onSave }: { d: WatchedDevice; busy: boolean; onSave: (details: { label: string; owner: string; type: string }) => Promise<boolean> }) {
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ label: d.unifi_name && d.name === d.unifi_name ? "" : d.name, owner: d.owner ?? "", type: d.type ?? "" });
   if (!open) {
@@ -20,14 +21,15 @@ function Describe({ d, busy, onSave }: { d: WatchedDevice; busy: boolean; onSave
   }
   return (
     <form className="row netwatch__describe" style={{ gap: 6, flexWrap: "wrap", flexBasis: "100%" }} aria-label={`Describe ${d.name}`}
-      onSubmit={(e) => { e.preventDefault(); onSave(f); setOpen(false); }}>
+      onSubmit={async (e) => { e.preventDefault(); if (await onSave(f)) setOpen(false); }}>
       <input className="field" placeholder={d.unifi_name ?? "Name"} aria-label="Name" value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} />
       <input className="field" placeholder="Whose" aria-label="Whose" value={f.owner} onChange={(e) => setF({ ...f, owner: e.target.value })} />
       <select className="field" aria-label="What it is" value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}>
         <option value="">What it is</option>
         {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
       </select>
-      <button type="submit" className="button button--small button--primary" disabled={busy}>Save</button>
+      <button type="submit" className="button button--small button--primary" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+      <button type="button" className="button button--small" disabled={busy} onClick={() => setOpen(false)}>Cancel</button>
     </form>
   );
 }
@@ -48,8 +50,10 @@ export function NetworkWatchCard() {
     try {
       res.mutate(await p);
       setError(null);
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't do that.");
+      return false;
     } finally {
       setBusy(null);
     }
@@ -83,6 +87,7 @@ export function NetworkWatchCard() {
               <li key={d.id} className="item maint__job">
                 <span className="item__dot dot-warning" aria-hidden="true" />
                 <span className="item__text"><div className="item__title">{d.name}</div><div className="item__subtitle">{d.id} · first seen {ago(d.first_seen)}</div></span>
+                <Describe d={d} busy={busy === d.id} onSave={(x) => run(d.id, netwatch.describe(d.id, x))} />
                 <div className="row maint__acts">
                   <button type="button" className="button button--small" disabled={busy === d.id} onClick={() => run(d.id, netwatch.block(d.id, true))}>Block it</button>
                   <button type="button" className="button button--small button--primary" disabled={busy === d.id} onClick={() => run(d.id, netwatch.trust(d.id))}>It's mine</button>

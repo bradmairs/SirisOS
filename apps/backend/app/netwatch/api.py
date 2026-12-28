@@ -3,7 +3,7 @@
     GET  /api/v1/netwatch                       every device seen: new, important, blocked, offline
     POST /api/v1/netwatch/{id}/trust            it's ours: stop asking
     POST /api/v1/netwatch/{id}/important        {important: bool}
-    PATCH /api/v1/netwatch/{id}                 {label, owner, type}: the inventory (6.2)
+    PATCH /api/v1/netwatch/{id}                 {label, owner, type}: the inventory (6.2); a client's label becomes its name in UniFi
     POST /api/v1/netwatch/{id}/block            {blocked: bool}, through SirisAI and UniFi
 """
 
@@ -60,12 +60,14 @@ def important(node_id: str, body: Important) -> dict[str, Any]:
 
 
 @router.patch("/{node_id}")
-def details(node_id: str, body: Details) -> dict[str, Any]:
-    """Name it, say whose it is and what it is (6.2); its room comes from the 3D house."""
+async def details(node_id: str, body: Details, hub: Hub = Depends(get_hub)) -> dict[str, Any]:
+    """Name it (in UniFi too, NEXT_VERSION), say whose it is and what it is (6.2); its room comes from the 3D house."""
     try:
-        service.set_details(node_id, body.model_dump(exclude_unset=True))
+        await service.describe(hub, node_id, body.model_dump(exclude_unset=True))
     except LookupError:
         raise HTTPException(status_code=404, detail="SirisOS hasn't seen that device.") from None
+    except SirisAIError as exc:
+        raise HTTPException(status_code=exc.status if exc.status < 500 else 502, detail=str(exc)) from None
     return service.view()
 
 

@@ -131,6 +131,12 @@ const SHOTS = [
     { id: "a", date: "2026-08-01", waist: 88, arm: 37, forearm: 31 }, { id: "b", date: "2026-11-01", waist: 84.5, arm: 38, forearm: 32 }] } } },
   { name: "time-off", at: "/", card: "Time off", now: "2026-12-28T10:30:00", api: { "/api/v1/home/schedule": { time_off: [{ start: "2026-12-25", end: "2027-01-05" }] } },
     before: async (page) => { await page.getByRole("button", { name: /Times of day/ }).first().click(); await page.waitForTimeout(600); } },
+  { name: "name-new-devices", at: "/inbox", card: "Inbox", api: { "/api/v1/attention": { counts: { open: 1, urgent: 0 }, items: [
+    { id: "ai:1", origin: "sirisai", source: "devices", app: "SirisAI", kind: "alert", severity: "attention", title: "New device: Espressif on IoT", url: null, link: null,
+      body: "Maker: Espressif\nWi-Fi: IoT\nIP: 192.0.2.9\nMAC: aa:bb:cc:dd:ee:ff\nIf you don't recognise it, block it.",
+      actions: [{ id: "name", label: "Name it", style: "primary" }, { id: "block", label: "Block", style: "danger", confirm: "Block it?" }],
+      created_at: "2026-12-28T05:00:00Z", updated_at: "2026-12-28T05:00:00Z" }] } },
+    before: async (page) => { await page.getByRole("button", { name: "Name it" }).click(); await page.getByRole("textbox", { name: "Name" }).fill("Porch light"); } },
   { name: "photo-receipts", at: "/life", card: "From your photos", now: "2026-12-28T08:00:00", api: { "/api/v1/photo-receipts": { on: true, waiting: 0, phone: { at: "2026-12-28T07:40:00+11:00", album: false }, items: [
     { id: "a", state: "filed", taken: "2026-12-27T14:10:00+11:00", shop: "Sample Fuel", bought: "2026-12-27", total: 71.4, where: "Car logbook", doc_id: 1 },
     { id: "b", state: "filed", taken: "2026-12-27T11:00:00+11:00", shop: "Sample Hardware", bought: "2026-12-27", total: 189, where: "Receipts and Things", things: ["Cordless drill"], doc_id: 2 },

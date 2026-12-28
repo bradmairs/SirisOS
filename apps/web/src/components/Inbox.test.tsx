@@ -71,6 +71,34 @@ describe("<InboxPanel />", () => {
     await waitFor(() => expect(screen.queryByRole("listitem", { name: "Engineering Archive is down" })).not.toBeInTheDocument());
   });
 
+  it("asks for a new device's name, keeps the card when UniFi refuses, and closes it once it has the name", async () => {
+    signIn();
+    const device = item({ id: "ai:9", source: "devices", title: "New device: Espressif on IoT", body: "MAC: aa:bb:cc:dd:ee:ff",
+      actions: [{ id: "name", label: "Name it", style: "primary" }, { id: "block", label: "Block", style: "danger", confirm: "Block it?" }] });
+    let refuse = true;
+    const calls = mockFetch({
+      "/api/v1/attention/stream": () => sseResponse([{ type: "snapshot", items: [device], counts: { open: 1, urgent: 0 } }]),
+      "/api/v1/attention/ai%3A9/act": () => refuse ? jsonResponse({ detail: "SirisAI: That didn't work: UniFi won't let SirisAI rename devices." }, 502)
+        : jsonResponse({ item: { id: "ai:9", status: "done" }, result: { mac: "aa:bb:cc:dd:ee:ff", name: "Heater plug", unifi: true } }),
+      "/api/v1/attention": () => jsonResponse({ items: [device], counts: { open: 1, urgent: 0 } }),
+    });
+    const user = userEvent.setup();
+    render(<MemoryRouter><InboxPanel /></MemoryRouter>);
+    const row = await screen.findByRole("listitem", { name: device.title });
+    await user.click(within(row).getByRole("button", { name: "Name it" }));
+    expect(calls.some((c) => c.url.includes("/act"))).toBe(false); // nothing is sent before there's a name
+    expect(within(row).getByRole("button", { name: "Save to UniFi" })).toBeDisabled();
+    await user.type(within(row).getByRole("textbox", { name: "Name" }), "Heater plug");
+    await user.click(within(row).getByRole("button", { name: "Save to UniFi" }));
+    expect(await within(row).findByRole("alert")).toHaveTextContent("UniFi won't let SirisAI rename devices.");
+    expect(within(row).getByRole("textbox", { name: "Name" })).toHaveValue("Heater plug");
+    refuse = false;
+    await user.click(within(row).getByRole("button", { name: "Save to UniFi" }));
+    expect(await screen.findByText("Named it Heater plug in UniFi.")).toBeInTheDocument();
+    expect(screen.queryByRole("listitem", { name: device.title })).not.toBeInTheDocument();
+    expect(JSON.parse(String(calls.filter((c) => c.url.includes("/act")).at(-1)!.init.body))).toEqual({ action: "name", body: "Heater plug" });
+  });
+
   it("puts an item back when the action fails", async () => {
     signIn();
     mockFetch({

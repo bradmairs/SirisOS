@@ -37,7 +37,7 @@ KEEPALIVE_SECONDS = 15.0
 
 class ActRequest(BaseModel):
     action: str = Field(min_length=1, max_length=40)
-    body: str | None = Field(default=None, max_length=20000, description="An edited reply, for a triage email's Send.")
+    body: str | None = Field(default=None, max_length=20000, description="An edited reply, for a triage email's Send; the name to give a new device, for its Name it.")
     pin: str | None = Field(default=None, max_length=32, description="SirisAI's approval PIN, for a big action when it has one (SirisAI 2.46).")
     sudo_password: SecretStr | None = Field(default=None, max_length=256, description="A server's sudo password, after SirisAI asked for it (sudo_required). Passed on, never kept.")
 

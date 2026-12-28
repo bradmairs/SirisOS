@@ -99,12 +99,12 @@ export const brain = {
 export const inbox = {
   list: () => api<Inbox>("/api/v1/attention"),
   /** `pin`: SirisAI's approval PIN, when it asks for one (a 403 "pin_required", asked on the card). A server's sudo password is
-   * asked for by the prompt (approval.ts). */
-  act: async (id: string, action: string, pin?: string) => {
+   * asked for by the prompt (approval.ts). `body`: what was typed, such as a new device's name. */
+  act: async (id: string, action: string, pin?: string, body?: string) => {
     const secrets: Secrets = pin ? { pin } : {};
     for (;;) {
       try {
-        return await api<{ item: Partial<InboxItem> & { id: string }; result: unknown }>(`/api/v1/attention/${encodeURIComponent(id)}/act`, json({ action, ...secrets }));
+        return await api<{ item: Partial<InboxItem> & { id: string }; result: unknown }>(`/api/v1/attention/${encodeURIComponent(id)}/act`, json({ action, ...(body ? { body } : {}), ...secrets }));
       } catch (e) {
         const message = e instanceof Error ? e.message : String(e);
         if (!/^(SirisAI: )?sudo_/.test(message)) throw e;
