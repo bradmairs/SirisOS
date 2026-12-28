@@ -112,6 +112,15 @@ editing its words or notes, changing several at once and ticking a task kept
 in a Siris note all still answer 403. Deleting needs Brad's own yes before
 anyone builds it. Each change is on the Changes page as SirisAI's, with Undo.
 
+#### Amended 2026-12-28 (12.99.0): deleting one
+
+Brad said yes to SirisAI deleting a task or reminder when he asks it to. The
+key opens `DELETE /api/v1/tasks/sirisos:<id>`, one at a time. SirisAI deletes
+straight away only when his own words name it; when its model or a routine
+thinks of it, it waits for an OK. Editing a task, changing several at once
+and ticking or deleting one kept in a Siris note still answer 403. A deletion
+is on the Changes page too, and Undo brings it back with its notes.
+
 ### Who is asking
 
 Every SirisAI request carries `X-Siris-Client: SirisOS`, so SirisAI's audit

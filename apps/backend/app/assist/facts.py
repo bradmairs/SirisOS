@@ -17,6 +17,7 @@ Read only, and one of the routes SirisAI's service key opens (service_key.py). T
   place, peak, park or track), with distance, time, climb and the weather.
 - **tasks** (12.95.0): open tasks that are overdue, due today and due in the next six days, with their days and times.
   12.98.0: their ids, later ones, ones with no date and what was ticked off today, so SirisAI can tick off and move them.
+  12.99.0: `plain`, that adding it again would bring all of it back (no notes, project, other list or unusual repeat).
   Work tasks are left out at the weekend, as on Home.
 """
 
@@ -128,12 +129,15 @@ async def answer(hub: Hub, topic: str, today: date, now: Any, q: str | None = No
             raise ValueError("search needs q: the words to look for")
         return timeline.search(q, today, include_private=False)
     if topic == "tasks":
+        from app.tasks import reminders
         from app.tasks import service as tasks
 
         # Asked for by name, a task is found wherever it is: work at the weekend too.
         found = await tasks.collect(hub, today, include_work=True if q else None)
         words = (q or "").lower().split()
-        brief = lambda g: [{k: i.get(k) for k in ("id", "title", "due", "time", "repeat", "area", "list")} for i in found["groups"][g]  # noqa: E731
+        usual = (None, reminders.status().get("default_list"))
+        plain = lambda i: not (i["detail"] or i["project"] or i["repeat"] == "every" or i["repeat_words"]) and i["list"] in usual  # noqa: E731
+        brief = lambda g: [{**{k: i.get(k) for k in ("id", "title", "due", "time", "repeat", "area", "list")}, "plain": plain(i)} for i in found["groups"][g]  # noqa: E731
                            if all(w in str(i["title"]).lower() for w in words)]
         return {"date": found["date"], "overdue": brief("overdue"), "today": brief("today"), "week": brief("week"),
                 "later": brief("later"), "someday": brief("someday"), "done_today": [t["title"] for t in tasks.done_today(today)],
