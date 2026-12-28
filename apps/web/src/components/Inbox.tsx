@@ -140,10 +140,10 @@ export function useInbox() {
   const snapshot = useSyncExternalStore(subscribe, () => state);
   /** Do it, then drop the item. Not optimistic: an approval that fails must
    * stay on screen with its error, not vanish and come back. */
-  async function act(item: InboxItem, action: string, pin?: string) {
+  async function act(item: InboxItem, action: string, pin?: string, body?: string) {
     let result: unknown;
     try {
-      result = action === "dismiss" ? await inbox.dismiss(item.id) : await inbox.act(item.id, action, pin);
+      result = action === "dismiss" ? await inbox.dismiss(item.id) : await inbox.act(item.id, action, pin, body);
     } catch (e) {
       // Offline (7.7): "Got it" and dismiss wait on the phone; approvals never do.
       if ((action === "dismiss" || action === "acknowledge") && unreachable(e) && keep({ kind: "inbox", id: item.id, action })) {
@@ -165,6 +165,10 @@ export function useInbox() {
     answers.delete(item.id);
     const items = state.items.filter((i) => i.id !== item.id);
     set({ items, counts: countsOf(items), ...(fix?.fixed ? { fixed: `Fixed: ${fix.message}` } : {}) });
+    if (body && asksName(item, action)) {
+      const inUnifi = (result as { result?: { unifi?: boolean } } | undefined)?.result?.unifi;
+      sayFixed(inUnifi ? `Named it ${body} in UniFi.` : `SirisAI calls it ${body} now, but it needs updating before it can name devices in UniFi.`);
+    }
     if (fix?.fixed) window.setTimeout(() => { if (state.fixed) set({ fixed: null }); }, 10_000);
     return result;
   }
@@ -185,6 +189,11 @@ function pending(result: unknown): string | null {
   return r?.pending ? r.message ?? "Still working on it." : null;
 }
 
+/** NEXT_VERSION: Name it on a new device's card needs a name typed in, which goes to UniFi. */
+function asksName(item: InboxItem, action: string): boolean {
+  return item.source === "devices" && action === "name";
+}
+
 const KIND_ICON = { alert: AlertTriangle, confirm: ShieldAlert, suggestion: Lightbulb, review: InboxIcon, waiting: Clock, notice: Bell } as const;
 
 function linkFor(item: InboxItem): { to?: string; href?: string } {
@@ -194,7 +203,7 @@ function linkFor(item: InboxItem): { to?: string; href?: string } {
   return {};
 }
 
-export function InboxRow({ item, onAct, focused = false }: { item: InboxItem; onAct: (item: InboxItem, action: string, pin?: string) => Promise<unknown>; focused?: boolean }) {
+export function InboxRow({ item, onAct, focused = false }: { item: InboxItem; onAct: (item: InboxItem, action: string, pin?: string, body?: string) => Promise<unknown>; focused?: boolean }) {
   const [asking, setAsking] = useState<InboxAction | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -206,6 +215,8 @@ export function InboxRow({ item, onAct, focused = false }: { item: InboxItem; on
   // SirisAI wants its approval PIN for this action (2.46): ask, then send it with the action.
   const [needsPin, setNeedsPin] = useState<string | null>(null);
   const [pin, setPin] = useState("");
+  const [naming, setNaming] = useState(false);
+  const [name, setName] = useState("");
   const Icon = KIND_ICON[item.kind] ?? Bell;
   const link = linkFor(item);
   const row = useRef<HTMLLIElement>(null);
@@ -229,11 +240,11 @@ export function InboxRow({ item, onAct, focused = false }: { item: InboxItem; on
     if (item.actions.some((a) => a.id === "approve")) setNeedsPin("approve");
   }, [focused, item.actions]);
 
-  async function go(action: string, withPin?: string) {
+  async function go(action: string, withPin?: string, body?: string) {
     setBusy(true);
     setError(null);
     try {
-      const answer = await onAct(item, action, withPin);
+      const answer = await onAct(item, action, withPin, body);
       // 12.13: Ask SirisAI opens a chat about it; a fix that didn't work says what it tried.
       const fix = fixOf(answer);
       if (fix?.ask && action === "ask") {
@@ -255,6 +266,7 @@ export function InboxRow({ item, onAct, focused = false }: { item: InboxItem; on
         setBusy(false);
         setAsking(null);
         setNeedsPin(null);
+        setNaming(false);
       }
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
@@ -300,6 +312,13 @@ export function InboxRow({ item, onAct, focused = false }: { item: InboxItem; on
             <button type="submit" className="button button--small button--primary" disabled={busy || !pin}>{item.actions.find((a) => a.id === needsPin)?.label ?? "Approve"}</button>
             <button type="button" className="button button--small" disabled={busy} onClick={() => { setNeedsPin(null); setPin(""); setError(null); }}>Cancel</button>
           </form>
+        ) : naming ? (
+          <form className="inbox-row__actions" aria-label="Name this device" onSubmit={(e) => { e.preventDefault(); if (name.trim()) go("name", undefined, name.trim()); }}>
+            <input className="field inbox-row__name" autoFocus autoComplete="off" autoCapitalize="words" enterKeyHint="done" maxLength={80} value={name}
+              onChange={(e) => setName(e.target.value)} aria-label="Name" placeholder="Such as Lounge TV" />
+            <button type="submit" className="button button--small button--primary" disabled={busy || !name.trim()}>{busy ? "Saving…" : "Save to UniFi"}</button>
+            <button type="button" className="button button--small" disabled={busy} onClick={() => { setNaming(false); setError(null); }}>Cancel</button>
+          </form>
         ) : asking ? (
           <div className="inbox-row__actions" role="group" aria-label="Confirm">
             <span className="inbox-row__ask">{asking.confirm}</span>
@@ -316,7 +335,7 @@ export function InboxRow({ item, onAct, focused = false }: { item: InboxItem; on
                 </button>
               ) : (
               <button key={a.id} type="button" className={`button button--small button--${a.style}`} disabled={busy}
-                onClick={() => (a.confirm ? setAsking(a) : go(a.id))}>
+                onClick={() => (asksName(item, a.id) ? setNaming(true) : a.confirm ? setAsking(a) : go(a.id))}>
                 {a.label}
               </button>
               )

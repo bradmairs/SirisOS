@@ -887,7 +887,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | Route | What it does |
 | --- | --- |
 | `GET /api/v1/netwatch` |  |
-| `PATCH /api/v1/netwatch/{node_id}` | Name it, say whose it is and what it is (6.2); its room comes from the 3D house. |
+| `PATCH /api/v1/netwatch/{node_id}` | Name it (in UniFi too, NEXT_VERSION), say whose it is and what it is (6.2); its room comes from the 3D house. |
 | `POST /api/v1/netwatch/{node_id}/block` |  |
 | `POST /api/v1/netwatch/{node_id}/important` |  |
 | `POST /api/v1/netwatch/{node_id}/trust` |  |

@@ -23,6 +23,11 @@ watches for new devices itself (3.83, `device_alerts`), with UniFi's own
 first-seen date and names, SirisOS leaves new devices to it rather than
 alert twice. Either way a device UniFi has a name for, or first saw over
 a day ago, isn't new.
+
+**Names go to UniFi** (NEXT_VERSION): naming a client here names it in UniFi,
+through SirisAI, and nothing is saved if UniFi refuses. UniFi then has the
+name, so no label is kept for it here. Gateways, switches and access points
+keep a label of SirisOS's own.
 """
 
 from __future__ import annotations
@@ -92,6 +97,28 @@ def set_details(node_id: str, details: dict[str, Any]) -> dict[str, Any]:
     return entry
 
 
+async def describe(hub: Hub, node_id: str, details: dict[str, Any]) -> dict[str, Any]:
+    """Save its details, a client's new name in UniFi first (raises SirisAIError with why, saving nothing)."""
+    entry = load()["known"].get(node_id)
+    if entry is None:
+        raise LookupError(node_id)
+    name = " ".join(str(details.get("label") or "").split())
+    if not name or entry.get("kind") not in (None, "client"):
+        return set_details(node_id, details)
+    if not (entry.get("named") and entry.get("name") == name):
+        try:
+            result = await sirisai_api.post(hub, f"/siris/hub/v1/network/{node_id}/name", json={"name": name}) or {}
+        except sirisai_api.SirisAIError as exc:
+            if exc.status == 404 and str(exc) == "SirisAI: Not Found":
+                raise sirisai_api.SirisAIError("SirisAI needs updating before it can name devices in UniFi.", 409) from exc
+            raise
+        name = result.get("name") or name
+    doc = load()
+    doc["known"].setdefault(node_id, entry).update({"name": name, "named": True})
+    save(doc)
+    return set_details(node_id, {**details, "label": ""})
+
+
 NEW_WITHIN_SECONDS = 24 * 3600
 
 
@@ -126,7 +153,10 @@ def observe(doc: dict[str, Any], nodes: list[dict[str, Any]], now: float, sirisa
                 out.append(message(f"net:new:{nid}", "home", f"New on your network: {entry['name']}",
                                    f"{nid}{' · wired' if n.get('wired') else ''}. Is it yours?", "/house?view=network",
                                    "high", f"netdev:{nid}", [{"id": "trust", "title": "It's mine"}, {"id": "block", "title": "Block it"}]))
-        entry.update({"name": n.get("name") or entry.get("name"), "kind": n.get("kind") or entry.get("kind"), "last_seen": stamp})
+        entry.update({"name": n.get("name") or entry.get("name"), "kind": n.get("kind") or entry.get("kind"), "last_seen": stamp,
+                      "named": bool(n.get("named"))})
+        if n.get("named"):
+            entry["trusted"] = True  # named in UniFi since, such as from its new-device card
         if n.get("online", True):
             doc["missing_since"].pop(nid, None)
         else:

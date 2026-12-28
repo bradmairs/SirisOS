@@ -29,4 +29,27 @@ describe("<NetworkWatchCard />", () => {
     await waitFor(() => expect(within(card).getByRole("button", { name: "Unblock" })).toBeInTheDocument());
     expect(JSON.parse(String(calls.at(-1)!.init.body))).toEqual({ blocked: true });
   });
+
+  it("names a new device, and keeps what was typed when UniFi refuses", async () => {
+    signIn();
+    clearResources();
+    const espressif = d({ id: "cc:09", name: "espressif", unifi_name: "espressif", trusted: false });
+    let refuse = true;
+    const calls = mockFetch({
+      "/api/v1/netwatch/cc%3A09": () => refuse ? jsonResponse({ detail: "SirisAI: UniFi won't let SirisAI rename devices" }, 409)
+        : jsonResponse({ watching: true, devices: [{ ...espressif, name: "Porch light", unifi_name: "Porch light", trusted: true }] }),
+      "/api/v1/netwatch": () => jsonResponse({ watching: true, devices: [espressif] }),
+    });
+    const user = userEvent.setup();
+    render(<NetworkWatchCard />);
+    await user.click(await screen.findByRole("button", { name: "Describe espressif" }));
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Porch light");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("won't let SirisAI rename");
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Porch light");
+    refuse = false;
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: "Name" })).not.toBeInTheDocument());
+    expect(JSON.parse(String(calls.at(-1)!.init.body))).toEqual({ label: "Porch light", owner: "", type: "" });
+  });
 });

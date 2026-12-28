@@ -16,6 +16,8 @@ from app.push import actions
 from tests.test_hub import AUTH, ENV
 
 blocked: list[tuple[str, dict]] = []
+renamed: list[tuple[str, str]] = []
+refuse: list[httpx.Response] = []
 NODES = [
     {"id": "aa:00", "name": "UCG Ultra", "kind": "gateway", "online": True},
     {"id": "bb:01", "name": "Synology NAS", "kind": "client", "online": True},
@@ -27,6 +29,12 @@ def handler(request: httpx.Request) -> httpx.Response:
     if request.url.path.endswith("/block"):
         blocked.append((request.url.path, json.loads(request.content)))
         return httpx.Response(200, json={"id": request.url.path.split("/")[-2], "blocked": json.loads(request.content)["blocked"]})
+    if request.url.path.endswith("/name"):
+        if refuse:
+            return refuse[0]
+        node, name = request.url.path.split("/")[-2], json.loads(request.content)["name"]
+        renamed.append((node, name))
+        return httpx.Response(200, json={"id": node, "name": name})
     if request.url.path == "/siris/hub/v1/network":
         return httpx.Response(200, json={"configured": True, "guest_mode": False, "checked_at": "", "wan": None, "nodes": NODES})
     return httpx.Response(404)
@@ -38,6 +46,8 @@ def client(monkeypatch, tmp_path):
         monkeypatch.setenv(env, str(tmp_path / name))
     monkeypatch.setattr(hub_service, "transport", httpx.MockTransport(handler))
     blocked.clear()
+    renamed.clear()
+    refuse.clear()
     reset_hub(ENV)
     return TestClient(app)
 
@@ -102,8 +112,10 @@ def test_inventory_names_alerts_and_known_devices_stay_quiet(client, monkeypatch
     service.save(doc)
     r = client.patch("/api/v1/netwatch/bb:01", headers=AUTH, json={"label": "NAS", "owner": "Brad", "type": "server"})
     nas = next(d for d in r.json()["devices"] if d["id"] == "bb:01")
-    assert (nas["name"], nas["owner"], nas["type"], nas["room"], nas["unifi_name"]) == ("NAS", "Brad", "server", "Study", "Synology NAS")
+    assert (nas["name"], nas["owner"], nas["type"], nas["room"], nas["unifi_name"]) == ("NAS", "Brad", "server", "Study", "NAS")
+    assert renamed == [("bb:01", "NAS")]  # NEXT_VERSION: it's the name in UniFi now, not only a label here
     doc = service.load()
+    service.observe(doc, [NODES[0], {**NODES[1], "name": "NAS", "named": True}, NODES[2]], 1900)
     late = service.observe(doc, [NODES[0], NODES[2]], 2000, rooms={"bb:01": "Study"})
     late = service.observe(doc, [NODES[0], NODES[2]], 2700, rooms={"bb:01": "Study"})
     assert late[0]["title"] == "NAS (Study) is offline"
@@ -116,3 +128,38 @@ def test_inventory_names_alerts_and_known_devices_stay_quiet(client, monkeypatch
     assert service.observe(doc, [*NODES, fresh], 200010, sirisai_alerts=True) == []
     another = {"id": "cc:04", "name": "esp", "kind": "client", "first_seen": 199990}
     assert [a["key"] for a in service.observe(doc, [*NODES, another], 200020)] == ["net:new:cc:04"]
+
+
+def test_a_name_goes_to_unifi_or_nothing_is_saved(client):
+    service.observe(doc := service.load(), NODES, 1000)
+    service.observe(doc, [*NODES, {"id": "cc:09", "name": "espressif", "kind": "client"}], 1100)
+    service.save(doc)
+
+    def patch(node, **details):
+        return client.patch(f"/api/v1/netwatch/{node}", headers=AUTH, json=details)
+
+    refuse.append(httpx.Response(409, json={"detail": "UniFi won't let SirisAI rename devices"}))
+    r = patch("cc:09", label="Porch light", owner="Brad")
+    assert r.status_code == 409 and "won't let SirisAI" in r.json()["detail"]
+    assert "owner" not in service.load()["known"]["cc:09"] and not service.load()["known"]["cc:09"]["trusted"]
+    refuse[:] = [httpx.Response(404, json={"detail": "Not Found"})]  # a SirisAI from before it could
+    assert "needs updating" in patch("cc:09", label="Porch light").json()["detail"]
+    refuse.clear()
+    d = {x["id"]: x for x in patch("cc:09", label=" Porch  light ", owner="Brad").json()["devices"]}["cc:09"]
+    assert (d["name"], d["unifi_name"], d["owner"], d["trusted"]) == ("Porch light", "Porch light", "Brad", True)
+    # The same name again, or only whose it is: UniFi isn't asked.
+    patch("cc:09", label="Porch light", type="Light")
+    patch("cc:09", label="", owner="Sam")
+    assert renamed == [("cc:09", "Porch light")]
+    # The gateway isn't a client: its label stays SirisOS's own.
+    gateway = next(x for x in patch("aa:00", label="Router").json()["devices"] if x["id"] == "aa:00")
+    assert (gateway["name"], gateway["unifi_name"]) == ("Router", "UCG Ultra") and len(renamed) == 1
+
+
+def test_a_device_named_in_unifi_since_is_no_longer_asked_about(client):
+    service.observe(doc := service.load(), NODES, 1000)
+    new = {"id": "cc:09", "name": "espressif", "kind": "client"}
+    service.observe(doc, [*NODES, new], 1100)
+    assert not doc["known"]["cc:09"]["trusted"]
+    service.observe(doc, [*NODES, {**new, "name": "Porch light", "named": True}], 1200)
+    assert doc["known"]["cc:09"]["trusted"] and doc["known"]["cc:09"]["name"] == "Porch light"
