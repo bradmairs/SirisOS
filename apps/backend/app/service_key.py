@@ -3,10 +3,10 @@
 SirisAI is the only assistant, but the engineering library lives here, so
 SirisAI needs to read it: `Authorization: Bearer <SIRISOS_SERVICE_KEY>`.
 The key opens only the routes in SERVICE_ROUTES: reads, calculations and,
-since 12.98.0 with Brad's OK, three things to do with his tasks -- add
-one, tick one off, move one to another day or time. Never anything else that
-uploads, edits or deletes, and never deleting a task. Everything else
-answers 403 to it.
+since 12.98.0 with Brad's OK, things to do with his tasks -- add one, tick
+one off, move one to another day or time and, since 12.99.0, delete one.
+Never anything else that uploads, edits or deletes. Everything else answers
+403 to it.
 
 Implemented as one ASGI middleware instead of a change to every route's
 auth check: a request carrying the service key on an allowed route has its
@@ -47,10 +47,12 @@ SERVICE_ROUTES: list[tuple[str, re.Pattern[str]]] = [
     ("GET", re.compile(r"^/api/v1/facts$")),
     # 12.78.0: the week's recovery, training, sleep and measurements together, for SirisAI's health_week. Read only.
     ("GET", re.compile(r"^/api/v1/health/week$")),
-    # 12.98.0: the only three that change anything: add, tick off and move one of SirisOS's own tasks (Apple Reminders follows).
-    # Not delete, not edit (PATCH), not /many, and not a task kept in a note (its id starts "siris:").
+    # 12.98.0: the only ones that change anything: add, tick off and move one of SirisOS's own tasks (Apple Reminders follows),
+    # and delete one (12.99.0, Brad's OK of 2026-12-28: when he asks). Not edit (PATCH), not /many, and not a task kept in
+    # a note (its id starts "siris:").
     ("POST", re.compile(r"^/api/v1/tasks$")),
     ("POST", re.compile(r"^/api/v1/tasks/sirisos:[A-Za-z0-9_-]{1,40}/(?:done|snooze)$")),
+    ("DELETE", re.compile(r"^/api/v1/tasks/sirisos:[A-Za-z0-9_-]{1,40}$")),
 ]
 
 _warned_short = False
@@ -96,7 +98,7 @@ class ServiceKeyMiddleware:
         if not presented or not hmac.compare_digest(presented.encode(), key.encode()):
             return await self.app(scope, receive, send)
         if not allowed(scope["method"], scope["path"]):
-            body = b'{"detail":"The service key only opens SirisOS\'s read and compute routes, and adding, ticking off and moving a task."}'
+            body = b'{"detail":"The service key only opens SirisOS\'s read and compute routes, and adding, ticking off, moving and deleting a task."}'
             await send({"type": "http.response.start", "status": 403,
                         "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
             await send({"type": "http.response.body", "body": body})

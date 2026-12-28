@@ -412,6 +412,26 @@ def test_undoing_an_import_never_deletes_your_reminders(monkeypatch):
     assert "Oops" not in [t[0] for t in phone.open()]
 
 
+def test_one_deleted_here_goes_from_the_phone_and_undo_brings_it_back(monkeypatch):
+    from app import changes
+
+    monkeypatch.setenv("SIRISOS_CHANGES", "1")
+    for synced in (True, False):   # undone after the phone heard, and before
+        phone = Phone()
+        store.save(store.TasksDocument(tasks=[store.Task(title="Ring Sam", notes="About Saturday", due=day(2), time="09:00"), store.Task(title="Bins", due=day(1), repeat="weekly")]))
+        reminders._save({})
+        phone.sync(send, connect=True)
+        for title in ("Ring Sam", "Bins"):
+            service.delete(f"sirisos:{task(title).id}")
+            if synced:
+                phone.sync(send)
+                assert title not in [t[0] for t in phone.open()]
+            changes.undo(changes.latest("tasks.json"))
+            phone.sync(send)
+            assert phone.open() == ours() == [("Bins", day(1), None, "weekly"), ("Ring Sam", day(2), "09:00", "none")], (title, synced)
+        assert task("Ring Sam").notes == "About Saturday"
+
+
 def test_only_reminders_alerts_once_a_time_is_there():
     now = datetime.combine(TODAY, datetime.min.time(), zone()).replace(hour=9, minute=1)
     store.save(store.TasksDocument(tasks=[store.Task(title="Ring", due=day(0), time="09:00", area="personal")]))

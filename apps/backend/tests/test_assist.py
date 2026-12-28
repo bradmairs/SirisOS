@@ -206,7 +206,7 @@ def test_open_tasks_for_sirisai(c, monkeypatch):
     assert [t["title"] for t in f["today"]] == ["Call the plumber"] and not f["overdue"] and not f["week"]
 
 
-def test_sirisais_key_may_add_tick_off_and_move_a_task_and_nothing_else(c, monkeypatch):
+def test_sirisais_key_may_add_tick_off_move_and_delete_a_task_and_nothing_else(c, monkeypatch):
     client, _ = c
     from app.tasks import service as tasks
     from app.tasks import store
@@ -232,13 +232,26 @@ def test_sirisais_key_may_add_tick_off_and_move_a_task_and_nothing_else(c, monke
     monkeypatch.setattr(tasks, "today", lambda: real.date())
     assert asyncio.run(facts.answer(None, "tasks", real.date(), real))["done_today"] == ["Call the bank"]
     # Everything else about tasks stays shut to the key.
-    refused = [("DELETE", f"/api/v1/tasks/{one['id']}", None), ("PATCH", f"/api/v1/tasks/{one['id']}", {"title": "x"}), ("GET", "/api/v1/tasks", None),
+    refused = [("DELETE", "/api/v1/tasks/siris:Note|A task", None), ("DELETE", "/api/v1/tasks", None), ("DELETE", "/api/v1/tasks/reminders", None), ("PATCH", f"/api/v1/tasks/{one['id']}", {"title": "x"}), ("GET", "/api/v1/tasks", None),
                ("POST", "/api/v1/tasks/many", {"ids": [one["id"]], "action": "delete"}), ("POST", "/api/v1/tasks/siris:Note|A task/done", None),
                ("POST", "/api/v1/tasks/reminder:4/done", None), ("POST", "/api/v1/tasks/reminders/undo", None), ("POST", "/api/v1/tasks/reminders/held", {"action": "remove"}),
                ("POST", "/api/v1/tasks/lists/todo.shopping/items", {"item": "milk"}), ("POST", f"/api/v1/tasks/{one['id']}/triage", {"action": "drop"})]
     for method, path, body in refused:
         assert client.request(method, path, json=body, headers=svc).status_code == 403, (method, path)
     assert any(t.title == "Call the bank" for t in store.load().tasks)
+    monkeypatch.setenv("SIRISOS_CHANGES", "1")
+    # Deleting one, and getting it back with its notes from the Changes page (12.99.0).
+    client.post("/api/v1/tasks", json={"title": "Ring Sam", "notes": "About Saturday", "due": friday}, headers=AUTH)
+    client.post("/api/v1/tasks", json={"title": "Ring Jo", "due": friday}, headers=svc)
+    f = {t["title"]: t for g in ("today", "week", "later") for t in client.get("/api/v1/facts?topic=tasks&q=ring", headers=svc).json()[g]}
+    assert f["Ring Jo"]["plain"] and not f["Ring Sam"]["plain"]   # adding it again wouldn't bring back the notes
+    assert client.delete(f"/api/v1/tasks/{f['Ring Sam']['id']}", headers=svc).json() == {"removed": True}
+    assert client.delete(f"/api/v1/tasks/{f['Ring Sam']['id']}", headers=svc).status_code == 404
+    assert [t.title for t in store.load().tasks if t.title.startswith("Ring")] == ["Ring Jo"]
+    from app import changes
+
+    changes.undo(changes.latest("tasks.json"))
+    assert next(t for t in store.load().tasks if t.title == "Ring Sam").notes == "About Saturday"
 
 
 # -- 7. goals that steer themselves ------------------------------------------------------------------------------
