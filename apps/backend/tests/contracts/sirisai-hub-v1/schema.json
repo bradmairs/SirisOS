@@ -5583,6 +5583,32 @@
           "default": null,
           "description": "[{key, label, on}]: taken off as never used, and when (4.72)",
           "title": "Removed"
+        },
+        "first": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The earliest evening that can be looked at and changed",
+          "title": "First"
+        },
+        "yours": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "You set at least one of these tags yourself",
+          "title": "Yours"
         }
       },
       "required": [
@@ -5610,10 +5636,17 @@
         },
         "tags": {
           "additionalProperties": {
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
-          "description": "key: on, for the tags you set",
-          "maxProperties": 20,
+          "description": "key: on, for the tags you set; null takes back what you said",
+          "maxProperties": 40,
           "title": "Tags",
           "type": "object"
         }

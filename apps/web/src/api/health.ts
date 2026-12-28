@@ -97,7 +97,15 @@ export interface SleepTags {
   /** 12.73: a tag to try now there's room, and the ones taken off as never used. */
   suggest?: { key: string; label: string; auto: boolean } | null;
   removed?: { key: string; label: string; on: string }[] | null;
+  /** The earliest evening that can be changed, and whether you set any of this one's tags. */
+  first?: string | null; yours?: boolean | null;
 }
+/** An earlier evening: the tags it had, then the night and morning that followed. */
+export interface TaggedEvening {
+  date: string; tags: { key: string; label: string; source: "you" | "apple_health"; night: boolean }[]; yours: boolean;
+  sleep_h: number | null; readiness: number | null; rested: number | null;
+}
+export interface TagHistory { guest_mode?: boolean; first?: string | null; evenings?: TaggedEvening[] | null }
 /** 12.62 (SirisAI 4.63): what SirisAI learns from How rested you feel. Matches are correlations, -1 to 1. */
 export interface RestedLearning {
   mornings: number; readiness_match: number | null; sleep_match: number | null; rested_sleep_h: number | null; tired_sleep_h: number | null;
@@ -221,7 +229,9 @@ export const health = {
   /** 12.73: add a tag to the list (a suggestion, or one that went), or turn a suggestion down for good. */
   changeTagList: (key: string, action: "add" | "decline") => api<SleepTags>("/api/v1/health/tags/list", { ...json({ key, action }), method: "PUT" }),
   /** 12.62: set some of an evening's tags. */
-  setTags: (tags: Record<string, boolean>, date?: string) => api<SleepTags>("/api/v1/health/tags", { ...json({ tags, ...(date ? { date } : {}) }), method: "PUT" }),
+  tagHistory: (days: number, until?: string) => api<TagHistory>(`/api/v1/health/tags/history?days=${days}${until ? `&until=${until}` : ""}`),
+  /** null takes back what you said, so the evening goes by Apple Health again. */
+  setTags: (tags: Record<string, boolean | null>, date?: string) => api<SleepTags>("/api/v1/health/tags", { ...json({ tags, ...(date ? { date } : {}) }), method: "PUT" }),
   /** 12.51: whether this morning's "how rested?" is answered: a quick read, so Home's question doesn't wait on the overview. */
   restedToday: () => api<RestedToday>("/api/v1/health/rested"),
   /** 12.44: this morning's "how rested do you feel?" (1-5). */

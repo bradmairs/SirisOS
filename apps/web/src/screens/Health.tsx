@@ -16,7 +16,7 @@ import { HealthSyncCard } from "./HealthSync";
 import { HEALTH_SENDER, SHOW_HEALTH_AUTO_EXPORT } from "../features";
 import { HabitsView, MindView } from "./HealthMind";
 import { WokeCard } from "./WokeCard";
-import { RestedCard, RestedLearningCard, SleepFactorsCard, SleepPlanCard } from "./SleepPlan";
+import { EarlierTagsCard, RestedCard, RestedLearningCard, SleepFactorsCard, SleepPlanCard } from "./SleepPlan";
 import { SleepDebtCard } from "./SleepDebt";
 import { WeekTogetherCard } from "./HealthWeek";
 
@@ -453,6 +453,7 @@ function SleepView({ h }: { h: Health }) {
     <Cards>
       <SleepPlanCard h={h} />
       <RestedCard h={h} />
+      <EarlierTagsCard />
       {h.sleep_week && <SleepWeekCard w={h.sleep_week} />}
       <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Last night">
         <header className="widget__head"><BedDouble aria-hidden="true" /><span>Last night</span></header>

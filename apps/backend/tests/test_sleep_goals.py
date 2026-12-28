@@ -44,6 +44,9 @@ def handler(request: httpx.Request) -> httpx.Response:
         tags = [{"key": "late_caffeine", "label": "Late caffeine", "on": body.get("tags", {}).get("late_caffeine", True),
                  "source": "you" if "late_caffeine" in body.get("tags", {}) else "apple_health"}]
         return httpx.Response(200, json={"guest_mode": False, "date": body.get("date", "2027-01-04"), "tags": tags})
+    if path == "/siris/hub/v1/health/tags/history":
+        SEEN.append((request.method, f"{path}?{request.url.query.decode()}", {}))
+        return httpx.Response(200, json={"guest_mode": False, "first": "2026-01-05", "evenings": [{"date": "2027-01-02", "tags": [], "yours": False, "sleep_h": 7.5, "readiness": 80, "rested": 4}]})
     if path == "/siris/hub/v1/health/readiness/logged":
         return httpx.Response(200, json={"guest_mode": False, "days": [{"day": "2027-01-04", "drinks": 2.0, "rested": None, "cap": 60, "tagged": False}]})
     if path == "/siris/hub/v1/health/notes/7" and request.method == "DELETE":
@@ -207,3 +210,21 @@ def test_a_suggested_tag_can_be_added_or_turned_down(setup):
     assert client.put("/api/v1/health/tags/list", headers=AUTH, json={"key": "worked_late", "action": "add"}).status_code == 200
     assert client.put("/api/v1/health/tags/list", headers=AUTH, json={"key": "worked_late", "action": "eat"}).status_code == 422
     assert [s[:2] for s in SEEN] == [("PUT", "/siris/hub/v1/health/tags/list")]
+
+
+def test_earlier_tags_are_listed_and_an_answer_is_taken_back(setup):
+    with TestClient(app) as client:
+        got = client.get("/api/v1/health/tags/history?days=28&until=2027-01-02", headers=AUTH).json()
+        assert got["evenings"][0]["date"] == "2027-01-02" and got["first"] == "2026-01-05"
+        for bad in ("days=90", "until=yesterday"):
+            assert client.get(f"/api/v1/health/tags/history?{bad}", headers=AUTH).status_code == 422
+        assert client.put("/api/v1/health/tags", headers=AUTH, json={"date": "2027-01-02", "tags": {"alcohol": None, "nap": True}}).status_code == 200
+    assert SEEN == [("GET", "/siris/hub/v1/health/tags/history?days=28&until=2027-01-02", {}),
+                    ("PUT", "/siris/hub/v1/health/tags", {"tags": {"alcohol": None, "nap": True}, "date": "2027-01-02"})]
+
+
+def test_the_gps_drinks_go_by_the_alcohol_tag():
+    from app.health import gp
+
+    got = gp._drinks({"a": {"alcohol_drinks": 3.0, "tag_alcohol": 0.0}, "b": {"tag_alcohol": 1.0}, "c": {"alcohol_drinks": 1.0, "tag_alcohol": 1.0}, "d": {"alcohol_drinks": 4.0}, "e": {"steps": 9.0}})
+    assert [m.get("alcohol_drinks") for m in got.values()] == [0.0, 2.0, 1.0, 4.0, None]

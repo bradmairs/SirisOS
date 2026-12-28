@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { BedDouble, Coffee, Lightbulb, Moon, Smile, Sunrise } from "lucide-react";
+import { BedDouble, ChevronDown, ChevronUp, Coffee, History, Lightbulb, Moon, Smile, Sunrise } from "lucide-react";
 import { ShowMoreToggle } from "../components/ShowMore";
-import { health, type Health, type RestedToday, type SleepPlan, type SleepTag, type SleepTags } from "../api/health";
+import { health, type Health, type RestedToday, type SleepPlan, type SleepTag, type SleepTags, type TagHistory } from "../api/health";
 import { refreshResource, useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
 import { SeenMark } from "../components/Smart";
@@ -182,27 +182,34 @@ export function RestedCard({ h }: { h: Health }) {
  * 12.73: the ones you use most show, and the rest open below. A tag never used goes by itself, and one is offered instead.
  * 12.86.0: last night's own (awake over an hour, how many wake-ups) come first, with a line saying why. */
 export function YesterdayTags() {
-  const res = useResource<SleepTags>("health:tags", () => health.tags(), { staleMs: 60_000 });
+  return <EveningTags />;
+}
+
+/** One evening's tags: yesterday's, or an earlier `date`'s (from Earlier sleep tags). `onChange` runs after each change. */
+function EveningTags({ date, onChange }: { date?: string; onChange?: () => void }) {
+  const res = useResource<SleepTags>(date ? `health:tags:${date}` : "health:tags", () => health.tags(date), { staleMs: date ? 0 : 60_000, persist: !date });
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const d = res.data;
+  if (date && !d) return <p className="muted" style={{ margin: 0, fontSize: 14 }}>{res.error ? "Couldn't load that evening." : "Loading…"}</p>;
   if (!d || d.guest_mode || !d.tags?.length) return null;
   async function run(key: string, change: () => Promise<unknown>, failed: string) {
     setBusy(key); setError(null);
-    try { await change(); await res.reload(true); refreshResource("health"); }
+    try { await change(); await res.reload(true); refreshResource("health"); if (date) refreshResource("health:tags"); onChange?.(); }
     catch (e) { setError(e instanceof Error ? e.message : failed); }
     finally { setBusy(null); }
   }
   const flip = (key: string, on: boolean) => run(key, () => health.setTags({ [key]: on }, d!.date), "Couldn't save that.");
   const change = (key: string, action: "add" | "decline") => run(key, () => health.changeTagList(key, action), "Couldn't change your tags.");
+  const takeBack = () => run("*", () => health.setTags(Object.fromEntries(d!.tags.filter((t) => t.source === "you").map((t) => [t.key, null])), d!.date), "Couldn't clear those.");
   const night = d.tags.filter((t) => t.night);
   const evening = d.tags.filter((t) => !t.night);
   const front = evening.filter((t) => t.front !== false);
   const rest = evening.filter((t) => t.front === false);
   const shown = open ? [...front, ...rest] : front;
   const ticked = rest.filter((t) => t.on).length;
-  const removed = d.removed ?? [];
+  const removed = date ? [] : d.removed ?? [];
   const more = rest.length ? `Show ${rest.length} more${ticked ? ` (${ticked} ticked)` : ""}` : "Show removed tags";
   const chips = (tags: SleepTag[], label: string) => (
     <div className="row" role="group" aria-label={label} style={{ gap: 6, flexWrap: "wrap" }}>
@@ -218,12 +225,12 @@ export function YesterdayTags() {
     <div className="stack" data-tool="evening-tags" style={{ gap: 6 }}>
       {night.length > 0 && (
         <>
-          <p className="muted" style={{ margin: 0, fontSize: 14 }}>Last night:{d.night ? ` ${d.night}` : ""}</p>
-          {chips(night, "Last night's tags")}
+          <p className="muted" style={{ margin: 0, fontSize: 14 }}>{date ? "The night that followed" : "Last night"}:{d.night ? ` ${d.night}` : ""}</p>
+          {chips(night, date ? "The night's tags" : "Last night's tags")}
         </>
       )}
-      <p className="muted" style={{ margin: 0, fontSize: 14 }}>Yesterday:</p>
-      {chips(shown, "Yesterday's tags")}
+      <p className="muted" style={{ margin: 0, fontSize: 14 }}>{date ? "That day and evening" : "Yesterday"}:</p>
+      {chips(shown, date ? "The evening's tags" : "Yesterday's tags")}
       {open && removed.length > 0 && (
         <>
           <p className="muted" style={{ margin: 0, fontSize: 14 }}>Removed, as you never use them. Tap to put one back:</p>
@@ -236,7 +243,7 @@ export function YesterdayTags() {
         </>
       )}
       <ShowMoreToggle open={open} hidden={rest.length || removed.length} onToggle={() => setOpen((o) => !o)} more={more} />
-      {d.suggest && (
+      {!date && d.suggest && (
         <div className="row" role="group" aria-label="A tag to try" style={{ gap: 6, flexWrap: "wrap", alignItems: "center" }}>
           <span style={{ fontSize: 14 }}>Try {d.suggest.label}?{d.suggest.auto ? " Apple Health fills it in." : ""}</span>
           <button type="button" className="chip chip--button" disabled={busy != null} aria-label={`Add ${d.suggest.label}`} onClick={() => void change(d.suggest!.key, "add")}>Add</button>
@@ -244,8 +251,72 @@ export function YesterdayTags() {
         </div>
       )}
       {[...night, ...shown].some((t) => t.on && t.source === "apple_health") && <p className="muted" style={{ margin: 0, fontSize: 12 }}>· ticked from Apple Health. Tap any to change it.</p>}
+      {date && d.yours && (
+        <button type="button" className="chip chip--button" style={{ alignSelf: "flex-start" }} disabled={busy != null} onClick={() => void takeBack()}>Clear my answers for this night</button>
+      )}
       {error && <p className="error-banner" role="alert" style={{ margin: 0 }}>{error}</p>}
     </div>
+  );
+}
+
+const dayName = (iso: string, now: Date) => {
+  const on = new Date(`${iso}T12:00:00`);
+  return on.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", ...(on.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}) });
+};
+const PAGE = 14, MOST = 56;
+
+/** Health → Sleep: earlier evenings with their tags and how the night went. Tap one to change its tags: readiness, what
+ * affects your sleep and the rest are worked out from them afresh. */
+export function EarlierTagsCard({ now = new Date() }: { now?: Date }) {
+  const [days, setDays] = useState(PAGE);
+  const [until, setUntil] = useState("");
+  const [typed, setTyped] = useState("");   // what's in the box, which can be half a date
+  const [open, setOpen] = useState<string | null>(null);
+  const res = useResource<TagHistory>(`health:tags:history:${until}:${days}`, () => health.tagHistory(days, until || undefined), { staleMs: 60_000, persist: false });
+  const [seen, setSeen] = useState<TagHistory | null>(null);
+  const d = res.data ?? seen;   // the rows stay while more of them load
+  if (res.data && res.data !== seen) setSeen(res.data);
+  if (d?.guest_mode) return null;
+  const evenings = d?.evenings ?? [];
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12);
+  const last = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, "0")}-${String(yesterday.getDate()).padStart(2, "0")}`;
+  const go = (date: string) => {
+    setTyped(date);
+    if (date && ((d?.first && date < d.first) || date > last)) return;
+    setUntil(date); setDays(PAGE); setOpen(date || null);
+  };
+  return (
+    <Glass as="section" className="widget" style={card} aria-label="Earlier sleep tags">
+      <header className="widget__head"><History aria-hidden="true" /><span>Earlier sleep tags</span></header>
+      <p className="muted" style={{ margin: 0, fontSize: 14 }}>Each night by the evening it began. Tap one to change its tags.</p>
+      <label className="row" style={{ gap: 8, alignItems: "center", fontSize: 14 }}>
+        <span>Go to</span>
+        <input type="date" className="field" style={{ width: "auto" }} value={typed} min={d?.first ?? undefined} max={last} onChange={(e) => go(e.target.value)} />
+        {until && <button type="button" className="chip chip--button" onClick={() => go("")}>Latest</button>}
+      </label>
+      {!d && <p className="muted" style={{ margin: 0 }}>{res.error ?? "Loading…"}</p>}
+      {d && !evenings.length && <p className="muted" style={{ margin: 0 }}>Nothing that far back.</p>}
+      <ul className="stack" style={{ listStyle: "none", margin: 0, padding: 0, gap: 4 }}>
+        {evenings.map((e) => {
+          const how = [e.sleep_h != null && hm(e.sleep_h), e.readiness != null && `readiness ${e.readiness}`, e.rested != null && `rested ${e.rested}/5`].filter(Boolean).join(" · ");
+          return (
+            <li key={e.date} className="stack" style={{ gap: 6 }}>
+              <button type="button" className="show-more" style={{ justifyContent: "flex-start", textAlign: "left", width: "100%", gap: 8 }} aria-expanded={open === e.date}
+                onClick={() => setOpen((o) => (o === e.date ? null : e.date))}>
+                {open === e.date ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <strong>{dayName(e.date, now)}</strong>{" · "}
+                  <span className={e.tags.length ? undefined : "muted"}>{e.tags.length ? e.tags.map((t) => t.label).join(", ") : "No tags"}</span>
+                  {how && <span className="muted" style={{ display: "block", fontSize: 13, fontWeight: 400 }}>{how}</span>}
+                </span>
+              </button>
+              {open === e.date && <EveningTags key={e.date} date={e.date} onChange={() => void res.reload(true)} />}
+            </li>
+          );
+        })}
+      </ul>
+      {evenings.length === days && days < MOST && <ShowMoreToggle open={false} hidden={1} onToggle={() => setDays((n) => n + PAGE)} more="Show 2 more weeks" />}
+    </Glass>
   );
 }
 
