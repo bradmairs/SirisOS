@@ -342,7 +342,7 @@ def many(ids: list[str], action: str, until: str | None = None, area: str | None
     return {"changed": len(picked), "missing": len(wanted) - len(picked)}
 
 
-def snooze(task_id: str, until: date) -> dict[str, Any]:
+def snooze(task_id: str, until: date, at: str | None = None) -> dict[str, Any]:
     doc = store.load()
     if task_id.startswith("sirisos:"):
         t = _own(doc, task_id)
@@ -350,6 +350,8 @@ def snooze(task_id: str, until: date) -> dict[str, Any]:
         if t.due and until.isoformat() > t.due:
             t.snoozes += 1  # 12.12: put off again
         t.due, t.reminded_for = until.isoformat(), None
+        if at:
+            t.time = at
         _changed(before, t, "you", "snoozed")
     else:
         doc.overlays[task_id] = store.Overlay(snoozed_until=until.isoformat())

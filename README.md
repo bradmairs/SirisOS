@@ -39,7 +39,7 @@ reaching home from work over a VPN (WireGuard or Tailscale). Every session needs
 fresh code from an authenticator app, and sessions close by themselves
 ([ADR 113](docs/adr/113-terminal.md)).
 
-**Version 12.97.0** ([release notes](docs/releases/12.97.0.md); every release in [docs/releases/](docs/releases/)). Every change bumps
+**Version 12.98.0** ([release notes](docs/releases/12.98.0.md); every release in [docs/releases/](docs/releases/)). Every change bumps
 the version (Section.Feature.Fix: a fix, a feature, or a whole new section) and merges to main once CI is green; a version
 bump tags and publishes the release ([docs/releases.md](docs/releases.md)).
 
@@ -89,7 +89,7 @@ first-time move to the hub build is covered step by step in
 | `SIRISOS_PORT` | Host port (default `8094`; `6464` is now dad-joke-of-the-day) |
 | `SIRISAI_URL`, `SIRISAI_API_KEY`, `SIRISAI_PUBLIC_URL` | Assistant, HUD and Siris. `SIRISAI_URL` is how the container reaches SirisAI. `SIRISAI_PUBLIC_URL` is the link your phone opens |
 | `SIRISAI_USER` | Optional: the SirisAI user to act as (per-user health, memories). Blank = SirisAI's default user |
-| `SIRISOS_SERVICE_KEY` | SirisAI's key into SirisOS's read/compute routes (ADR 110). Same value as `SIRISAI_SIRISOS_SERVICE_KEY` in SirisAI. At least 24 characters |
+| `SIRISOS_SERVICE_KEY` | SirisAI's key into SirisOS's read/compute routes, and adding, ticking off and moving tasks (ADR 110). Same value as `SIRISAI_SIRISOS_SERVICE_KEY` in SirisAI. At least 24 characters |
 | `ARCHIVE_URL`, `ARCHIVE_API_KEY` | Engineering Archive (a `read`-scope key) |
 | `SIRISDRONE_URL` (+ optional `SIRISDRONE_USERNAME`/`SIRISDRONE_PASSWORD`) | SirisDrone Studio |
 | `SIRISLEARN_URL`, `SIRISLEARN_HUB_KEY` | SirisLearn: the Learning widget (streak, XP, next lesson), search and the streak reminder in the inbox ([ADR 112](docs/adr/112-sirislearn.md)). The key is `SIRISLEARN_HUB_KEY` from SirisLearn's `.env` |

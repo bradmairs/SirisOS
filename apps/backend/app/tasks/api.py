@@ -12,7 +12,7 @@
     POST   /api/v1/tasks/reminders/undo    back to SirisOS's own list
     POST   /api/v1/tasks/reminders/checked the move went well: put its card away
     POST   /api/v1/tasks/reminders/held    many reminders went at once: {action: remove | restore}
-    POST   /api/v1/tasks/{id}/snooze      {until: "tomorrow" | "weekend" | "next-week" | YYYY-MM-DD}
+    POST   /api/v1/tasks/{id}/snooze      {until: "tomorrow" | "weekend" | "next-week" | YYYY-MM-DD, time?: HH:MM}
 """
 
 from __future__ import annotations
@@ -59,6 +59,7 @@ class Held(BaseModel):
 
 class Snooze(BaseModel):
     until: str = Field(pattern=r"^(tomorrow|weekend|next-week|\d{4}-\d{2}-\d{2})$")
+    time: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$", description="A new time as well; left as it is without one.")
 
 
 class Many(BaseModel):
@@ -236,7 +237,7 @@ async def complete_task(task_id: str, body: Done | None = None, hub: Hub = Depen
 @router.post("/{task_id}/snooze")
 def snooze_task(task_id: str, body: Snooze) -> dict[str, Any]:
     try:
-        return service.snooze(task_id, service.snooze_target(body.until))
+        return service.snooze(task_id, service.snooze_target(body.until), body.time)
     except service.NotFound:
         raise HTTPException(status_code=404, detail="No such task.") from None
     except ValueError:

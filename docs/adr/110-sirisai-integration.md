@@ -89,8 +89,11 @@ One middleware (`app/service_key.py`) accepts the key only on these routes:
 - `GET /api/v1/projects`
 - `GET /api/v1/engineering/sirishydro/evidence`
 
-Any other route answers 403 to the key, including everything that uploads,
-edits or deletes. On an allowed route, the middleware swaps the key for a
+- `POST /api/v1/tasks`, and `POST /api/v1/tasks/{id}/done` and `/snooze`
+  for SirisOS's own tasks (see below)
+
+Any other route answers 403 to the key, including everything else that
+uploads, edits or deletes. On an allowed route, the middleware swaps the key for a
 five-minute session token, so each route's existing auth check applies
 unchanged. A key shorter than 24 characters is ignored.
 
@@ -99,6 +102,15 @@ ported line for line from `calculators.ts`, including JavaScript's `toFixed`
 rounding. `calculator-cases.json` holds 50 cases that both test suites run:
 the web suite writes them and the backend suite checks them. A spoken
 answer from SirisAI therefore matches the Calculators screen exactly.
+
+#### Amended 2026-12-28 (12.98.0): three things to do with tasks
+
+The key was read-only. Brad asked for SirisAI to add, tick off and move his
+tasks, and for the key to open those three actions and nothing more. Apple
+Reminders follows, as it does for a change made in SirisOS. Deleting a task,
+editing its words or notes, changing several at once and ticking a task kept
+in a Siris note all still answer 403. Deleting needs Brad's own yes before
+anyone builds it. Each change is on the Changes page as SirisAI's, with Undo.
 
 ### Who is asking
 

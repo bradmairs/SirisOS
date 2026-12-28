@@ -196,7 +196,7 @@ def service_key() -> list[dict[str, Any]]:
 
     raw = os.getenv("SIRISOS_SERVICE_KEY", "").strip()
     if configured():
-        return [_item("service-key", "SirisAI's key into SirisOS", "SirisOS", "on", "SirisAI can use the engineering library and your career record.")]
+        return [_item("service-key", "SirisAI's key into SirisOS", "SirisOS", "on", "SirisAI can use the engineering library and your career record, and add, tick off and move your tasks.")]
     if raw:
         return [_item("service-key", "SirisAI's key into SirisOS", "SirisOS", "problem", "It's shorter than 24 characters, so SirisOS ignores it.",
                       "Make a longer one (openssl rand -hex 24) and set the same value on both sides.", ["SIRISOS_SERVICE_KEY", "SIRISAI_SIRISOS_SERVICE_KEY"])]
