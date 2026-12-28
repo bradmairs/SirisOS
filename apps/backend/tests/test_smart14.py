@@ -158,7 +158,7 @@ def test_the_weeks_power_story(data, monkeypatch):
         week = i <= 7
         days[d] = {"kwh": 22.0 if week else 18.0, "names": {"switch.heater": "Study heater", "sensor.fridge": "Fridge"},
                    "devices": {"switch.heater": 8.0 if week else 2.0, "sensor.fridge": 1.2},
-                   "night_devices": {"switch.heater": 1150.0 if week else 0.0, "sensor.fridge": 40.0}}
+                   "method": "house meter", "night_devices": {"switch.heater": 1150.0 if week else 0.0, "sensor.fridge": 40.0}}
     s = energy.story(TODAY, {"days": days}, tariff=0.32)
     assert s["kwh"] == 154.0 and s["last_kwh"] == 126.0 and s["change_pct"] == 22 and s["cost"] == 49.28
     assert s["top"][0]["name"] == "Study heater" and "Study heater draws about 1,150 W overnight" in s["tip"]
@@ -167,7 +167,40 @@ def test_the_weeks_power_story(data, monkeypatch):
     # 12.28: Home and the push show it only when the week is unusual.
     assert energy.unusual(s)
     assert not energy.unusual({"change_pct": 4, "tip": None}) and not energy.unusual(None)
-    assert energy.unusual({"change_pct": 15, "tip": None}) and energy.unusual({"change_pct": -10, "tip": "Heater draws 1 kW overnight"})
+    assert energy.unusual({"change_pct": 15, "kwh": 23, "last_kwh": 20, "tip": None}) and energy.unusual({"change_pct": -10, "tip": "Heater draws 1 kW overnight"})
+    assert s["top"][0]["last_kwh"] == 14.0 and energy.measured(s) == ""
+
+
+def _power(this: dict, before: dict, method: str = "devices") -> dict:
+    return {"days": {(TODAY - timedelta(days=i)).isoformat(): {"method": method, "kwh": sum((this if i <= 7 else before).values()), "devices": dict(this if i <= 7 else before)}
+                     for i in range(1, 15)}}
+
+
+def test_a_week_of_next_to_nothing_isnt_a_story(data):
+    """Brad, 2026-12-28: "0 kWh, 367% more than last week" isn't useful."""
+    from app.smart import energy
+
+    assert energy.story(TODAY, _power({"Blanket": 0.006}, {"Blanket": 0.0013}), tariff=0) is None
+    # A big share of very little isn't unusual either.
+    s = energy.story(TODAY, _power({"TV": 0.3}, {"TV": 0.2}), tariff=0)
+    assert s["change_pct"] == 50 and not energy.unusual(s)
+    s = energy.story(TODAY, _power({"TV": 3.0, "Fridge": 1.0}, {"TV": 1.0, "Fridge": 1.0}), tariff=0.3)
+    assert energy.unusual(s) and s["tip"] == "TV used 14 kWh more than the week before." and s["top"][0]["cost"] == 6.3
+    assert energy.measured(s) == " That covers the 2 devices that measure their power, not the whole house."
+
+
+def test_weeks_that_measured_different_things_arent_compared(data):
+    from app.smart import energy
+
+    s = energy.story(TODAY, _power({"TV": 1.0, "Heater": 2.0}, {"TV": 1.0}), tariff=0)   # a new plug
+    assert s["kwh"] == 21 and s["change_pct"] is None and not energy.unusual(s)
+    doc = _power({"TV": 1.0}, {"TV": 1.0})
+    for i in range(1, 15):
+        if i <= 7:
+            doc["days"][(TODAY - timedelta(days=i)).isoformat()].update(method="house meter", kwh=20.0)
+    assert energy.story(TODAY, doc, tariff=0)["change_pct"] is None   # the house's own meter, new this week
+    doc["days"][(TODAY - timedelta(days=2)).isoformat()]["method"] = "devices"
+    assert energy.story(TODAY, doc, tariff=0) is None   # half of each
 
 
 # -- 9. sleep debt -------------------------------------------------------------------------------------------------------------

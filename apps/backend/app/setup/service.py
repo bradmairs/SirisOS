@@ -109,8 +109,8 @@ async def home(hub: Hub) -> list[dict[str, Any]]:
         exact = energy.get("house_meter") or energy.get("house_watts") is not None
         out.append(_item("power", "Power use", "Smart home", "on",
                          f"{len(energy.get('power') or [])} power sensors and {len(energy.get('meters') or [])} meters."
-                         + ("" if exact else " Today's kWh is added up from all of them; name the whole-house ones for a truer figure."),
-                         "" if exact else "In SirisAI, name the whole house's power sensor and kWh meter.",
+                         + ("" if exact else " The kWh is only what those devices use, not the whole house."),
+                         "" if exact else "If you have a whole-house meter in Home Assistant, name it in SirisAI: Settings, Home, Whole-house kWh meter (or power sensor).",
                          [] if exact else ["SIRISAI_ENERGY_GRID_ENTITY_ID", "SIRISAI_ENERGY_METER_ENTITY_ID"], "/house"))
     return out
 

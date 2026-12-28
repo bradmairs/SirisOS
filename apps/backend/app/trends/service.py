@@ -123,5 +123,6 @@ async def year(hub: Hub, today: date | None = None) -> dict[str, Any]:
         "cpd": {"window_total": window["total"], "required": window["required"]},
         "journal": streaks(journal, today),
         "since": {"health": health_from, "log": log_from},
-        "available": {"health": health is not None, "energy": bool(kwh)},
+        "available": {"health": health is not None, "energy": bool(kwh),
+                      "energy_whole": power.covers(power.load()["days"], today)["whole_house"]},
     }

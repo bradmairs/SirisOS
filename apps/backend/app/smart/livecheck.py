@@ -122,8 +122,9 @@ async def newer(hub: Any) -> list[Result]:
     from app.power import service as power
     from app.tasks import service as tasks
 
-    kwh = power.today_kwh(tasks.today())
-    out.append(Result("Power sampler", "ok" if kwh is not None else "warn", f"{kwh:.1f} kWh so far today" if kwh is not None else "nothing recorded today (energy sensors in Home Assistant?)"))
+    kwh, of = power.today_kwh(tasks.today()), power.covers(power.load()["days"], tasks.today())
+    whose = "the whole house" if of["whole_house"] else f"{of['devices']} measured device{'' if of['devices'] == 1 else 's'}, not the whole house"
+    out.append(Result("Power sampler", "ok" if kwh is not None else "warn", f"{kwh:.1f} kWh so far today ({whose})" if kwh is not None else "nothing recorded today (energy sensors in Home Assistant?)"))
     from app import jobs
 
     bad = [j["label"] for j in jobs.jobs() if j["state"] in ("failing", "stale")]

@@ -398,7 +398,8 @@ async def power_day(hub: Any, local: datetime) -> list[dict[str, Any]]:
 
     days, day = power.load()["days"], (local.date() - timedelta(days=1)).isoformat()
     since = (local.date() - timedelta(days=29)).isoformat()
-    usual = [float(d["kwh"]) for k, d in days.items() if since <= k < day and d.get("kwh")]
+    whole = power.whole_house(days.get(day) or {})
+    usual = [float(d["kwh"]) for k, d in days.items() if since <= k < day and d.get("kwh") and power.whole_house(d) == whole]
     used = float((days.get(day) or {}).get("kwh") or 0)
     if len(usual) < POWER_DAYS or used < median(usual) * POWER_TIMES or used - median(usual) < POWER_MORE_KWH:
         return []

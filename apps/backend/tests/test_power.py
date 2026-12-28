@@ -55,7 +55,7 @@ def test_without_meters_the_power_is_integrated(setup):
     assert service.record(doc, {**USAGE, "house_watts": 3000.0}, DAY, 1800 + 7200)["kwh"] == 1.0
     no_house = {**USAGE, "house_watts": None}
     other = service.record(doc, no_house, date(2026, 10, 31), 0)
-    assert other["watts"] == 1800 and other["method"] == "power"
+    assert other["kwh"] == 0 and other["method"] == "devices"  # what the devices use, not the house
 
 
 def test_api_and_months(setup):
@@ -85,3 +85,78 @@ def test_by_device_and_what_stays_on_overnight(setup):
     on = service.always_on(doc["days"], DAY, tariff=0.30)
     assert on["watts"] == 260.0 and on["kwh_year"] == 2278 and on["cost_year"] == 683
     assert [d["name"] for d in on["devices"]] == ["Server rack"]  # the TV's 3 W is under the line
+
+
+def _u(watts=(), meters=(), **more):
+    return {"configured": True, "house_watts": None, "house_meter": None, "power": [{"entity_id": e, "name": n, "watts": w} for e, n, w in watts],
+            "meters": [{"entity_id": e, "name": n, "kwh": k} for e, n, k in meters], **more}
+
+
+def test_an_idle_meter_doesnt_hide_the_power_sensors(setup):
+    """One plug's meter used to be enough for every power sensor to be left out of the day."""
+    doc = service.load()
+    for at in (0, 1800):
+        day = service.record(doc, _u([("sensor.heater_power", "Heater Power", 2000), ("sensor.tv_power", "TV Current consumption", 100)],
+                                     [("sensor.blanket_month", "Blanket This month's consumption", 0.4), ("sensor.tv_energy", "TV Total consumption", 9.0)]), DAY, at)
+    # The heater has no meter, and the TV's isn't moving: both count by their power.
+    assert day["method"] == "devices" and day["kwh"] == 1.05
+    assert [(t["name"], t["kwh"]) for t in service.top_devices(day)] == [("Heater", 1.0), ("TV", 0.05)]
+
+
+def test_a_plug_with_three_meters_counts_once(setup):
+    doc = service.load()
+    for at, k in ((0, 0.0), (1800, 1.5)):
+        day = service.record(doc, _u([("sensor.heater_w", "Heater Current consumption", 3000)],
+                                     [("sensor.heater_today", "Heater Today\u2019s consumption", 0.2 + k), ("sensor.heater_month", "Heater This month's consumption", 30 + k),
+                                      ("sensor.heater_total", "Heater Total consumption", 400 + k), ("sensor.solar", "Solar production", 80 + k * 4),
+                                      ("sensor.fridge_energy", "Fridge Energy", 50 + k / 5), ("sensor.fridge_saved", "Fridge Energy saved", 7 + k), ("sensor.fridge_diff", "Fridge Energy difference", k)]), DAY, at)
+    assert day["kwh"] == 1.8 and {t["name"]: t["kwh"] for t in service.top_devices(day)} == {"Heater": 1.5, "Fridge": 0.3}
+
+
+def test_two_devices_with_the_same_name_both_count(setup):
+    doc = service.load()
+    for at in (0, 1800):
+        day = service.record(doc, _u([("sensor.a", "Lamp", 100), ("sensor.b", "Lamp", 100)]), DAY, at)
+    assert day["kwh"] == 0.1
+
+
+def test_the_houses_own_sensor_beats_added_up_plugs_and_isnt_a_device(setup):
+    doc = service.load()
+    for at in (0, 1800):
+        day = service.record(doc, _u([("sensor.grid", "House Power", 1000), ("sensor.tv", "TV Power", 100)], [("sensor.plug", "Plug Energy", 5.0)],
+                                     house_watts=1000.0, house_power="sensor.grid", rate=0.3), DAY, at)
+    assert day["kwh"] == 0.5 and day["method"] == "house power" and [t["name"] for t in service.top_devices(day)] == ["TV"]
+    # Not answering for a sample: the day isn't swapped for the plugs' figure.
+    assert service.record(doc, _u([("sensor.tv", "TV Power", 100)]), DAY, 2400)["kwh"] == 0.5
+    assert service.tariff(doc) == 0.3 and service.covers(doc["days"], DAY)["whole_house"]
+
+
+def test_days_saved_the_old_way_are_worked_out_again(setup):
+    """The rule for a changed calculation: what's already saved is worked out again, once, on the first start."""
+    old = {"method": "meters", "kwh": 3.0, "first": {"m1": 0, "m2": 0}, "last": {"m1": 1.5, "m2": 1.5}, "used": {},
+           "meter_devices": {"first": {"m1": 0, "m2": 10}, "last": {"m1": 1.5, "m2": 11.5}, "used": {}},
+           "names": {"m1": "Heater Today's consumption", "m2": "Heater This month's consumption", "p": "TV Power"},
+           "devices": {"m1": 1.5, "m2": 1.5, "p": 0.7}, "night_devices": {"p": 20.0}}
+    house = {"method": "house meter", "kwh": 20.0, "names": {}, "devices": {}}
+    added = {"method": "power", "kwh": 0.7, "watts": 90.0, "device_watts": {"p": 90.0}, "names": {"p": "TV Power"}, "devices": {"p": 0.7}}
+    grid = {**added, "kwh": 9.0, "watts": 800.0}
+    from app.services import json_store
+
+    json_store.write(service._path(), {"days": {"2026-10-26": old, "2026-10-27": house, "2026-10-28": added, "2026-10-29": grid, "2026-10-30": {"kwh": 5.0}}})
+    doc = service.load()
+    d = doc["days"]
+    assert d["2026-10-26"]["kwh"] == 2.2 and d["2026-10-26"]["devices"] == {"m1": 1.5, "p": 0.7} and d["2026-10-26"]["names"]["p"] == "TV"
+    assert [d[f"2026-10-{n}"]["kwh"] for n in (27, 28, 29, 30)] == [20.0, 0.7, 9.0, 5.0]
+    assert [d[f"2026-10-{n}"]["method"] for n in (26, 28, 29)] == ["devices", "devices", "house power"]
+    service.save(doc)
+    assert service.load() == doc  # once is enough
+    # The day it's updated on carries on from where it was.
+    u = _u([("p", "TV Power", 100)], [("m1", "Heater Today's consumption", 2.0), ("m2", "Heater This month's consumption", 12.0)])
+    assert service.record(doc, u, date(2026, 10, 26), 0)["kwh"] == 2.7
+
+
+def test_a_month_of_next_to_nothing_isnt_shown(setup):
+    doc = service.load()
+    doc["days"] = {"2026-09-30": {"kwh": 0.04}, "2026-10-01": {"kwh": 10.5}}
+    service.save(doc)
+    assert service.by_month() == {"2026-10": 10.5}

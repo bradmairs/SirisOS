@@ -238,8 +238,8 @@ export const FIXTURES = [
     running: null, missed: { date: "2026-11-04", day_index: 0, name: "Push", text: "Push on Wednesday didn't happen.", impact: "Skipping it means this week misses 9 sets of chest, 3 sets of shoulders." },
     soreness: { date: "2026-11-04", session: "s1", muscles: ["chest", "triceps"] }, sore_prone: {} }],
   // 12.14's cards
-  ["/api/v1/smart/home", { energy: { from: "2026-10-29", to: "2026-11-04", kwh: 154, last_kwh: 126, change_pct: 22, cost: 49.28, last_cost: 40.32, estimated: false,
-    top: [{ name: "Study heater", kwh: 56, share: 36 }, { name: "Fridge", kwh: 8.4, share: 5 }], tip: "Study heater draws about 1,150 W overnight: 8.1 kWh a night, about $944 a year. Is it meant to?" },
+  ["/api/v1/smart/home", { energy: { from: "2026-10-29", to: "2026-11-04", kwh: 154, last_kwh: 126, change_pct: 22, cost: 49.28, last_cost: 40.32, estimated: false, whole_house: false, devices: 6,
+    top: [{ name: "Study heater", kwh: 56, share: 36, last_kwh: 14.2, cost: 17.92 }, { name: "Dryer", kwh: 21.5, share: 14, last_kwh: 24.1, cost: 6.88 }, { name: "Fridge", kwh: 8.4, share: 5, last_kwh: 8.3, cost: 2.69 }], tip: "Study heater draws about 1,150 W overnight: 8.1 kWh a night, about $944 a year. Is it meant to?" },
     year_ago: null, picks: null, together: [{ id: "a->b", a: "task:garden beds", b: "shop:bunnings", times: 4, of: 5, on: "2026-11-05", task: "Go to Bunnings",
       text: "You usually follow \"garden beds\" tasks with paying at Bunnings: 4 of 5 times." }],
     decisions: [{ id: "x|3 months", date: "2026-08-02", text: "Removed Authentik.", stage: "3 months", question: "3 months ago you decided: Removed Authentik. How did it turn out?" }],

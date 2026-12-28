@@ -66,7 +66,7 @@ export function CostsScreen() {
                 ))}
               </List>
             )}
-            {kwh.length > 0 && <p className="muted" style={{ margin: 0, fontSize: 14 }}>Power used: {Math.round(kwh.reduce((a, m) => a + (m.kwh ?? 0), 0)).toLocaleString()} kWh in {kwh.length} month{kwh.length === 1 ? "" : "s"}, from Home Assistant.</p>}
+            {kwh.length > 0 && <p className="muted" style={{ margin: 0, fontSize: 14 }}>Power used: {Math.round(kwh.reduce((a, m) => a + (m.kwh ?? 0), 0)).toLocaleString()} kWh in {kwh.length} month{kwh.length === 1 ? "" : "s"}{c?.kwh_whole === false ? ", by the devices that measure it" : ", from Home Assistant"}.</p>}
             <p className="muted" style={{ margin: 0, fontSize: 13 }}>Each payment counts in the month it was paid. Add a bill by hand with the days it covers and it's shared between those months.</p>
           </Glass>
           {c.ask.length > 0 && <Ask c={c} onChange={reload} />}

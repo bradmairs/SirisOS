@@ -59,7 +59,7 @@ export function PowerCard({ data, error, placements, onRoom }: {
         <>
           <div className="metrics">
             <div><div className="metric__value">{watts(total)}</div><div className="metric__label">{data.house_watts != null ? "The house now" : "Sensors now"}</div></div>
-            <div><div className="metric__value">{data.today_kwh != null ? `${data.today_kwh.toFixed(1)} kWh` : "–"}</div><div className="metric__label">Today</div></div>
+            <div><div className="metric__value">{data.today_kwh != null ? `${data.today_kwh.toFixed(1)} kWh` : "–"}</div><div className="metric__label">{data.covers && !data.covers.whole_house ? "Today, measured devices" : "Today"}</div></div>
             {data.solar_watts != null && <div><div className="metric__value">{watts(data.solar_watts)}</div><div className="metric__label">Solar</div></div>}
           </div>
           {data.by_device && data.by_device.length > 0 && (

@@ -9,15 +9,17 @@ where you put it (the house's placements, by entity id).
 A day's kWh, sampled every 10 minutes, comes from the best source there is:
 1. the house's own meter (SIRISAI_ENERGY_METER_ENTITY_ID): today's last
    reading less today's first;
-2. otherwise every meter added up the same way;
-3. otherwise the house's power (SIRISAI_ENERGY_GRID_ENTITY_ID), or all the
-   power sensors added up, times the time between samples.
+2. otherwise the house's power (SIRISAI_ENERGY_GRID_ENTITY_ID) times the
+   time between samples;
+3. otherwise each measured device once, added up (NEXT_VERSION). That's part
+   of the house, not the house, and is said so. A plug with several meters
+   (today's, this month's, total) counts once, by its fullest. A device with
+   no meter, or a meter that isn't moving, counts by its power.
 A meter that goes backwards (replaced or reset) starts the day again from
 its new reading rather than counting negative energy.
 
-**By device** (6.2): each meter's kWh for the day (house meter aside), and
-each power sensor's watts added up over time, so the day's biggest users
-can be listed. **Always on**: between 1am and 5am, the lowest the house
+**By device** (6.2): each device's kWh for the day (the house's own meter
+and sensor, solar and export aside), so the day's biggest users can be listed. **Always on**: between 1am and 5am, the lowest the house
 drew (its power, or the sensors added up) and each sensor still drawing
 over ALWAYS_ON_WATTS (15 W), so what's never off shows, with its cost over
 a year.
@@ -28,6 +30,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import re
 import time
 from datetime import date
 from typing import Any
@@ -42,6 +45,15 @@ MAX_GAP_SECONDS = 1800  # longer than this between samples: don't guess the powe
 KEEP_DAYS = 800
 ALWAYS_ON_WATTS = 15.0
 NIGHT_HOURS = range(1, 5)
+RULE = 2  # how a day is worked out; load() works older days out again (NEXT_VERSION)
+WORTH_KWH = 1.0  # less than this in a week or a month says nothing about the house
+HOUSE = ("house meter", "house power")
+
+_NOT_USE = re.compile(r"solar|export|production|feed.?in|generation|\breturn", re.I)
+# SmartThings' extra energy sensors: not totals of what was used, though Home Assistant calls them so.
+_NOT_A_TOTAL = re.compile(r"\b(?:energy (?:saved|difference)|power energy|delta energy)$", re.I)
+_MEASURE = re.compile(r"(?:\s+(?:today|this month|this year|total|lifetime|current)(?:['\u2019]s)?)?"
+                      r"(?:\s+(?:energy|power|electricity))?(?:\s+(?:consumption|consumed|usage|energy|power|wattage|watts))$", re.I)
 
 
 def _path():
@@ -52,6 +64,10 @@ def load() -> dict[str, Any]:
     doc = json_store.read(_path(), {})
     doc = doc if isinstance(doc, dict) else {}
     doc.setdefault("days", {})
+    if doc.get("rule") != RULE:
+        for day in doc["days"].values():
+            _again(day)
+        doc["rule"] = RULE
     return doc
 
 
@@ -81,29 +97,76 @@ def _meter_kwh(day: dict[str, Any], readings: dict[str, float]) -> float:
     return sum(used.get(e, 0.0) + last[e] - first[e] for e in last)
 
 
+def device_name(sensor: str) -> str:
+    """The device a sensor is on: "Heater Today's consumption" and "Heater Power" are both the Heater."""
+    return _MEASURE.sub("", sensor.strip()).strip() or sensor.strip()
+
+
+def _once_each(day: dict[str, Any]) -> None:
+    """The day's `devices` and `names`: each device once, from every sensor it has.
+
+    All of a plug's meters count the same power, so the fullest is right (one that started again at midnight may have
+    missed a little). Its power, added up over time, stands in when there's no meter or the meter hasn't moved."""
+    sensors, track, power = day.get("sensors") or {}, day.get("meter_devices") or {}, day.get("power_kwh") or {}
+    first, last, used = track.get("first") or {}, track.get("last") or {}, track.get("used") or {}
+    by: dict[str, dict[str, dict[str, float]]] = {}
+    seen: dict[tuple[str, str, str], str] = {}
+    names = day["names"] = {}
+    for kind, values in (("meters", {e: used.get(e, 0.0) + last[e] - first.get(e, last[e]) for e in last}), ("power", power)):
+        for eid in sorted(values):
+            sensor = sensors.get(eid) or eid
+            if _NOT_USE.search(f"{sensor} {eid}") or (kind == "meters" and _NOT_A_TOTAL.search(sensor)):
+                continue
+            names[eid] = device_name(sensor)
+            key = names[eid].lower()
+            if seen.setdefault((kind, key, sensor.lower()), eid) != eid:
+                key = eid  # two devices with the same name in full
+            by.setdefault(key, {"meters": {}, "power": {}})[kind][eid] = values[eid]
+    devices = day["devices"] = {}
+    for d in by.values():
+        meter, watts = max(d["meters"].values(), default=0.0), max(d["power"].values(), default=0.0)
+        devices[min(d["meters"] or d["power"])] = round(meter if meter > 0.001 else watts, 3)
+
+
+def _again(day: dict[str, Any]) -> None:
+    """A day saved before NEXT_VERSION, worked out the new way: every meter was added up, so a plug with three counted three
+    times, and one meter was enough for every power sensor to be left out."""
+    if "sensors" in day or not isinstance(day.get("devices"), dict) or not day.get("method"):
+        return
+    meters = set((day.get("meter_devices") or {}).get("last") or {})
+    day["sensors"] = dict(day.get("names") or {})
+    day["power_kwh"] = {e: k for e, k in day["devices"].items() if e not in meters}
+    if day["method"] == "power":
+        # The house's own sensor, unless the figure was the sensors added up.
+        watts = sum((day.get("device_watts") or {}).values())
+        day["method"] = "devices" if abs(float(day.get("watts") or 0) - watts) < 0.5 else "house power"
+    elif day["method"] == "meters":
+        day["method"] = "devices"
+        for k in ("first", "last", "used"):
+            day.pop(k, None)  # every meter's; the house's own starts clean
+    _once_each(day)
+    if day["method"] == "devices":
+        day["kwh"] = round(sum(day["devices"].values()), 3)
+
+
 def _by_device(day: dict[str, Any], u: dict[str, Any], now: float, hour: int | None) -> None:
-    names = day.setdefault("names", {})
-    devices = day.setdefault("devices", {})
-    house = u.get("house_meter")
-    meters = {m["entity_id"]: float(m["kwh"]) for m in u.get("meters") or [] if m.get("entity_id") and m["entity_id"] != house}
-    track = day.setdefault("meter_devices", {})
-    _meter_kwh(track, meters)
-    for m in u.get("meters") or []:
-        eid = m.get("entity_id")
-        if eid in meters:
-            names[eid] = m.get("name") or eid
-            devices[eid] = round(track["used"].get(eid, 0.0) + track["last"][eid] - track["first"][eid], 3)
-    metered = {m.get("name") for m in u.get("meters") or []}
+    sensors = day.setdefault("sensors", {})
+    house = {u.get("house_meter"), u.get("house_power")}
+    meters = {m["entity_id"]: float(m["kwh"]) for m in u.get("meters") or [] if m.get("entity_id") and m["entity_id"] not in house}
+    watts = {p["entity_id"]: float(p.get("watts") or 0) for p in u.get("power") or [] if p.get("entity_id")
+             and p["entity_id"] not in house and not _NOT_USE.search(f"{p.get('name')} {p['entity_id']}")}
+    for m in [*(u.get("meters") or []), *(u.get("power") or [])]:
+        if m.get("entity_id") in meters or m.get("entity_id") in watts:
+            sensors[m["entity_id"]] = m.get("name") or m["entity_id"]
+    _meter_kwh(day.setdefault("meter_devices", {}), meters)
     prev_at, prev = day.get("device_at"), day.get("device_watts") or {}
-    watts = {p["entity_id"]: float(p.get("watts") or 0) for p in u.get("power") or [] if p.get("entity_id")}
-    for p in u.get("power") or []:
-        eid = p.get("entity_id")
-        if not eid or p.get("name") in metered:
-            continue  # its meter already counts it
-        names[eid] = p.get("name") or eid
+    power = day.setdefault("power_kwh", {})
+    for eid, w in watts.items():
+        power.setdefault(eid, 0.0)
         if prev_at is not None and 0 < now - prev_at <= MAX_GAP_SECONDS and eid in prev:
-            devices[eid] = round(float(devices.get(eid, 0.0)) + (prev[eid] + watts[eid]) / 2 * (now - prev_at) / 3_600_000, 3)
+            power[eid] = round(power[eid] + (prev[eid] + w) / 2 * (now - prev_at) / 3_600_000, 6)
     day["device_at"], day["device_watts"] = now, watts
+    _once_each(day)
     if hour is not None and hour in NIGHT_HOURS:
         total = u.get("house_watts")
         if total is None and watts:
@@ -119,28 +182,40 @@ def record(doc: dict[str, Any], u: dict[str, Any], today: date, now: float, hour
     """Fold one sample into the day's figure. Pure apart from `doc`, for testing.
     `hour` is the local hour, for the overnight always-on figures."""
     day = doc["days"].setdefault(today.isoformat(), {})
+    if u.get("rate"):
+        doc["rate"] = float(u["rate"])
     meters = {m["entity_id"]: float(m["kwh"]) for m in u.get("meters") or [] if m.get("entity_id")}
-    house = u.get("house_meter")
+    house, watts = u.get("house_meter"), u.get("house_watts")
+    _by_device(day, u, now, hour)
     if house and house in meters:
         day["method"] = "house meter"
         day["kwh"] = round(_meter_kwh(day, {house: meters[house]}), 3)
-    elif meters:
-        day["method"] = "meters"
-        day["kwh"] = round(_meter_kwh(day, meters), 3)
-    else:
-        watts = u.get("house_watts")
-        if watts is None:
-            watts = sum(float(p.get("watts") or 0) for p in u.get("power") or [])
+    elif day.get("method") == "house meter":
+        pass  # it isn't answering just now: its next reading catches up
+    elif watts is not None:
+        if day.get("method") != "house power":
+            day["kwh"] = 0.0
         last = day.get("at")
-        if last is not None and 0 < now - last <= MAX_GAP_SECONDS:
-            prev = float(day.get("watts") or watts)
-            day["kwh"] = round(float(day.get("kwh") or 0) + (prev + watts) / 2 * (now - last) / 3_600_000, 3)
-        day.setdefault("kwh", 0.0)
-        day["method"] = "power"
-        day["watts"] = watts
-    _by_device(day, u, now, hour)
-    day["at"] = now
+        if day.get("watts") is not None and last is not None and 0 < now - last <= MAX_GAP_SECONDS:
+            day["kwh"] = round(float(day.get("kwh") or 0) + (float(day["watts"]) + watts) / 2 * (now - last) / 3_600_000, 3)
+        day["method"], day["watts"], day["at"] = "house power", watts, now
+    elif day.get("method") != "house power":
+        day["method"] = "devices"
+        day["kwh"] = round(sum(day["devices"].values()), 3)
     return day
+
+
+def whole_house(day: dict[str, Any]) -> bool:
+    """The day's kWh is the whole house's, not the measured devices' added up."""
+    return day.get("method") in HOUSE
+
+
+def covers(days: dict[str, dict[str, Any]], today: date) -> dict[str, Any]:
+    """What the figures are of (NEXT_VERSION): the whole house, or how many devices, from the last day measured."""
+    for iso in (today.isoformat(), date.fromordinal(today.toordinal() - 1).isoformat()):
+        if (d := days.get(iso) or {}).get("kwh") is not None:
+            return {"whole_house": whole_house(d), "devices": len(d.get("devices") or {})}
+    return {"whole_house": False, "devices": 0}
 
 
 def top_devices(day: dict[str, Any], n: int = 8) -> list[dict[str, Any]]:
@@ -167,19 +242,22 @@ def always_on(days: dict[str, dict[str, Any]], today: date, tariff: float | None
     return None
 
 
-def tariff() -> float | None:
+def tariff(doc: dict[str, Any] | None = None) -> float | None:
+    """$ per kWh: SIRISOS_POWER_TARIFF, else the electricity price in SirisAI's settings."""
     try:
-        return float(os.getenv("SIRISOS_POWER_TARIFF", "") or 0) or None
+        own = float(os.getenv("SIRISOS_POWER_TARIFF", "") or 0)
     except ValueError:
-        return None
+        own = 0.0
+    return own or (load() if doc is None else doc).get("rate") or None
 
 
 def by_month() -> dict[str, float]:
+    """kWh a month; a month with next to nothing measured is left out (NEXT_VERSION)."""
     out: dict[str, float] = {}
     for iso, d in load()["days"].items():
         if d.get("kwh") is not None:
             out[iso[:7]] = out.get(iso[:7], 0.0) + float(d["kwh"])
-    return {m: round(v, 1) for m, v in out.items()}
+    return {m: round(v, 1) for m, v in out.items() if v >= WORTH_KWH}
 
 
 def today_kwh(today: date) -> float | None:

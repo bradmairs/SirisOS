@@ -53,6 +53,14 @@ describe("SirisOS 12.14", () => {
       top: [{ name: "Study heater", kwh: 56, share: 36 }], tip: "Study heater draws about 1,150 W overnight: 8.1 kWh a night. Is it meant to?" }} />);
     expect(screen.getByText(/22% more than last week/)).toBeInTheDocument();
     expect(screen.getByText(/Is it meant to\?/)).toBeInTheDocument();
+    expect(screen.queryByText(/not the whole house/)).not.toBeInTheDocument();
+  });
+
+  it("says when the week's power is only some devices, and what each used last week", () => {
+    render(<EnergyCard story={{ from: "2026-11-27", to: "2026-12-03", kwh: 28, last_kwh: 14, change_pct: 100, cost: 8.4, last_cost: 4.2, estimated: false, whole_house: false, devices: 2,
+      top: [{ name: "TV", kwh: 21, share: 75, last_kwh: 7, cost: 6.3 }], tip: null }} />);
+    expect(screen.getByText(/This covers the 2 devices that measure their power, not the whole house/)).toBeInTheDocument();
+    expect(screen.getByText("$6.30 · 7.0 kWh last week")).toBeInTheDocument();
   });
 
   it("protects an early night when sleep is short", async () => {
