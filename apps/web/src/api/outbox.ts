@@ -227,7 +227,7 @@ export function onQueued(fn: (label: string) => void): () => void {
 
 const HABIT_TICK = /^\/api\/v1\/mind\/habits\/([^/]+)\/check$/;
 
-/** NEXT_VERSION: a habit ticked offline is for the day it was ticked, not the day it's sent. */
+/** 12.99.1: a habit ticked offline is for the day it was ticked, not the day it's sent. */
 function dated(method: string, path: string, body: string | null): string | null {
   if (method !== "POST" || !body || !HABIT_TICK.test(path)) return body;
   try {

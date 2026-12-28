@@ -230,7 +230,7 @@ async def _more(hub, kind: str, ref: str, action: str, text: str, now: datetime 
             return f"Started at {km:,.0f} km. SirisOS asks again when you're home."
         trip = odometer.finish({"km": km})
         return f"Logged: {trip['end_km'] - trip['start_km']:,.0f} km."
-    if kind == "habits":  # NEXT_VERSION: only on ones sent before it. One press ticked every habit; Brad ticks each himself
+    if kind == "habits":  # 12.99.1: only on ones sent before it. One press ticked every habit; Brad ticks each himself
         raise ValueError("Nothing was ticked. Open SirisOS to tick each habit you did.")
     if kind == "tracker":
         from app.work import tracker

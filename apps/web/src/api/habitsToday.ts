@@ -1,4 +1,4 @@
-/** NEXT_VERSION: a new day starts with nothing ticked. What's on screen, or saved on this device, can be
+/** 12.99.1: a new day starts with nothing ticked. What's on screen, or saved on this device, can be
  * from yesterday (SirisOS left open overnight, or opened before it's caught up), and yesterday's ticks aren't today's. */
 import { useEffect, useState } from "react";
 import { mind, type HabitList } from "./mind";
