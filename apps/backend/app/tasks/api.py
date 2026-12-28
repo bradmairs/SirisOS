@@ -115,7 +115,7 @@ async def home_list_done(entity_id: str, body: ListItemIn, hub: Hub = Depends(ge
         raise HTTPException(status_code=exc.status, detail=str(exc)) from None
 
 
-# -- your own lists, which SirisAI keeps (NEXT_VERSION, SirisAI 4.130.0): a packing list, a camping checklist --------------
+# -- your own lists, which SirisAI keeps (12.100.0, SirisAI 4.130.0): a packing list, a camping checklist --------------
 
 _OWN_ID = re.compile(r"[a-z0-9]{1,40}")
 
