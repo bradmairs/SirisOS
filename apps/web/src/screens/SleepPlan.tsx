@@ -267,7 +267,19 @@ const PAGE = 14, MOST = 56;
 
 /** Health → Sleep: earlier evenings with their tags and how the night went. Tap one to change its tags: readiness, what
  * affects your sleep and the rest are worked out from them afresh. */
-export function EarlierTagsCard({ now = new Date() }: { now?: Date }) {
+export function EarlierTagsCard({ now }: { now?: Date }) {
+  const [open, setOpen] = useState(false);   // folded each time, like Clarity: nothing is fetched until it's opened
+  return (
+    <Glass as="section" className="widget" style={card} aria-label="Earlier sleep tags">
+      <button type="button" className="widget__head mind-fold" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <History aria-hidden="true" /><span>Earlier sleep tags</span><ChevronDown size={16} aria-hidden="true" className={open ? "mind-fold__open" : ""} />
+      </button>
+      {open && <EarlierTags now={now} />}
+    </Glass>
+  );
+}
+
+function EarlierTags({ now = new Date() }: { now?: Date }) {
   const [days, setDays] = useState(PAGE);
   const [until, setUntil] = useState("");
   const [typed, setTyped] = useState("");   // what's in the box, which can be half a date
@@ -286,8 +298,7 @@ export function EarlierTagsCard({ now = new Date() }: { now?: Date }) {
     setUntil(date); setDays(PAGE); setOpen(date || null);
   };
   return (
-    <Glass as="section" className="widget" style={card} aria-label="Earlier sleep tags">
-      <header className="widget__head"><History aria-hidden="true" /><span>Earlier sleep tags</span></header>
+    <>
       <p className="muted" style={{ margin: 0, fontSize: 14 }}>Each night by the evening it began. Tap one to change its tags.</p>
       <label className="row" style={{ gap: 8, alignItems: "center", fontSize: 14 }}>
         <span>Go to</span>
@@ -316,7 +327,7 @@ export function EarlierTagsCard({ now = new Date() }: { now?: Date }) {
         })}
       </ul>
       {evenings.length === days && days < MOST && <ShowMoreToggle open={false} hidden={1} onToggle={() => setDays((n) => n + PAGE)} more="Show 2 more weeks" />}
-    </Glass>
+    </>
   );
 }
 
