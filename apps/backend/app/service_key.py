@@ -3,7 +3,7 @@
 SirisAI is the only assistant, but the engineering library lives here, so
 SirisAI needs to read it: `Authorization: Bearer <SIRISOS_SERVICE_KEY>`.
 The key opens only the routes in SERVICE_ROUTES: reads, calculations and,
-since NEXT_VERSION with Brad's OK, three things to do with his tasks -- add
+since 12.98.0 with Brad's OK, three things to do with his tasks -- add
 one, tick one off, move one to another day or time. Never anything else that
 uploads, edits or deletes, and never deleting a task. Everything else
 answers 403 to it.
@@ -47,7 +47,7 @@ SERVICE_ROUTES: list[tuple[str, re.Pattern[str]]] = [
     ("GET", re.compile(r"^/api/v1/facts$")),
     # 12.78.0: the week's recovery, training, sleep and measurements together, for SirisAI's health_week. Read only.
     ("GET", re.compile(r"^/api/v1/health/week$")),
-    # NEXT_VERSION: the only three that change anything: add, tick off and move one of SirisOS's own tasks (Apple Reminders follows).
+    # 12.98.0: the only three that change anything: add, tick off and move one of SirisOS's own tasks (Apple Reminders follows).
     # Not delete, not edit (PATCH), not /many, and not a task kept in a note (its id starts "siris:").
     ("POST", re.compile(r"^/api/v1/tasks$")),
     ("POST", re.compile(r"^/api/v1/tasks/sirisos:[A-Za-z0-9_-]{1,40}/(?:done|snooze)$")),

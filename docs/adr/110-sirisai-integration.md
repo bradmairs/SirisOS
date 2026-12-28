@@ -103,7 +103,7 @@ rounding. `calculator-cases.json` holds 50 cases that both test suites run:
 the web suite writes them and the backend suite checks them. A spoken
 answer from SirisAI therefore matches the Calculators screen exactly.
 
-#### Amended 2026-12-28 (NEXT_VERSION): three things to do with tasks
+#### Amended 2026-12-28 (12.98.0): three things to do with tasks
 
 The key was read-only. Brad asked for SirisAI to add, tick off and move his
 tasks, and for the key to open those three actions and nothing more. Apple

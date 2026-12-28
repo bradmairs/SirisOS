@@ -16,7 +16,7 @@ Read only, and one of the routes SirisAI's service key opens (service_key.py). T
 - **walks** (12.6): SirisTrail's walks and hikes in a period (default this year), or every one matching `q` (a name,
   place, peak, park or track), with distance, time, climb and the weather.
 - **tasks** (12.95.0): open tasks that are overdue, due today and due in the next six days, with their days and times.
-  NEXT_VERSION: their ids, later ones, ones with no date and what was ticked off today, so SirisAI can tick off and move them.
+  12.98.0: their ids, later ones, ones with no date and what was ticked off today, so SirisAI can tick off and move them.
   Work tasks are left out at the weekend, as on Home.
 """
 
