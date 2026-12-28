@@ -306,6 +306,10 @@ export const FIXTURES = [
   ["/api/v1/gym/sessions", { sessions: gymFixture.recent }],
   ["/api/v1/gym/templates", { templates: [] }],
   ["/api/v1/gym", gymFixture],
+  ["/api/v1/health/tags/history", { first: "2026-01-05", evenings: [
+    ["2027-01-04", ["Late caffeine"], 7.4, 78, 4], ["2027-01-03", [], 7.9, 84, 4], ["2027-01-02", ["Alcohol", "Late meal"], 6.2, 58, 2], ["2027-01-01", ["Alcohol", "Late to bed", "No sleepbuds"], 5.6, 49, 2],
+    ["2026-12-31", ["Hard day"], 7.6, 81, 4]].map(([date, tags, sleep_h, readiness, rested]) => ({ date, yours: tags.length > 1, sleep_h, readiness, rested,
+      tags: tags.map((label, i) => ({ key: `h${i}`, label, source: "you", night: label === "Late to bed" })) })) }],
   ["/api/v1/health/tags", { date: "2027-01-04", night: "Woke 4 times for 5 minutes or more, the longest 45 min. Awake for 1 h 24 min in all.", tags: [
     ...["Awake over an hour", "Woke 3+ times", "Slow to fall asleep", "Late to bed", "Awake early", "Little deep sleep"]
       .map((label, i) => ({ key: `n${i}`, label, on: i < 2, source: "apple_health", front: true, auto: true, night: true })),

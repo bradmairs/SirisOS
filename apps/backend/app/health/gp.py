@@ -37,6 +37,17 @@ TICKED = ("symptom", "medication")
 NOTES_BACK = 365  # as far as SirisAI lists notes
 
 
+def _drinks(data: dict[str, dict[str, float]]) -> dict[str, dict[str, float]]:
+    """NEXT_VERSION: each day's drinks by SirisAI's rule for readiness: the Alcohol tag turned off is none, whatever was
+    logged, and on with no number counts as two."""
+    out = {}
+    for day, m in data.items():
+        if (tag := m.get("tag_alcohol")) is not None:
+            m = {**m, "alcohol_drinks": 0.0 if not tag else m.get("alcohol_drinks") or 2.0}
+        out[day] = m
+    return out
+
+
 def _weekly(points: list[tuple[str, float]], start: date, end: date) -> list[tuple[int, float]]:
     """Averages by week (by day under 5 weeks): (days from the start, value)."""
     step = 7 if (end - start).days >= 35 else 1
@@ -52,7 +63,7 @@ async def build(hub: Hub, start: date, end: date, today: date) -> dict[str, Any]
     got = await period.days(hub, before.isoformat(), end.isoformat())
     if got is None:
         return None
-    data, workouts = got
+    data, workouts = _drinks(got[0]), got[1]
     a, b = start.isoformat(), end.isoformat()
     rows = []
     for key, label, unit, places in ROWS:
