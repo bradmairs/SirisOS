@@ -1,10 +1,11 @@
 kind: fix
 
-**Only you tick a habit**
+**One press can't tick all your habits**
 
-![Habits, each waiting for you to tick it](images/habits-unticked.jpg)
+![Habits, each waiting for its own tick](images/habits-unticked.jpg)
 
-- **SirisOS no longer ticks a habit for you.** Since 12.30, a habit with meditate, mindful or breath in its name was ticked from Apple Health's mindful minutes or SirisOS's breathing and grounding tools. That's gone: every habit starts the day unticked.
+- **Fixed: the evening notification could tick every habit at once.** "4 habits left today" had one **Done** button, and pressing it marked all four as done, without saying so. It has no button now: tap it to open Habits and tick each one you did. With only one habit left, the button says **Tick it**. Pressing Done on an older notification ticks nothing.
 - **Fixed: yesterday's ticks could show in the morning.** With SirisOS left open overnight, or opened without a connection, habits looked done until the list was fetched again. They now clear at midnight.
 - **Fixed: a habit ticked offline counts for the day you ticked it,** not the day your phone reconnects.
-- Ticks already saved are left as they are. Your own ticks on Home, in Health, in Wrap Up and from a notification work as before.
+- A meditation habit still ticks itself from Apple Health's mindful minutes.
+- Ticks already saved are left as they are, as SirisOS can't tell which you meant. Undo any you didn't do in **Health → Habits**.

@@ -188,9 +188,17 @@ def test_habits_left_can_be_ticked_from_the_notification(monkeypatch):
     assert run(events.habits, at(12)) == []
     [m] = run(events.habits, at(20))
     assert m["title"] == "2 habits left today" and m["topic"] == "nudges"
-    said = asyncio.run(actions.perform(HUB, {"t": m["target"], "a": m["actions"]}, "done"))
-    assert said == "Done." and all(h["today"] for h in mind.habits(NOW.date()))
-    assert run(events.habits, at(20)) == []
+    # One press can't tick several (Brad, 2026-12-28: all four ticked, none by him), nor from a notification sent before.
+    assert not m.get("actions") and m["url"] == "/health?view=habits"
+    with pytest.raises(ValueError, match="Nothing was ticked"):
+        asyncio.run(actions.perform(HUB, {"t": m["target"], "a": [{"id": "done", "title": "Done"}]}, "done"))
+    assert not any(h["today"] for h in mind.habits(NOW.date()))
+    # One left: its own button ticks that one.
+    mind.mark_habit(ids[0], True, NOW.date().isoformat())
+    [m] = run(events.habits, at(20))
+    assert m["title"] == "Stretch" and [a["title"] for a in m["actions"]] == ["Tick it"] and [actions.shown(a) for a in m["actions"]] in actions.known()
+    assert asyncio.run(actions.perform(HUB, {"t": m["target"], "a": m["actions"]}, "done")) == "Ticked."
+    assert all(h["today"] for h in mind.habits(NOW.date())) and run(events.habits, at(20)) == []
 
 
 def test_a_run_of_a_habit(monkeypatch):

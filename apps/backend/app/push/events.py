@@ -215,17 +215,19 @@ async def habits(hub: Any, local: datetime) -> list[dict[str, Any]]:
     for h in items:
         if h["today"] and h["streak"] in STREAKS and h["streak"] != h["goal_days"]:
             out.append(_message(f"habit-run:{h['id']}:{h['streak']}:{today}", "nudges", f"{h['name']}: {h['streak']} in a row",
-                                f"{h['to_go']} to go to your goal." if h["to_go"] else "Keep it going.", "/health?view=mind"))
+                                f"{h['to_go']} to go to your goal." if h["to_go"] else "Keep it going.", "/health?view=habits"))
     for a in mind.achieved_habits():
         if a["auto"] and a["current"] and a["on"] == today.isoformat():
-            out.append(_message(f"habit-run:{a['id']}:done:{today}", "nudges", f"Habit kept: {a['name']}", f"{a['streak']} in a row, so it's in Achieved.", "/health?view=mind"))
+            out.append(_message(f"habit-run:{a['id']}:done:{today}", "nudges", f"Habit kept: {a['name']}", f"{a['streak']} in a row, so it's in Achieved.", "/health?view=habits"))
     left = [h for h in items if h["due_today"] and not h["today"]]
     if left and (19, 30) <= (local.hour, local.minute) < (22, 0):
         one = len(left) == 1
         out.append(_message(f"habits:{today}", "nudges", left[0]["name"] if one else f"{len(left)} habits left today",
                             (f"Not ticked yet today.{' You are on ' + str(left[0]['streak']) + ' in a row.' if left[0]['streak'] > 1 else ''}" if one
-                             else ", ".join(h["name"] for h in left))[:300], "/health?view=mind",
-                            target=f"habits:{today}:{','.join(h['id'] for h in left)}", actions=[{"id": "done", "title": "Done"}], until=local.replace(hour=22, minute=30)))
+                             else ", ".join(h["name"] for h in left))[:300], "/health?view=habits",
+                            target=f"habits:{today}:{','.join(h['id'] for h in left)}", until=local.replace(hour=22, minute=30),
+                            # NEXT_VERSION: a button only for one habit. "Done" on "4 habits left today" ticked all four at once.
+                            actions=[{"id": "done", "title": "Tick it"}] if one else []))
     return out
 
 
