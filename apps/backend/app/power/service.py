@@ -11,7 +11,7 @@ A day's kWh, sampled every 10 minutes, comes from the best source there is:
    reading less today's first;
 2. otherwise the house's power (SIRISAI_ENERGY_GRID_ENTITY_ID) times the
    time between samples;
-3. otherwise each measured device once, added up (NEXT_VERSION). That's part
+3. otherwise each measured device once, added up (12.98.2). That's part
    of the house, not the house, and is said so. A plug with several meters
    (today's, this month's, total) counts once, by its fullest. A device with
    no meter, or a meter that isn't moving, counts by its power.
@@ -45,7 +45,7 @@ MAX_GAP_SECONDS = 1800  # longer than this between samples: don't guess the powe
 KEEP_DAYS = 800
 ALWAYS_ON_WATTS = 15.0
 NIGHT_HOURS = range(1, 5)
-RULE = 2  # how a day is worked out; load() works older days out again (NEXT_VERSION)
+RULE = 2  # how a day is worked out; load() works older days out again (12.98.2)
 WORTH_KWH = 1.0  # less than this in a week or a month says nothing about the house
 HOUSE = ("house meter", "house power")
 
@@ -129,7 +129,7 @@ def _once_each(day: dict[str, Any]) -> None:
 
 
 def _again(day: dict[str, Any]) -> None:
-    """A day saved before NEXT_VERSION, worked out the new way: every meter was added up, so a plug with three counted three
+    """A day saved before 12.98.2, worked out the new way: every meter was added up, so a plug with three counted three
     times, and one meter was enough for every power sensor to be left out."""
     if "sensors" in day or not isinstance(day.get("devices"), dict) or not day.get("method"):
         return
@@ -211,7 +211,7 @@ def whole_house(day: dict[str, Any]) -> bool:
 
 
 def covers(days: dict[str, dict[str, Any]], today: date) -> dict[str, Any]:
-    """What the figures are of (NEXT_VERSION): the whole house, or how many devices, from the last day measured."""
+    """What the figures are of (12.98.2): the whole house, or how many devices, from the last day measured."""
     for iso in (today.isoformat(), date.fromordinal(today.toordinal() - 1).isoformat()):
         if (d := days.get(iso) or {}).get("kwh") is not None:
             return {"whole_house": whole_house(d), "devices": len(d.get("devices") or {})}
@@ -252,7 +252,7 @@ def tariff(doc: dict[str, Any] | None = None) -> float | None:
 
 
 def by_month() -> dict[str, float]:
-    """kWh a month; a month with next to nothing measured is left out (NEXT_VERSION)."""
+    """kWh a month; a month with next to nothing measured is left out (12.98.2)."""
     out: dict[str, float] = {}
     for iso, d in load()["days"].items():
         if d.get("kwh") is not None:

@@ -10,7 +10,7 @@ export interface CostLine { kind: CostKind; label: string; total: number; last_s
 export interface CostBill { id: string; date: string; amount: number; name: string; kind: CostKind; from: "bank" | "hand" | "email"; start?: string | null; end?: string | null; company: string; sure: boolean; note?: string }
 export interface CostAsk { company: string; name: string; guess: CostKind; count: number; total: number; latest: string }
 export interface Costs {
-  /** NEXT_VERSION: false when the kWh is only some devices'. */
+  /** 12.98.2: false when the kWh is only some devices'. */
   kwh_whole?: boolean;
   year: number; today: string; so_far: boolean; months: CostMonth[]; kinds: CostLine[]; total: number; last_so_far: number; last_total: number; change: number | null;
   bills: CostBill[]; ask: CostAsk[]; years: number[]; companies: { company: string; kind: CostKind | "none" }[];

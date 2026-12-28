@@ -4,13 +4,13 @@ From what the power sampler already keeps each day (power/service.py: the day's 
 overnight minimum):
 
 - the week's kWh against the week before, and its cost (SIRISOS_POWER_TARIFF, else SirisAI's electricity price);
-- what that covers: the whole house, or only the devices that measure their power (NEXT_VERSION);
+- what that covers: the whole house, or only the devices that measure their power (12.98.2);
 - the devices that used the most;
 - one suggestion: the device that drew the most overnight on most nights ("the heater ran overnight: about
   1.2 kW, 8 kWh a night"), else the biggest riser on last week, else nothing.
 
 Nothing at all when next to nothing was measured, and no comparison between weeks that measured different things: an idle
-plug's "0 kWh, 367% more than last week" was true and told you nothing (NEXT_VERSION).
+plug's "0 kWh, 367% more than last week" was true and told you nothing (12.98.2).
 
 A Home card from Sunday evening to Tuesday, and a notification on Sunday at 6pm.
 """

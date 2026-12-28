@@ -13,7 +13,7 @@ export interface DoneForYou { days: number; count: number; items: DoneItem[]; le
 export interface Together { id: string; a: string; b: string; times: number; of: number; on: string; task: string; text: string }
 export interface SpendCheck { id: string; kind: "twice" | "unusual" | "overseas" | "new"; shop: string; date: string; amount: number; description: string; title: string; why: string }
 export interface EnergyStory { from: string; to: string; kwh: number; last_kwh: number | null; change_pct: number | null; cost: number | null; last_cost: number | null;
-  /** NEXT_VERSION: last week's kWh and the cost of each, and what the total is of. */
+  /** 12.98.2: last week's kWh and the cost of each, and what the total is of. */
   top: { name: string; kwh: number; share: number | null; last_kwh?: number | null; cost?: number | null }[]; tip: string | null; estimated: boolean;
   whole_house?: boolean; devices?: number }
 export interface YearAgo { from: string; to: string; lines: { kind: string; text: string; day: string; url: string }[];

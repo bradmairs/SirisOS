@@ -2198,7 +2198,7 @@
             }
           ],
           "default": null,
-          "description": "SIRISAI_ENERGY_GRID_ENTITY_ID: which power sensor is the whole house, if set (NEXT_VERSION).",
+          "description": "SIRISAI_ENERGY_GRID_ENTITY_ID: which power sensor is the whole house, if set (12.98.2).",
           "title": "House Power"
         },
         "rate": {
@@ -2211,7 +2211,7 @@
             }
           ],
           "default": null,
-          "description": "The electricity price per kWh from Settings, if set (NEXT_VERSION).",
+          "description": "The electricity price per kWh from Settings, if set (12.98.2).",
           "title": "Rate"
         },
         "power": {

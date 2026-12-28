@@ -13,7 +13,7 @@ export interface Power {
   meters: { entity_id: string; name: string; kwh: number }[];
   today_kwh: number | null;
   method: string | null;
-  /** NEXT_VERSION: what today's kWh is of. */
+  /** 12.98.2: what today's kWh is of. */
   covers?: { whole_house: boolean; devices: number };
   /** 6.2: today's biggest users, and what the house never stops drawing. */
   by_device?: { entity_id: string; name: string; kwh: number; share: number | null }[];
