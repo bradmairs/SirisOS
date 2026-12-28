@@ -74,8 +74,9 @@ export interface NewTask {
 }
 
 /** 9.9: Home Assistant's to-do lists, through SirisAI 6.97. */
-export interface HomeListItem { summary: string; status: "needs_action" | "completed"; due?: string | null }
-export interface HomeList { entity_id: string; name: string; items: HomeListItem[] }
+export interface HomeListItem { summary: string; status: "needs_action" | "completed"; due?: string | null; section?: string | null }
+/** `sections`: on the shopping list, the parts of the shop with something still to get, in the order of the shop (SirisAI 4.136). */
+export interface HomeList { entity_id: string; name: string; items: HomeListItem[]; sections?: string[] | null }
 /** 12.100: your own lists, which SirisAI keeps (4.130.0). `own` is missing from an older SirisAI. */
 export interface OwnList { id: string; name: string; items: { text: string; done: boolean }[]; touched_at?: string | null }
 export interface HomeLists { guest_mode: boolean; available: boolean; lists: HomeList[] | null; own?: OwnList[] | null; can_restore?: string | null }

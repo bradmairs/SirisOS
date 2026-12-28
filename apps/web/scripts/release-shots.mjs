@@ -149,6 +149,7 @@ const SHOTS = [
     { id: "b", state: "filed", taken: "2026-12-27T11:00:00+11:00", shop: "Sample Hardware", bought: "2026-12-27", total: 189, where: "Receipts and Things", things: ["Cordless drill"], doc_id: 2 },
     { id: "c", state: "unsure", taken: "2026-12-26T18:20:00+11:00", why: "Looks like a receipt, but the total couldn't be read for sure." },
     { id: "d", state: "deleted", taken: "2026-12-24T09:00:00+11:00", shop: "Sample Tyres", bought: "2026-12-24", total: 44, where: "Already in Car logbook", doc_id: 4 }] } } },
+  { name: "shopping-by-section", at: "/tasks", card: "Shopping list" },
   { name: "own-lists", at: "/tasks", card: "Your lists", before: (page) => page.getByRole("button", { name: /Camping checklist/ }).click() },
   { name: "reminders-tasks", at: "/tasks", card: "Today", now: "2026-11-24T09:00:00", api: remindersApi(false) },
   { name: "reminders-move", at: "/tasks", card: "Moved to Apple Reminders", now: "2026-11-24T09:00:00", api: remindersApi(true), before: (page) => page.getByRole("button", { name: "Check each one" }).click() },

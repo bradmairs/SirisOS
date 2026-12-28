@@ -3033,6 +3033,22 @@
           },
           "title": "Items",
           "type": "array"
+        },
+        "sections": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "On the shopping list: the sections with something still to get, in the order of the shop. Missing on any other list",
+          "title": "Sections"
         }
       },
       "required": [
@@ -3641,6 +3657,19 @@
           ],
           "default": null,
           "title": "Due"
+        },
+        "section": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "On the shopping list: the part of the shop it's in, one of the list's sections",
+          "title": "Section"
         }
       },
       "required": [
