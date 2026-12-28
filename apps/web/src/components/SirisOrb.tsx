@@ -253,7 +253,8 @@ export function SirisOrb({
 
   return (
     <div className={`orb-wrap orb-wrap--${state}`} style={{ width: size, height: size }}>
-      <canvas ref={canvas} className="orb-core" aria-hidden="true" />
+      {/* Square from the start: a canvas is 2:1 until something is drawn on it, which a busy phone does late. */}
+      <canvas ref={canvas} className="orb-core" width={400} height={400} aria-hidden="true" />
       <button type="button" className={`orb orb--${state}`} onClick={onClick} aria-label={label} aria-pressed={state === "listening"} />
     </div>
   );
