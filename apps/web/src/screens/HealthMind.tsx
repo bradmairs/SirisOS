@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { undoable } from "../components/Undo";
 import { ArrowDown, ArrowUp, BookHeart, Brain, Check, ChevronDown, Flower2, LifeBuoy, Lightbulb, Lock, Pencil, Repeat, Shield, Smile, Trash2, Trophy, Wind } from "lucide-react";
 import { lockNow, mind, useUnlocked, type Clarity, type HabitList, type JournalEntry, type Mind, type MindDay } from "../api/mind";
+import { useHabits } from "../api/habitsToday";
 import { useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
 import { Cards } from "../components/WidgetBoundary";
@@ -495,7 +496,7 @@ function GoalPicker({ label, value, onChange }: { label: string; value: number; 
 }
 
 export function HabitsView() {
-  const res = useResource<HabitList>("mind:habits", () => mind.habits(), { staleMs: 30_000, persist: true });
+  const res = useHabits(30_000);
   const [name, setName] = useState("");
   const [newDays, setNewDays] = useState<number[]>([]);
   const [fixing, setFixing] = useState<string | null>(null);  // 12.67.5: the habit whose past days are open

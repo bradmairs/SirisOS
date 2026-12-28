@@ -2,13 +2,13 @@ import { List } from "../components/List";
 import { Link } from "react-router-dom";
 import { Check, Repeat } from "lucide-react";
 import { mind, type Habit } from "../api/mind";
-import { useResource } from "../api/resource";
+import { useHabits } from "../api/habitsToday";
 import { Glass } from "../components/Glass";
 
 /** Today's habits on Home (9.4): one tap to tick, and a streak at risk says so from the evening. Nothing when you have none.
  * 11.8.0: Wrap Up has them too (`wrapup`), so the day's habits get ticked as you close it. */
 export function HabitsHomeWidget({ wrapup = false }: { wrapup?: boolean } = {}) {
-  const res = useResource<{ habits: Habit[] }>("mind:habits", () => mind.habits(), { staleMs: 60_000, persist: true });
+  const res = useHabits(60_000);
   // 9.8: only today's habits (one for weekdays doesn't show on a Saturday), and any already ticked.
   const habits = (res.data?.habits ?? []).filter((h) => h.due_today !== false || h.today);
   if (!habits.length) return null;

@@ -19,7 +19,9 @@ export interface Mind {
 export interface StoppedHabit { id: string; name: string; days_done: number }
 /** 12.45: a habit closed out as achieved (by its goal, or by hand); `current` while it's still closed. */
 export interface AchievedHabit { id: string; name: string; on: string; streak: number; goal: number | null; auto: boolean; days_done: number; current: boolean }
-export interface HabitList { habits: Habit[]; stopped?: StoppedHabit[]; achieved?: AchievedHabit[] }
+export interface HabitList { habits: Habit[]; stopped?: StoppedHabit[]; achieved?: AchievedHabit[];
+  /** NEXT_VERSION: the day of a tick made offline (api/habitsToday.ts). */
+  on?: string }
 export interface Habit { id: string; name: string; created: string; streak: number; best: number; today: boolean; rate: number;
   /** 9.8: the weekdays it's for (0 = Monday; empty, every day), whether today is one, and those days in words. */
   days?: number[]; due_today?: boolean; when?: string;
