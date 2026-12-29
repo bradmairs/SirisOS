@@ -237,7 +237,7 @@ async def _feed(hub: Hub, energy: bool = False) -> dict[str, Any]:
         if energy and e:
             out["energy"] = {"now": e.get("now"), "start": e.get("start"), "band": e.get("band"), "summary": e.get("summary"),
                              "timeline": e.get("timeline") or []}
-        return {"score": r.get("score"), "band": r.get("band")} if r else None
+        return {"score": r.get("score"), "band": r.get("band"), **({"without_sleep": True} if r.get("without_sleep") else {})} if r else None
 
     tasks_now, event, ready = await asyncio.gather(_quiet(tasks_part()), _quiet(event_part()), _quiet(readiness_part()))
     out.update(tasks=tasks_now, event=event, readiness=ready)

@@ -309,7 +309,7 @@ function EarlierTags({ now = new Date() }: { now?: Date }) {
       {d && !evenings.length && <p className="muted" style={{ margin: 0 }}>Nothing that far back.</p>}
       <ul className="stack" style={{ listStyle: "none", margin: 0, padding: 0, gap: 4 }}>
         {evenings.map((e) => {
-          const how = [e.sleep_h != null && hm(e.sleep_h), e.readiness != null && `readiness ${e.readiness}`, e.rested != null && `rested ${e.rested}/5`].filter(Boolean).join(" · ");
+          const how = [e.sleep_h != null && hm(e.sleep_h), e.readiness != null && `readiness ${e.readiness}${e.without_sleep ? " (without sleep)" : ""}`, e.rested != null && `rested ${e.rested}/5`].filter(Boolean).join(" · ");
           return (
             <li key={e.date} className="stack" style={{ gap: 6 }}>
               <button type="button" className="show-more" style={{ justifyContent: "flex-start", textAlign: "left", width: "100%", gap: 8 }} aria-expanded={open === e.date}

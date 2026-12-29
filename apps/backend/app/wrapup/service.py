@@ -117,7 +117,7 @@ async def _health(hub: Hub) -> dict[str, Any] | None:
     if e:
         spent = e.get("spent") or {}
         strain = "a big day" if (spent.get("activity", 0) + spent.get("stress", 0)) >= 40 else "a moderate day" if (spent.get("activity", 0) + spent.get("stress", 0)) >= 15 else "an easy day"
-        lines.append(f"Energy {e.get('start')} → {e.get('now')}: {strain}" + (f", against readiness {r.get('score')}" if r.get("score") is not None else "") + ".")
+        lines.append(f"Energy {e.get('start')} → {e.get('now')}: {strain}" + (f", against readiness {r.get('score')}{health.without_sleep(r)}" if r.get("score") is not None else "") + ".")
     if bed.get("text"):
         lines.append(bed["text"])
     if not lines:

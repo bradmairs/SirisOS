@@ -49,7 +49,7 @@ export function MorningGymCard({ at = new Date() }: { at?: Date }) {
   const lifts = m.plan.lifts ?? [];
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0, marginTop: 14 }} aria-label="Today's gym plan">
-      <header className="widget__head"><Dumbbell aria-hidden="true" /><span>Gym this morning</span>{m.readiness?.band && <span className="widget__source">Readiness {m.readiness.score ?? ""} · {m.readiness.band}</span>}</header>
+      <header className="widget__head"><Dumbbell aria-hidden="true" /><span>Gym this morning</span>{m.readiness?.band && <span className="widget__source">Readiness {m.readiness.score ?? ""} · {m.readiness.band}{m.readiness.without_sleep ? " · without last night's sleep" : ""}</span>}</header>
       <p style={{ margin: 0, fontSize: 16 }}><strong>{m.plan.title}</strong></p>
       {m.plan.note && <p className="muted" style={{ margin: 0, fontSize: 13 }}>{m.plan.note}</p>}
       {lifts.length > 0 && (

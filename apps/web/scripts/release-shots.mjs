@@ -51,8 +51,15 @@ const remindersApi = (move) => ({ "/api/v1/tasks": reminderTasks, "/api/v1/siris
   "/api/v1/tasks/reminders": { state: "on", last_sync: "2026-11-24T08:58:00+11:00", phone: "iPhone", problem: null, waiting: 0, default_list: "Reminders", checked: !move, errors: [], held: [],
     move: { at: "2026-11-24T08:50:00+11:00", total: 3, arrived: 3, tasks: [{ title: "Pay the rego", due: "2026-11-24", how: "moved" }, { title: "Order the kitchen tiles", due: "2026-11-24", how: "moved" }, { title: "Milk and bread", due: null, how: "there" }] } } });
 
+/** Health on a morning the Watch wasn't worn: no sleep in the score, and the label that says so. */
+const usual = FIXTURES.find(([p]) => p === "/api/v1/health")[1];
+const noSleep = { ...usual, getting_sick: null, readiness: { ...usual.readiness, score: 53, band: "Steady", advice: "Train as planned, but keep the hard efforts measured.", locked: true,
+  contributors: usual.readiness.contributors.filter((c) => !/sleep/.test(c.key)),
+  without_sleep: { label: "Without last night's sleep", waiting: false, text: "No sleep was recorded last night, so readiness is worked out without it. HRV and resting heart rate are from the day before." } } };
+
 /** `card` is the accessible name of the part to picture (or `menu`); `now` a date to pretend it is; `api` answers instead of the usual sample data. */
 const SHOTS = [
+  { name: "readiness-without-sleep", at: "/health", card: "Readiness today", api: { "/api/v1/health": noSleep } },
   { name: "habits-unticked", at: "/health?view=habits", card: "Habits", api: { "/api/v1/mind/habits": { habits: [["h1", "Meditate", 6, 12, 73, 4], ["h2", "Read 20 pages", 2, 9, 63, 3]].map(([id, name, streak, best, rate, gap]) => ({
     id, name, created: "2026-10-01", streak, best, rate, today: false, month: Array.from({ length: 30 }, (_, i) => ({ date: new Date(Date.UTC(2026, 9, 14 + i)).toISOString().slice(0, 10), done: i < 29 && (i > 28 - streak || i % gap !== 1) && i !== 28 - streak })) })) } } },
   { name: "week-power", at: "/", card: "Your week's power" },

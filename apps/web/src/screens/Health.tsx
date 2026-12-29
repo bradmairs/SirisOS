@@ -3,7 +3,7 @@ import { List, Rows } from "../components/List";
 import { useEffect, useState } from "react";
 import { AsOf } from "../components/AsOf";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { Activity, BatteryMedium, BedDouble, Database, Dumbbell, Gauge, HeartPulse, Lightbulb, Moon, NotebookPen, Flame, Scale, Target, ThermometerSun, TrendingUp } from "lucide-react";
+import { Activity, BatteryMedium, BedDouble, Database, Dumbbell, Gauge, HeartPulse, Lightbulb, Moon, MoonStar, NotebookPen, Flame, Scale, Target, ThermometerSun, TrendingUp } from "lucide-react";
 import { BAND_TONE, health, kcalOf, type Energy, type Goal, type SleepWeek, type Strain, type Health, type LogKind, type Point, type Readiness, type Trend, type Vital } from "../api/health";
 import { useResource } from "../api/resource";
 import { GpReportCard } from "./GpReportCard";
@@ -38,7 +38,7 @@ export function ReadinessRing({ r, size = 132 }: { r: Readiness; size?: number }
   const stroke = size / 11, radius = (size - stroke) / 2, length = 2 * Math.PI * radius;
   const done = useDoneRing(BAND_TONE[r.band] === "tone-good");
   return (
-    <div className="rring" style={{ width: size, height: size }} role="img" aria-label={`Readiness ${r.score} out of 100, ${r.band}`}>
+    <div className="rring" style={{ width: size, height: size }} role="img" aria-label={`Readiness ${r.score} out of 100, ${r.band}${r.without_sleep ? ", without last night's sleep" : ""}`}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
         <circle cx={size / 2} cy={size / 2} r={radius} className="rring__track" strokeWidth={stroke} />{done.gradient}
         <circle cx={size / 2} cy={size / 2} r={radius} className={`rring__arc ${BAND_TONE[r.band]}`} strokeWidth={stroke} style={done.stroke}
@@ -47,6 +47,13 @@ export function ReadinessRing({ r, size = 132 }: { r: Readiness; size?: number }
       <div className="rring__label"><span className="rring__score">{r.score}</span><span className={`rring__band ${BAND_TONE[r.band]}`}>{r.band}</span></div>
     </div>
   );
+}
+
+/** NEXT_VERSION: a score worked out without last night's sleep says so, and why. Nothing for any other score. */
+export function WithoutSleep({ r }: { r: Pick<Readiness, "without_sleep"> }) {
+  const w = r.without_sleep;
+  if (!w) return null;
+  return <p className="without-sleep"><span className="chip tone-warning"><MoonStar size={14} aria-hidden="true" /> {w.label}</span> <span className="muted">{w.text}</span></p>;
 }
 
 const energyTone = (v: number) => (v >= 60 ? "tone-good" : v >= 30 ? "tone-warning" : "tone-critical");
@@ -131,6 +138,7 @@ export function BodyRingsWidget() {
         {st && <MiniRing value={st.today} max={21} shown={st.today.toFixed(1)} label="Strain" sub={`aim ${st.target[0]}–${st.target[1]}`} tone={strainTone} />}
         {e && <MiniRing value={e.now} max={100} shown={`${Math.round(e.now)}`} label="Battery" sub={e.estimated ? "estimated" : "now"} tone={toneOf(e)} />}
       </div>
+      {r && <WithoutSleep r={r} />}
     </Glass>
   );
 }
@@ -144,6 +152,7 @@ export function ReadinessWidget() {
     <Glass as="section" className="widget" aria-label="Readiness">
       <header className="widget__head"><Gauge aria-hidden="true" /><span>Readiness</span><AsOf feed="health" /><Link to="/health" className="widget__source">Health</Link></header>
       <div className="row readiness-row"><ReadinessRing r={r} size={96} /><p style={{ margin: 0, fontSize: 14 }}>{r.advice}</p></div>
+      <WithoutSleep r={r} />
       <p className="muted" style={{ margin: 0, fontSize: 13 }}>{r.summary}{r.early ? " · Early days: it sharpens after a week of data." : ""}</p>
       {e && <><div className="widget__head energy__label"><BatteryMedium aria-hidden="true" /><span>Energy now</span></div><EnergyMeter e={e} compact /></>}
     </Glass>
@@ -242,6 +251,7 @@ function TodayView({ h }: { h: Health }) {
               <ReadinessRing r={r} />
               <div style={{ display: "grid", gap: 6 }}>
                 <p style={{ margin: 0, fontSize: 16 }}>{r.advice}</p>
+                <WithoutSleep r={r} />
                 {r.early && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Early days: SirisOS needs a week of your data to know your usual, so this sharpens soon.</p>}
                 <p className="muted" style={{ margin: 0, fontSize: 13 }}>From your night (HRV, resting heart rate, sleep and vitals), the last three days' training, and what you log: drinks, how rested you feel and symptoms. {lockedNote(r)}.</p>
               </div>
@@ -306,13 +316,14 @@ export function readinessTrend(history: { date: string; score: number | null }[]
   return { dates, values, average, scored: scored.length, first: first < 0 ? 0 : first };
 }
 
-function ReadinessTrend({ history }: { history: { date: string; score: number | null }[] }) {
+function ReadinessTrend({ history }: { history: { date: string; score: number | null; without_sleep?: boolean }[] }) {
   const [days, setDays] = useState<30 | 90>(30);
   const t = readinessTrend(history, days);
   if (t.scored < 3) return null;
   const dates = t.dates.slice(t.first), values = t.values.slice(t.first);
   const label = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
   const latest = [...values].reverse().find((v) => v != null);
+  const unslept = history.filter((d) => d.without_sleep && d.score != null && dates.includes(d.date)).map((d) => label(d.date));
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Readiness trend">
       <header className="widget__head"><TrendingUp aria-hidden="true" /><span>Readiness trend</span>
@@ -332,6 +343,11 @@ function ReadinessTrend({ history }: { history: { date: string; score: number | 
           { key: "score", label: "Readiness", color: "var(--accent)", values },
           { key: "avg", label: "Average", color: "var(--chart-ink)", values: values.map(() => t.average), dashed: true },
         ]} />
+      {unslept.length > 0 && (
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+          Worked out without that night's sleep: {unslept.length > 5 ? `${unslept.length} of these mornings` : unslept.join(", ")}.
+        </p>
+      )}
     </Glass>
   );
 }

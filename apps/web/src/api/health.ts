@@ -12,6 +12,8 @@ export interface Readiness {
   /** 5.9 (SirisAI 3.62): kept as it was this morning, so the day's HRV, a workout or a nap don't move it. */
   locked?: boolean;
   locked_at?: string;
+  /** NEXT_VERSION (SirisAI 4.137.5): only on a score worked out without last night's sleep, with why. `waiting`: the night may still come in. */
+  without_sleep?: { label: string; text: string; waiting: boolean } | null;
 }
 /** The day's energy (5.9, SirisAI 3.62): a Body Battery that starts from readiness at waking. */
 export interface Energy {
@@ -103,7 +105,7 @@ export interface SleepTags {
 /** An earlier evening: the tags it had, then the night and morning that followed. */
 export interface TaggedEvening {
   date: string; tags: { key: string; label: string; source: "you" | "apple_health"; night: boolean }[]; yours: boolean;
-  sleep_h: number | null; readiness: number | null; rested: number | null;
+  sleep_h: number | null; readiness: number | null; rested: number | null; without_sleep?: boolean;
 }
 export interface TagHistory { guest_mode?: boolean; first?: string | null; evenings?: TaggedEvening[] | null }
 /** 12.62 (SirisAI 4.63): what SirisAI learns from How rested you feel. Matches are correlations, -1 to 1. */
@@ -124,7 +126,7 @@ export interface Health {
   sources: { sirisai: boolean; health_auto_export: boolean; days: number; imports?: Record<string, { at: string; days?: number; last_day?: string; sent_on?: string; aggregation?: string }> };
   readiness: Readiness | null;
   /** SirisAI 4.44: the kept readiness of the last 90 mornings, oldest first (12.30's trend graph). */
-  readiness_history?: { date: string; score: number | null; band?: string }[];
+  readiness_history?: { date: string; score: number | null; band?: string; without_sleep?: boolean }[];
   energy?: Energy | null;
   strain?: Strain | null;
   sleep_week?: SleepWeek | null;

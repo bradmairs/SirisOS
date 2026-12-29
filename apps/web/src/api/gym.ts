@@ -86,7 +86,7 @@ export interface Gym {
   streak_weeks: number; total_sessions: number; niggles?: Niggle[];
   /** 11.14: what session notes asked for, to approve. */
   note_actions?: NoteAction[];
-  held?: Summary[]; muscles?: MuscleWeek[]; deload?: Deload; readiness?: { score: number | null; band: string | null } | null;
+  held?: Summary[]; muscles?: MuscleWeek[]; deload?: Deload; readiness?: { score: number | null; band: string | null; without_sleep?: boolean } | null;
   /** 12.12: SirisAI thinks you're likely getting sick (the signs); a rest day is suggested. */
   sick?: string[] | null;
   /** 8.7: each exercise's heaviest working set in the last year (the typo check), how recovered each muscle is,
@@ -150,7 +150,7 @@ export interface CoachChange { area: string; title: string; why: string }
 export interface Coach { date?: string; changes: CoachChange[]; looked_at?: string[]; enough: boolean; text: string }
 export interface Morning {
   plan: { done: boolean; rest?: boolean; title: string; lifts?: { name: string; sets: number; reps: string; weight: number | null }[]; more?: number; note?: string | null; days_since?: number | null } | null;
-  routine?: string; day?: number; gym?: string; shortcut?: string; readiness?: { score: number | null; band: string | null } | null;
+  routine?: string; day?: number; gym?: string; shortcut?: string; readiness?: { score: number | null; band: string | null; without_sleep?: boolean } | null;
 }
 
 export interface ImportPreview {

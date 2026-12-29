@@ -384,9 +384,11 @@ def compose(at: datetime, user: str, parts: dict[str, Any], failed: list[str]) -
         lines.append(f"{attention[0]['name']} needs a look ({attention[0]['state']}).")
     if brain["inbox"]:
         lines.append(f"{brain['inbox']} thing{'s' if brain['inbox'] != 1 else ''} waiting in Siris' inbox.")
+    from app.health import service as health_service
+
     ready = parts.get("readiness")
     if isinstance(ready, dict) and ready.get("score") is not None:
-        lines.insert(0, f"Readiness {ready['score']}, {ready['band'].lower()}: {ready['advice']}")
+        lines.insert(0, f"Readiness {ready['score']}, {ready['band'].lower()}{health_service.without_sleep(ready)}: {ready['advice']}")
     attention_counts = parts.get("attention") if isinstance(parts.get("attention"), dict) else None
     if attention_counts and attention_counts.get("urgent"):
         n = attention_counts["urgent"]
@@ -526,7 +528,7 @@ class BriefService:
             return cached
         headline = [line for line in cached.get("headline") or [] if not str(line).startswith("Readiness ")]
         if isinstance(ready, dict) and ready.get("score") is not None:
-            headline.insert(0, f"Readiness {ready['score']}, {str(ready.get('band') or '').lower()}: {ready.get('advice') or ''}")
+            headline.insert(0, f"Readiness {ready['score']}, {str(ready.get('band') or '').lower()}{health_service.without_sleep(ready)}: {ready.get('advice') or ''}")
         cached = {**cached, "readiness": ready, "headline": headline, "gym": _gym_today(at.date(), ready)}
         self._cache = (self._cache[0], self._cache[1], cached) if self._cache else None
         try:
