@@ -27,7 +27,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 from app.services import json_store
-from app.tax.service import amount_in, current_fy, fy_label, fy_of
+from app.tax.service import amount_in, amount_of, current_fy, fy_label, fy_of
 
 MIN_WEEKS = 12
 
@@ -491,9 +491,13 @@ def take_from_email(receipts: list[dict[str, Any]]) -> int:
     have = {e.get("doc_id") for e in doc["expenses"] if e.get("doc_id")} | set(doc["not_car"])
     from app.tax import service as tax
     claimed = {c.get("doc_id") for c in tax.load()["claims"] if c.get("doc_id")}   # already a Tax claim: left there
-    added = 0
+    added = filled = 0
+    unpriced = {e["doc_id"]: e for e in doc["expenses"] if e.get("doc_id") and e.get("source") == "auto" and e.get("amount") is None and "check" not in e}
     for r in receipts or []:
         rid = r.get("id")
+        if rid in unpriced and (found := amount_of(r)):   # NEXT_VERSION: read from the receipt itself since; never one you've looked at
+            unpriced[rid].update(amount=found, check=True)
+            filled += 1
         if not rid or rid in have or rid in claimed:
             continue
         kind = guess_kind(r.get("sender", ""), r.get("title", ""))
@@ -506,12 +510,13 @@ def take_from_email(receipts: list[dict[str, Any]]) -> int:
             continue
         doc["expenses"].append({
             "id": "car_" + secrets.token_hex(5), "date": day, "vendor": str(r.get("sender") or "")[:300],
-            "description": str(r.get("title") or "")[:300], "kind": kind, "amount": amount_in(r.get("summary") or ""),
+            "description": str(r.get("title") or "")[:300], "kind": kind, "amount": amount_of(r),
             "doc_id": rid, "has_receipt": True, "source": "auto", "added": datetime.now().isoformat(timespec="seconds"),  # noqa: DTZ005
+            **({"check": True} if amount_of(r) and amount_in(r.get("summary") or "") is None else {}),   # not in its summary: have a look
         })
         have.add(rid)
         added += 1
-    if added:
+    if added or filled:
         _save(doc)
     return added
 

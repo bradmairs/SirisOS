@@ -39,4 +39,32 @@ describe("SirisOS 11.18: tax claims", () => {
     const body = JSON.parse(String(calls.find((c) => c.url === "/api/v1/tax/claims")!.init.body));
     expect(body).toMatchObject({ doc_id: 8, amount: 512.5, category: "professional", work_pct: 100, has_receipt: true });
   });
+
+  it("opens a receipt with a tap, and says when there's no price or no receipt any more", async () => {
+    signIn();
+    const doc = { id: 8, added_at: "2026-10-01", filename: "", title: "Membership", kind: "receipt", sender: "Sample Institute", summary: "Sample Institute, 1 Oct 2026", due: [], note_title: null,
+      files: [], text: "Total $512.50", total: 512.5, total_from: "receipt", no_total: null };
+    const more = [{ doc_id: 9, date: "2026-10-02", vendor: "Parcel Shop", description: "Return", amount: null, category: "equipment", no_amount: "returned" as const },
+      { doc_id: 10, date: "2026-10-03", vendor: "Pen Shop", description: "Order", amount: null, category: "equipment", no_amount: "not_found" as const }];
+    mockFetch({ "/api/v1/life/documents/8": () => jsonResponse(doc), "/api/v1/life/documents/7": () => jsonResponse({ detail: "No such document" }, 404),
+      "/api/v1/tax": () => jsonResponse({ ...YEAR, to_sort: [...YEAR.to_sort, ...more] }) });
+    const user = userEvent.setup();
+    render(<MemoryRouter><TaxScreen /></MemoryRouter>);
+    const sort = await screen.findByRole("region", { name: "Receipts to sort" });
+    expect(within(sort).getByText("$512.50")).toHaveClass("item__price");
+    expect(within(sort).getByText("Return", { selector: ".item__price" })).toBeInTheDocument();
+    expect(within(sort).getByText("No price")).toBeInTheDocument();
+    await user.click(within(sort).getByText("Engineers Australia"));
+    const sheet = await screen.findByRole("dialog", { name: "Receipt: Engineers Australia" });
+    expect(await within(sheet).findByText(/\$512\.50, read from the receipt/)).toBeInTheDocument();
+    expect(within(sheet).getByText("Total $512.50")).toBeInTheDocument();   // no file kept: its text is shown
+    await user.click(within(sheet).getByRole("button", { name: "Close" }));
+    // A saved claim opens its receipt too; its details are a tap further in. This one's receipt was removed.
+    await user.click(screen.getByText("Officeworks"));
+    const claim = await screen.findByRole("dialog", { name: "Receipt: Officeworks" });
+    expect(await within(claim).findByText(/isn't kept any more/)).toBeInTheDocument();
+    await user.click(within(claim).getByRole("button", { name: "Edit details" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("form", { name: "Change the claim" })).toBeInTheDocument();
+  });
 });

@@ -116,6 +116,15 @@ def amount_in(text: str) -> float | None:
         return None
 
 
+def amount_of(receipt: dict[str, Any]) -> float | None:
+    """What a kept receipt came to: from its summary, else the total SirisAI read in the receipt itself (NEXT_VERSION)."""
+    said = amount_in(receipt.get("summary") or "")
+    if said is not None:
+        return said
+    total = receipt.get("total")
+    return float(total) if isinstance(total, int | float) and not isinstance(total, bool) and total > 0 else None
+
+
 def guess_category(*texts: str) -> str:
     hay = " ".join(t or "" for t in texts).lower()
     for pattern, cat in GUESS:
@@ -291,7 +300,8 @@ def year(fy: int, receipts: list[dict[str, Any]] | None = None) -> dict[str, Any
         except ValueError:
             continue
         to_sort.append({"doc_id": rid, "date": added, "vendor": r.get("sender") or "", "description": r.get("title") or "",
-                        "amount": amount_in(r.get("summary") or ""), "category": guess_category(r.get("sender", ""), r.get("title", ""), r.get("summary", ""))})
+                        "amount": amount_of(r), "category": guess_category(r.get("sender", ""), r.get("title", ""), r.get("summary", "")),
+                        **({"no_amount": r.get("no_total")} if amount_of(r) is None else {})})
     to_sort.sort(key=lambda x: x["date"], reverse=True)
 
     return {

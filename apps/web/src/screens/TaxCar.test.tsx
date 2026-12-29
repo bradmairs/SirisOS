@@ -40,7 +40,11 @@ describe("SirisOS 12.33.0: the car logbook", () => {
     expect(screen.getByLabelText("Deduction")).toHaveTextContent("$200.96");
     expect(screen.getByLabelText("Likely tax back")).toHaveTextContent("$64.31");  // 12.34.1: the deduction at 32%
     expect(screen.getByRole("button", { name: /Marginal tax rate 32%/ })).toBeInTheDocument();
-    expect(screen.getByText(/no amount yet/)).toBeInTheDocument();
+    expect(screen.getByText("No price")).toBeInTheDocument();
+    await user.click(screen.getByText("Supercheap Auto"));   // tap a receipt to see it, then its details
+    await user.click(within(await screen.findByRole("dialog", { name: "Receipt: Supercheap Auto" })).getByRole("button", { name: "Edit details" }));
+    expect(screen.getByRole("form", { name: "Change the car receipt" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Supercheap Auto/, expanded: true }));
 
     const log = screen.getByRole("region", { name: "Log a work trip" });
     expect(within(log).getByRole("textbox", { name: "Where" })).toHaveValue("Shepparton");
@@ -120,7 +124,7 @@ describe("SirisOS 12.34.0: receipts read by SirisAI, and regular costs", () => {
     const user = userEvent.setup();
     render(<MemoryRouter><TaxCarScreen /></MemoryRouter>);
     const card = await screen.findByRole("region", { name: "Regular costs" });
-    expect(within(card).getByText("RACV car insurance · $80.00 every month")).toBeInTheDocument();
+    expect(within(card).getByText("$80.00 every month")).toBeInTheDocument();
     expect(within(card).getByText(/\$400.00 so far \(5×\), \$960.00 by 30 June/)).toBeInTheDocument();
     expect(screen.getByLabelText("Tax back by 30 June")).toHaveTextContent("$187.19");
     await user.click(within(card).getByRole("button", { name: "Add" }));

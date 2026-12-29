@@ -6,6 +6,8 @@ import { useResource } from "../api/resource";
 import { carTax, carYearOf, type CarReading, type CarTrip, type CarEvery, type CarExpense, type CarExpenseInput, type CarKind, type CarRegular, type CarRegularInput, type CarYear } from "../api/tax";
 import { life } from "../api/life";
 import { Glass } from "../components/Glass";
+import { Priced } from "../components/Priced";
+import { ReceiptSheet } from "../components/ReceiptSheet";
 import { SaveButton } from "../components/SaveButton";
 import { undoable } from "../components/Undo";
 import { TripDays, WorkTripCard } from "./WorkTrip";
@@ -277,6 +279,7 @@ function ReadingForm({ reading, onSaved, onCancel }: { reading: CarReading; onSa
 function Expenses({ y, onChange }: { y: CarYear; onChange: () => void }) {
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const [seen, setSeen] = useState<CarExpense | null>(null);
   const [gone, setGone] = useState<Set<string>>(new Set());
   const list = y.expenses.filter((e) => !gone.has(e.id));
   const label = (k: CarKind) => y.kinds.find((x) => x.id === k)?.label ?? k;
@@ -293,18 +296,17 @@ function Expenses({ y, onChange }: { y: CarYear; onChange: () => void }) {
       </header>
       <p className="muted" style={{ margin: 0, fontSize: 14 }}>
         Fuel, servicing, parts, tyres, rego and insurance receipts from email come in here by themselves. Upload photos or PDFs of others (several at
-        once): SirisAI reads each one and fills it in for you to check.
+        once): SirisAI reads each one and fills it in for you to check. Tap one to see its receipt.
       </p>
       {adding && <ExpenseForm y={y} onSaved={() => { setAdding(false); onChange(); }} onCancel={() => setAdding(false)} />}
       {!list.length && !adding && <p className="muted" style={{ margin: 0, fontSize: 14 }}>No car receipts for {y.label} yet.</p>}
       <List className="items">
         {list.map((e) => (
           <li key={e.id}>
-            <button type="button" className="item item--button" aria-expanded={open === e.id} onClick={() => setOpen(open === e.id ? null : e.id)}>
+            <button type="button" className="item item--button" aria-expanded={open === e.id}
+              onClick={() => (open === e.id ? setOpen(null) : e.doc_id ? setSeen(e) : setOpen(e.id))}>
               <span className="item__text">
-                <div className="item__title">
-                  {e.vendor || e.description} · {e.amount != null ? `${money(e.amount)} → ${money(e.amount * y.work_pct / 100)}` : "no amount yet"}
-                </div>
+                <Priced name={e.vendor || e.description} price={e.amount != null ? `${money(e.amount)} → ${money(e.amount * y.work_pct / 100)}` : "No price"} quiet={e.amount == null} />
                 <div className="item__subtitle">
                   {day(e.date)} · {label(e.kind)}{e.source === "auto" ? " · from email" : e.source === "upload" ? " · read by SirisAI" : e.source === "photo" ? " · from your photos" : ""}
                   {!e.has_receipt ? " · no receipt" : ""}{e.note ? ` · ${e.note}` : ""}
@@ -332,6 +334,7 @@ function Expenses({ y, onChange }: { y: CarYear; onChange: () => void }) {
           </li>
         ))}
       </List>
+      {seen?.doc_id && <ReceiptSheet id={seen.doc_id} name={seen.vendor || seen.description} onClose={() => setSeen(null)} onEdit={() => { setOpen(seen.id); setSeen(null); }} />}
     </Glass>
   );
 }
@@ -395,7 +398,7 @@ function Regular({ y, onChange }: { y: CarYear; onChange: () => void }) {
             <li key={r.id}>
               <button type="button" className="item item--button" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
                 <span className="item__text">
-                  <div className="item__title">{r.name} · {money(r.amount)} {every(r.every)}</div>
+                  <Priced name={r.name} price={`${money(r.amount)} ${every(r.every)}`} />
                   <div className="item__subtitle">
                     {label(r.kind)}
                     {t ? ` · ${money(t.so_far)} so far (${t.times}×)${t.to_come ? `, ${money(t.year_total)} by 30 June` : ""}` : ` · none in ${y.label}`}

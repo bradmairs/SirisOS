@@ -4,6 +4,7 @@ import { Undo2 } from "lucide-react";
 import { returnsApi, type ReturnWindow } from "../api/everyday";
 import { refreshResource, useResource } from "../api/resource";
 import { Glass } from "./Glass";
+import { ReceiptSheet } from "./ReceiptSheet";
 import { RowDelete, without } from "./RowDelete";
 
 const FROM: Record<ReturnWindow["from"], string> = {
@@ -28,6 +29,7 @@ export function ReturnsCard() {
   const list = useResource("returns", () => returnsApi.list(), { staleMs: 60_000 });
   const [editing, setEditing] = useState<string | null>(null);
   const [by, setBy] = useState("");
+  const [seen, setSeen] = useState<ReturnWindow | null>(null);
   const ref = useRef<HTMLElement>(null);
   const [gone, setGone] = useState<Set<string | number>>(new Set());  // 12.60: deleted, waiting on Undo
   const windows = without(list.data?.windows, gone, (w) => w.id);
@@ -47,7 +49,7 @@ export function ReturnsCard() {
         {windows.map((w) => (
           <li key={w.id} className="everyday-row">
             <div className="everyday-row__main">
-              <strong>{w.shop}</strong>: {w.title}{w.amount ? ` ($${w.amount.toFixed(2)})` : ""}
+              <button type="button" className="item__open" aria-haspopup="dialog" onClick={() => setSeen(w)}><strong>{w.shop}</strong>: {w.title}{w.amount ? ` ($${w.amount.toFixed(2)})` : ""}</button>
               <span className="item__subtitle" style={{ display: "block" }}>
                 <span className={w.open && w.days_left <= 3 ? "tone-warning" : undefined}>{left(w)}</span>
                 {w.open && <> · by {niceDate(w.by)} ({FROM[w.from]})</>}
@@ -75,6 +77,7 @@ export function ReturnsCard() {
           </li>
         ))}
       </List>
+      {seen && <ReceiptSheet id={Number(seen.id)} name={seen.title} onClose={() => setSeen(null)} />}
       <p className="muted" style={{ margin: 0, fontSize: 12 }}>A notification three days before a window closes. Usual periods are a guide; the shop's own terms win.</p>
     </Glass>
   );

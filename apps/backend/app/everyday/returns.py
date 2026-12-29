@@ -99,7 +99,7 @@ def windows(receipts: list[dict[str, Any]], today: date, doc: dict[str, Any] | N
         state = mine.get("state")
         left = (by - today).days
         out.append({"id": rid, "shop": shop[:80], "title": str(r.get("title") or "")[:160], "bought": bought.isoformat(), "by": by.isoformat(),
-                    "days_left": left, "from": how, "state": state, "amount": amount(text), "open": state is None and left >= 0})
+                    "days_left": left, "from": how, "state": state, "amount": amount(text) or r.get("total"), "open": state is None and left >= 0})
     out.sort(key=lambda w: (not w["open"], w["by"]))
     return out
 

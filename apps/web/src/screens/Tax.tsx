@@ -5,6 +5,8 @@ import { useResource } from "../api/resource";
 import { tax, type TaxClaim, type TaxClaimInput, type TaxToSort, type TaxYear } from "../api/tax";
 import { life } from "../api/life";
 import { Glass } from "../components/Glass";
+import { Priced, noPrice } from "../components/Priced";
+import { ReceiptSheet } from "../components/ReceiptSheet";
 import { SaveButton } from "../components/SaveButton";
 import { undoable } from "../components/Undo";
 import { TaxTabs } from "./TaxCar";
@@ -86,20 +88,21 @@ function Summary({ y }: { y: TaxYear }) {
 
 function ToSort({ y, onChange }: { y: TaxYear; onChange: () => void }) {
   const [open, setOpen] = useState<number | null>(null);
+  const [seen, setSeen] = useState<TaxToSort | null>(null);
   if (!y.to_sort.length && !y.email_problem) return null;
   return (
     <Glass as="section" className="widget" aria-label="Receipts to sort">
       <header className="widget__head"><Inbox aria-hidden="true" /><span>Receipts from email to sort ({y.to_sort.length})</span></header>
       {y.email_problem && <p className="muted" style={{ margin: 0, fontSize: 14 }}>Couldn't reach your email receipts just now ({y.email_problem}).</p>}
-      {y.to_sort.length > 0 && <p className="muted" style={{ margin: 0, fontSize: 14 }}>This year's receipts kept from email. Claim the ones for work; the rest are put aside.</p>}
+      {y.to_sort.length > 0 && <p className="muted" style={{ margin: 0, fontSize: 14 }}>This year's receipts kept from email. Tap one to see it. Claim the ones for work; the rest are put aside.</p>}
       <List className="items">
         {y.to_sort.map((r) => (
           <li key={r.doc_id}>
             <div className="item">
-              <span className="item__text">
-                <div className="item__title">{r.vendor || r.description}{r.amount != null ? ` · ${money(r.amount)}` : ""}</div>
+              <button type="button" className="item__text item__open" aria-haspopup="dialog" onClick={() => setSeen(r)}>
+                <Priced name={r.vendor || r.description} price={r.amount != null ? money(r.amount) : noPrice(r.no_amount)} quiet={r.amount == null} />
                 <div className="item__subtitle">{day(r.date)}{r.vendor && r.description ? ` · ${r.description}` : ""}</div>
-              </span>
+              </button>
               <span className="row" style={{ gap: 6 }}>
                 <button type="button" className="button button--small button--primary" aria-label={`Claim ${r.vendor || r.description}`} onClick={() => setOpen(open === r.doc_id ? null : r.doc_id)}>Claim</button>
                 <button type="button" className="button button--small" aria-label={`${r.vendor || r.description} isn't a tax receipt`}
@@ -110,6 +113,7 @@ function ToSort({ y, onChange }: { y: TaxYear; onChange: () => void }) {
           </li>
         ))}
       </List>
+      {seen && <ReceiptSheet id={seen.doc_id} name={seen.vendor || seen.description} onClose={() => setSeen(null)} />}
     </Glass>
   );
 }
@@ -196,6 +200,7 @@ function ClaimForm({ y, from, claim, onSaved, onCancel }: { y: TaxYear; from?: T
 
 function Claims({ y, onChange }: { y: TaxYear; onChange: () => void }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [seen, setSeen] = useState<TaxClaim | null>(null);
   const [gone, setGone] = useState<Set<string>>(new Set());
   const list = y.claims.filter((c) => !gone.has(c.id));
   const missing = new Set(y.missing_receipts);
@@ -210,11 +215,12 @@ function Claims({ y, onChange }: { y: TaxYear; onChange: () => void }) {
       <List className="items">
         {list.map((c) => (
           <li key={c.id}>
-            <button type="button" className="item item--button" aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? null : c.id)}>
+            <button type="button" className="item item--button" aria-expanded={open === c.id}
+              onClick={() => (open === c.id ? setOpen(null) : c.doc_id ? setSeen(c) : setOpen(c.id))}>
               <span className="item__text">
-                <div className="item__title">{c.vendor || c.description} · {money(c.claimable)}{c.work_pct < 100 && !c.reimbursed ? ` (${c.work_pct}% of ${money(c.amount)})` : ""}</div>
+                <Priced name={c.vendor || c.description} price={money(c.claimable)} />
                 <div className="item__subtitle">
-                  {day(c.date)} · {y.categories.find((k) => k.id === c.category)?.label}
+                  {c.work_pct < 100 && !c.reimbursed ? `${c.work_pct}% of ${money(c.amount)} · ` : ""}{day(c.date)} · {y.categories.find((k) => k.id === c.category)?.label}
                   {c.treatment === "depreciate" ? " · depreciate" : ""}{missing.has(c.id) ? " · no receipt" : ""}{c.source === "email" ? " · from email" : ""}
                 </div>
                 {c.treatment_note && <div className="item__subtitle">{c.treatment_note}</div>}
@@ -233,6 +239,7 @@ function Claims({ y, onChange }: { y: TaxYear; onChange: () => void }) {
           </li>
         ))}
       </List>
+      {seen?.doc_id && <ReceiptSheet id={seen.doc_id} name={seen.vendor || seen.description} onClose={() => setSeen(null)} onEdit={() => { setOpen(seen.id); setSeen(null); }} />}
     </Glass>
   );
 }
