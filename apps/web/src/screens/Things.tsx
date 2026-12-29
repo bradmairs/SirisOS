@@ -137,6 +137,7 @@ export function ThingsCard() {
                   <div className="item__subtitle">
                     {[t.room, t.bought ? `bought ${day(t.bought)}` : "", t.price != null ? `$${t.price.toFixed(2)}` : ""].filter(Boolean).join(" · ")}
                   </div>
+                  {t.fuel && <div className="item__subtitle tone-warning" style={{ whiteSpace: "normal" }}>Fuel doesn't belong here. Its receipt is in Life admin: remove this with the bin.</div>}
                   {t.receipt && <div className="item__subtitle">Receipt: {t.receipt.summary || t.receipt.title}</div>}
                   <div className={`item__subtitle${w.tone ? ` tone-${w.tone}` : ""}`}>{w.text}</div>
                   {(() => { const r = returnBy(t); return r ? <div className={`item__subtitle${r.tone ? ` tone-${r.tone}` : ""}`}>{r.text}</div> : null; })()}

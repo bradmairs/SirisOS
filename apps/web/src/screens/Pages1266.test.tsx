@@ -61,11 +61,11 @@ describe("the pages added in 12.66", () => {
         due: [], note_title: null, files: [], text: "" }),
       "/api/v1/car": () => jsonResponse({ ...carBody, fuel: { ...carBody.fuel, fills: [fill, { ...fill, id: "f2", where: "Typed Petrol", doc_id: undefined }] }, work: [work] }) });
     const user = show(<CarScreen />);
-    await user.click(await screen.findByRole("button", { name: /Corner Petrol/ }));
+    await user.click(await screen.findByRole("button", { name: /^Receipt for Corner Petrol/ }));
     const sheet = await screen.findByRole("dialog", { name: "Receipt: Corner Petrol" });
     expect(await within(sheet).findByText("The fuel docket")).toBeInTheDocument();
     await user.click(within(sheet).getByRole("button", { name: "Close" }));
-    await user.click(screen.getByRole("button", { name: /Sample Garage/ }));
+    await user.click(screen.getByRole("button", { name: /^Receipt for Sample Garage/ }));
     expect(await within(await screen.findByRole("dialog", { name: "Receipt: Sample Garage" })).findByText("The service invoice")).toBeInTheDocument();
     expect(screen.getByText(/Typed Petrol/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Typed Petrol/ })).toBeNull();

@@ -4,6 +4,8 @@
     POST   /api/v1/tax/claims            a claim (by hand, or from a receipt with `doc_id`)
     PUT    /api/v1/tax/claims/{id}       change one
     DELETE /api/v1/tax/claims/{id}
+    POST   /api/v1/tax/claims/{id}/to-car  a claim that's a cost of running the car, moved to the car log
+    POST   /api/v1/tax/twice             two entries that look like one purchase: `keep`, `other`, `same` (false: both count)
     POST   /api/v1/tax/not-tax/{doc_id}  a receipt from email that isn't a tax one (`on: false` puts it back)
     PUT    /api/v1/tax/years/{fy}        `wfh_hours`, `car_km`
     GET    /api/v1/tax/export?fy=        the year's claims as a CSV for your tax return or agent
@@ -49,7 +51,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, Respon
 from app.auth import require_user
 from app.hub import sirisai_api
 from app.hub.service import Hub, get_hub
-from app.tax import car, odometer, service
+from app.tax import car, odometer, service, twice
 
 router = APIRouter(prefix="/api/v1/tax", tags=["tax"], dependencies=[Depends(require_user)])
 
@@ -82,7 +84,19 @@ def _bad(exc: ValueError) -> HTTPException:
 
 @router.post("/claims")
 def add(body: dict[str, Any]) -> dict[str, Any]:
+    """A claim. Fuel from an emailed receipt goes in the car log instead (NEXT_VERSION), and so does another running
+    cost when `car` says which; `car: false` keeps it here (fuel for a hire car)."""
+    kind = body.get("car")
+    if kind is None and body.get("doc_id") and car.guess_kind(str(body.get("vendor") or ""), str(body.get("description") or "")) == "fuel":
+        kind = "fuel"
     try:
+        if kind:
+            if kind not in car.KINDS:
+                raise ValueError("Which cost of running the car.")
+            keep = {k: body.get(k) for k in ("date", "vendor", "description", "amount", "note", "doc_id")}
+            if keep["doc_id"] and keep["doc_id"] in car.doc_ids():
+                raise ValueError("It's in the car log already.")
+            return {**car.add_expense({**keep, "kind": kind, "has_receipt": bool(body.get("has_receipt") or body.get("doc_id"))}), "in": "car"}
         return service.add(body)
     except (ValueError, TypeError) as exc:
         raise _bad(ValueError(str(exc))) from None
@@ -104,6 +118,17 @@ def remove(claim_id: str = Path(max_length=40)) -> dict[str, bool]:
         service.remove(claim_id)
     except KeyError:
         raise HTTPException(status_code=404, detail="No such claim.") from None
+    return {"ok": True}
+
+
+@router.post("/claims/{claim_id}/to-car")
+def claim_to_car(claim_id: str = Path(max_length=40)) -> dict[str, Any]:
+    return _try(twice.to_car, claim_id)
+
+
+@router.post("/twice")
+def settle_twice(body: dict[str, Any]) -> dict[str, bool]:
+    _try(twice.settle, str(body.get("keep") or "")[:40], str(body.get("other") or "")[:40], body.get("same") is True)
     return {"ok": True}
 
 
@@ -146,6 +171,8 @@ async def car_year(fy: int | None = Query(None, ge=2000, le=2100), hub: Hub = De
     added = car.take_from_email(receipts)
     out = car.year(fy or service.current_fy())
     out["email_problem"], out["from_email_now"] = problem, added
+    found = twice.receipts_for(car.load()["expenses"], receipts)
+    out["expenses"] = [{**e, "receipt_like": found[e["id"]]} if e["id"] in found else e for e in out["expenses"]]
     return out
 
 

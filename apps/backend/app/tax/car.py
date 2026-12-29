@@ -180,6 +180,11 @@ def guess_kind(*texts: str) -> str | None:
     return None
 
 
+def kind_of_receipt(r: dict[str, Any]) -> str | None:
+    """What a kept receipt cost the car: by who it's from, or fuel when SirisAI read fuel on it (4.137.7)."""
+    return guess_kind(r.get("sender") or "", r.get("title") or "") or ("fuel" if r.get("fuel") is True else None)
+
+
 def _day(value: Any) -> str:
     text = str(value or "").strip()[:10]
     try:
@@ -490,7 +495,8 @@ def take_from_email(receipts: list[dict[str, Any]]) -> int:
     doc = load()
     have = {e.get("doc_id") for e in doc["expenses"] if e.get("doc_id")} | set(doc["not_car"])
     from app.tax import service as tax
-    claimed = {c.get("doc_id") for c in tax.load()["claims"] if c.get("doc_id")}   # already a Tax claim: left there
+    book = tax.load()
+    claimed = {c.get("doc_id") for c in book["claims"] if c.get("doc_id")}   # already a Tax claim: left there
     added = filled = 0
     unpriced = {e["doc_id"]: e for e in doc["expenses"] if e.get("doc_id") and e.get("source") == "auto" and e.get("amount") is None and "check" not in e}
     for r in receipts or []:
@@ -500,7 +506,9 @@ def take_from_email(receipts: list[dict[str, Any]]) -> int:
             filled += 1
         if not rid or rid in have or rid in claimed:
             continue
-        kind = guess_kind(r.get("sender", ""), r.get("title", ""))
+        kind = kind_of_receipt(r)
+        if rid in book["not_tax"] and not guess_kind(r.get("sender") or "", r.get("title") or ""):
+            continue   # put aside before SirisAI could say it was fuel
         day = str(r.get("added_at") or "")[:10]
         if not kind or not day:
             continue
@@ -544,7 +552,10 @@ def _readings(doc: dict[str, Any]) -> list[tuple[str, float]]:
     return sorted(out)
 
 
-def _figures(doc: dict[str, Any], fy: int) -> dict[str, Any]:
+def _figures(doc: dict[str, Any], fy: int, held: set[str] | None = None) -> dict[str, Any]:
+    if held is None:   # NEXT_VERSION: an entry that looks like one already counted isn't counted again (twice.py)
+        from app.tax import twice
+        held = twice.held()
     readings = _readings(doc)
     in_year = [km for d, km in readings if fy_of(d) == fy]
     before = [km for d, km in readings if fy_of(d) < fy]
@@ -566,7 +577,7 @@ def _figures(doc: dict[str, Any], fy: int) -> dict[str, Any]:
     pct = round(work_km / total_km * 100, 1) if total_km else 0.0
 
     expenses = sorted((e for e in doc["expenses"] if fy_of(e["date"]) == fy), key=lambda e: e["date"], reverse=True)
-    counted = [{"kind": e["kind"], "amount": e["amount"]} for e in expenses if e.get("amount")]
+    counted = [{"kind": e["kind"], "amount": e["amount"]} for e in expenses if e.get("amount") and e["id"] not in held]
     # Regular costs: those due so far count now; the rest to 30 June make the year's estimate.
     fy_start, fy_end, today = date(fy - 1, 7, 1), date(fy, 6, 30), _today()
     regular, to_come = [], 0.0
@@ -636,7 +647,7 @@ def _checks(f: dict[str, Any], fy: int, cents_km: float) -> list[dict[str, str]]
                                                 f"${f['year_estimate']:,.2f} for the year (a deduction of about ${f['deduction_by_june']:,.2f} at today's work use)."})
     if cents_km and f["spent"]:
         checks.append({"level": "warn", "text": "Tax claims also has work km at 88c a km. The logbook and cents per km methods are "
-                                                "alternatives for the same car: use one, and clear the other."})
+                                                "alternatives for the same car, so only the higher one is counted in your claims."})
     if f["work_km"] and not f["spent"]:
         checks.append({"level": "info", "text": "No car receipts yet this year: fuel, servicing, parts, rego and insurance from email "
                                                 "come in by themselves, or add them here."})
@@ -651,30 +662,34 @@ def _checks(f: dict[str, Any], fy: int, cents_km: float) -> list[dict[str, str]]
 def year(fy: int) -> dict[str, Any]:
     doc = load()
     from app.tax import service as tax
-    f = _figures(doc, fy)
+    from app.tax import twice
+    twins = twice.pairs()
+    held = {p["held"]["id"] for p in twins}
+    f = _figures(doc, fy, held)
     cents_km = float(tax.load()["years"].get(str(fy), {}).get("car_km") or 0)
     years = sorted({fy_of(t["date"]) for t in doc["trips"]} | {fy_of(e["date"]) for e in doc["expenses"]} | {fy_of(r["start"]) for r in doc["regular"]}
                    | {fy_of(r["date"]) for r in doc["readings"]} | {int(k) for k in doc["opening"]} | {fy, current_fy()}, reverse=True)
     history = []
     for y in years:
-        g = _figures(doc, y) if y != fy else f
+        g = _figures(doc, y, held) if y != fy else f
         if g["trips"] or g["spent"] or y == current_fy():
             history.append({k: g[k] for k in ("fy", "label", "total_km", "work_km", "private_km", "work_pct", "trips", "spent", "deduction", "tax_back")})
-    return {**f, "checks": _checks(f, fy, cents_km), "years": years, "history": history, "defaults": doc["defaults"],
+    return {**f, "checks": _checks(f, fy, cents_km and not tax.load()["years"].get(str(fy), {}).get("car_other")), "twice": [p for p in twins if fy in (fy_of(p["counted"]["date"]), fy_of(p["held"]["date"]))], "years": years, "history": history, "defaults": doc["defaults"],
             "kinds": [{"id": k, **v} for k, v in KINDS.items()], "opening_set": doc["opening"].get(str(fy)),
             "every": [{"id": k, "label": v} for k, v in EVERY.items()], "all_regular": doc["regular"],
             "readings": sorted((r for r in doc["readings"] if fy_of(r["date"]) == fy), key=lambda r: r["date"], reverse=True)}
 
 
-def deduction(fy: int) -> dict[str, Any]:
+def deduction(fy: int, held: set[str] | None = None) -> dict[str, Any]:
     """For Tax claims' total: the year's car deduction by the logbook method."""
-    f = _figures(load(), fy)
+    f = _figures(load(), fy, held)
     return {"work_pct": f["work_pct"], "spent": f["spent"], "deduction": f["deduction"], "work_km": f["work_km"], "total_km": f["total_km"],
             "tax_rate": f["tax_rate"], "tax_back": f["tax_back"]}
 
 
 def csv_rows(fy: int) -> list[list[Any]]:
     y = year(fy)
+    held = {p["held"]["id"] for p in y["twice"]}
     rows: list[list[Any]] = [[f"Car logbook {y['label']}"],
                              ["Odometer at start", f"{y['opening_km'] or 0:.0f}", "Latest", f"{y['latest_km'] or 0:.0f}"],
                              ["Total km", f"{y['total_km']:g}", "Work km", f"{y['work_km']:g}", "Work use %", f"{y['work_pct']:g}"],
@@ -685,7 +700,7 @@ def csv_rows(fy: int) -> list[list[Any]]:
     for e in sorted(y["expenses"], key=lambda e: e["date"]):
         amt = e.get("amount") or 0
         rows.append([e["date"], e.get("vendor", ""), e.get("description", ""), KINDS[e["kind"]]["label"], f"{amt:.2f}",
-                     f"{amt * y['work_pct'] / 100:.2f}", "yes" if e.get("has_receipt") else "no"])
+                     "not counted: looks like another entry" if e["id"] in held else f"{amt * y['work_pct'] / 100:.2f}", "yes" if e.get("has_receipt") else "no"])
     if y["regular"]:
         rows += [[], ["Regular costs"], ["Name", "Kind", "Each time", "How often", "Times so far", "So far", "Work share"]]
         for r in y["regular"]:

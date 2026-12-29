@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Car, Fuel, Settings2, Trash2, Wallet, Wrench } from "lucide-react";
+import { Car, Fuel, Receipt, Settings2, Trash2, Wallet, Wrench } from "lucide-react";
 import { useResource } from "../api/resource";
 import { car, type CarDue, type CarPage, type CarSettings, type CarWorkKind, type DueState } from "../api/pages";
 import { renewals } from "../api/renewals";
@@ -92,10 +92,16 @@ function useSave(onChange: () => void) {
 
 type Seen = { id: number; name: string };
 
-/** A row's words: a button that opens its receipt when it has one, plain text when it doesn't (12.102.5). */
-function RowText({ doc, name, open, children }: { doc?: number; name: string; open: (s: Seen) => void; children: ReactNode }) {
+/** A row's words: with a Receipt button when it has one (tapping the words opens it too), plain text when it doesn't. */
+function RowText({ doc, name, on, open, children }: { doc?: number; name: string; on: string; open: (s: Seen) => void; children: ReactNode }) {
   if (!doc) return <span className="item__text">{children}</span>;
-  return <button type="button" className="item__text item__open" aria-haspopup="dialog" onClick={() => open({ id: doc, name })}>{children}</button>;
+  const see = () => open({ id: doc, name });
+  return (
+    <span className="item__text">
+      <button type="button" className="item__open" style={{ display: "block" }} aria-haspopup="dialog" onClick={see}>{children}</button>
+      <button type="button" className="chip chip--button" style={{ marginTop: 6 }} aria-label={`Receipt for ${name}, ${on}`} onClick={see}><Receipt size={13} aria-hidden="true" /> Receipt</button>
+    </span>
+  );
 }
 
 function FuelCard({ c, onChange }: { c: CarPage; onChange: () => void }) {
@@ -135,8 +141,8 @@ function FuelCard({ c, onChange }: { c: CarPage; onChange: () => void }) {
       <List className="items items--wrap">
         {fills.map((x) => (
           <li key={x.id} className="item">
-            <RowText doc={x.doc_id} name={x.where || "Fuel"} open={setSeen}><span className="item__title">{x.litres} L{x.amount != null ? ` · $${x.amount.toFixed(2)}` : ""}</span>
-              <span className="item__subtitle">{day(x.date)} · {x.where}{x.price ? ` · $${x.price.toFixed(2)}/L` : ""}{x.km ? ` · ${km(x.km)}` : ""}{x.full ? "" : " · not full"}{x.doc_id ? " · see receipt" : ""}</span></RowText>
+            <RowText doc={x.doc_id} name={x.where || "Fuel"} on={day(x.date)} open={setSeen}><span className="item__title" style={{ display: "block" }}>{x.litres} L{x.amount != null ? ` · $${x.amount.toFixed(2)}` : ""}</span>
+              <span className="item__subtitle">{day(x.date)} · {x.where}{x.price ? ` · $${x.price.toFixed(2)}/L` : ""}{x.km ? ` · ${km(x.km)}` : ""}{x.full ? "" : " · not full"}</span></RowText>
             {x.per_100 != null && <span>{x.per_100} L/100</span>}
             <button type="button" className="icon-link" aria-label={`Remove the fill-up on ${day(x.date)}`} onClick={() => { setGone((g) => [...g, x.id]); undoable({ text: "Removed the fill-up", run: async () => { await car.removeFill(x.id); onChange(); }, restore: () => setGone((g) => g.filter((i) => i !== x.id)) }); }}><Trash2 size={16} aria-hidden="true" /></button>
           </li>
@@ -181,8 +187,8 @@ function Work({ c, onChange }: { c: CarPage; onChange: () => void }) {
       <List className="items items--wrap">
         {c.work.filter((w) => !gone.includes(w.id)).map((w) => (
           <li key={w.id} className="item">
-            <RowText doc={w.doc_id} name={w.where || w.label} open={setSeen}><span className="item__title">{w.label}{w.what ? `: ${w.what}` : ""}</span>
-              <span className="item__subtitle">{[day(w.date), w.km ? km(w.km) : "", w.where, w.doc_id ? "see receipt" : ""].filter(Boolean).join(" · ")}</span></RowText>
+            <RowText doc={w.doc_id} name={w.where || w.label} on={day(w.date)} open={setSeen}><span className="item__title" style={{ display: "block" }}>{w.label}{w.what ? `: ${w.what}` : ""}</span>
+              <span className="item__subtitle">{[day(w.date), w.km ? km(w.km) : "", w.where].filter(Boolean).join(" · ")}</span></RowText>
             {w.amount != null && <span>{dollars(w.amount)}</span>}
             <button type="button" className="icon-link" aria-label={`Remove ${w.label} on ${day(w.date)}`} onClick={() => { setGone((g) => [...g, w.id]); undoable({ text: `Removed ${w.label.toLowerCase()}`, run: async () => { await car.removeWork(w.id); onChange(); }, restore: () => setGone((g) => g.filter((i) => i !== w.id)) }); }}><Trash2 size={16} aria-hidden="true" /></button>
           </li>

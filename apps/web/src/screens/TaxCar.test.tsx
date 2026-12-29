@@ -41,6 +41,9 @@ describe("SirisOS 12.33.0: the car logbook", () => {
     expect(screen.getByLabelText("Likely tax back")).toHaveTextContent("$64.31");  // 12.34.1: the deduction at 32%
     expect(screen.getByRole("button", { name: /Marginal tax rate 32%/ })).toBeInTheDocument();
     expect(screen.getByText("No price")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /^Receipt for / })).toHaveLength(2);   // a button on every row with one
+    await user.click(screen.getByRole("button", { name: /^Receipt for Ampol/ }));
+    await user.click(within(await screen.findByRole("dialog", { name: "Receipt: Ampol" })).getByRole("button", { name: "Close" }));
     await user.click(screen.getByText("Supercheap Auto"));   // tap a receipt to see it, then its details
     await user.click(within(await screen.findByRole("dialog", { name: "Receipt: Supercheap Auto" })).getByRole("button", { name: "Edit details" }));
     expect(screen.getByRole("form", { name: "Change the car receipt" })).toBeInTheDocument();

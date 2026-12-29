@@ -1214,11 +1214,13 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `POST /api/v1/tax/car/trips/import` |  |
 | `DELETE /api/v1/tax/car/trips/{trip_id}` |  |
 | `PUT /api/v1/tax/car/trips/{trip_id}` |  |
-| `POST /api/v1/tax/claims` |  |
+| `POST /api/v1/tax/claims` | A claim. Fuel from an emailed receipt goes in the car log instead (NEXT_VERSION), and so does another running cost when `car` says which; `car: false` keeps it here (fuel for a hire car). |
 | `DELETE /api/v1/tax/claims/{claim_id}` |  |
 | `PUT /api/v1/tax/claims/{claim_id}` |  |
+| `POST /api/v1/tax/claims/{claim_id}/to-car` |  |
 | `GET /api/v1/tax/export` |  |
 | `POST /api/v1/tax/not-tax/{doc_id}` |  |
+| `POST /api/v1/tax/twice` |  |
 | `PUT /api/v1/tax/years/{fy}` |  |
 
 ### `/api/v1/terminal`

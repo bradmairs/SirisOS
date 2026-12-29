@@ -159,7 +159,9 @@ def rego(today: date) -> dict[str, Any] | None:
 
 def costs(book: dict[str, Any], today: date) -> dict[str, Any]:
     """What it cost each calendar year, and over the last 12 months, by kind, with cents a km."""
-    paid = [(e["date"], e["kind"], float(e["amount"])) for e in book["expenses"] if e.get("amount")]
+    from app.tax import twice
+    held = twice.held()
+    paid = [(e["date"], e["kind"], float(e["amount"])) for e in book["expenses"] if e.get("amount") and e["id"] not in held]
     first = min([p[0] for p in paid] + [r["start"] for r in book["regular"]], default=today.isoformat())
     for r in book["regular"]:
         paid += [(d.isoformat(), r["kind"], float(r["amount"])) for d in logbook.occurrences(r, date.fromisoformat(r["start"]), today)]

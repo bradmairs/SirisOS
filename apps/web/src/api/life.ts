@@ -109,6 +109,8 @@ export interface Thing {
   receipt?: { title: string; sender: string; summary: string } | null; warranty_days_left?: number; under_warranty?: boolean;
   /** SirisAI 5.94: the last day it can go back (from the receipt, or set by hand). */
   return_until?: string | null; return_days_left?: number;
+  /** SirisAI 4.137.7: it's fuel, which belongs with your receipts, not here. */
+  fuel?: boolean;
 }
 export interface Person {
   id: number; name: string; relation: string; birthday: string | null; anniversary: string | null; notes: string; last_contact: string | null;
