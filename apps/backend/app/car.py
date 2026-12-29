@@ -75,7 +75,7 @@ def km_a_day(readings: list[tuple[str, float]], today: date) -> float | None:
 # -- fuel ------------------------------------------------------------------------------------------------
 
 def _receipt(expense: dict[str, Any] | None) -> dict[str, Any]:
-    """The kept receipt behind a fill-up or a service, so its row can open it (NEXT_VERSION). Only when there is one."""
+    """The kept receipt behind a fill-up or a service, so its row can open it (12.102.5). Only when there is one."""
     return {"doc_id": expense["doc_id"]} if expense and expense.get("doc_id") else {}
 
 

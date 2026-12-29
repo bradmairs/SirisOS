@@ -92,7 +92,7 @@ function useSave(onChange: () => void) {
 
 type Seen = { id: number; name: string };
 
-/** A row's words: a button that opens its receipt when it has one, plain text when it doesn't (NEXT_VERSION). */
+/** A row's words: a button that opens its receipt when it has one, plain text when it doesn't (12.102.5). */
 function RowText({ doc, name, open, children }: { doc?: number; name: string; open: (s: Seen) => void; children: ReactNode }) {
   if (!doc) return <span className="item__text">{children}</span>;
   return <button type="button" className="item__text item__open" aria-haspopup="dialog" onClick={() => open({ id: doc, name })}>{children}</button>;
