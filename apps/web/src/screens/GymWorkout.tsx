@@ -166,9 +166,11 @@ export function GymWorkoutScreen() {
   /** The rest after ticking a set (8.6): the exercise's between sets, or the longer one between exercises once it's
    * (or its superset's) last set is done; none once everything is. `entries` is the workout with the set ticked. */
   const restAfter = (entries: Session["entries"], ei: number): number => {
-    if (!lastInGroup(ei)) return 0;
     if (entries.every((e) => e.sets.every((x) => x.done))) return 0;
     const grp = entries[ei].group;
+    // A superset's warm-ups go one exercise at a time, so there's a rest before the next of its own sets.
+    const warming = !!grp && warmedUpLast(entries[ei]) && nextUp(entries, ei) === ei;
+    if (!warming && !lastInGroup(ei)) return 0;
     const mine = entries.filter((e, i) => i === ei || (grp && e.group === grp));
     return mine.every((e) => e.sets.every((x) => x.done)) ? restBetween : restFor(entries[ei].exercise);
   };
@@ -574,18 +576,33 @@ export function firstUndone(entries: Session["entries"]): number {
   return i < 0 ? 0 : i;
 }
 
+/** Whether an exercise's last ticked set was a warm-up. */
+export function warmedUpLast(entry: Session["entries"][number]): boolean {
+  return entry.sets.filter((x) => x.done).at(-1)?.type === "warmup";
+}
+
+/** The exercise of a superset to go to after a set of `ei`: its warm-ups first, one exercise at a time, then back and
+ * forth from the top (NEXT_VERSION: warm-ups went back and forth with the other's working sets). As in SETSTRA 0.111.2. */
+export function supersetNext(entries: Session["entries"], ei: number, members: number[]): number | null {
+  const at = members.indexOf(ei);
+  const toDo = (i: number) => entries[i].sets.find((x) => !x.done);
+  const warmed = warmedUpLast(entries[ei]);
+  const started = members.some((i) => entries[i].sets.some((x) => x.done && x.type !== "warmup"));
+  const warm = members.map((_, k) => members[(at + k) % members.length]).find((i) => (!started || (i === ei && warmed)) && toDo(i)?.type === "warmup");
+  if (warm != null) return warm;
+  if (warmed) return started && toDo(ei) ? ei : members.find((i) => toDo(i)) ?? null;
+  return members.map((_, k) => members[(at + k + 1) % members.length]).find((i) => toDo(i)) ?? null;
+}
+
 /** Where One at a time goes after a set's ticked (11.7). In a superset it's the group's next exercise with a set to do
- * (you go back and forth); once an exercise (or its whole superset) is done, the next one that isn't, wrapping round to
+ * (you go back and forth), after its warm-ups; once an exercise (or its whole superset) is done, the next one that isn't, wrapping round to
  * any skipped earlier. Otherwise it stays put. */
 export function nextUp(entries: Session["entries"], ei: number): number {
   const grp = entries[ei]?.group;
   if (grp) {
     const members = entries.map((e, i) => (e.group === grp ? i : -1)).filter((i) => i >= 0);
-    const at = members.indexOf(ei);
-    for (let k = 1; k <= members.length; k++) {
-      const i = members[(at + k) % members.length];
-      if (!allDone(entries[i])) return i;
-    }
+    const i = supersetNext(entries, ei, members);
+    if (i != null) return i;
   } else if (!allDone(entries[ei])) {
     return ei;
   }

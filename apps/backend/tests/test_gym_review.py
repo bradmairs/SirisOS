@@ -170,6 +170,27 @@ def test_a_stall_is_recent_not_against_a_best_from_years_ago():
     assert coach._stalled(store.GymDoc(sessions=flat), date(2027, 6, 1)) == [], "a lift you've stopped doing isn't stalled"
 
 
+def test_a_lighter_week_isnt_suggested_again_for_the_stall_it_was_for():
+    from datetime import date
+
+    from app.gym import coach
+
+    def bench(day: str, weight: float = 100, **extra) -> store.Session:
+        s = imported(day, 3, weight=weight, reps=5)
+        s.id = f"s{day}"
+        return s.model_copy(update=extra)
+
+    flat = [bench(f"2026-10-{d:02d}") for d in range(1, 10)]
+    lighter = [bench("2026-10-12", 90, deload=True)]
+    assert coach._stalled(store.GymDoc(sessions=flat + lighter), date(2026, 10, 14)) == []
+    since = [bench(f"2026-10-{d}") for d in (19, 21, 23)]
+    assert coach._stalled(store.GymDoc(sessions=flat + lighter + since[:2]), date(2026, 10, 22)) == []
+    assert coach._stalled(store.GymDoc(sessions=flat + lighter + since), date(2026, 10, 24)) == ["Bench Press"]
+    rested = store.GymDoc(sessions=flat)
+    rested.settings.deload_until = "2026-10-16"
+    assert coach._stalled(rested, date(2026, 10, 18)) == [], "rested instead of training lighter"
+
+
 def test_a_merge_can_be_undone_and_the_pair_isnt_suggested_again(client):
     a, b = mine("Seated Tricep Press"), mine("Seated Triceps Press")
     both = imported("2026-01-01", 3, exercise=b.id)

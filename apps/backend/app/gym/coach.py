@@ -62,13 +62,17 @@ def muscles(doc: GymDoc, today: date) -> list[dict[str, Any]]:
 
 def _stalled(doc: GymDoc, today: date) -> list[str]:
     """Main lifts you're still doing whose last three sessions didn't beat the six before (7.0).
-    Not the all-time best: a best from years ago would call every lift stalled for good."""
+    Not the all-time best: a best from years ago would call every lift stalled for good. After a lighter week, only once
+    there are three workouts since (NEXT_VERSION): the stall it was for still counted, so another was suggested the day after."""
+    lighter = {s.id for s in doc.sessions if s.deload}
+    rested = max([service.day_of(s.started_at) for s in counted(doc) if s.deload]
+                 + [d for d in [doc.settings.deload_until] if d and d < today.isoformat()], default="")
     names = service.exercises(doc)
     since = (today - timedelta(days=STALL_RECENT_DAYS)).isoformat()
     out = []
     for ex in MAIN_LIFTS:
-        rows = [r for r in service.history(doc, ex) if r["e1rm"]]
-        if len(rows) < 4 or rows[-1]["date"] < since:
+        rows = [r for r in service.history(doc, ex) if r["e1rm"] and r["session"] not in lighter]
+        if len(rows) < 4 or rows[-1]["date"] < since or rows[-3]["date"] <= rested:
             continue
         best_before = max(r["e1rm"] for r in rows[-9:-3])
         if max(r["e1rm"] for r in rows[-3:]) <= best_before:
