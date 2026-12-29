@@ -112,7 +112,7 @@ export function TodayView({ g, onChange }: { g: Gym; onChange: () => void }) {
       {!g.sick?.length && g.readiness?.band && g.readiness.band !== "Steady" && (
         <p className={`gym-ready gym-ready--${g.readiness.band.toLowerCase()}`} role="status">
           {g.readiness.band === "Recover" ? <BatteryLow size={14} aria-hidden="true" /> : <Activity size={14} aria-hidden="true" />}
-          {g.readiness.band === "Recover" ? ` Readiness ${g.readiness.score ?? ""}: today's plan is a set lighter and 5% easier.` : ` Readiness ${g.readiness.score ?? ""}: you're primed, a good day to push.`}
+          {g.readiness.band === "Recover" ? ` Readiness ${g.readiness.score ?? ""}${g.readiness.without_sleep ? " (without last night's sleep)" : ""}: today's plan is a set lighter and 5% easier.` : ` Readiness ${g.readiness.score ?? ""}${g.readiness.without_sleep ? " (without last night's sleep)" : ""}: you're primed, a good day to push.`}
         </p>
       )}
       <WaitingForSirisAICard waiting={g.ai_waiting} onChange={onChange} />

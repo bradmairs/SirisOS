@@ -125,6 +125,11 @@ async def _health(hub: Hub) -> dict[str, Any]:
     return saved
 
 
+def _ready(r: dict[str, Any] | None) -> dict[str, Any] | None:
+    """What SirisGym shows of a morning's readiness, and whether it's without last night's sleep (NEXT_VERSION)."""
+    return {"score": r.get("score"), "band": r.get("band"), **({"without_sleep": True} if r.get("without_sleep") else {})} if r else None
+
+
 async def _read_health(hub: Hub) -> dict[str, Any]:
     """Today's readiness, the last few mornings and the latest weight, from SirisAI (6.8); nothing when it can't be reached."""
     from app.health import service as health
@@ -205,7 +210,7 @@ async def overview(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
         "deload": coach.deload(doc, today, _low(h)),
         "niggles": [n.model_dump() for n in coach.active_niggles(doc)],
         "note_actions": notes.open_actions(doc),  # 11.14: what session notes asked for
-        "readiness": {k: (h.get("readiness") or {}).get(k) for k in ("score", "band")} if h.get("readiness") else None,
+        "readiness": _ready(h.get("readiness")),
         "sick": h.get("sick"),  # 12.12: likely getting sick: a rest day is suggested
         "recent_max": service.recent_max(doc, today),  # 8.7: the typo check while logging
         "recovery": coach.recovery(doc, datetime.now(timezone.utc)),
@@ -762,7 +767,7 @@ async def plan(routine: str, day: int | None = Query(default=None, ge=0, le=13),
     if h.get("sick") and not note:  # 12.12
         note = f"You may be getting sick ({', '.join(h['sick'])}): a rest day is best. If you train, it's a set fewer and 5% lighter."
     return {"routine": r.id, "day": i, "title": f"{r.name}: {d.name}", "gym": doc.settings.gym(gym).id, "exercises": out, "deload": deloading, "mode": mode, "mode_note": note,
-            "readiness": {"score": (h.get("readiness") or {}).get("score"), "band": band} if band else None, "sick": h.get("sick")}
+            "readiness": _ready(h.get("readiness")) if band else None, "sick": h.get("sick")}
 
 
 @router.get("/warmups")
@@ -1217,7 +1222,7 @@ async def morning(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
     if not plan or not active:
         return {"plan": None}
     return {"plan": plan, "routine": active.id, "day": service.next_day(doc, active.id, today), "gym": doc.settings.current_gym,
-            "shortcut": doc.settings.shortcut_start, "readiness": {k: (readiness or {}).get(k) for k in ("score", "band")} if readiness else None}
+            "shortcut": doc.settings.shortcut_start, "readiness": _ready(readiness)}
 
 
 @router.delete("/sessions/{session_id}")

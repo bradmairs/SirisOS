@@ -18,7 +18,7 @@ w.url = URL.split("/api/")[0];
 const line = (text, size = 13, color = "#e6edf7") => { const t = w.addText(text); t.font = Font.systemFont(size); t.textColor = new Color(color); t.lineLimit = 1; return t; };
 line("SirisOS", 11, "#6fd3ff");
 if (g.rest) { const t = w.addDate(new Date(g.rest.until)); t.applyTimerStyle(); t.font = Font.boldSystemFont(22); t.textColor = new Color("#6fd3ff"); if (g.rest.next) line(g.rest.next, 11, "#9fb0c8"); }
-if (g.readiness && g.readiness.score != null) line(\`Readiness \${g.readiness.score}\`, 15);
+if (g.readiness && g.readiness.score != null) line(\`Readiness \${g.readiness.score}\${g.readiness.without_sleep ? " (no sleep)" : ""}\`, 15);
 if (g.event) line(\`\${g.event.start.slice(11, 16)} \${g.event.title}\`);
 if (g.tasks) line(g.tasks.next ? \`\${g.tasks.count} to do · \${g.tasks.next}\` : "Nothing due today");
 if (g.gym && !g.gym.trained_today) line(\`Gym: \${g.gym.next}\`);

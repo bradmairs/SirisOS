@@ -188,7 +188,7 @@ async def night(hub: Any, local: datetime) -> list[dict[str, Any]]:
         return []
     ready = h.get("readiness") or {}
     score = ready.get("score")
-    body = f"Readiness {score:g}{', ' + str(ready['band']).lower() if ready.get('band') else ''}. " if score is not None else ""
+    body = f"Readiness {score:g}{', ' + str(ready['band']).lower() if ready.get('band') else ''}{health.without_sleep(ready)}. " if score is not None else ""
     return [_message(key, "nudges", f"You slept {_hours(float(last['hours']))}", (body + str(ready.get("advice") or "")).strip()[:300], "/health?view=sleep", until=local.replace(hour=14, minute=0))]
 
 

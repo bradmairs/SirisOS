@@ -71,7 +71,7 @@ export async function runStartShortcut(shortcut?: string): Promise<void> {
 export function gymSummary(g: Gym): string {
   const lines = [`${g.total_sessions} workouts logged, a ${g.streak_weeks}-week streak.`,
     `This week: ${g.week.sessions} workouts, ${Math.round(g.week.volume)} kg volume.`];
-  if (g.readiness?.band) lines.push(`Readiness today: ${g.readiness.band}${g.readiness.score != null ? ` (${g.readiness.score})` : ""}.`);
+  if (g.readiness?.band) lines.push(`Readiness today: ${g.readiness.band}${g.readiness.score != null ? ` (${g.readiness.score})` : ""}${g.readiness.without_sleep ? ", without last night's sleep" : ""}.`);
   const under = (g.muscles ?? []).filter((m) => m.status === "under").map((m) => m.muscle);
   if (under.length) lines.push(`Under the weekly set target: ${under.join(", ")}.`);
   if (g.deload?.active) lines.push(`On a deload week until ${g.deload.until}.`);

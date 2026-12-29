@@ -37,6 +37,11 @@ async def overview(hub: Hub, on: date | None = None) -> dict[str, Any]:
     return body
 
 
+def without_sleep(ready: dict[str, Any] | None) -> str:
+    """", without last night's sleep" after a score SirisAI worked out that way (NEXT_VERSION); "" for any other."""
+    return ", without last night's sleep" if (ready or {}).get("without_sleep") else ""
+
+
 async def readiness(hub: Hub, on: date | None = None) -> dict[str, Any] | None:
     return (await overview(hub)).get("readiness")
 

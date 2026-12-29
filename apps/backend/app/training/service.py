@@ -134,7 +134,9 @@ def recovery(days: list[dict[str, Any]], today: date, ready: dict[str, Any] | No
         by_score = "rest" if ready["score"] < 30 else "easy" if ready["band"] == "Recover" else "good"
         if order.index(by_score) > order.index(level):
             level = by_score
-            notes.append(f"Readiness {ready['score']}: {ready['summary']}")
+            from app.health import service as health
+
+            notes.append(f"Readiness {ready['score']}{health.without_sleep(ready)}: {ready['summary']}")
     # Energy already spent today (6.1): a session still to come shouldn't be a hard one on an empty tank.
     if energy and energy.get("now") is not None and energy["now"] < 25 and level == "good":
         level = "easy"
