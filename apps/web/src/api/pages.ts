@@ -27,10 +27,12 @@ export const costs = {
 
 export type DueState = "fine" | "soon" | "overdue" | "unknown";
 export interface CarDue { kind: "service" | "rotate" | "tyres"; label: string; last: string | null; last_km: number | null; on: string | null; at_km: number | null; km_left: number | null; days_left: number | null; state: DueState }
-export interface CarFill { id: string; date: string; amount: number | null; where: string; litres: number | null; km: number | null; full: boolean; per_100: number | null; price: number | null }
+export interface CarFill { id: string; date: string; amount: number | null; where: string; litres: number | null; km: number | null; full: boolean; per_100: number | null; price: number | null;
+  /** NEXT_VERSION: its kept receipt, when it has one. */
+  doc_id?: number }
 export interface CarSpan { total: number; km: number; cents_km: number | null; by_kind: { kind: string; label: string; amount: number }[] }
 export type CarWorkKind = "service" | "tyres" | "rotate" | "brakes" | "battery" | "repair" | "other";
-export interface CarWork { id: string; date: string; km: number | null; kind: CarWorkKind; label: string; what: string; where: string; amount: number | null }
+export interface CarWork { id: string; date: string; km: number | null; kind: CarWorkKind; label: string; what: string; where: string; amount: number | null; doc_id?: number }
 export interface CarSettings { name: string; service_km: number; service_months: number; rotate_km: number; tyre_km: number }
 export interface CarPage {
   today: string; settings: CarSettings; odometer: { km: number; date: string } | null; km_a_year: number | null; due: CarDue[];

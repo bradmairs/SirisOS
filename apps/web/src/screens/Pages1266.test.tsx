@@ -54,6 +54,23 @@ describe("the pages added in 12.66", () => {
     expect(within(form).getByLabelText("Litres")).toHaveValue("40.5");
   });
 
+  it("opens the receipt behind a fill-up or a service, and leaves one without a receipt as text", async () => {
+    const fill = { id: "f1", date: "2026-12-17", amount: 65.2, where: "Corner Petrol", litres: 36.2, km: null, full: true, per_100: null, price: 1.8, doc_id: 7 };
+    const work = { id: "w1", date: "2026-11-02", km: null, kind: "service", label: "Service", what: "", where: "Sample Garage", amount: 300, doc_id: 8 };
+    mockFetch({ "/api/v1/life/documents/": (url: string) => jsonResponse({ id: 7, added_at: "2026-12-17", filename: "", title: "Receipt", kind: "receipt", sender: "", summary: url.endsWith("7") ? "The fuel docket" : "The service invoice",
+        due: [], note_title: null, files: [], text: "" }),
+      "/api/v1/car": () => jsonResponse({ ...carBody, fuel: { ...carBody.fuel, fills: [fill, { ...fill, id: "f2", where: "Typed Petrol", doc_id: undefined }] }, work: [work] }) });
+    const user = show(<CarScreen />);
+    await user.click(await screen.findByRole("button", { name: /Corner Petrol/ }));
+    const sheet = await screen.findByRole("dialog", { name: "Receipt: Corner Petrol" });
+    expect(await within(sheet).findByText("The fuel docket")).toBeInTheDocument();
+    await user.click(within(sheet).getByRole("button", { name: "Close" }));
+    await user.click(screen.getByRole("button", { name: /Sample Garage/ }));
+    expect(await within(await screen.findByRole("dialog", { name: "Receipt: Sample Garage" })).findByText("The service invoice")).toBeInTheDocument();
+    expect(screen.getByText(/Typed Petrol/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Typed Petrol/ })).toBeNull();
+  });
+
   it("shows the year with only what there is, and saves it to Siris", async () => {
     const blank = { health: null, training: null, money: null, walks: null, goals: null, work: null, habits: null, trips: null, home: null };
     const calls = mockFetch({ "/api/v1/year-review/2026/save": () => jsonResponse({ saved_as: "2026 in Review", saved_at: "2026-12-21T10:00" }),

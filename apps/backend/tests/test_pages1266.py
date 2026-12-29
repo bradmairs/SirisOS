@@ -93,6 +93,18 @@ def test_fuel_use_is_full_tank_to_full_tank_and_goes_in_the_logbook(client):
     assert [r["km"] for r in logbook.load()["readings"]] == [10000] and len(logbook.load()["expenses"]) == 2
 
 
+def test_a_fill_up_or_service_says_when_it_has_a_receipt(client):
+    fill = client.post("/api/v1/car/fills", json={"amount": 80, "date": "2026-10-01", "litres": 40}).json()
+    work = client.post("/api/v1/car/work", json={"date": "2026-10-02", "kind": "service", "amount": 300})
+    assert work.status_code == 200
+    page = client.get("/api/v1/car").json()
+    assert "doc_id" not in page["fuel"]["fills"][0] and "doc_id" not in page["work"][0]
+    logbook.change_expense(fill["id"], {"doc_id": 7})
+    logbook.change_expense(next(e["id"] for e in logbook.load()["expenses"] if e["id"] != fill["id"]), {"doc_id": 8})
+    page = client.get("/api/v1/car").json()
+    assert page["fuel"]["fills"][0]["doc_id"] == 7 and page["work"][0]["doc_id"] == 8 and page["work"][0]["amount"] == 300
+
+
 def test_the_next_service_is_whichever_comes_first(client):
     w = client.post("/api/v1/car/work", json={"date": "2026-06-24", "kind": "service", "km": 20000, "amount": 400}).json()
     logbook.add_reading({"date": "2026-12-21", "km": 34500})

@@ -74,9 +74,14 @@ def km_a_day(readings: list[tuple[str, float]], today: date) -> float | None:
 
 # -- fuel ------------------------------------------------------------------------------------------------
 
+def _receipt(expense: dict[str, Any] | None) -> dict[str, Any]:
+    """The kept receipt behind a fill-up or a service, so its row can open it (NEXT_VERSION). Only when there is one."""
+    return {"doc_id": expense["doc_id"]} if expense and expense.get("doc_id") else {}
+
+
 def fuel(doc: dict[str, Any], expenses: list[dict[str, Any]]) -> dict[str, Any]:
     fills = [{"id": e["id"], "date": e["date"], "amount": e.get("amount"), "where": e.get("vendor") or e.get("description") or "",
-              **{k: doc["fills"][e["id"]].get(k) for k in ("litres", "km", "full")}}
+              **{k: doc["fills"][e["id"]].get(k) for k in ("litres", "km", "full")}, **_receipt(e)}
              for e in expenses if e["id"] in doc["fills"]]
     fills.sort(key=lambda f: (f["date"], f["km"] or 0))
     start: dict[str, Any] | None = None
@@ -181,12 +186,12 @@ def overview(today: date) -> dict[str, Any]:
     doc, book = load(), logbook.load()
     readings = [r for r in logbook._readings(book) if r[0] <= today.isoformat()]  # noqa: SLF001
     latest = max(readings, key=lambda r: r[1], default=None)
-    amounts = {e["id"]: e.get("amount") for e in book["expenses"]}
+    paid = {e["id"]: e for e in book["expenses"]}
     rate = km_a_day(readings, today)
     return {"today": today.isoformat(), "settings": doc["settings"], "odometer": {"km": latest[1], "date": latest[0]} if latest else None,
             "km_a_year": round(rate * 365) if rate else None, "due": due(doc, readings, today), "rego": rego(today),
             "fuel": fuel(doc, book["expenses"]), "costs": costs(book, today),
-            "work": [{**w, "label": WORK.get(w["kind"], w["kind"]), "amount": amounts.get(w.get("expense") or "")}
+            "work": [{**w, "label": WORK.get(w["kind"], w["kind"]), "amount": paid.get(w.get("expense") or "", {}).get("amount"), **_receipt(paid.get(w.get("expense") or ""))}
                      for w in sorted(doc["work"], key=lambda w: w["date"], reverse=True)],
             "kinds": [{"id": k, "label": v} for k, v in WORK.items()]}
 

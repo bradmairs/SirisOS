@@ -72,6 +72,11 @@ const taxReceipt = { id: 1, added_at: "2026-12-17T00:00:00", filename: "Fuel", t
 
 /** `card` is the accessible name of the part to picture (or `menu`); `now` a date to pretend it is; `api` answers instead of the usual sample data. */
 const SHOTS = [
+  { name: "car-fuel-receipts", at: "/car", card: "Fuel", api: { "/api/v1/car": { today: "2026-12-21", settings: { name: "", service_km: 15000, service_months: 12, rotate_km: 10000, tyre_km: 45000 },
+    odometer: { km: 34500, date: "2026-12-20" }, km_a_year: 14000, due: [], rego: null, work: [], kinds: [], costs: { last_12: { total: 900, km: 12000, cents_km: 7.5, by_kind: [] }, years: [] },
+    fuel: { per_100: 7.4, recent_per_100: 7.2, tanks: 6, price: 1.8, fills: [
+      { id: "f1", date: "2026-12-17", amount: 65.2, where: "Corner Street Petroleum and Convenience", litres: 36.24, km: 34400, full: true, per_100: 7.1, price: 1.8, doc_id: 1 },
+      { id: "f2", date: "2026-12-03", amount: 71.4, where: "Harbour Fuel", litres: 40.1, km: 33890, full: true, per_100: 7.3, price: 1.78 }] } } } },
   { name: "receipts-with-prices", at: "/tax", card: "Receipts to sort", api: { "/api/v1/tax": taxYear } },
   { name: "receipt-opened", at: "/tax", card: /^Receipt:/, api: { "/api/v1/tax": taxYear, "/api/v1/life/documents/1": taxReceipt },
     before: async (page) => { await page.getByRole("button", { name: /Corner Street Petroleum.*65/ }).first().click(); await page.waitForTimeout(700); } },
