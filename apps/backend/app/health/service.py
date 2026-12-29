@@ -38,7 +38,7 @@ async def overview(hub: Hub, on: date | None = None) -> dict[str, Any]:
 
 
 def without_sleep(ready: dict[str, Any] | None) -> str:
-    """", without last night's sleep" after a score SirisAI worked out that way (NEXT_VERSION); "" for any other."""
+    """", without last night's sleep" after a score SirisAI worked out that way (12.102.3); "" for any other."""
     return ", without last night's sleep" if (ready or {}).get("without_sleep") else ""
 
 

@@ -126,7 +126,7 @@ async def _health(hub: Hub) -> dict[str, Any]:
 
 
 def _ready(r: dict[str, Any] | None) -> dict[str, Any] | None:
-    """What SirisGym shows of a morning's readiness, and whether it's without last night's sleep (NEXT_VERSION)."""
+    """What SirisGym shows of a morning's readiness, and whether it's without last night's sleep (12.102.3)."""
     return {"score": r.get("score"), "band": r.get("band"), **({"without_sleep": True} if r.get("without_sleep") else {})} if r else None
 
 

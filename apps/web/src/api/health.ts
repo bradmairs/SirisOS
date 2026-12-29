@@ -12,7 +12,7 @@ export interface Readiness {
   /** 5.9 (SirisAI 3.62): kept as it was this morning, so the day's HRV, a workout or a nap don't move it. */
   locked?: boolean;
   locked_at?: string;
-  /** NEXT_VERSION (SirisAI 4.137.5): only on a score worked out without last night's sleep, with why. `waiting`: the night may still come in. */
+  /** 12.102.3 (SirisAI 4.137.5): only on a score worked out without last night's sleep, with why. `waiting`: the night may still come in. */
   without_sleep?: { label: string; text: string; waiting: boolean } | null;
 }
 /** The day's energy (5.9, SirisAI 3.62): a Body Battery that starts from readiness at waking. */

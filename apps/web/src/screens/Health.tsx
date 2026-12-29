@@ -49,7 +49,7 @@ export function ReadinessRing({ r, size = 132 }: { r: Readiness; size?: number }
   );
 }
 
-/** NEXT_VERSION: a score worked out without last night's sleep says so, and why. Nothing for any other score. */
+/** 12.102.3: a score worked out without last night's sleep says so, and why. Nothing for any other score. */
 export function WithoutSleep({ r }: { r: Pick<Readiness, "without_sleep"> }) {
   const w = r.without_sleep;
   if (!w) return null;
