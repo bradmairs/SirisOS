@@ -1,3 +1,4 @@
+import { SirisStar } from "../components/SirisStar";
 import { List } from "../components/List";
 import { memo, useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { keep, unreachable } from "../api/outbox";
@@ -530,7 +531,7 @@ export function Assistant() {
       <header className="page-head">
         <div>
           <p className="page-head__eyebrow">Assistant</p>
-          <h1 className="page-head__title">SirisAI</h1>
+          <h1 className="page-head__title siris__name"><SirisStar size={30} aria-hidden="true" /> SirisAI</h1>
         </div>
         <div className="row">
           <Glass as="button" shape="pill" interactive className="button button--icon" onClick={openHistory} aria-label="Conversation history">

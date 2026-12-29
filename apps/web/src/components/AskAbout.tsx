@@ -1,6 +1,7 @@
+import { SirisStar } from "./SirisStar";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Sparkles, X } from "lucide-react";
+import { X } from "lucide-react";
 import { handOff, pageContext } from "../api/pageContext";
 import { NAV } from "./Sidebar";
 import { Glass } from "./Glass";
@@ -36,11 +37,11 @@ export function AskAbout({ variant }: { variant: "sidebar" | "topbar" }) {
       {variant === "sidebar" ? (
         // 8.5: in the sidebar on desktop, not floating over the cards.
         <button type="button" className="sidebar__search" onClick={() => setOpen(true)} aria-label={`Ask Siris about ${title}`}>
-          <Sparkles size={16} aria-hidden="true" /><span>Ask about this page</span>
+          <SirisStar size={16} aria-hidden="true" /><span>Ask about this page</span>
         </button>
       ) : (
         <button type="button" className="icon-link topbar__ask" onClick={() => setOpen(true)} aria-label={`Ask Siris about ${title}`}>
-          <Sparkles size={19} aria-hidden="true" />
+          <SirisStar size={19} aria-hidden="true" />
         </button>
       )}
       {open && (
@@ -48,7 +49,7 @@ export function AskAbout({ variant }: { variant: "sidebar" | "topbar" }) {
           <div className="ask-about__scrim" onClick={() => setOpen(false)} />
           <Glass as="form" className="ask-about__card" onSubmit={(e: React.FormEvent) => { e.preventDefault(); ask(); }}>
             <div className="row" style={{ justifyContent: "space-between" }}>
-              <strong><Sparkles size={15} aria-hidden="true" /> Ask about {title}</strong>
+              <strong><SirisStar size={15} aria-hidden="true" /> Ask about {title}</strong>
               <button type="button" className="icon-link" onClick={() => setOpen(false)} aria-label="Close"><X size={18} aria-hidden="true" /></button>
             </div>
             <input ref={input} className="field" placeholder={ctx ? "What should I focus on here?" : `A question about ${title}`} aria-label="Your question"

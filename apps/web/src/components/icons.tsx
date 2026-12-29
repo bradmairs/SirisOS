@@ -1,3 +1,4 @@
+import { SirisStar } from "./SirisStar";
 import {
   AppWindow,
   Archive,
@@ -11,13 +12,12 @@ import {
   FolderKanban,
   GraduationCap,
   Server,
-  Sparkles,
   Users,
   type LucideIcon,
 } from "lucide-react";
 
 const ICONS: Record<string, LucideIcon> = {
-  sparkles: Sparkles,
+  sparkles: SirisStar,
   brain: Brain,
   kanban: FolderKanban,
   "clipboard-check": ClipboardCheck,

@@ -1,6 +1,6 @@
+import { SirisStar } from "../components/SirisStar";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Sparkles } from "lucide-react";
 import { goals } from "../api/goals";
 import { refreshResource, useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
@@ -16,7 +16,7 @@ export function GoalsPromptCard() {
   const ahead = !review && !!p.ahead;
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0, marginTop: 14 }} aria-label={review ? `Review your ${p.year} goals` : `Set your ${p.year} goals`}>
-      <header className="widget__head"><Sparkles aria-hidden="true" /><span>From SirisAI</span></header>
+      <header className="widget__head"><SirisStar aria-hidden="true" /><span>From SirisAI</span></header>
       <p style={{ margin: 0, fontSize: 16 }}><strong>{review ? `Time to review your ${p.year} goals` : `Time to set your ${p.year} goals`}</strong></p>
       <p className="muted" style={{ margin: 0, fontSize: 14 }}>
         {review

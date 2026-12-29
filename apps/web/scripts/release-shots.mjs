@@ -70,7 +70,7 @@ const taxReceipt = { id: 1, added_at: "2026-12-17T00:00:00", filename: "Fuel", t
   summary: "Corner Street Petroleum and Convenience, 17 Dec 2026, $65.20", total: 65.2, total_from: "summary", no_total: null,
   text: "CORNER STREET PETROLEUM\nTAX INVOICE  17/12/2026\n\nUnleaded 91   36.24 L @ 179.9\n\nTotal (inc GST)   $65.20\nGST               $5.93" };
 
-/** `card` is the accessible name of the part to picture (or `menu`); `now` a date to pretend it is; `api` answers instead of the usual sample data. */
+/** `card` is the accessible name of the part to picture (or `menu`, or `screen` for the whole phone screen); `now` a date to pretend it is; `api` answers instead of the usual sample data. */
 const twicePair = { same_receipt: false, counted: { id: "car_1", where: "car", date: "2026-12-16", vendor: "Harbour Fuel", description: "36.2 L", amount: 65.2, doc_id: 1 },
   held: { id: "tx_1", where: "claims", date: "2026-12-17", vendor: "Harbour Fuel", description: "Petrol", amount: 65.2, doc_id: null } };
 const carLogYear = { fy: 2027, label: "2026-27", total_km: 1000, work_km: 400, private_km: 600, work_pct: 40, trips: 2, spent: 136.6, deduction: 54.64, years: [2027], twice: [twicePair],
@@ -78,6 +78,8 @@ const carLogYear = { fy: 2027, label: "2026-27", total_km: 1000, work_km: 400, p
     { id: "car_1", date: "2026-12-16", vendor: "Harbour Fuel", description: "36.2 L", kind: "fuel", amount: 65.2, doc_id: 1, has_receipt: true, source: "photo", check: true },
     { id: "car_2", date: "2026-12-03", vendor: "Corner Street Petroleum and Convenience", description: "Fuel", kind: "fuel", amount: 71.4, doc_id: 2, has_receipt: true, source: "auto" }] };
 const SHOTS = [
+  // the whole phone screen, as it's a new look for all of it
+  { name: "home-core-glass", at: "/", screen: true, now: "2026-12-29T09:10:00", api: { "/api/v1/attention": { items: [], counts: { open: 0, urgent: 0 } }, "/api/v1/inapp": { items: [] } } },
   { name: "car-log-receipt-buttons", at: "/tax/car", card: "Car receipts", api: { "/api/v1/tax/car": carLogYear } },
   { name: "counted-once", at: "/tax/car", card: "Might be in twice", api: { "/api/v1/tax/car": carLogYear } },
   { name: "car-fuel-receipts", at: "/car", card: "Fuel", api: { "/api/v1/car": { today: "2026-12-21", settings: { name: "", service_km: 15000, service_months: 12, rotate_km: 10000, tyre_km: 45000 },
@@ -222,6 +224,13 @@ try {
     await page.goto(`http://localhost:${PORT}${shot.at}`);
     await page.waitForTimeout(1500);
     await shot.before?.(page);
+    if (shot.screen) {
+      await page.addStyleTag({ content: ".inapp { display: none !important }" });
+      await page.screenshot({ path: `${OUT}/${shot.name}.jpg`, type: "jpeg", quality: 82 });
+      console.log(`${shot.name}.jpg`);
+      await ctx.close();
+      continue;
+    }
     const card = shot.menu ? page.locator(".sidebar") : page.getByRole("region", { name: shot.card }).or(page.getByRole("dialog", { name: shot.card })).first();
     await card.scrollIntoViewIfNeeded({ timeout: 8000 });
     await page.waitForTimeout(800);

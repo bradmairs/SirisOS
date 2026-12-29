@@ -1,8 +1,9 @@
+import { SirisStar } from "../components/SirisStar";
 import { List } from "../components/List";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { BadgeCheck, BookOpen, CalendarClock, CircleHelp, Gamepad2, HandCoins, History, Link2, MessageCircleQuestion, Moon, Plane,
-  Popcorn, Scale, Sparkles, Undo2, Zap } from "lucide-react";
+  Popcorn, Scale, Undo2, Zap } from "lucide-react";
 import { refreshResource, useResource } from "../api/resource";
 import { plan } from "../api/assist";
 import { ago } from "../api/jobs";
@@ -413,7 +414,7 @@ export function DoneForYouScreen() {
       {d && !d.sirisai && <p className="muted">SirisAI's part isn't here: it couldn't be reached, or it's older than 4.38.</p>}
       {d && d.learned.length > 0 && (
         <Glass as="section" className="widget smart-card" style={card} aria-label="Fixes SirisAI has learned">
-          <header className="widget__head"><Sparkles aria-hidden="true" /><span>Fixes SirisAI has learned</span></header>
+          <header className="widget__head"><SirisStar aria-hidden="true" /><span>Fixes SirisAI has learned</span></header>
           <List className="items">{d.learned.map((l) => (
             <li key={l.target} className="item"><span className="item__text"><span className="item__title">{l.target}</span>
               <span className="item__subtitle">{l.how}{l.fixes_this_week ? ` · ${l.fixes_this_week} this week` : ""}</span></span></li>))}</List>

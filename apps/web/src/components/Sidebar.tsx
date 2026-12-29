@@ -1,3 +1,4 @@
+import { SirisStar } from "./SirisStar";
 import { Fragment, useEffect } from "react";
 import { useRemoved } from "./FeatureTracker";
 import { useResource } from "../api/resource";
@@ -5,7 +6,7 @@ import { usage as homeUsage, type Usage } from "../api/assist";
 import { SECTIONS, sectionFor, sectionHref } from "./Sections";
 import { AskAbout } from "./AskAbout";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Activity, ArrowUpRight, Award, Brain, CalendarClock, CalendarRange, ChartColumn, Dumbbell, FileText, FolderKanban, Package, Wallet, Footprints, HeartPulse, House, HousePlug, PenLine, Inbox, LayoutGrid, ListTodo, LogOut, MoonStar, Ruler, Search, ShieldCheck, Sparkles, SquareTerminal, Sunrise, X, BriefcaseBusiness, Network, Plane, UtensilsCrossed, CalendarHeart, CloudOff, ReceiptText, Mountain, Timer, History, HandHelping, Gift, HardHat, Gauge, PlugZap, Car, BookOpenCheck, Leaf, Settings } from "lucide-react";
+import { Activity, ArrowUpRight, Award, Brain, CalendarClock, CalendarRange, ChartColumn, Dumbbell, FileText, FolderKanban, Package, Wallet, Footprints, HeartPulse, House, HousePlug, PenLine, Inbox, LayoutGrid, ListTodo, LogOut, MoonStar, Ruler, Search, ShieldCheck, SquareTerminal, Sunrise, X, BriefcaseBusiness, Network, Plane, UtensilsCrossed, CalendarHeart, CloudOff, ReceiptText, Mountain, Timer, History, HandHelping, Gift, HardHat, Gauge, PlugZap, Car, BookOpenCheck, Leaf, Settings } from "lucide-react";
 import { inNativeApp, openAppSettings } from "../api/nativeApp";
 import { openOffline } from "./SyncBar";
 import { InboxBadge } from "./Inbox";
@@ -42,7 +43,7 @@ export const NAV: { to: string; label: string; Icon: typeof House; end: boolean;
   { to: "/shoes", label: "Shoes", Icon: Footprints, end: false, dock: false },
   { to: "/timeline", label: "Timeline", Icon: History, end: false, dock: false },
   { to: "/trails", label: "SirisTrail", Icon: Mountain, end: false, dock: false },
-  { to: "/assistant", label: "SirisAI", Icon: Sparkles, end: false },
+  { to: "/assistant", label: "SirisAI", Icon: SirisStar, end: false },
   { to: "/brain", label: "Siris", Icon: Brain, end: false },
   { to: "/links", label: "Links", Icon: LayoutGrid, end: false },
   { to: "/work", label: "Work", Icon: BriefcaseBusiness, end: false, dock: false },

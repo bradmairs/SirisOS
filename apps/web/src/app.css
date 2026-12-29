@@ -357,7 +357,6 @@ html, body { overflow-x: clip; }
 .brief-footnote { margin: 12px 6px 0; font-size: 13px; }
 .brief-done { display: flex; justify-content: center; margin-top: 28px; }
 .brief-done .button { height: 52px; padding: 0 30px; font-size: 16px; }
-@media (max-width: 480px) { .brief-entry span { display: none; } .brief-entry { width: 36px; padding: 0; } }
 
 /* ------------------------------------------------------- search everything (ADR 109) */
 .topbar__search { width: 38px; height: 38px; color: var(--ink-2); }
@@ -573,16 +572,14 @@ html, body { overflow-x: clip; }
 .sidebar__home:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 
 /* Siris App Suite on phones: one swipeable row near the top of Home. */
-.app-suite .section-title { margin-top: 20px; }
+.app-suite { margin-top: 14px; }
 .app-grid.app-grid--strip {
-  display: flex; gap: 14px; overflow-x: auto; overscroll-behavior-x: contain;
+  display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain;
   scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter);
-  margin: 0 calc(-1 * var(--gutter)); padding: 4px var(--gutter) 10px; scrollbar-width: none;
+  margin: 0 calc(-1 * var(--gutter)); padding: 4px var(--gutter) 14px; scrollbar-width: none;
 }
 .app-grid--strip::-webkit-scrollbar { display: none; }
-.app-grid--strip .app-tile { flex: 0 0 68px; scroll-snap-align: start; }
-.app-grid--strip .app-icon { width: 56px; height: 56px; border-radius: 16px; }
-.app-grid--strip .app-tile__name { font-size: 11px; max-width: 72px; }
+.app-grid--strip .app-tile { flex: 1 0 56px; scroll-snap-align: start; }
 
 /* Customise Home sheet */
 .sheet__head { margin-bottom: 4px; }

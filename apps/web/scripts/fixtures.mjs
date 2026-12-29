@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 export const PICTURE = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAkADADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDGooorgPrQooooAKKKKALvkRf3f1NHkRf3f1NS0VFzxPa1P5n95F5EX939TR5EX939TUtFFw9rU/mf3kXkRf3f1NHkRf3f1NS0UXD2tT+Z/eFFFFBmFFFFABRRRQB//9k=";
 const health = JSON.parse(readFileSync("src/screens/__health_fixture.json", "utf8"));
-const hud = { system: { cpu_percent: 7, memory: { percent_used: 41, used_gb: 13.1, total_gb: 32 }, disk: { "/": { percent_used: 63, used_gb: 590, total_gb: 937 } }, temperatures_celsius: {} } };
+const hud = { weather: { temperature_c: 21.6, humidity_percent: 48, wind_speed_kmh: 12, precipitation_mm: 0, conditions: "partly cloudy" }, system: { cpu_percent: 7, memory: { percent_used: 41, used_gb: 13.1, total_gb: 32 }, disk: { "/": { percent_used: 63, used_gb: 590, total_gb: 937 } }, temperatures_celsius: {} } };
 const LONG = "https://web.push.apple.com/QGZ2Yd0ab1cdEfGhIjKlMnOpQrStUvWxYz0123456789abcdefghijklmnopqrstuvwxyz0123456789";
 const attention = { items: [
   { id: "1", source: "containers", kind: "suggestion", title: "22 container updates: sonarr, radarr, prowlarr, jellyfin, homeassistant, caddy and 16 more", body: LONG, severity: "info", actions: [{ id: "update", label: "Update all", style: "primary" }], created_at: "2026-10-31T05:00:00Z", updated_at: "2026-10-31T05:00:00Z", app: "sirisai", origin: "sirisai", url: null, link: null },
@@ -317,10 +317,13 @@ export const FIXTURES = [
     ...["Late caffeine", "Little daylight", "Nap", "Hard day", "Enough water", "Alcohol", "Late meal", "Late screen time", "Late workout", "Stressed", "Feeling sick", "Travel", "Low mood"]
       .map((label, i) => ({ key: `t${i}`, label, on: i < 3 || i === 11, source: i < 4 ? "apple_health" : null, front: i < 10, auto: i < 6 }))],
     suggest: { key: "steps_10k", label: "10,000 steps", auto: true }, removed: [{ key: "wind_down", label: "Wound down first", on: "2027-01-02" }] }],
-  ["/api/v1/health/today", { readiness: health.readiness, energy: health.energy, strain: health.strain ?? { today: 8.4, target: [10, 14], status: "under", advice: "", max_hr: 190, workouts: [], week: [] } }],
+  ["/api/v1/health/today", { sleep: { date: new Date().toLocaleDateString("en-CA"), hours: 7.9 }, readiness: health.readiness, energy: health.energy, strain: health.strain ?? { today: 8.4, target: [10, 14], status: "under", advice: "", max_hr: 190, workouts: [], week: [] } }],
   ["/api/v1/health", health],
   ["/api/v1/assistant/hud", hud],
   ["/api/v1/attention", attention],
-  ["/api/v1/hub/apps", { apps: [] }],
+  ["/api/v1/hub/apps", { apps: [["sirisai", "SirisAI", "sparkles"], ["second-brain", "Siris", "brain"], ["archive", "Engineering Archive", "archive"], ["sirisdrone", "SirisDrone", "drone"], ["sirislearn", "SirisLearn", "graduation-cap"]]
+    .map(([id, name, icon]) => ({ id, name, icon, category: "life", description: "", launch_url: `https://${id}.example`, launch_only: true, configured: true, status: { state: "ok", detail: "", latency_ms: 12, version: null, checked_at: "" }, widget: null })) }],
+  // the core's readouts on Home
+  ["/api/v1/power", { available: true, configured: true, house_watts: 840, solar_watts: null, power: [], meters: [], today_kwh: 6.4, method: "house power", covers: { whole_house: true, devices: 3 }, by_device: [], always_on: null }],
   ["/api/v1/brief/status", { show: false }],
 ];

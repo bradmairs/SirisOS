@@ -1,7 +1,8 @@
+import { SirisStar } from "../components/SirisStar";
 import { List } from "../components/List";
 import { useEffect, useState, type FormEvent } from "react";
 import { keep, unreachable } from "../api/outbox";
-import { AlarmClock, BrainCircuit, Briefcase, Check, CheckCircle2, Circle, CloudUpload, FolderKanban, House, ListChecks, ListTodo, Plus, Repeat2, Sparkles, Trash2 } from "lucide-react";
+import { AlarmClock, BrainCircuit, Briefcase, Check, CheckCircle2, Circle, CloudUpload, FolderKanban, House, ListChecks, ListTodo, Plus, Repeat2, Trash2 } from "lucide-react";
 import { useResource } from "../api/resource";
 import { dueLabel, GROUP_LABEL, homeLists, tasks, type HomeList, type HomeListItem, type HomeLists, type TaskGroup, type TaskItem, type TaskList } from "../api/tasks";
 import { FINISHED, projects as projectsApi } from "../api/projects";
@@ -14,7 +15,7 @@ import { RemindersCard } from "./RemindersCard";
 import { RepeatsCard, SlippingCard, WhatChanged } from "./SmartCards";
 
 const ORDER: TaskGroup[] = ["overdue", "today", "week", "later", "someday"];
-const SOURCE_ICON = { sirisos: ListTodo, siris: BrainCircuit, reminder: Sparkles } as const;
+const SOURCE_ICON = { sirisos: ListTodo, siris: BrainCircuit, reminder: SirisStar } as const;
 const SOURCE_LABEL = { sirisos: "Task", siris: "Siris", reminder: "SirisAI reminder" } as const;
 
 export function useTasks(all = false) {

@@ -33,3 +33,10 @@ remove SirisOS from the home screen and add it again from Safari.
 The concepts that led here (eight directions, eight S treatments, and six
 lightning takes, of which "Faceted bolt" was chosen) are on the canvas
 *SirisOS logo concepts* in Claude.
+
+## The Siris star: SirisAI's mark
+
+SirisAI has its own mark since NEXT_VERSION: a four-point star in two halves, light (white to ice blue) and dark (mid to
+deep blue). It's `apps/web/src/components/SirisStar.tsx`, and takes a lucide icon's props. Use it wherever an icon means
+SirisAI itself: the menu, the bottom bar, the Ask bar, its app icon. Sparkles that mean something else (a scene, a
+suggestion) stay sparkles. Its colours are the `--star-1` to `--star-3` tokens in `glass/liquid.css`, deeper in light mode.
