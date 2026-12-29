@@ -57,8 +57,24 @@ const noSleep = { ...usual, getting_sick: null, readiness: { ...usual.readiness,
   contributors: usual.readiness.contributors.filter((c) => !/sleep/.test(c.key)),
   without_sleep: { label: "Without last night's sleep", waiting: false, text: "No sleep was recorded last night, so readiness is worked out without it. HRV and resting heart rate are from the day before." } } };
 
+/** Tax with receipts to sort: a long shop name, one with no total, and one for something sent back. */
+const taxYear = { fy: 2027, label: "2026-27", start: "2026-07-01", end: "2027-06-30", work_total: 0, total: 0, missing_receipts: [], checks: [], by_category: [], years: [2027],
+  wfh: { hours: 0, rate: 0.7, claimable: 0 }, car: { km: 0, rate: 0.88, cap: 5000, claimable: 0 }, email_problem: null, categories: [{ id: "equipment", label: "Tools and equipment", hint: "" }],
+  claims: [{ id: "c1", date: "2026-11-02", vendor: "The Very Long Named Tool Company", description: "Laser measure", category: "equipment", amount: 249, work_pct: 80, reimbursed: false, has_receipt: true,
+    doc_id: 9, source: "email", claimable: 199.2, treatment: "deduct", treatment_note: "", work: true }],
+  to_sort: [{ doc_id: 1, date: "2026-12-17", vendor: "Corner Street Petroleum and Convenience", description: "Fuel", amount: 65.2, category: "equipment" },
+    { doc_id: 2, date: "2026-12-16", vendor: "Harbour Hardware", description: "Drill bits", amount: 27.47, category: "equipment" },
+    { doc_id: 3, date: "2026-12-14", vendor: "Parcel Shop", description: "Return request received", amount: null, no_amount: "returned", category: "equipment" },
+    { doc_id: 4, date: "2026-12-10", vendor: "Paper and Pens", description: "Order confirmed", amount: null, no_amount: "not_found", category: "equipment" }] };
+const taxReceipt = { id: 1, added_at: "2026-12-17T00:00:00", filename: "Fuel", title: "Fuel", kind: "receipt", sender: "Corner Street Petroleum and Convenience", due: [], note_title: null, files: [],
+  summary: "Corner Street Petroleum and Convenience, 17 Dec 2026, $65.20", total: 65.2, total_from: "summary", no_total: null,
+  text: "CORNER STREET PETROLEUM\nTAX INVOICE  17/12/2026\n\nUnleaded 91   36.24 L @ 179.9\n\nTotal (inc GST)   $65.20\nGST               $5.93" };
+
 /** `card` is the accessible name of the part to picture (or `menu`); `now` a date to pretend it is; `api` answers instead of the usual sample data. */
 const SHOTS = [
+  { name: "receipts-with-prices", at: "/tax", card: "Receipts to sort", api: { "/api/v1/tax": taxYear } },
+  { name: "receipt-opened", at: "/tax", card: /^Receipt:/, api: { "/api/v1/tax": taxYear, "/api/v1/life/documents/1": taxReceipt },
+    before: async (page) => { await page.getByRole("button", { name: /Corner Street Petroleum.*65/ }).first().click(); await page.waitForTimeout(700); } },
   { name: "readiness-without-sleep", at: "/health", card: "Readiness today", api: { "/api/v1/health": noSleep } },
   { name: "habits-unticked", at: "/health?view=habits", card: "Habits", api: { "/api/v1/mind/habits": { habits: [["h1", "Meditate", 6, 12, 73, 4], ["h2", "Read 20 pages", 2, 9, 63, 3]].map(([id, name, streak, best, rate, gap]) => ({
     id, name, created: "2026-10-01", streak, best, rate, today: false, month: Array.from({ length: 30 }, (_, i) => ({ date: new Date(Date.UTC(2026, 9, 14 + i)).toISOString().slice(0, 10), done: i < 29 && (i > 28 - streak || i % gap !== 1) && i !== 28 - streak })) })) } } },

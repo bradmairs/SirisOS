@@ -20,7 +20,7 @@ export function ReceiptView({ id, onRemoved }: { id: number; onRemoved?: () => v
     let live = true;
     const made: string[] = [];
     (async () => {
-      const d = await life.document(id);
+      const d = await life.document(id).catch((e) => { throw (e as { status?: number })?.status === 404 ? new Error("This receipt isn't kept any more: it was removed, so there's nothing to open.") : e; });
       if (!live) return;
       setDoc(d);
       for (const name of d.files ?? []) {
@@ -43,7 +43,8 @@ export function ReceiptView({ id, onRemoved }: { id: number; onRemoved?: () => v
   const others = files.filter((f) => f !== main && f !== email);
   return (
     <div className="stack" style={{ gap: 8 }}>
-      <p style={{ margin: 0 }}>{doc.summary}</p>
+      <p style={{ margin: 0 }}>{doc.summary}{doc.total_from === "receipt" && doc.total != null ? ` · $${doc.total.toFixed(2)}, read from the receipt` : ""}</p>
+      {doc.no_total && <p className="muted" style={{ margin: 0, fontSize: 14 }}>{doc.no_total === "returned" ? "This one is about a return or refund, so there's no price." : "No total could be found in this receipt."}</p>}
       {!main && (doc.files ?? []).length > 0 && <div className="skeleton" style={{ height: 200 }} aria-busy="true" />}
       {main && <Shown file={main} title={`Receipt: ${doc.title}`} />}
       {((doc.files ?? []).length > 0 || doc.text) && (

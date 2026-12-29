@@ -8,6 +8,7 @@ import { useResource } from "../api/resource";
 import { life, type Bill, type Doc, type FromEmail, type Trip } from "../api/life";
 import { Glass } from "../components/Glass";
 import { categoryOf, LatestThenGrouped } from "../components/Grouped";
+import { Priced, noPrice } from "../components/Priced";
 import { ReceiptView } from "./ReceiptView";
 import { AddReceipt } from "../components/AddReceipt";
 import { ReturnsCard } from "../components/ReturnsCard";
@@ -152,6 +153,8 @@ function DownloadReceipts({ q, count }: { q: string; count: number }) {
 
 /** Receipts kept from email (SirisOS 8.1, SirisAI 5.31), each with the email and attachments as they came.
  * Bills and subscriptions looks ahead at what's due; this looks back at what you bought. */
+const dollars = (n: number) => `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
 export function ReceiptsCard() {
   const { data } = useResource("life:email", () => life.email(), { staleMs: 60_000 });
   const [q, setQ] = useState("");
@@ -206,8 +209,9 @@ export function ReceiptsCard() {
               <div className="row-with-delete">
                 <button type="button" className="item item--button" aria-expanded={open === d.id} onClick={() => setOpen(open === d.id ? null : d.id)}>
                   <span className="item__text">
-                    <div className="item__title">{d.title}</div>
-                    <div className="item__subtitle">{d.summary || d.sender}</div>
+                    {d.total === undefined ? <div className="item__title">{d.title}</div>
+                      : <Priced name={d.title} price={d.total != null ? dollars(d.total) : noPrice(d.no_total)} quiet={d.total == null} />}
+                    <div className="item__subtitle">{(d.total_from === "summary" ? d.summary.replace(/, ?\$[\d,.]+$/, "") : d.summary) || d.sender}</div>
                   </span>
                 </button>
                 <RowDelete name={d.title} what={`Deleted the receipt ${d.title} (it stays in your email)`} run={async () => { await life.deleteDocument(d.id); await list.reload(true); }}

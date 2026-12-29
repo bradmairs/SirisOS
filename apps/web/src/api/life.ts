@@ -10,6 +10,8 @@ export interface Doc {
   files?: string[];
   /** Which file is the receipt itself: the invoice PDF, a photo, or the email (SirisAI 5.41). */
   receipt_file?: string | null;
+  /** What a receipt came to, from its summary or read in the receipt itself, or why there's none (SirisAI 4.137.6). */
+  total?: number | null; total_from?: "summary" | "receipt" | null; no_total?: "returned" | "not_found" | null;
 }
 /** 12.53: what adding a receipt did: the receipt kept, the things added, how many were in Things already. */
 export interface AddedReceipt extends Doc {
