@@ -41,6 +41,22 @@ describe("SirisGym 11.7: where One at a time goes next", () => {
   });
 });
 
+describe("a superset's warm-ups", () => {
+  it("go one exercise at a time, then the working sets go back and forth from the top", () => {
+    const warm = () => ({ ...set(40), type: "warmup" as const });
+    const entries = [{ exercise: "a", group: "A", sets: [warm(), warm(), set(80), set(80)] }, { exercise: "b", group: "A", sets: [warm(), set(60), set(60)] }] as Session["entries"];
+    const order: string[] = [];
+    let at = 0;
+    for (let n = 0; n < 7; n++) {
+      const i = entries[at].sets.findIndex((x) => !x.done);
+      order.push(`${entries[at].exercise}${i + 1}`);
+      entries[at].sets[i].done = true;
+      at = nextUp(entries, at);
+    }
+    expect(order).toEqual(["a1", "a2", "b1", "a3", "b2", "a4", "b3"]);
+  });
+});
+
 describe("SirisGym 11.7: One at a time", () => {
   it("switches view, shows one exercise as a page, moves between them, and moves on by itself when one's done", async () => {
     signIn();

@@ -34,6 +34,7 @@ RATE_EVERY_DAYS = 14
 STALL_SESSIONS = 3
 STALL_MIN_SESSIONS = 6
 BREAKER_WEEKS = 3
+BACK_DAYS = 42  # NEXT_VERSION: how long after a breaker ends its lift's workouts still say how it went
 MOST_BREAKERS = 3
 LEGS = {"quads", "hamstrings", "glutes"}
 PUSH = {"chest", "shoulders", "triceps"}
@@ -81,7 +82,8 @@ def rep_records(doc: GymDoc, exercise: str) -> dict[str, float]:
 # -- plateau breaker -------------------------------------------------------------------------------------------------------
 
 def _stalled(doc: GymDoc, exercise: str) -> dict[str, Any] | None:
-    rows = [r for r in service.history(doc, exercise) if r["e1rm"]]
+    lighter = {s.id for s in doc.sessions if s.deload}  # NEXT_VERSION: a lighter week isn't a stall
+    rows = [r for r in service.history(doc, exercise) if r["e1rm"] and r["session"] not in lighter]
     if len(rows) < STALL_MIN_SESSIONS:
         return None
     before = max(r["e1rm"] for r in rows[:-STALL_SESSIONS])
@@ -111,7 +113,12 @@ def _changes(doc: GymDoc, exercise: str, reps: str) -> list[dict[str, Any]]:
     for p in doc.plateaus:
         if p.get("outcome") == "worked":
             worked[p["change"]["kind"]] += 1
-    return sorted(out, key=lambda c: -worked[c["kind"]])
+    # NEXT_VERSION: what didn't move this lift goes last, the one tried longest ago first. "Next time, something else" offered the
+    # same one again. As in SETSTRA 0.111.2.
+    failed: dict[str, str] = {}
+    for p in sorted((p for p in doc.plateaus if p["exercise"] == exercise and p.get("status") == "done"), key=lambda p: p["start"]):
+        failed[p["change"]["kind"]] = p["start"] if p.get("outcome") == "didn't" else ""
+    return sorted(out, key=lambda c: (failed.get(c["kind"], ""), -worked[c["kind"]]))
 
 
 def drop_extra(doc: GymDoc) -> int:
@@ -131,9 +138,46 @@ def drop_extra(doc: GymDoc) -> int:
     return dropped
 
 
+def _settle(doc: GymDoc, today: date) -> None:
+    """How each breaker whose weeks are over went. A lift isn't done while a variation is in its place (NEXT_VERSION: that was
+    always "it didn't move it"), so that one's judged by STALL_SESSIONS workouts back on the lift; the rest need one in those
+    weeks. One with nothing to go by has no outcome, and is looked at again as workouts come in; so is one kept from before
+    as "didn't" with no workout at all."""
+    for p in doc.plateaus:
+        again = p.get("status") == "done" and p.get("outcome") != "worked" and p.get("result") is None
+        if p["until"] >= today.isoformat() or not (p.get("status") == "trying" or again):
+            continue
+        last = (date.fromisoformat(p["until"]) + timedelta(days=BACK_DAYS)).isoformat()
+        rows = [r["e1rm"] for r in service.history(doc, p["exercise"]) if r["e1rm"] and p["start"] <= r["date"] <= last]
+        best = max(rows, default=0)
+        p["status"], p["outcome"] = "done", None
+        if best > p["base"]:
+            p["outcome"] = "worked"
+        elif len(rows) >= (STALL_SESSIONS if p["change"]["kind"] == "variation" else 1):
+            p["outcome"] = "didn't"
+        p["result"] = round(best, 1) if p["outcome"] else None
+
+
+def _waiting(p: dict[str, Any], today: date) -> bool:
+    """A variation that's over, waiting for workouts back on the lift to say how it went."""
+    return (p.get("status") == "done" and p.get("outcome") is None and p["change"]["kind"] == "variation"
+            and date.fromisoformat(p["until"]) + timedelta(days=BACK_DAYS) >= today)
+
+
+def _how(p: dict[str, Any]) -> str:
+    if p.get("outcome") == "worked":
+        return f"it worked, from {p['base']:g} to {p['result']:g}."
+    if p.get("outcome") == "didn't":
+        return "it didn't move it. Next time, something else."
+    if p["change"]["kind"] == "variation":
+        return "that's done. Your next workouts of it show whether it helped."
+    return "you didn't do it in those weeks, so there's nothing to go by."
+
+
 def plateaus(doc: GymDoc, today: date) -> dict[str, Any]:
     """Stalled lifts in the active routine with the change to try, what's being tried, and how finished ones went."""
     drop_extra(doc)
+    _settle(doc, today)
     active = next((r for r in doc.routines if r.active), None)
     names = service.exercises(doc)
     trying = {p["exercise"]: p for p in doc.plateaus if p.get("status") == "trying" and p["exercise"] in names}
@@ -147,7 +191,8 @@ def plateaus(doc: GymDoc, today: date) -> dict[str, Any]:
                 if pe.exercise in seen or pe.exercise in trying:
                     continue
                 seen.add(pe.exercise)
-                if any(p["exercise"] == pe.exercise and p.get("status") == "declined" and p.get("until", "") >= today.isoformat() for p in doc.plateaus):
+                if any(p["exercise"] == pe.exercise and (_waiting(p, today) or p.get("status") == "declined" and p.get("until", "") >= today.isoformat())
+                       for p in doc.plateaus):
                     continue
                 st = _stalled(doc, pe.exercise)
                 if st:
@@ -161,16 +206,9 @@ def plateaus(doc: GymDoc, today: date) -> dict[str, Any]:
                 break
     finished = []
     for p in doc.plateaus:
-        if p.get("status") == "trying" and p["until"] < today.isoformat():
-            rows = [r for r in service.history(doc, p["exercise"]) if r["e1rm"] and r["date"] >= p["start"]]
-            best = max((r["e1rm"] for r in rows), default=None)
-            p["status"] = "done"
-            p["outcome"] = "worked" if best and best > p["base"] else "didn't"
-            p["result"] = round(best, 1) if best else None
         if p.get("status") == "done" and p["exercise"] in names and p.get("until", "") >= (today - timedelta(days=14)).isoformat():
             name = names[p["exercise"]].get("name", p["exercise"])
-            finished.append({**p, "text": f"{p['change']['text'].capitalize()} for {name}: "
-                             + (f"it worked, from {p['base']:g} to {p['result']:g}." if p["outcome"] == "worked" else "it didn't move it. Next time, something else.")})
+            finished.append({**p, "text": f"{p['change']['text'].capitalize()} for {name}: {_how(p)}"})
     finished = sorted(finished, key=lambda f: (f["until"], f["exercise"]))[-MOST_BREAKERS:]  # 12.72.3: Today never fills with results
     return {"offers": offers, "trying": [p for p in trying.values() if p["status"] == "trying"], "finished": finished}
 

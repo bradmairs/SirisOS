@@ -83,6 +83,59 @@ def test_a_stalled_lift_gets_one_change_and_hears_how_it_went(client):
     assert smarter._changes(doc, "bench-press", "6-8")[0]["kind"] == "reps"  # noqa: SLF001
 
 
+def _flat_bench() -> store.GymDoc:
+    doc = store.GymDoc(routines=[routine([("Push", ["bench-press"], [])])])
+    for i in range(6):
+        doc.sessions.append(sess(f"s{i}", TODAY - timedelta(days=40 - i * 5), [(80, 6)] * 3))
+    return doc
+
+
+def test_a_change_that_didnt_work_isnt_offered_again_next():
+    doc = _flat_bench()
+    first = smarter.start_breaker(doc, "bench-press", TODAY)
+    for i in range(3):
+        doc.sessions.append(sess(f"on{i}", TODAY + timedelta(days=3 + i * 6), [(75, 6)] * 3))
+    later = smarter.plateaus(doc, TODAY + timedelta(days=22))
+    assert later["finished"][0]["outcome"] == "didn't"
+    assert first["change"]["kind"] == "reps" and later["offers"][0]["change"]["kind"] == "set"
+
+
+def test_a_variation_is_judged_once_youre_back_on_the_lift():
+    doc = _flat_bench()
+    until = TODAY + timedelta(days=21)
+    doc.plateaus = [{"exercise": "bench-press", "change": {"kind": "variation", "exercise": "incline-bench-press", "text": "Incline in its place"},
+                     "start": TODAY.isoformat(), "until": until.isoformat(), "base": 96, "status": "trying"}]
+    over = smarter.plateaus(doc, until + timedelta(days=1))
+    assert over["finished"][0]["outcome"] is None and "show whether it helped" in over["finished"][0]["text"]
+    assert over["offers"] == [], "nothing else is offered until it's known"
+    assert store.GymDoc.model_validate(doc.model_dump()).plateaus[0]["outcome"] is None
+    for i in range(2):
+        doc.sessions.append(sess(f"back{i}", until + timedelta(days=2 + i * 3), [(75, 6)] * 3))
+    assert smarter.plateaus(doc, until + timedelta(days=7))["finished"][0]["outcome"] is None
+    better = doc.model_copy(deep=True)
+    better.sessions.append(sess("best", until + timedelta(days=8), [(90, 6)] * 3))
+    assert smarter.plateaus(better, until + timedelta(days=9))["finished"][0]["outcome"] == "worked"
+    doc.sessions.append(sess("back2", until + timedelta(days=8), [(75, 6)] * 3))
+    assert smarter.plateaus(doc, until + timedelta(days=9))["finished"][0]["outcome"] == "didn't"
+
+
+def test_a_lighter_week_isnt_a_plateau():
+    doc = store.GymDoc(routines=[routine([("Push", ["bench-press"], [])])])
+    for i, w in enumerate([80, 82.5, 85, 87.5, 90, 92.5]):
+        doc.sessions.append(sess(f"s{i}", TODAY - timedelta(days=45 - i * 5), [(w, 6)] * 3))
+    for i in range(3):
+        doc.sessions.append(sess(f"light{i}", TODAY - timedelta(days=9 - i * 3), [(70, 6)] * 2, deload=True))
+    assert smarter.plateaus(doc, TODAY)["offers"] == []
+
+
+def test_one_kept_as_failed_with_no_workout_is_put_right():
+    doc = _flat_bench()
+    doc.plateaus = [{"exercise": "bench-press", "change": {"kind": "set", "text": "one more working set"}, "start": "2026-11-26", "until": "2026-12-01",
+                     "base": 96, "status": "done", "outcome": "didn't", "result": None}]
+    assert "nothing to go by" in smarter.plateaus(doc, TODAY)["finished"][0]["text"]
+    assert doc.plateaus[0]["outcome"] is None
+
+
 def test_no_more_than_three_breakers_are_offered_or_tried_at_once():
     lifts = ["bench-press", "barbell-row", "back-squat", "deadlift", "overhead-press"]
     doc = store.GymDoc(routines=[routine([("All", lifts, [])])])
