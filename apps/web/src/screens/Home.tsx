@@ -4,7 +4,7 @@ import { PicksWidget } from "./SmartCards2";
 import { sectionFor } from "../components/Sections";
 import { Cards, WidgetBoundary } from "../components/WidgetBoundary";
 import { Link, useNavigate } from "react-router-dom";
-import { Activity, CalendarClock, Clock3, CloudSun, Cpu, House, RefreshCw, ShieldCheck, SlidersHorizontal, Sparkles, Sunrise, WifiOff } from "lucide-react";
+import { Activity, CalendarClock, Clock3, CloudSun, Cpu, House, RefreshCw, ShieldCheck, SlidersHorizontal, Sunrise, WifiOff } from "lucide-react";
 import { hub } from "../api/hub";
 import { DAY_HIDDEN, EMPTY_LAYOUT, adaptive, arrange, hiddenNow, home, homeContext, localPhase, sectionOrder, setAdaptive, type DeviceLayout, type HomeContext, type HomeLayout } from "../api/home";
 import { oldestUpdate, useResource } from "../api/resource";
@@ -14,6 +14,8 @@ import type { HubApp, Hud, SirisCar } from "../api/types";
 import { isWidget } from "../api/types";
 import { AppIcon } from "../components/AppIcon";
 import { Glass } from "../components/Glass";
+import { SirisStar } from "../components/SirisStar";
+import { HomeCore } from "./HomeCore";
 import { LoadingWidget, WidgetCard } from "../components/WidgetCard";
 import { AppSheet } from "./AppSheet";
 import { HomeCustomise, type SectionInfo } from "./HomeCustomise";
@@ -72,6 +74,12 @@ export function greeting(date = new Date()): string {
   if (h < 12) return "Good morning";
   if (h < 18) return "Good afternoon";
   return "Good evening";
+}
+
+/** What the card with Today's brief is called, by the clock, as the greeting is. */
+export function partOfDay(date = new Date()): string {
+  const h = date.getHours();
+  return h < 5 || h >= 21 ? "Tonight" : h < 12 ? "This morning" : h < 18 ? "This afternoon" : "This evening";
 }
 
 /** Every app tile with its widget. One shared, polled request serves the
@@ -184,9 +192,10 @@ export function AppGrid({ apps, onOpen, layout = "grid" }: { apps: HubApp[]; onO
           style={{ animationDelay: `${i * 30}ms` }}
           onClick={() => onOpen(app)}
           aria-label={`${app.name}: ${app.status.state}`}
+          title={app.name}
         >
-          <AppIcon app={app} />
-          <span className="app-tile__name">{app.name}</span>
+          <AppIcon app={app} size={layout === "strip" ? 56 : undefined} />
+          {layout === "grid" && <span className="app-tile__name">{app.name}</span>}
         </button>
       ))}
     </div>
@@ -391,6 +400,9 @@ export function Home() {
     if (ask.trim()) navigate(`/assistant?q=${encodeURIComponent(ask.trim())}`);
   }
 
+  const focus = adapt && ctx && !hideMine ? <FocusCard ctx={ctx} events={hud?.next_events} parcels={siris?.parcels?.length ?? 0} inbox={siris?.attention?.open ?? 0} /> : null;
+  const morning = !!focus && phase === "morning";
+
   return (
     <div className={`home${adapt && (phase === "winddown" || phase === "night") ? " home--quiet" : ""}`}>
       <header className="page-head">
@@ -404,27 +416,37 @@ export function Home() {
           </h1>
         </div>
         <div className="row">
-          <Glass as={Link} to="/brief" shape="pill" interactive className="button button--small brief-entry" aria-label="Today's brief">
-            <Sunrise aria-hidden="true" /> <span>Today's brief</span>
-          </Glass>
           <Glass as="button" shape="pill" interactive className="button button--icon" onClick={() => reload(true)} aria-label="Refresh">
             <RefreshCw className={refreshing ? "spin" : ""} aria-hidden="true" />
           </Glass>
         </div>
       </header>
 
+      <HomeCore hud={hud} energy={siris?.energy} hideMine={hideMine} still={adapt && (phase === "winddown" || phase === "night")} area={adapt ? taskArea : undefined} />
+
       <Glass as="form" shape="pill" className="ask-bar" onSubmit={submitAsk} role="search">
-        <Sparkles aria-hidden="true" />
+        <SirisStar aria-hidden="true" />
         <input className="ask-bar__input" placeholder="Ask SirisAI anything…" value={ask} onChange={(e) => setAsk(e.target.value)} aria-label="Ask SirisAI" />
       </Glass>
       {!phone && <LinksStrip />}
 
       {phone && apps && apps.length > 0 && (
         <section className="app-suite" aria-label="Siris App Suite">
-          <h2 className="section-title">Siris App Suite</h2>
+          <h2 className="sr-only">Siris App Suite</h2>
           <AppGrid apps={apps} onOpen={setOpen} layout="strip" />
         </section>
       )}
+
+      {/* The morning's own card already holds Today's brief, so it takes this place; the rest of the day has this one. */}
+      {morning ? <div className="now-focus"><WidgetBoundary name="focus">{focus}</WidgetBoundary></div> : <Glass as="section" className="now-card" aria-label="Your day">
+        <div className="now-card__text">
+          <h2 className="now-card__title">{partOfDay(now)}</h2>
+          <p className="muted">{hideMine ? "The weather and the news." : "Weather, calendar, tasks and news."}</p>
+        </div>
+        <Glass as={Link} to="/brief" shape="pill" interactive className="button button--small now-card__brief" aria-label="Today's brief">
+          <Sunrise aria-hidden="true" /> <span>Today's brief</span>
+        </Glass>
+      </Glass>}
 
       {testMode && <p className="guest-banner" role="status">Test mode: this copy reads live services but sends them nothing.</p>}
       {hideMine && (
@@ -456,7 +478,7 @@ export function Home() {
       {!hideMine && <UnusedCard />}
       {adapt && !hideMine && <MorningGymCard />}
       {adapt && phase === "work" && !hideMine && <WorkHomeCard />}
-      {adapt && ctx && !hideMine && <FocusCard ctx={ctx} events={hud?.next_events} parcels={siris?.parcels?.length ?? 0} inbox={siris?.attention?.open ?? 0} />}
+      {!morning && focus}
       </Cards></div>
 
       {sections.map(({ title, slots }) =>

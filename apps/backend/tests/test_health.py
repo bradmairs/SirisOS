@@ -5,6 +5,7 @@ export and deletion."""
 
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import date
 
@@ -13,7 +14,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.entrypoint import app
-from app.health import migrate
+from app.health import migrate, service
 from app.hub import service as hub_service
 from app.hub.service import reset_hub
 from tests.test_hub import AUTH, ENV
@@ -24,7 +25,7 @@ OVERVIEW = {
     "sources": {"days": 42, "imports": {"health_auto_export": {"at": "2026-10-30T06:00:00+00:00", "days": 1}}},
     "readiness": {"date": "2026-10-30", "score": 78, "band": "Primed", "advice": "A good day to push.", "early": False, "contributors": [], "summary": "HRV 64 ms"},
     "energy": {"now": 61, "start": 83, "wake": "06:40", "timeline": [], "spent": {"awake": 8, "activity": 12, "stress": 2}, "regained": 0, "summary": "Plenty in the tank.", "estimated": False},
-    "sleep": {"need": 7.5, "last_night": {"hours": 7.6}, "score": 88, "debt_7d": 0.5, "bedtime_spread_min": 20, "average_7d": 7.4, "nights": []},
+    "sleep": {"need": 7.5, "last_night": {"date": "2026-10-20", "hours": 7.6}, "score": 88, "debt_7d": 0.5, "bedtime_spread_min": 20, "average_7d": 7.4, "nights": []},
     "activity": {"steps": 9000, "load": {"ratio": 1.1, "zone": "sweet spot", "acute_min_per_day": 40, "chronic_min_per_day": 36}, "workouts": []},
     "vitals": [], "weight": {"latest": 79.5, "trend": 79.8, "per_week": -0.2}, "getting_sick": None,
     "logged": {"water_ml": 750, "notes": []}, "insights": [{"factor": "late_meeting", "minutes": -38, "text": "After a meeting past 8pm you sleep 38 minutes less."}],
@@ -78,6 +79,16 @@ def test_the_health_section_is_sirisai_s(client):
     assert body["insights"][0]["minutes"] == -38 and body["bedtime"]["bedtime"] == "22:30" and body["migrating"] is False
     today = client.get("/api/v1/health/today", headers=AUTH).json()
     assert today["readiness"]["score"] == 78 and today["energy"]["now"] == 61
+    assert today["sleep"] == {"date": "2026-10-20", "hours": 7.6}
+
+
+@pytest.mark.parametrize("night", [None, {"date": "2026-10-20", "hours": None}])
+def test_today_says_no_sleep_when_none_was_recorded(monkeypatch, night):
+    async def overview(hub):
+        return {**OVERVIEW, "sleep": {**OVERVIEW["sleep"], "last_night": night}}
+
+    monkeypatch.setattr(service, "overview", overview)
+    assert asyncio.run(service.today(None))["sleep"] is None
 
 
 def test_the_old_store_moves_to_sirisai_once(client, seen, tmp_path):

@@ -1,3 +1,4 @@
+import { SirisStar } from "../components/SirisStar";
 import { List } from "../components/List";
 import { useRef, useState, type FormEvent } from "react";
 import { undoable } from "../components/Undo";
@@ -101,7 +102,7 @@ export function GoalsCard({ thisYear }: { thisYear: number }) {
         : <button type="button" className="button button--small" style={{ alignSelf: "flex-start" }} onClick={() => setAdding(true)}><Plus size={14} aria-hidden="true" /> Add a goal</button>}
       {data?.setting_due && list.length > 0 && (
         <div className="goals__ask">
-          <p style={{ margin: 0 }}><Sparkles size={14} aria-hidden="true" /> Got everything you want for {year}? Say so and SirisAI stops asking.</p>
+          <p style={{ margin: 0 }}><SirisStar size={14} aria-hidden="true" /> Got everything you want for {year}? Say so and SirisAI stops asking.</p>
           <button type="button" className="button button--small button--primary" disabled={busy}
             onClick={() => run(async () => { await goals.markSet(year); refreshResource("goals:prompt"); })}>I've set my {year} goals</button>
         </div>
@@ -359,12 +360,12 @@ function NewGoal({ year, busy, measures, onAdd, onCancel }: { year: number; busy
           placeholder="e.g. Run 1,000 km, Read 12 books, Save $10k" aria-label="Goal" />
         <button type="button" className="button button--small" disabled={!title.trim() || asking} onClick={() => void ask()}
           aria-label="Ask SirisAI how to track it" title="SirisAI suggests how to track it, a target and a category">
-          <Sparkles size={14} aria-hidden="true" /> {asking ? "Asking…" : "Suggest"}
+          <SirisStar size={14} aria-hidden="true" /> {asking ? "Asking…" : "Suggest"}
         </button>
       </div>
       {suggestion && described && (
         <p className="goals__suggestion" role="status">
-          <Sparkles size={13} aria-hidden="true" /> {suggestion.by === "sirisai" ? "SirisAI suggests" : "Suggested"}: {described}
+          {suggestion.by === "sirisai" ? <SirisStar size={13} aria-hidden="true" /> : <Sparkles size={13} aria-hidden="true" />} {suggestion.by === "sirisai" ? "SirisAI suggests" : "Suggested"}: {described}
           {suggestion.target != null && <> · {num(suggestion.target)}{suggestion.unit ? ` ${suggestion.unit}` : ""}</>}
           {" · "}{CATEGORY_LABEL[suggestion.category]}
           {suggestion.new_measure && <span className="muted"> (a new way to track, added to the list)</span>}

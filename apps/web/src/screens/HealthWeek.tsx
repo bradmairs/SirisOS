@@ -1,4 +1,5 @@
-import { CalendarRange, Sparkles } from "lucide-react";
+import { SirisStar } from "../components/SirisStar";
+import { CalendarRange } from "lucide-react";
 import { Link } from "react-router-dom";
 import { health, type HealthWeek } from "../api/health";
 import { useResource } from "../api/resource";
@@ -70,7 +71,7 @@ export function WeekTogetherCard() {
         ))}
       </div>
       <p className="muted" style={{ margin: 0, fontSize: 12 }}>The last 7 days against the 4 weeks before. Measurements go back about a month.</p>
-      {w.ask && <Link className="button" style={{ alignSelf: "flex-start" }} to={`/assistant?q=${encodeURIComponent(QUESTION)}`}><Sparkles size={16} aria-hidden="true" /> Ask SirisAI about it</Link>}
+      {w.ask && <Link className="button" style={{ alignSelf: "flex-start" }} to={`/assistant?q=${encodeURIComponent(QUESTION)}`}><SirisStar size={16} aria-hidden="true" /> Ask SirisAI about it</Link>}
     </Glass>
   );
 }

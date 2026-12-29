@@ -201,7 +201,7 @@ export const health = {
   week: () => api<HealthWeek>("/api/v1/health/week"),
   sources: (day: string) => api<Sources>(`/api/v1/health/sources?day=${day}`),
   get: () => api<Health>("/api/v1/health"),
-  today: () => api<{ readiness: Readiness | null; energy?: Energy | null; strain?: Strain | null }>("/api/v1/health/today"),
+  today: () => api<{ readiness: Readiness | null; energy?: Energy | null; strain?: Strain | null; /** NEXT_VERSION: null when no sleep was recorded last night. */ sleep?: { date: string; hours: number } | null }>("/api/v1/health/today"),
   /** Kept on the phone and sent later when there's no connection (7.7). */
   log: async (kind: LogKind, amount?: number, text?: string): Promise<{ logged: unknown; queued?: boolean }> => {
     try {

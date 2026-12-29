@@ -12,6 +12,7 @@ import { startSpeedReport } from "./api/speedReport";
 import { watchForFailedActions } from "./components/Undo";
 import "./glass/glass.css";
 import "./app.css";
+import "./glass/liquid.css";
 
 batchReads(true); // 12.74.0: what a screen asks for at once goes as one request
 
