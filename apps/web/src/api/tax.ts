@@ -5,21 +5,27 @@ import { nameFrom } from "./save";
 export interface TaxClaim {
   id: string; date: string; vendor: string; description: string; category: string; amount: number; work_pct: number;
   reimbursed: boolean; has_receipt: boolean; set_item?: boolean; doc_id?: number | null; note?: string; source: "email" | "manual";
-  claimable: number; treatment: "deduct" | "depreciate" | "check" | "none"; treatment_note: string; work: boolean;
+  claimable: number; treatment: "deduct" | "depreciate" | "check" | "none"; treatment_note: string; work: boolean; held?: boolean;
 }
 export interface TaxToSort { doc_id: number; date: string; vendor: string; description: string; amount: number | null; category: string;
   /** 12.102.4 (SirisAI 4.137.6): why there's no amount: it's about a return, or the receipt doesn't state a total. */
-  no_amount?: "returned" | "not_found" | null }
+  no_amount?: "returned" | "not_found" | null;
+  /** NEXT_VERSION: the cost of running the car it is, if it is one, and one like it already in the car log. */
+  car_kind?: CarKind; like?: TwiceEntry }
+/** NEXT_VERSION: two entries that look like one purchase. Only `counted` counts until you say which it is. */
+export interface TwiceEntry { id: string; where: "car" | "claims"; date: string; vendor: string | null; description: string | null; amount: number; doc_id: number | null }
+export interface TwicePair { counted: TwiceEntry; held: TwiceEntry; same_receipt: boolean }
 export interface TaxYear {
   fy: number; label: string; start: string; end: string; claims: TaxClaim[];
   by_category: { category: string; label: string; count: number; claimable: number; depreciate: number }[];
-  wfh: { hours: number; rate: number; claimable: number }; car: { km: number; rate: number; cap: number; claimable: number };
+  wfh: { hours: number; rate: number; claimable: number }; car: { km: number; rate: number; cap: number; claimable: number; counted?: boolean; other?: boolean };
   /** 12.33.0: the car by the logbook method, from Tax → Car. */
-  car_logbook?: { work_pct: number; spent: number; deduction: number; work_km: number; total_km: number; tax_rate?: number; tax_back?: number };
+  car_logbook?: { work_pct: number; spent: number; deduction: number; work_km: number; total_km: number; tax_rate?: number; tax_back?: number; counted?: boolean };
+  twice?: TwicePair[];
   work_total: number; total: number; missing_receipts: string[]; checks: { level: "ok" | "info" | "warn"; text: string }[];
   to_sort: TaxToSort[]; years: number[]; categories: { id: string; label: string; hint: string }[]; email_problem: string | null;
 }
-export type TaxClaimInput = Partial<Omit<TaxClaim, "id" | "claimable" | "treatment" | "treatment_note" | "work" | "source">>;
+export type TaxClaimInput = Partial<Omit<TaxClaim, "id" | "claimable" | "treatment" | "treatment_note" | "work" | "source" | "held">> & { car?: CarKind | false };
 
 /** The car at tax time, logbook method (12.33.0). */
 export interface CarTrip { id: string; date: string; start_km: number | null; end_km: number | null; km: number; source?: string; destination?: string; purpose?: string; note?: string }
@@ -28,6 +34,8 @@ export type CarKind = "fuel" | "service" | "parts" | "registration" | "insurance
 export interface CarExpense {
   id: string; date: string; vendor: string; description: string; kind: CarKind; amount: number | null; doc_id?: number | null;
   has_receipt: boolean; source: "email" | "auto" | "manual" | "upload" | "photo"; note?: string; check?: boolean; read_by?: string;
+  /** NEXT_VERSION: no receipt is linked, but this kept one looks like it. */
+  receipt_like?: number;
 }
 export interface CarYearSummary { fy: number; label: string; total_km: number; work_km: number; private_km: number; work_pct: number; trips: number; spent: number; deduction: number; tax_back?: number }
 export interface CarYear extends CarYearSummary {
@@ -42,7 +50,7 @@ export interface CarYear extends CarYearSummary {
   /** 12.34.1: the marginal rate (%, Medicare levy included), and what the deduction is worth at it. */
   tax_rate: number; tax_back: number; tax_back_by_june: number;
   to_check: string[]; every: { id: CarEvery; label: string }[];
-  email_problem: string | null; from_email_now: number;
+  email_problem: string | null; from_email_now: number; twice?: TwicePair[];
 }
 /**
  * 12.34.2: the car logbook with every field there, whatever SirisOS sent it. A copy saved on the device by an older
@@ -121,11 +129,13 @@ export const carTax = {
 };
 export const tax = {
   year: (fy?: number) => api<TaxYear>(`${T}${fy ? `?fy=${fy}` : ""}`),
-  add: (c: TaxClaimInput) => api<TaxClaim>(`${T}/claims`, json(c)),
+  add: (c: TaxClaimInput) => api<TaxClaim & { in?: "car" }>(`${T}/claims`, json(c)),
+  toCar: (id: string) => api<CarExpense>(`${T}/claims/${id}/to-car`, json({})),
+  settle: (keep: string, other: string, same: boolean) => api<{ ok: boolean }>(`${T}/twice`, json({ keep, other, same })),
   change: (id: string, c: TaxClaimInput) => api<TaxClaim>(`${T}/claims/${id}`, { ...json(c), method: "PUT" }),
   remove: (id: string) => api<{ ok: boolean }>(`${T}/claims/${id}`, { method: "DELETE" }),
   notTax: (docId: number, on = true) => api<{ ok: boolean }>(`${T}/not-tax/${docId}${on ? "" : "?on=false"}`, { method: "POST" }),
-  setYear: (fy: number, body: { wfh_hours?: number; car_km?: number }) => api<Record<string, number>>(`${T}/years/${fy}`, { ...json(body), method: "PUT" }),
+  setYear: (fy: number, body: { wfh_hours?: number; car_km?: number; car_other?: boolean }) => api<Record<string, number>>(`${T}/years/${fy}`, { ...json(body), method: "PUT" }),
   export: async (fy: number) => {
     const r = await request(`${T}/export?fy=${fy}`);
     return { blob: await r.blob(), name: nameFrom(r.headers.get("content-disposition"), `Tax claims ${fy}.csv`) };

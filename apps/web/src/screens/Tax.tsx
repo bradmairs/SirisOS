@@ -8,7 +8,8 @@ import { Glass } from "../components/Glass";
 import { Priced, noPrice } from "../components/Priced";
 import { ReceiptSheet } from "../components/ReceiptSheet";
 import { SaveButton } from "../components/SaveButton";
-import { undoable } from "../components/Undo";
+import { Twice } from "../components/Twice";
+import { say, undoable } from "../components/Undo";
 import { TaxTabs } from "./TaxCar";
 
 /** Tax-claimable receipts (11.18): work-related deductions for an Australian tax return, a financial year at a time.
@@ -44,6 +45,7 @@ export function TaxScreen() {
       {y && (
         <div className="stack" style={{ marginTop: 16 }}>
           <Summary y={y} />
+          <Twice pairs={y.twice} onChange={reload} />
           <ToSort y={y} onChange={reload} />
           <AddClaim y={y} onAdded={reload} />
           <Claims y={y} onChange={reload} />
@@ -74,8 +76,8 @@ function Summary({ y }: { y: TaxYear }) {
         <List className="budget-split__lines" aria-label="By category">
           {y.by_category.map((b) => <li key={b.category}><span>{b.label} ({b.count})</span><span>{money(b.claimable)}</span></li>)}
           {y.wfh.claimable > 0 && <li><span>Working from home ({y.wfh.hours} h)</span><span>{money(y.wfh.claimable)}</span></li>}
-          {y.car.claimable > 0 && <li><span>Car ({Math.min(y.car.km, y.car.cap)} km)</span><span>{money(y.car.claimable)}</span></li>}
-          {!!y.car_logbook?.deduction && <li><span>Car, logbook ({y.car_logbook.work_pct}% of {money(y.car_logbook.spent)})</span><span>{money(y.car_logbook.deduction)}</span></li>}
+          {y.car.claimable > 0 && <li><span>Car ({Math.min(y.car.km, y.car.cap)} km){y.car.counted === false ? ", not counted" : ""}</span><span>{money(y.car.claimable)}</span></li>}
+          {!!y.car_logbook?.deduction && <li><span>Car, logbook ({y.car_logbook.work_pct}% of {money(y.car_logbook.spent)}){y.car_logbook.counted === false ? ", not counted" : ""}</span><span>{money(y.car_logbook.deduction)}</span></li>}
         </List>
       )}
       {y.checks.map((c, i) => (
@@ -102,6 +104,7 @@ function ToSort({ y, onChange }: { y: TaxYear; onChange: () => void }) {
               <button type="button" className="item__text item__open" aria-haspopup="dialog" onClick={() => setSeen(r)}>
                 <Priced name={r.vendor || r.description} price={r.amount != null ? money(r.amount) : noPrice(r.no_amount)} quiet={r.amount == null} />
                 <div className="item__subtitle">{day(r.date)}{r.vendor && r.description ? ` · ${r.description}` : ""}</div>
+                {r.like && <div className="item__subtitle tone-warning" style={{ whiteSpace: "normal" }}>May be in the car log already ({day(r.like.date)})</div>}
               </button>
               <span className="row" style={{ gap: 6 }}>
                 <button type="button" className="button button--small button--primary" aria-label={`Claim ${r.vendor || r.description}`} onClick={() => setOpen(open === r.doc_id ? null : r.doc_id)}>Claim</button>
@@ -136,6 +139,8 @@ function ClaimForm({ y, from, claim, onSaved, onCancel }: { y: TaxYear; from?: T
     date: from?.date ?? today(), vendor: from?.vendor ?? "", description: from?.description ?? "", amount: from?.amount ?? undefined,
     category: from?.category ?? "equipment", work_pct: 100, reimbursed: false, has_receipt: !!from, doc_id: from?.doc_id ?? null,
   });
+  const kind = from?.car_kind;
+  const [toCar, setToCar] = useState(!!kind);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -152,7 +157,8 @@ function ClaimForm({ y, from, claim, onSaved, onCancel }: { y: TaxYear; from?: T
         const doc = await life.addDocument(file);   // kept with your other documents, and linked to the claim
         body = { ...f, doc_id: doc.id, has_receipt: true };
       }
-      if (claim) await tax.change(claim.id, body); else await tax.add(body);
+      if (claim) await tax.change(claim.id, body);
+      else if ((await tax.add(kind ? { ...body, car: toCar ? kind : false } : body)).in === "car") say("Added to the car log.", true);
       onSaved();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't save it.");
@@ -168,7 +174,15 @@ function ClaimForm({ y, from, claim, onSaved, onCancel }: { y: TaxYear; from?: T
       </div>
       <input className="field" aria-label="From" placeholder="Who it's from (the shop)" value={f.vendor ?? ""} onChange={(e) => set({ vendor: e.target.value })} />
       <input className="field" aria-label="What it was" placeholder="What it was" value={f.description ?? ""} onChange={(e) => set({ description: e.target.value })} />
-      <select className="field" aria-label="Category" value={f.category} onChange={(e) => set({ category: e.target.value })}>
+      {kind && (
+        <label className="stack" style={{ gap: 4, fontSize: 14 }}>
+          <span>{kind === "fuel" ? "Fuel" : "A cost of running the car"} goes in the car log, which claims its work share. Pick Claims only if it wasn't for your car, like a hire car.</span>
+          <select className="field" aria-label="Goes in" value={toCar ? "car" : "claims"} onChange={(e) => setToCar(e.target.value === "car")}>
+            <option value="car">Car log</option><option value="claims">Claims</option>
+          </select>
+        </label>
+      )}
+      {!toCar && <><select className="field" aria-label="Category" value={f.category} onChange={(e) => set({ category: e.target.value })}>
         {y.categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
       </select>
       {hint && <p className="muted" style={{ margin: 0, fontSize: 13 }}>{hint}</p>}
@@ -181,7 +195,7 @@ function ClaimForm({ y, from, claim, onSaved, onCancel }: { y: TaxYear; from?: T
         <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={!!f.has_receipt} onChange={(e) => set({ has_receipt: e.target.checked })} />I have the receipt</label>
         <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={!!f.reimbursed} onChange={(e) => set({ reimbursed: e.target.checked })} />Work paid me back</label>
         {f.category === "equipment" && <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={!!f.set_item} onChange={(e) => set({ set_item: e.target.checked })} />Part of a set</label>}
-      </div>
+      </div></>}
       {!f.doc_id && (
         <div className="row" style={{ gap: 8 }}>
           <input ref={picker} type="file" accept="image/*,application/pdf" hidden aria-label={`Receipt file ${id}`} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
@@ -191,12 +205,15 @@ function ClaimForm({ y, from, claim, onSaved, onCancel }: { y: TaxYear; from?: T
       <input className="field" aria-label="Note" placeholder="Note (how you worked out the work share)" value={f.note ?? ""} onChange={(e) => set({ note: e.target.value })} />
       {error && <p role="alert" style={{ margin: 0, fontSize: 14 }}>{error}</p>}
       <div className="row" style={{ gap: 8 }}>
-        <button type="button" className="button button--small button--primary" disabled={busy || !f.amount || !(f.vendor || f.description)} onClick={() => void save()}>{busy ? "Saving…" : claim ? "Save" : "Add the claim"}</button>
+        <button type="button" className="button button--small button--primary" disabled={busy || !f.amount || !(f.vendor || f.description)} onClick={() => void save()}>{busy ? "Saving…" : claim ? "Save" : toCar ? "Add to the car log" : "Add the claim"}</button>
         <button type="button" className="button button--small" onClick={onCancel}>Cancel</button>
       </div>
     </div>
   );
 }
+
+/** Claims that look like fuel, which belongs in the car log: offered a move, never moved by themselves. */
+const CAR = /\b(fuel|petrol|unleaded|diesel|petroleum|ampol|caltex|bp|shell|mobil|7.?eleven)\b/i;
 
 function Claims({ y, onChange }: { y: TaxYear; onChange: () => void }) {
   const [open, setOpen] = useState<string | null>(null);
@@ -229,6 +246,11 @@ function Claims({ y, onChange }: { y: TaxYear; onChange: () => void }) {
             {open === c.id && (
               <div style={{ padding: "0 12px 12px" }}>
                 <ClaimForm y={y} claim={c} onSaved={() => { setOpen(null); onChange(); }} onCancel={() => setOpen(null)} />
+                {CAR.test(`${c.vendor} ${c.description}`) && (
+                  <button type="button" className="button button--small" onClick={() => void tax.toCar(c.id).then(() => { setOpen(null); say("Moved to the car log.", true); onChange(); }, (e) => say(e instanceof Error ? e.message : "Couldn't move it."))}>
+                    <Car size={14} aria-hidden="true" /> Move to the car log
+                  </button>
+                )}{" "}
                 <button type="button" className="button button--small" aria-label={`Remove the claim for ${c.vendor || c.description}`}
                   onClick={() => { setOpen(null); undoable({ text: `Removed ${c.vendor || "the claim"}`, run: async () => { await tax.remove(c.id); onChange(); },
                     hide: () => setGone((g) => new Set(g).add(c.id)), restore: () => setGone((g) => { const n = new Set(g); n.delete(c.id); return n; }) }); }}>
@@ -248,7 +270,7 @@ function HomeAndCar({ y, onChange }: { y: TaxYear; onChange: () => void }) {
   const [hours, setHours] = useState(y.wfh.hours ? String(y.wfh.hours) : "");
   const [km, setKm] = useState(y.car.km ? String(y.car.km) : "");
   useEffect(() => { setHours(y.wfh.hours ? String(y.wfh.hours) : ""); setKm(y.car.km ? String(y.car.km) : ""); }, [y.fy, y.wfh.hours, y.car.km]);
-  async function save(body: { wfh_hours?: number; car_km?: number }) { await tax.setYear(y.fy, body); onChange(); }
+  async function save(body: { wfh_hours?: number; car_km?: number; car_other?: boolean }) { await tax.setYear(y.fy, body); onChange(); }
   return (
     <Glass as="section" className="widget" aria-label="Working from home and car">
       <header className="widget__head"><House aria-hidden="true" /><span>Working from home and the car</span></header>
@@ -262,6 +284,10 @@ function HomeAndCar({ y, onChange }: { y: TaxYear; onChange: () => void }) {
         <input className="field" inputMode="decimal" aria-label="Work kilometres" value={km} placeholder="0"
           onChange={(e) => setKm(e.target.value)} onBlur={() => void save({ car_km: Number(km || 0) })} />
       </label>
+      {y.car.km > 0 && !!y.car_logbook?.deduction && (
+        <label className="row" style={{ gap: 6, fontSize: 14 }}><input type="checkbox" checked={!!y.car.other} onChange={(e) => void save({ car_other: e.target.checked })} />
+          These km were in a different car from the logbook's (so both count)</label>
+      )}
     </Glass>
   );
 }

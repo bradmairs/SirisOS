@@ -40,6 +40,23 @@ describe("SirisOS 11.18: tax claims", () => {
     expect(body).toMatchObject({ doc_id: 8, amount: 512.5, category: "professional", work_pct: 100, has_receipt: true });
   });
 
+  it("puts fuel in the car log when it's claimed, unless you say it wasn't for your car", async () => {
+    signIn();
+    const calls = mockFetch({ "/api/v1/tax/claims": () => jsonResponse({ id: "car_2", in: "car" }),
+      "/api/v1/tax": () => jsonResponse({ ...YEAR, to_sort: [{ doc_id: 11, date: "2026-12-17", vendor: "Corner Fuel", description: "Fuel", amount: 65.2, category: "other-work", car_kind: "fuel" }] }) });
+    const user = userEvent.setup();
+    render(<MemoryRouter><TaxScreen /></MemoryRouter>);
+    const sort = await screen.findByRole("region", { name: "Receipts to sort" });
+    await user.click(within(sort).getByRole("button", { name: "Claim Corner Fuel" }));
+    expect(within(sort).queryByRole("combobox", { name: "Category" })).toBeNull();
+    await user.selectOptions(within(sort).getByRole("combobox", { name: "Goes in" }), "claims");
+    expect(within(sort).getByRole("button", { name: "Add the claim" })).toBeInTheDocument();
+    await user.selectOptions(within(sort).getByRole("combobox", { name: "Goes in" }), "car");
+    await user.click(within(sort).getByRole("button", { name: "Add to the car log" }));
+    await waitFor(() => expect(calls.some((c) => c.url === "/api/v1/tax/claims")).toBe(true));
+    expect(JSON.parse(String(calls.find((c) => c.url === "/api/v1/tax/claims")!.init.body))).toMatchObject({ doc_id: 11, amount: 65.2, car: "fuel" });
+  });
+
   it("opens a receipt with a tap, and says when there's no price or no receipt any more", async () => {
     signIn();
     const doc = { id: 8, added_at: "2026-10-01", filename: "", title: "Membership", kind: "receipt", sender: "Sample Institute", summary: "Sample Institute, 1 Oct 2026", due: [], note_title: null,

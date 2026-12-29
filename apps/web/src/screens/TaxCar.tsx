@@ -1,7 +1,7 @@
 import { List, Rows } from "../components/List";
 import { useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
-import { CalendarClock, Car, Check, Fuel, Gauge, History, Paperclip, Pencil, Plus, Route, Sparkles, Trash2, Upload } from "lucide-react";
+import { CalendarClock, Car, Check, Fuel, Gauge, History, Paperclip, Pencil, Plus, Receipt as ReceiptIcon, Route, Sparkles, Trash2, Upload } from "lucide-react";
 import { useResource } from "../api/resource";
 import { carTax, carYearOf, type CarReading, type CarTrip, type CarEvery, type CarExpense, type CarExpenseInput, type CarKind, type CarRegular, type CarRegularInput, type CarYear } from "../api/tax";
 import { life } from "../api/life";
@@ -9,6 +9,7 @@ import { Glass } from "../components/Glass";
 import { Priced } from "../components/Priced";
 import { ReceiptSheet } from "../components/ReceiptSheet";
 import { SaveButton } from "../components/SaveButton";
+import { Twice } from "../components/Twice";
 import { undoable } from "../components/Undo";
 import { TripDays, WorkTripCard } from "./WorkTrip";
 
@@ -61,6 +62,7 @@ export function TaxCarScreen() {
           <LogTrip y={y} onChange={reload} />
           <TripDays />
           <Odometer y={y} onChange={reload} />
+          <Twice pairs={y.twice} onChange={reload} />
           <Expenses y={y} onChange={reload} />
           <Regular y={y} onChange={reload} />
           <Trips y={y} onChange={reload} />
@@ -282,6 +284,8 @@ function Expenses({ y, onChange }: { y: CarYear; onChange: () => void }) {
   const [seen, setSeen] = useState<CarExpense | null>(null);
   const [gone, setGone] = useState<Set<string>>(new Set());
   const list = y.expenses.filter((e) => !gone.has(e.id));
+  const held = new Set(y.twice?.map((p) => p.held.id));
+  const doc = (e: CarExpense) => e.doc_id ?? e.receipt_like;
   const label = (k: CarKind) => y.kinds.find((x) => x.id === k)?.label ?? k;
   const hide = (id: string) => setGone((g) => new Set(g).add(id));
   const restore = (id: string) => setGone((g) => { const n = new Set(g); n.delete(id); return n; });
@@ -304,21 +308,25 @@ function Expenses({ y, onChange }: { y: CarYear; onChange: () => void }) {
         {list.map((e) => (
           <li key={e.id}>
             <button type="button" className="item item--button" aria-expanded={open === e.id}
-              onClick={() => (open === e.id ? setOpen(null) : e.doc_id ? setSeen(e) : setOpen(e.id))}>
+              onClick={() => (open === e.id ? setOpen(null) : doc(e) ? setSeen(e) : setOpen(e.id))}>
               <span className="item__text">
                 <Priced name={e.vendor || e.description} price={e.amount != null ? `${money(e.amount)} → ${money(e.amount * y.work_pct / 100)}` : "No price"} quiet={e.amount == null} />
                 <div className="item__subtitle">
                   {day(e.date)} · {label(e.kind)}{e.source === "auto" ? " · from email" : e.source === "upload" ? " · read by SirisAI" : e.source === "photo" ? " · from your photos" : ""}
                   {!e.has_receipt ? " · no receipt" : ""}{e.note ? ` · ${e.note}` : ""}
                 </div>
+                {held.has(e.id) && <div className="item__subtitle tone-warning">Not counted: may be in twice</div>}
               </span>
               {e.check && <span className="chip" style={{ fontSize: 12 }}>Check</span>}
             </button>
-            {e.check && open !== e.id && (
-              <div className="row" style={{ gap: 6, padding: "0 12px 8px" }}>
+            {(e.check || doc(e)) && open !== e.id && (
+              <div className="row" style={{ gap: 6, padding: "0 0 8px", flexWrap: "wrap" }}>
+                {doc(e) && <button type="button" className="button button--small" aria-label={`Receipt for ${e.vendor || e.description}, ${day(e.date)}`} onClick={() => setSeen(e)}>
+                  <ReceiptIcon size={14} aria-hidden="true" /> {e.doc_id ? "Receipt" : "Receipt that looks like it"}</button>}
+                {e.check && <>
                 <button type="button" className="button button--small" aria-label={`${e.vendor || e.description} looks right`}
                   onClick={() => void carTax.changeExpense(e.id, { check: false }).then(onChange)}><Check size={14} aria-hidden="true" /> Looks right</button>
-                <button type="button" className="button button--small" onClick={() => setOpen(e.id)}>Fix it</button>
+                <button type="button" className="button button--small" onClick={() => setOpen(e.id)}>Fix it</button></>}
               </div>
             )}
             {open === e.id && (
@@ -334,7 +342,7 @@ function Expenses({ y, onChange }: { y: CarYear; onChange: () => void }) {
           </li>
         ))}
       </List>
-      {seen?.doc_id && <ReceiptSheet id={seen.doc_id} name={seen.vendor || seen.description} onClose={() => setSeen(null)} onEdit={() => { setOpen(seen.id); setSeen(null); }} />}
+      {seen && doc(seen) && <ReceiptSheet id={doc(seen)!} name={seen.vendor || seen.description} onClose={() => setSeen(null)} onEdit={() => { setOpen(seen.id); setSeen(null); }} />}
     </Glass>
   );
 }

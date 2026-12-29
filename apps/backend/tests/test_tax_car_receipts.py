@@ -78,7 +78,7 @@ def test_uploads_are_read_and_added_to_check(client):
     again = client.post("/api/v1/tax/car/expenses/read", files={"file": ("fuel2.jpg", b"jpeg", "image/jpeg")}).json()
     assert again["same_as"]["id"] == e["id"]
     y = client.get("/api/v1/tax/car?fy=2027").json()
-    assert len(y["to_check"]) == 3 and y["spent"] == 618.8
+    assert len(y["to_check"]) == 3 and y["spent"] == 519.4 and [p["held"]["id"] for p in y["twice"]] == [again["expense"]["id"]]   # counted once
     # Looked at: saved, no longer to check.
     assert client.put(f"/api/v1/tax/car/expenses/{e['id']}", json={"check": False}).json()["check"] is False
     assert client.post("/api/v1/tax/car/expenses/read", files={"file": ("empty.jpg", b"", "image/jpeg")}).status_code == 422

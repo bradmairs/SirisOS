@@ -71,7 +71,15 @@ const taxReceipt = { id: 1, added_at: "2026-12-17T00:00:00", filename: "Fuel", t
   text: "CORNER STREET PETROLEUM\nTAX INVOICE  17/12/2026\n\nUnleaded 91   36.24 L @ 179.9\n\nTotal (inc GST)   $65.20\nGST               $5.93" };
 
 /** `card` is the accessible name of the part to picture (or `menu`); `now` a date to pretend it is; `api` answers instead of the usual sample data. */
+const twicePair = { same_receipt: false, counted: { id: "car_1", where: "car", date: "2026-12-16", vendor: "Harbour Fuel", description: "36.2 L", amount: 65.2, doc_id: 1 },
+  held: { id: "tx_1", where: "claims", date: "2026-12-17", vendor: "Harbour Fuel", description: "Petrol", amount: 65.2, doc_id: null } };
+const carLogYear = { fy: 2027, label: "2026-27", total_km: 1000, work_km: 400, private_km: 600, work_pct: 40, trips: 2, spent: 136.6, deduction: 54.64, years: [2027], twice: [twicePair],
+  kinds: [{ id: "fuel", label: "Fuel and oil", hint: "" }, { id: "service", label: "Servicing and repairs", hint: "" }], expenses: [
+    { id: "car_1", date: "2026-12-16", vendor: "Harbour Fuel", description: "36.2 L", kind: "fuel", amount: 65.2, doc_id: 1, has_receipt: true, source: "photo", check: true },
+    { id: "car_2", date: "2026-12-03", vendor: "Corner Street Petroleum and Convenience", description: "Fuel", kind: "fuel", amount: 71.4, doc_id: 2, has_receipt: true, source: "auto" }] };
 const SHOTS = [
+  { name: "car-log-receipt-buttons", at: "/tax/car", card: "Car receipts", api: { "/api/v1/tax/car": carLogYear } },
+  { name: "counted-once", at: "/tax/car", card: "Might be in twice", api: { "/api/v1/tax/car": carLogYear } },
   { name: "car-fuel-receipts", at: "/car", card: "Fuel", api: { "/api/v1/car": { today: "2026-12-21", settings: { name: "", service_km: 15000, service_months: 12, rotate_km: 10000, tyre_km: 45000 },
     odometer: { km: 34500, date: "2026-12-20" }, km_a_year: 14000, due: [], rego: null, work: [], kinds: [], costs: { last_12: { total: 900, km: 12000, cents_km: 7.5, by_kind: [] }, years: [] },
     fuel: { per_100: 7.4, recent_per_100: 7.2, tanks: 6, price: 1.8, fills: [

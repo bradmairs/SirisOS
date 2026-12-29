@@ -80,6 +80,7 @@ def load() -> dict[str, Any]:
     doc = raw if isinstance(raw, dict) else {}
     doc.setdefault("claims", [])
     doc.setdefault("not_tax", [])  # SirisAI receipt ids marked "not a tax receipt"
+    doc.setdefault("apart", [])   # pairs that looked like one purchase and aren't (twice.py)
     doc.setdefault("years", {})   # "2026": {"wfh_hours": 0, "car_km": 0}
     return doc
 
@@ -213,6 +214,8 @@ def set_year(fy: int, body: dict[str, Any]) -> dict[str, Any]:
             if not 0 <= v <= 10_000:
                 raise ValueError("Hours or km from 0 to 10,000.")
             year[key] = v
+    if "car_other" in body:   # the km claimed at cents per km were in a different car from the logbook's
+        year["car_other"] = bool(body["car_other"])
     _save(doc)
     return year
 
@@ -239,7 +242,14 @@ def _treat(c: dict[str, Any]) -> dict[str, Any]:
 
 def year(fy: int, receipts: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     doc = load()
+    from app.tax import car as car_logbook   # 12.33.0: the car by the logbook method, in its own section
+    from app.tax import twice
+    twins = twice.pairs()
+    held = {p["held"]["id"] for p in twins}
     claims = [_treat(c) for c in doc["claims"] if fy_of(c["date"]) == fy]
+    for c in claims:
+        if c["id"] in held:   # NEXT_VERSION: the same purchase is in the car log, and is counted there
+            c.update(claimable=0.0, treatment="none", treatment_note="Not counted here: it looks like one already in the car log.", held=True)
     claims.sort(key=lambda c: c["date"], reverse=True)
     settings = doc["years"].get(str(fy), {})
     hours, km = float(settings.get("wfh_hours") or 0), float(settings.get("car_km") or 0)
@@ -253,11 +263,15 @@ def year(fy: int, receipts: list[dict[str, Any]] | None = None) -> dict[str, Any
         b["claimable"] = round(b["claimable"] + (c["claimable"] if c["treatment"] != "depreciate" else 0), 2)
         b["depreciate"] += c["treatment"] == "depreciate"
 
-    from app.tax import car as car_logbook   # 12.33.0: the car by the logbook method, in its own section
-    logbook = car_logbook.deduction(fy)
+    logbook = car_logbook.deduction(fy, held)
+    # One car is claimed one way (the ATO's rule): with both, only the higher counts, unless the km were in another car.
+    both = bool(car and logbook["deduction"] and not settings.get("car_other"))
+    use_km = not both or car > logbook["deduction"]
+    use_log = not both or not use_km
+    cars = (car if use_km else 0) + (logbook["deduction"] if use_log else 0)
     immediate = [c for c in claims if c["treatment"] in ("deduct", "check")]
-    work_total = round(sum(c["claimable"] for c in immediate if c["work"]) + wfh + car + logbook["deduction"], 2)
-    total = round(sum(c["claimable"] for c in immediate) + wfh + car + logbook["deduction"], 2)
+    work_total = round(sum(c["claimable"] for c in immediate if c["work"]) + wfh + cars, 2)
+    total = round(sum(c["claimable"] for c in immediate) + wfh + cars, 2)
     work_items = [c for c in claims if c["work"] and c["treatment"] != "none"]
     missing = [c["id"] for c in work_items if not c.get("has_receipt")]
     small = [c for c in work_items if c["amount"] <= SMALL_ITEM]
@@ -280,6 +294,15 @@ def year(fy: int, receipts: list[dict[str, Any]] | None = None) -> dict[str, Any
     if hours:
         checks.append({"level": "info", "text": "Keep a record of your actual hours at home (a timesheet, roster or diary), and one bill for each "
                                                 "expense the fixed rate covers."})
+    if both:
+        used, other = ("cents per km", "logbook") if use_km else ("logbook", "cents per km")
+        checks.append({"level": "warn", "text": f"You have both ways of claiming the car. The ATO allows one per car, so only the {used} figure "
+                                                f"(${max(car, logbook['deduction']):,.2f}) is counted, not the {other} one (${min(car, logbook['deduction']):,.2f})."})
+    regular = {(r["kind"], r["amount"]) for r in car_logbook.load()["regular"]}
+    again = [c for c in claims if c["treatment"] != "none" and (car_logbook.guess_kind(c.get("vendor", ""), c.get("description", "")), c["amount"]) in regular]
+    if again:
+        checks.append({"level": "warn", "text": f"{again[0].get('vendor') or again[0].get('description')} (${again[0]['amount']:,.2f}) is a claim here and may also be "
+                                                "one of the car log's regular costs. If it's the same payment, remove one."})
     if km > KM_CAP:
         checks.append({"level": "warn", "text": f"Cents per km is capped at {KM_CAP:,} km: {km:,.0f} km would need the logbook method."})
     deps = [c for c in claims if c["treatment"] == "depreciate"]
@@ -301,16 +324,27 @@ def year(fy: int, receipts: list[dict[str, Any]] | None = None) -> dict[str, Any
             continue
         to_sort.append({"doc_id": rid, "date": added, "vendor": r.get("sender") or "", "description": r.get("title") or "",
                         "amount": amount_of(r), "category": guess_category(r.get("sender", ""), r.get("title", ""), r.get("summary", "")),
-                        **({"no_amount": r.get("no_total")} if amount_of(r) is None else {})})
+                        **({"no_amount": r.get("no_total")} if amount_of(r) is None else {}), **_car_side(r, added)})
     to_sort.sort(key=lambda x: x["date"], reverse=True)
 
     return {
         "fy": fy, "label": fy_label(fy), "start": f"{fy - 1}-07-01", "end": f"{fy}-06-30",
         "claims": claims, "by_category": sorted(by_cat.values(), key=lambda b: -b["claimable"]),
-        "wfh": {"hours": hours, "rate": WFH_RATE, "claimable": wfh}, "car": {"km": km, "rate": KM_RATE, "cap": KM_CAP, "claimable": car}, "car_logbook": logbook,
+        "wfh": {"hours": hours, "rate": WFH_RATE, "claimable": wfh}, "car": {"km": km, "rate": KM_RATE, "cap": KM_CAP, "claimable": car, **({"counted": use_km} if both else {}), **({"other": True} if settings.get("car_other") else {})},
+        "car_logbook": {**logbook, **({"counted": use_log} if both else {})}, "twice": [p for p in twins if fy in (fy_of(p["counted"]["date"]), fy_of(p["held"]["date"]))],
         "work_total": work_total, "total": total, "missing_receipts": missing, "checks": checks, "to_sort": to_sort,
         "years": sorted({fy_of(c["date"]) for c in doc["claims"]} | {fy, current_fy()}, reverse=True),
     }
+
+
+def _car_side(r: dict[str, Any], day: str) -> dict[str, Any]:
+    """For a receipt to sort: the car cost it is, if it is one, and one like it already in the car log."""
+    from app.tax import car as car_logbook
+    from app.tax import twice
+
+    kind = car_logbook.kind_of_receipt(r)
+    like = twice.like(amount_of(r), day, r.get("sender") or "", r.get("title") or "", kind)
+    return {**({"car_kind": kind} if kind else {}), **({"like": like} if like else {})}
 
 
 def csv_rows(fy: int) -> list[list[Any]]:
@@ -322,10 +356,10 @@ def csv_rows(fy: int) -> list[list[Any]]:
                      c.get("note", "")])
     if y["wfh"]["hours"]:
         rows.append(["", "", f"Working from home: {y['wfh']['hours']:g} hours at 70c", "Working from home (fixed rate)", "", "", f"{y['wfh']['claimable']:.2f}", "deduct", "", "", ""])
-    if y["car_logbook"]["deduction"]:
+    if y["car_logbook"]["deduction"] and y["car_logbook"].get("counted", True):
         lb = y["car_logbook"]
         rows.append(["", "", f"Car, logbook method: {lb['work_pct']:g}% of ${lb['spent']:,.2f}", "Car (logbook)", f"{lb['spent']:.2f}",
                      f"{lb['work_pct']:g}", f"{lb['deduction']:.2f}", "deduct", "", "", "Details in the car logbook export"])
-    if y["car"]["km"]:
+    if y["car"]["km"] and y["car"].get("counted", True):
         rows.append(["", "", f"Car: {min(y['car']['km'], KM_CAP):g} km at 88c", "Car (cents per km)", "", "", f"{y['car']['claimable']:.2f}", "deduct", "", "", ""])
     return rows
