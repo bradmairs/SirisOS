@@ -117,7 +117,7 @@ def amount_in(text: str) -> float | None:
 
 
 def amount_of(receipt: dict[str, Any]) -> float | None:
-    """What a kept receipt came to: from its summary, else the total SirisAI read in the receipt itself (NEXT_VERSION)."""
+    """What a kept receipt came to: from its summary, else the total SirisAI read in the receipt itself (12.102.4)."""
     said = amount_in(receipt.get("summary") or "")
     if said is not None:
         return said

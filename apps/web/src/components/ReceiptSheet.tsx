@@ -2,7 +2,7 @@ import { Pencil } from "lucide-react";
 import { ReceiptView } from "../screens/ReceiptView";
 import { Sheet } from "./Sheet";
 
-/** A kept receipt, opened by tapping its row (NEXT_VERSION). `onEdit`: a button to change what was saved from it. */
+/** A kept receipt, opened by tapping its row (12.102.4). `onEdit`: a button to change what was saved from it. */
 export function ReceiptSheet({ id, name, onClose, onEdit }: { id: number; name: string; onClose: () => void; onEdit?: () => void }) {
   return (
     <Sheet label={`Receipt: ${name}`} onClose={onClose}>

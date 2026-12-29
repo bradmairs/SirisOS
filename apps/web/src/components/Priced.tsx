@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** A list row's title with its price at the end (NEXT_VERSION). A long name takes two lines; the price is never cut off. */
+/** A list row's title with its price at the end (12.102.4). A long name takes two lines; the price is never cut off. */
 export function Priced({ name, price, quiet = false }: { name: ReactNode; price: ReactNode; quiet?: boolean }) {
   return (
     <div className="item__title item__title--priced">

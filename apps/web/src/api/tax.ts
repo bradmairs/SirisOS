@@ -8,7 +8,7 @@ export interface TaxClaim {
   claimable: number; treatment: "deduct" | "depreciate" | "check" | "none"; treatment_note: string; work: boolean;
 }
 export interface TaxToSort { doc_id: number; date: string; vendor: string; description: string; amount: number | null; category: string;
-  /** NEXT_VERSION (SirisAI 4.137.6): why there's no amount: it's about a return, or the receipt doesn't state a total. */
+  /** 12.102.4 (SirisAI 4.137.6): why there's no amount: it's about a return, or the receipt doesn't state a total. */
   no_amount?: "returned" | "not_found" | null }
 export interface TaxYear {
   fy: number; label: string; start: string; end: string; claims: TaxClaim[];

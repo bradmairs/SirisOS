@@ -495,7 +495,7 @@ def take_from_email(receipts: list[dict[str, Any]]) -> int:
     unpriced = {e["doc_id"]: e for e in doc["expenses"] if e.get("doc_id") and e.get("source") == "auto" and e.get("amount") is None and "check" not in e}
     for r in receipts or []:
         rid = r.get("id")
-        if rid in unpriced and (found := amount_of(r)):   # NEXT_VERSION: read from the receipt itself since; never one you've looked at
+        if rid in unpriced and (found := amount_of(r)):   # 12.102.4: read from the receipt itself since; never one you've looked at
             unpriced[rid].update(amount=found, check=True)
             filled += 1
         if not rid or rid in have or rid in claimed:
