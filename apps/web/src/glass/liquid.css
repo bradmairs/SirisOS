@@ -1,4 +1,4 @@
-/* Liquid Glass (NEXT_VERSION, Brad's request): every surface in SirisOS except the phone's bottom bar.
+/* Liquid Glass (12.104.0, Brad's request): every surface in SirisOS except the phone's bottom bar.
  *
  * The bottom bar (.dock) stays exactly as it was, but for SirisAI's new mark (the Siris star), so nothing here may touch it: the tokens in glass.css it's drawn from
  * are left alone, and every rule here names what it's for or says :not(.dock).

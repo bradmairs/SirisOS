@@ -168,8 +168,8 @@ A change that's server-only (jobs, integrations, the engineering tools) doesn't 
 - [ ] (12.102.5) A fill-up and a service on `GET /api/v1/car` have `doc_id` when there's a kept receipt behind them (left out when there isn't): the app's Car screen could open it from `GET /api/v1/life/documents/{doc_id}`.
 - [x] (12.102.4, SirisAI 4.137.6) Receipts open with a tap on Tax claims, the car logbook and Return windows, and always show their price. All in the web view: nothing to build. `to_sort` on `GET /api/v1/tax` adds `no_amount` (`returned`, `not_found` or null) to one with no `amount`.
 - [ ] (12.102.0, SirisAI 4.136.0) The shopping list by section: in `GET /api/v1/tasks/lists`, the shopping list has `sections` (the parts of the shop with something still to get, in order) and each item a `section`; both null or missing on other lists and with an older SirisAI. The web view shows it already, so nothing to build unless a native list or Watch list is made.
-- [ ] (NEXT_VERSION) Home's new look: the core (readiness, battery and strain round a glass centre) with weather, tasks, sleep and
+- [ ] (12.104.0) Home's new look: the core (readiness, battery and strain round a glass centre) with weather, tasks, sleep and
   power beside it. The app's Home is SirisOS's page, so it has it already; a native widget or Watch face could match it. `/api/v1/health/today`
   has last night's `sleep` (`date`, `hours`; null when none was recorded).
-- [ ] (NEXT_VERSION) The Siris star is SirisAI's logo (paths in `apps/web/src/components/SirisStar.tsx`). The app's own tab bar draws the SF Symbol
+- [ ] (12.104.0) The Siris star is SirisAI's logo (paths in `apps/web/src/components/SirisStar.tsx`). The app's own tab bar draws the SF Symbol
   `sparkles` for SirisAI: swap in the star as a custom symbol, and change nothing else in that bar (Brad's words).

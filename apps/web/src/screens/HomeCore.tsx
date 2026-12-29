@@ -10,7 +10,7 @@ import { useResource } from "../api/resource";
 import type { Hud, SirisWidgets } from "../api/types";
 import { useTasks } from "./Tasks";
 
-/** The core (NEXT_VERSION): readiness, battery and strain as three rings round a glass centre, at the top of Home. */
+/** The core (12.104.0): readiness, battery and strain as three rings round a glass centre, at the top of Home. */
 
 /** Degrees clockwise from the top to a point on a circle round 150,150. */
 function at(r: number, deg: number): string {

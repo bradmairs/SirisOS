@@ -48,7 +48,7 @@ async def readiness(hub: Hub, on: date | None = None) -> dict[str, Any] | None:
 
 async def today(hub: Hub) -> dict[str, Any]:
     """Readiness (kept from the morning), the day's energy so far (5.9), strain (9.8, for Home's rings) and last night's
-    hours (NEXT_VERSION, for Home): None when no sleep was recorded, so an older night never passes for last night."""
+    hours (12.104.0, for Home): None when no sleep was recorded, so an older night never passes for last night."""
     body = await overview(hub)
     night = (body.get("sleep") or {}).get("last_night") or {}
     sleep = {"date": night.get("date"), "hours": night["hours"]} if night.get("hours") else None
