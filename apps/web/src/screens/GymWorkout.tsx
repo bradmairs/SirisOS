@@ -582,7 +582,7 @@ export function warmedUpLast(entry: Session["entries"][number]): boolean {
 }
 
 /** The exercise of a superset to go to after a set of `ei`: its warm-ups first, one exercise at a time, then back and
- * forth from the top (NEXT_VERSION: warm-ups went back and forth with the other's working sets). As in SETSTRA 0.111.2. */
+ * forth from the top (12.102.2: warm-ups went back and forth with the other's working sets). As in SETSTRA 0.111.2. */
 export function supersetNext(entries: Session["entries"], ei: number, members: number[]): number | null {
   const at = members.indexOf(ei);
   const toDo = (i: number) => entries[i].sets.find((x) => !x.done);

@@ -63,7 +63,7 @@ def muscles(doc: GymDoc, today: date) -> list[dict[str, Any]]:
 def _stalled(doc: GymDoc, today: date) -> list[str]:
     """Main lifts you're still doing whose last three sessions didn't beat the six before (7.0).
     Not the all-time best: a best from years ago would call every lift stalled for good. After a lighter week, only once
-    there are three workouts since (NEXT_VERSION): the stall it was for still counted, so another was suggested the day after."""
+    there are three workouts since (12.102.2): the stall it was for still counted, so another was suggested the day after."""
     lighter = {s.id for s in doc.sessions if s.deload}
     rested = max([service.day_of(s.started_at) for s in counted(doc) if s.deload]
                  + [d for d in [doc.settings.deload_until] if d and d < today.isoformat()], default="")
