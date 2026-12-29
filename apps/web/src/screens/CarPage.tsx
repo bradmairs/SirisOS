@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Car, Fuel, Settings2, Trash2, Wallet, Wrench } from "lucide-react";
 import { useResource } from "../api/resource";
@@ -8,6 +8,7 @@ import { DecimalInput } from "../components/DecimalInput";
 import { Glass } from "../components/Glass";
 import { List } from "../components/List";
 import { PageHead } from "../components/PageHead";
+import { ReceiptSheet } from "../components/ReceiptSheet";
 import { undoable } from "../components/Undo";
 import { dollars, todayIso } from "./Costs";
 
@@ -89,11 +90,20 @@ function useSave(onChange: () => void) {
   return { busy, error, save };
 }
 
+type Seen = { id: number; name: string };
+
+/** A row's words: a button that opens its receipt when it has one, plain text when it doesn't (NEXT_VERSION). */
+function RowText({ doc, name, open, children }: { doc?: number; name: string; open: (s: Seen) => void; children: ReactNode }) {
+  if (!doc) return <span className="item__text">{children}</span>;
+  return <button type="button" className="item__text item__open" aria-haspopup="dialog" onClick={() => open({ id: doc, name })}>{children}</button>;
+}
+
 function FuelCard({ c, onChange }: { c: CarPage; onChange: () => void }) {
   const blank = { date: todayIso(), litres: null as number | null, amount: null as number | null, km: null as number | null, full: true, where: "" };
   const [open, setOpen] = useState(false);
   const [f, setF] = useState(blank);
   const [gone, setGone] = useState<string[]>([]);
+  const [seen, setSeen] = useState<Seen | null>(null);
   const { busy, error, save } = useSave(onChange);
   const fills = c.fuel.fills.filter((x) => !gone.includes(x.id));
   return (
@@ -125,13 +135,14 @@ function FuelCard({ c, onChange }: { c: CarPage; onChange: () => void }) {
       <List className="items items--wrap">
         {fills.map((x) => (
           <li key={x.id} className="item">
-            <span className="item__text"><span className="item__title">{x.litres} L{x.amount != null ? ` · $${x.amount.toFixed(2)}` : ""}</span>
-              <span className="item__subtitle">{day(x.date)} · {x.where}{x.price ? ` · $${x.price.toFixed(2)}/L` : ""}{x.km ? ` · ${km(x.km)}` : ""}{x.full ? "" : " · not full"}</span></span>
+            <RowText doc={x.doc_id} name={x.where || "Fuel"} open={setSeen}><span className="item__title">{x.litres} L{x.amount != null ? ` · $${x.amount.toFixed(2)}` : ""}</span>
+              <span className="item__subtitle">{day(x.date)} · {x.where}{x.price ? ` · $${x.price.toFixed(2)}/L` : ""}{x.km ? ` · ${km(x.km)}` : ""}{x.full ? "" : " · not full"}{x.doc_id ? " · see receipt" : ""}</span></RowText>
             {x.per_100 != null && <span>{x.per_100} L/100</span>}
             <button type="button" className="icon-link" aria-label={`Remove the fill-up on ${day(x.date)}`} onClick={() => { setGone((g) => [...g, x.id]); undoable({ text: "Removed the fill-up", run: async () => { await car.removeFill(x.id); onChange(); }, restore: () => setGone((g) => g.filter((i) => i !== x.id)) }); }}><Trash2 size={16} aria-hidden="true" /></button>
           </li>
         ))}
       </List>
+      {seen && <ReceiptSheet id={seen.id} name={seen.name} onClose={() => setSeen(null)} />}
     </Glass>
   );
 }
@@ -141,6 +152,7 @@ function Work({ c, onChange }: { c: CarPage; onChange: () => void }) {
   const [open, setOpen] = useState(false);
   const [f, setF] = useState(blank);
   const [gone, setGone] = useState<string[]>([]);
+  const [seen, setSeen] = useState<Seen | null>(null);
   const { busy, error, save } = useSave(onChange);
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Servicing and tyres">
@@ -169,13 +181,14 @@ function Work({ c, onChange }: { c: CarPage; onChange: () => void }) {
       <List className="items items--wrap">
         {c.work.filter((w) => !gone.includes(w.id)).map((w) => (
           <li key={w.id} className="item">
-            <span className="item__text"><span className="item__title">{w.label}{w.what ? `: ${w.what}` : ""}</span>
-              <span className="item__subtitle">{[day(w.date), w.km ? km(w.km) : "", w.where].filter(Boolean).join(" · ")}</span></span>
+            <RowText doc={w.doc_id} name={w.where || w.label} open={setSeen}><span className="item__title">{w.label}{w.what ? `: ${w.what}` : ""}</span>
+              <span className="item__subtitle">{[day(w.date), w.km ? km(w.km) : "", w.where, w.doc_id ? "see receipt" : ""].filter(Boolean).join(" · ")}</span></RowText>
             {w.amount != null && <span>{dollars(w.amount)}</span>}
             <button type="button" className="icon-link" aria-label={`Remove ${w.label} on ${day(w.date)}`} onClick={() => { setGone((g) => [...g, w.id]); undoable({ text: `Removed ${w.label.toLowerCase()}`, run: async () => { await car.removeWork(w.id); onChange(); }, restore: () => setGone((g) => g.filter((i) => i !== w.id)) }); }}><Trash2 size={16} aria-hidden="true" /></button>
           </li>
         ))}
       </List>
+      {seen && <ReceiptSheet id={seen.id} name={seen.name} onClose={() => setSeen(null)} />}
     </Glass>
   );
 }
