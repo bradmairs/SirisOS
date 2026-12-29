@@ -1,4 +1,4 @@
-"""The same purchase in twice: once in Tax claims and once in the car logbook, or two times in the logbook (NEXT_VERSION).
+"""The same purchase in twice: once in Tax claims and once in the car logbook, or two times in the logbook (12.103.0).
 
 One fill-up can get in by more than one way: an email, a photo of the docket, typed in on the Car page, claimed by hand.
 Two entries look like one purchase when the amount is the same to the cent, the days are close, and they're for the same

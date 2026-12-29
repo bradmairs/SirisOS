@@ -248,7 +248,7 @@ def year(fy: int, receipts: list[dict[str, Any]] | None = None) -> dict[str, Any
     held = {p["held"]["id"] for p in twins}
     claims = [_treat(c) for c in doc["claims"] if fy_of(c["date"]) == fy]
     for c in claims:
-        if c["id"] in held:   # NEXT_VERSION: the same purchase is in the car log, and is counted there
+        if c["id"] in held:   # 12.103.0: the same purchase is in the car log, and is counted there
             c.update(claimable=0.0, treatment="none", treatment_note="Not counted here: it looks like one already in the car log.", held=True)
     claims.sort(key=lambda c: c["date"], reverse=True)
     settings = doc["years"].get(str(fy), {})

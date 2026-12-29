@@ -84,7 +84,7 @@ def _bad(exc: ValueError) -> HTTPException:
 
 @router.post("/claims")
 def add(body: dict[str, Any]) -> dict[str, Any]:
-    """A claim. Fuel from an emailed receipt goes in the car log instead (NEXT_VERSION), and so does another running
+    """A claim. Fuel from an emailed receipt goes in the car log instead (12.103.0), and so does another running
     cost when `car` says which; `car: false` keeps it here (fuel for a hire car)."""
     kind = body.get("car")
     if kind is None and body.get("doc_id") and car.guess_kind(str(body.get("vendor") or ""), str(body.get("description") or "")) == "fuel":

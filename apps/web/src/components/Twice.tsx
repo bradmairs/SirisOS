@@ -10,7 +10,7 @@ const day = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDa
 const PLACE = { car: "Car log", claims: "Claims" };
 const name = (e: TwiceEntry) => e.vendor || e.description || "No name";
 
-/** NEXT_VERSION: entries that look like one purchase in twice, on both halves of Tax. One of each pair counts until you say. */
+/** 12.103.0: entries that look like one purchase in twice, on both halves of Tax. One of each pair counts until you say. */
 export function Twice({ pairs = [], onChange }: { pairs?: TwicePair[]; onChange: () => void }) {
   const [seen, setSeen] = useState<TwiceEntry | null>(null);
   const [busy, setBusy] = useState(false);

@@ -553,7 +553,7 @@ def _readings(doc: dict[str, Any]) -> list[tuple[str, float]]:
 
 
 def _figures(doc: dict[str, Any], fy: int, held: set[str] | None = None) -> dict[str, Any]:
-    if held is None:   # NEXT_VERSION: an entry that looks like one already counted isn't counted again (twice.py)
+    if held is None:   # 12.103.0: an entry that looks like one already counted isn't counted again (twice.py)
         from app.tax import twice
         held = twice.held()
     readings = _readings(doc)

@@ -10,9 +10,9 @@ export interface TaxClaim {
 export interface TaxToSort { doc_id: number; date: string; vendor: string; description: string; amount: number | null; category: string;
   /** 12.102.4 (SirisAI 4.137.6): why there's no amount: it's about a return, or the receipt doesn't state a total. */
   no_amount?: "returned" | "not_found" | null;
-  /** NEXT_VERSION: the cost of running the car it is, if it is one, and one like it already in the car log. */
+  /** 12.103.0: the cost of running the car it is, if it is one, and one like it already in the car log. */
   car_kind?: CarKind; like?: TwiceEntry }
-/** NEXT_VERSION: two entries that look like one purchase. Only `counted` counts until you say which it is. */
+/** 12.103.0: two entries that look like one purchase. Only `counted` counts until you say which it is. */
 export interface TwiceEntry { id: string; where: "car" | "claims"; date: string; vendor: string | null; description: string | null; amount: number; doc_id: number | null }
 export interface TwicePair { counted: TwiceEntry; held: TwiceEntry; same_receipt: boolean }
 export interface TaxYear {
@@ -34,7 +34,7 @@ export type CarKind = "fuel" | "service" | "parts" | "registration" | "insurance
 export interface CarExpense {
   id: string; date: string; vendor: string; description: string; kind: CarKind; amount: number | null; doc_id?: number | null;
   has_receipt: boolean; source: "email" | "auto" | "manual" | "upload" | "photo"; note?: string; check?: boolean; read_by?: string;
-  /** NEXT_VERSION: no receipt is linked, but this kept one looks like it. */
+  /** 12.103.0: no receipt is linked, but this kept one looks like it. */
   receipt_like?: number;
 }
 export interface CarYearSummary { fy: number; label: string; total_km: number; work_km: number; private_km: number; work_pct: number; trips: number; spent: number; deduction: number; tax_back?: number }
