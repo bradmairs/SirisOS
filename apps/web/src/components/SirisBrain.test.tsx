@@ -7,7 +7,7 @@ import { SirisBrain } from "./SirisBrain";
 
 afterEach(cleanup);
 
-describe("Siris's icon (NEXT_VERSION)", () => {
+describe("Siris's icon (12.104.2)", () => {
   it("is the solid brain on its app tile and in the menu, and the bottom bar keeps its own", () => {
     expect(iconFor("brain")).toBe(SirisBrain);
     expect(sectionFor("/brain")?.section.Icon).toBe(SirisBrain);
