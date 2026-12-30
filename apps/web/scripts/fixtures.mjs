@@ -344,6 +344,7 @@ export const FIXTURES = [
       .map((label, i) => ({ key: `t${i}`, label, on: i < 3 || i === 11, source: i < 4 ? "apple_health" : null, front: i < 10, auto: i < 6 }))],
     suggest: { key: "steps_10k", label: "10,000 steps", auto: true }, removed: [{ key: "wind_down", label: "Wound down first", on: "2027-01-02" }] }],
   ["/api/v1/health/today", { sleep: { date: new Date().toLocaleDateString("en-CA"), hours: 7.9 }, readiness: health.readiness, energy: health.energy, strain: health.strain ?? { today: 8.4, target: [10, 14], status: "under", advice: "", max_hr: 190, workouts: [], week: [] } }],
+  ["/api/v1/health/rested/year", { year: 2026, available: true, average_pct: 68.4, mornings: 214, goal_pct: null }],
   ["/api/v1/health", health],
   ["/api/v1/assistant/hud", hud],
   ["/api/v1/attention", attention],

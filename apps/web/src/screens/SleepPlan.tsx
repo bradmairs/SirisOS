@@ -30,7 +30,7 @@ export const RESTED = [
 
 function after() {
   const year = new Date().getFullYear();
-  for (const key of ["health", "health:rested", `goals:${year}`, `goals:${year + 1}`]) refreshResource(key);
+  for (const key of ["health", "health:rested", "health:rested-year", `goals:${year}`, `goals:${year + 1}`]) refreshResource(key);
 }
 
 /** The five buttons: 1 to 5, each 20%. */
@@ -157,18 +157,21 @@ function addMin(hhmm: string, delta: number) {
   return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
 }
 
-/** Health → Sleep: the morning ratings, against the 80% goal. */
+/** Health → Sleep: the morning ratings, against the goal. */
 export function RestedCard({ h }: { h: Health }) {
   const p = h.sleep_plan;
+  // This year's running average, 1 January to 31 December: the same figure the year's goal goes by.
+  const y = useResource("health:rested-year", () => health.restedYear(), { staleMs: 5 * 60_000, enabled: Boolean(p) }).data;
   if (!p) return null;
   const r = p.rested;
   return (
     <Glass as="section" className="widget" style={card} aria-label="How rested you feel">
       <header className="widget__head"><Smile aria-hidden="true" /><span>How rested you feel</span></header>
       <div className="metrics metrics--compact">
-        <div><div className="metric__value">{r.average_pct != null ? `${Math.round(r.average_pct)}%` : "–"}</div><div className="metric__label">30-day average</div></div>
-        <div><div className="metric__value">{r.ratings}</div><div className="metric__label">Mornings rated</div></div>
-        <div><div className="metric__value">80%</div><div className="metric__label">Your goal</div></div>
+        <div><div className="metric__value">{y?.average_pct != null ? `${Number(y.average_pct.toFixed(1))}%` : "–"}</div>
+          <div className="metric__label">{y ? `${y.year} average` : "Year average"}{y?.mornings ? ` (${y.mornings} morning${y.mornings === 1 ? "" : "s"})` : ""}</div></div>
+        <div><div className="metric__value">{r.average_pct != null ? `${Math.round(r.average_pct)}%` : "–"}</div><div className="metric__label">30-day average{r.ratings ? ` (${r.ratings} morning${r.ratings === 1 ? "" : "s"})` : ""}</div></div>
+        <div><div className="metric__value">{y?.goal_pct ?? 80}%</div><div className="metric__label">Your goal</div></div>
       </div>
       <p className="muted" style={{ margin: 0, fontSize: 14 }}>{r.today != null ? "Today's rating (tap to change):" : "How rested do you feel this morning?"}</p>
       <RestedButtons today={r.today} />

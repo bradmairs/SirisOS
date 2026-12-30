@@ -43,6 +43,7 @@ from app.career import store as career_store
 from app.goals import measures as m_
 from app.hub import sirisai_api
 from app.hub.service import Hub
+from app.mind import service as mind
 from app.services import json_store
 from app.services.inputs import IsoDay
 from app.tasks import service as tasks
@@ -55,14 +56,14 @@ CATEGORIES: dict[str, str] = {
     "health": "Health", "fitness": "Fitness", "career": "Career", "development": "Development",
     "finance": "Finance", "relationships": "Relationships", "personal": "Personal",
 }
-_BY_KIND = {"sleep_avg_h": "health", "rested_avg": "health", "running_km": "fitness", "lift": "fitness", "cpd_hours": "career", "chartered_ready": "career",
+_BY_KIND = {"sleep_avg_h": "health", "rested_avg": "health", "mood_avg": "health", "running_km": "fitness", "lift": "fitness", "cpd_hours": "career", "chartered_ready": "career",
             "journal_days": "personal", "tasks_done": "personal"}
 _WORDS: tuple[tuple[str, tuple[str, ...]], ...] = (  # first match wins: money words first, so "Save $10k" isn't a run
     ("finance", ("save", "saving", "invest", "debt", "mortgage", "$", "money", "budget", "super", "spend", "loan")),
     ("fitness", ("run", "km", "gym", "bench", "squat", "deadlift", "press", "swim", "ride", "cycl", "marathon", "lift",
                  "fitness", "pull-up", "push-up", "5k", "10k", "triathlon", "workout", "train")),
     ("health", ("weight", "lose", "kg lost", "sleep", "drink", "alcohol", "doctor", "health", "steps", "eat", "diet", "meditat",
-                "blood", "check-up", "dentist", "teeth", "tooth", "smok", "sugar", "water")),
+                "blood", "check-up", "dentist", "teeth", "tooth", "smok", "sugar", "water", "mood", "state of mind")),
     ("career", ("chartered", "cpd", "promotion", "job", "work", "career", "salary", "client", "engineer", "rpeq")),
     ("development", ("read", "book", "learn", "course", "study", "language", "spanish", "skill", "certif", "degree",
                      "write", "practis", "practic")),
@@ -84,10 +85,11 @@ def guess_category(title: str, kind: str = "done") -> str:
 
 
 Kind = Literal["running_km", "cpd_hours", "journal_days", "tasks_done", "chartered_ready", "count", "done", "lift",
-               "sleep_avg_h", "rested_avg", "measure"]
+               "sleep_avg_h", "rested_avg", "mood_avg", "measure"]
 MEASURED: dict[str, tuple[str, str]] = {
     "sleep_avg_h": ("h", "Sleep, average a night"),  # 12.44: from Apple Health, through SirisAI
     "rested_avg": ("%", "Well rested, average"),  # 12.44: the morning "how rested?" tap, 1-5 as 20-100%
+    "mood_avg": ("", "Mood, average"),  # NEXT_VERSION: Apple Health's State of Mind, -1 to 1, shown in Apple's words
     "running_km": ("km", "Running"),
     "cpd_hours": ("h", "CPD hours"),
     "journal_days": ("days", "Journal days"),
@@ -283,8 +285,29 @@ async def _health_days(hub: Hub, year: int, today: date) -> list[dict[str, Any]]
     return (health or {}).get("days") or None
 
 
-async def measured(hub: Hub, year: int, today: date) -> dict[str, float | None]:
-    """This calendar year so far, for each measured kind (None: no source answered)."""
+def year_averages(days: list[dict[str, Any]], year: int) -> dict[str, tuple[float | None, int]]:
+    """Each averaged goal's figure for `year` from the health days, and how many days it's an average of. The one place
+    it's worked out, so a goal and the How rested card can't differ (NEXT_VERSION). A day with nothing logged is left out."""
+    this_year = [d.get("metrics") or {} for d in days if str(d.get("date"))[:4] == str(year)]
+    number = lambda m, k: float(m[k]) if isinstance(m.get(k), (int, float)) else None  # noqa: E731
+    slept = [v for m in this_year if (v := number(m, "sleep_hours")) is not None and v > 0]
+    rated = [v * 20 for m in this_year if (v := number(m, "rested")) is not None and 1 <= v <= 5]
+    moods = [v for m in this_year if (v := number(m, "mood_valence")) is not None and -1 <= v <= 1]
+    avg = lambda xs, places: (round(sum(xs) / len(xs), places) if xs else None, len(xs))  # noqa: E731
+    return {"sleep_avg_h": avg(slept, 2), "rested_avg": avg(rated, 1), "mood_avg": avg(moods, 3)}
+
+
+async def rested_year(hub: Hub, today: date) -> dict[str, Any]:
+    """NEXT_VERSION: this year's running average of How rested you feel, from 1 January to 31 December, and its goal."""
+    seed_built_in(today.year)
+    goal = next((g.target for g in goals(today.year) if g.kind == "rested_avg" and g.target), None)
+    days = await _health_days(hub, today.year, today)
+    value, count = year_averages(days or [], today.year)["rested_avg"]
+    return {"year": today.year, "available": days is not None, "average_pct": value, "mornings": count, "goal_pct": goal}
+
+
+async def measured(hub: Hub, year: int, today: date) -> dict[str, Any]:
+    """This calendar year so far, for each measured kind (None: no source answered). `days`: how many each average is of."""
     start = date(year, 1, 1)
     end = min(today, date(year, 12, 31))
     if end < start:
@@ -296,9 +319,7 @@ async def measured(hub: Hub, year: int, today: date) -> dict[str, float | None]:
     health = await sirisai_api.get(hub, "/siris/hub/v1/health/days", params={"days": min(400, days_back)}) if days_back <= 400 else None
     running = None if health is None else round(sum(float((d.get("metrics") or {}).get("running_km") or 0)
                                                     for d in health.get("days") or [] if within(str(d.get("date")))), 1)
-    this_year = [d.get("metrics") or {} for d in (health or {}).get("days") or [] if within(str(d.get("date")))]
-    slept = [float(m["sleep_hours"]) for m in this_year if isinstance(m.get("sleep_hours"), (int, float)) and m["sleep_hours"] > 0]
-    rated = [float(m["rested"]) * 20 for m in this_year if isinstance(m.get("rested"), (int, float)) and 1 <= m["rested"] <= 5]
+    averages = year_averages((health or {}).get("days") or [], year)
 
     cpd = round(sum(r.hours for r in career_store.load().cpd.records if r.date and within(r.date)), 1)
 
@@ -315,13 +336,26 @@ async def measured(hub: Hub, year: int, today: date) -> dict[str, float | None]:
     ready = float(application.readiness(career_store.load())["percent"])
     return {"running_km": running, "cpd_hours": cpd, "journal_days": float(len(journal)), "tasks_done": float(done),
             "chartered_ready": ready,
-            "sleep_avg_h": round(sum(slept) / len(slept), 2) if slept else None,
-            "rested_avg": round(sum(rated) / len(rated), 1) if rated else None}
+            **{k: v for k, (v, _) in averages.items()}, "days": {k: n for k, (_, n) in averages.items()}}
 
 
 # 12.44: goals measured as an average, not a running total: on track while the average is at or above the target, and
 # only done once the year is over with it there.
-AVERAGES = {"sleep_avg_h", "rested_avg"}
+AVERAGES = {"sleep_avg_h", "rested_avg", "mood_avg"}
+
+
+def average_percent(kind: str, value: float, target: float) -> int:
+    """How close an average is to its target. 100 only when it's really there, never by rounding. Mood runs from -1 to 1,
+    so it's how far up from the bottom of that scale: Neutral is most of the way to Slightly pleasant."""
+    if value >= target:
+        return 100
+    part = (value + 1) / (target + 1) if kind == "mood_avg" else value / target
+    return max(0, min(99, round(part * 100)))
+
+
+def words(kind: str, value: float | None, target: float | None) -> dict[str, str | None]:
+    """A mood goal's figures in Apple's words; nothing for the rest."""
+    return {"value_word": mind.word(value), "target_word": mind.word(target)} if kind == "mood_avg" else {}
 
 # 12.44: Brad's 2027 sleep goals, added once (SIRISOS_BUILT_IN_GOALS=0 leaves them out, for tests).
 BUILT_IN: dict[int, list[dict[str, Any]]] = {
@@ -342,6 +376,9 @@ BUILT_IN_LATER: dict[int, dict[str, dict[str, Any]]] = {
                        "measure": m_.MeasureSpec(entry="day", per="share", source="brushing"),
                        "notes": "From toothbrushing in Apple Health. The electric toothbrush is for the night brush, so a brush from 5pm "
                                 "(or before 4am) counts for that night. Tick a night yourself if it didn't sync."},
+        # NEXT_VERSION: 0.143 is where Apple's Slightly Pleasant starts; anything better counts too.
+        "mood": {"title": "Average mood of Slightly Pleasant", "kind": "mood_avg", "target": 0.143, "category": "health",
+                 "notes": "From State of Mind in Apple Health, 1 January to 31 December. Each day you log counts once; days you don't are left out."},
     },
 }
 
@@ -426,7 +463,8 @@ async def overview(hub: Hub, year: int | None = None, today: date | None = None)
             value, pct = (1.0 if g.done else 0.0), (100 if g.done else 0)
         else:
             value = (lift_best(g.exercise, year, g.reps) if g.kind == "lift" else counts.get(g.kind) if g.kind in MEASURED else g.progress)
-            pct = None if value is None or not g.target else min(100, round(value / g.target * 100))
+            pct = (None if value is None or not g.target else average_percent(g.kind, value, g.target) if g.kind in AVERAGES
+                   else min(100, round(value / g.target * 100)))
         if g.kind == "done":
             state = "done" if g.done else "open"
         elif pct is None:
@@ -438,6 +476,7 @@ async def overview(hub: Hub, year: int | None = None, today: date | None = None)
         else:
             state = "on_track" if pct >= _through(g, year, today, through) * 100 - 5 else "behind"
         out.append({**g.model_dump(), "category": category_of(g), "value": value, "percent": pct, "state": state,
+                    **words(g.kind, value, g.target), **({"days_logged": (counts.get("days") or {}).get(g.kind, 0)} if g.kind in AVERAGES else {}),
                     "source": MEASURED[g.kind][1] if g.kind in MEASURED else "SETSTRA" if g.kind == "lift" else None})
     asked = prompt(today)
     setting_next = today.month == 12 and year == today.year + 1  # 12.36: next year's goals, set in December
@@ -458,6 +497,7 @@ def _not_started(year: int, today: date, items: list[Goal]) -> dict[str, Any]:
     if clean != items:
         _save(year, clean)
     out = [{**g.model_dump(), "category": category_of(g), "value": None, "percent": None, "state": "open", "starts": first,
+            **words(g.kind, None, g.target),
             "source": MEASURED[g.kind][1] if g.kind in MEASURED else "SETSTRA" if g.kind == "lift" else None,
             "total": None, "today_logged": 0} for g in clean]
     asked = prompt(today)

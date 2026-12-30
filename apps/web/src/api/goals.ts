@@ -1,6 +1,6 @@
 import { api, json } from "./client";
 
-export type GoalKind = "sleep_avg_h" | "rested_avg" | "running_km" | "cpd_hours" | "journal_days" | "tasks_done" | "chartered_ready" | "lift" | "count" | "done" | "measure";
+export type GoalKind = "sleep_avg_h" | "rested_avg" | "mood_avg" | "running_km" | "cpd_hours" | "journal_days" | "tasks_done" | "chartered_ready" | "lift" | "count" | "done" | "measure";
 
 /** 12.36: what part of life a goal is about. */
 export type GoalCategory = "health" | "fitness" | "career" | "development" | "finance" | "relationships" | "personal";
@@ -42,6 +42,11 @@ export interface YearGoal {
   /** 12.79.0: what's counted one at a time: nights, for something done at night. */
   each?: "day" | "night";
   today_logged?: number;
+  /** A mood goal's average and target in Apple's words ("Slightly pleasant"). */
+  value_word?: string | null;
+  target_word?: string | null;
+  /** How many days (or nights) an average is of. */
+  days_logged?: number;
   /** 12.53: the year hasn't started (YYYY-01-01): no progress is recorded or shown until then. */
   starts?: string;
 }
@@ -101,10 +106,25 @@ export const KIND_LABEL: Record<GoalKind, string> = {
   chartered_ready: "Chartered application ready (%, from Career)",
   sleep_avg_h: "Hours asleep a night, on average (from Apple Health)",
   rested_avg: "How rested you feel, on average (%, from the morning tap)",
+  mood_avg: "Mood, on average (State of Mind in Apple Health)",
   count: "A number I'll count",
   done: "Done or not",
   measure: "A way SirisAI made up",
 };
+
+/** A mood goal's targets: where each of Apple's bands starts, -1 to 1 (the backend's mind.word). */
+export const MOODS = [{ at: 0.143, label: "Slightly pleasant" }, { at: 0.43, label: "Pleasant" }, { at: 0.715, label: "Very pleasant" }] as const;
+
+/** Tracked as an average: on track whenever it's at its target, however early in the year. */
+export const isAverage = (g: Pick<YearGoal, "kind" | "per">) =>
+  ["sleep_avg_h", "rested_avg", "mood_avg"].includes(g.kind) || (g.kind === "measure" && ["week", "month", "share"].includes(g.per ?? ""));
+
+/** "Neutral (0.08), goal Slightly pleasant or better": a mood goal in words. Null for any other. */
+export function moodFigure(g: { kind?: string; value: number | null; target_word?: string | null; value_word?: string | null }): string | null {
+  if (g.kind !== "mood_avg") return null;
+  const now = g.value == null ? "No mood logged yet" : `${g.value_word} (${g.value > 0 ? "+" : ""}${g.value.toFixed(2)})`;
+  return `${now}, goal ${g.target_word === "Very pleasant" ? "Very pleasant" : `${g.target_word} or better`}`;
+}
 
 /** The fixed ways, in the order "How it's tracked" offers them (12.48: "measure" comes from the saved ones instead). */
 export const FIXED_KINDS = (Object.keys(KIND_LABEL) as GoalKind[]).filter((k) => k !== "measure");

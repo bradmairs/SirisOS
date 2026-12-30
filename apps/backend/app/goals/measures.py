@@ -249,6 +249,9 @@ def from_words(title: str, saved: list[Measure], guess_category: Any) -> Suggest
         return Suggestion(kind="cpd_hours", target=float(n), unit="h", category="career", why="Counted for you from Career's CPD log.")
     if (m := re.search(r"sleep\D*" + _NUM + r"\s*(?:h|hrs?|hours?)", low)):
         return Suggestion(kind="sleep_avg_h", target=float(m.group(1)), unit="h", category="health", why="The average night from Apple Health.")
+    if re.search(r"\b(mood|state of mind)\b", low) and (m := re.search(r"\b(slightly |very )?pleasant\b", low)):
+        band = {"slightly ": 0.143, "": 0.43, "very ": 0.715}[m.group(1) or ""]  # where Apple's bands start (mind.word)
+        return Suggestion(kind="mood_avg", target=band, category="health", why="The year's average State of Mind from Apple Health.")
     if (m := re.search(r"journal\D*" + _NUM + r"\s*days", low)):
         return Suggestion(kind="journal_days", target=float(m.group(1)), unit="days", category="personal", why="Counted from the journal.")
     if (m := re.search(r"\b(?:read|finish|complete|do|visit|write|cook|watch|hike|climb|plant)\s+" + _NUM + r"\s+([a-z][a-z-]{1,20})", low)):
@@ -262,6 +265,7 @@ Goal: {title!r}
 
 Fixed ways (use one if it fits): running_km (km run, from Apple Health), cpd_hours (CPD hours logged), journal_days
 (days journalled), tasks_done, sleep_avg_h (hours asleep a night on average), rested_avg (% rested on average),
+mood_avg (average mood, Apple's State of Mind; target 0.143 for Slightly pleasant, 0.43 Pleasant, 0.715 Very pleasant),
 count (a number the person adds to, with a unit, e.g. 12 books), done (done or not, e.g. "Get chartered").
 
 Or a new way, built from: entry "day" (a day it happened) or "amount" (a number added); per "year" (total for the year),
@@ -274,7 +278,7 @@ Reply as {{"kind": "<fixed way or measure>", "measure": {{"entry": "...", "per":
 "source": "...", "unit": "..."}} or null, "target": <number or null>, "unit": "<unit>", "category": "<category>",
 "why": "<one short sentence>"}}"""
 
-FIXED = {"running_km", "cpd_hours", "journal_days", "tasks_done", "chartered_ready", "sleep_avg_h", "rested_avg", "count", "done"}
+FIXED = {"running_km", "cpd_hours", "journal_days", "tasks_done", "chartered_ready", "sleep_avg_h", "rested_avg", "mood_avg", "count", "done"}
 CATS = {"health", "fitness", "career", "development", "finance", "relationships", "personal"}
 
 

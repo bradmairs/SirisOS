@@ -45,7 +45,7 @@ def test_its_added_where_the_first_2027_goals_already_are(brush):
     doc[service.MARKS] = {"seed:2027": "2026-12-18T09:00:00"}
     service.json_store.write(service._path(), doc)
     assert goal(date(2026, 12, 23)) is not None
-    assert [g.title for g in service.goals(2027)] == [TITLE]
+    assert [g.title for g in service.goals(2027)] == [TITLE, "Average mood of Slightly Pleasant"]
 
 
 def test_it_counts_the_share_of_nights(brush):

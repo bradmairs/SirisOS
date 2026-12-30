@@ -37,6 +37,7 @@ export const patterns = { get: () => api<Patterns>("/api/v1/patterns") };
 export interface SteerGoal {
   id: string; title: string; state: string; value: number | null; target: number | null; unit: string;
   projected: number | null; projected_percent: number | null; weekly: number | null; weeks_left: number; step: { text: string } | null;
+  kind?: string; value_word?: string | null; target_word?: string | null;
 }
 export const steer = { get: () => api<{ year: number; through_year: number; goals: SteerGoal[]; behind: SteerGoal[] }>("/api/v1/goals/steer") };
 

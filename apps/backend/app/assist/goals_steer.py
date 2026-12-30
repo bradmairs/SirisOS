@@ -23,7 +23,10 @@ def project(g: dict[str, Any], today: date) -> dict[str, Any]:
     left_days = max(0, (end - today).days)
     weeks_left = max(1, math.ceil(left_days / 7))
     value, target = g.get("value"), g.get("target")
-    if g.get("kind") == "done" or value is None or not target or (g.get("kind") == "measure" and g.get("per") != "year"):
+    from app.goals.service import AVERAGES
+
+    # An average doesn't add up through the year, so there's no finish to project (NEXT_VERSION: 70% rested isn't 5,000%).
+    if g.get("kind") in AVERAGES or g.get("kind") == "done" or value is None or not target or (g.get("kind") == "measure" and g.get("per") != "year"):
         return {"projected": None, "projected_percent": None, "weekly": None, "weeks_left": weeks_left}
     projected = value + value / elapsed * left_days
     need = max(0.0, target - value)
@@ -82,7 +85,7 @@ async def overview(hub: Hub, today: date) -> dict[str, Any]:
     for g in ov["goals"]:
         p = project({**g, "year": ov["year"]}, today)
         out.append({"id": g["id"], "title": g["title"], "state": g["state"], "value": g["value"], "target": g.get("target"),
-                    "unit": g.get("unit") or "", **p, "step": step(g, p)})
+                    "unit": g.get("unit") or "", "kind": g["kind"], "value_word": g.get("value_word"), "target_word": g.get("target_word"), **p, "step": step(g, p)})
     return {"year": ov["year"], "through_year": ov["through_year"], "goals": out,
             "behind": [g for g in out if g["state"] == "behind"]}
 
@@ -132,7 +135,7 @@ async def for_brief(hub: Hub, today: date) -> dict[str, Any] | None:
     rows = []
     for g in ov["goals"]:
         s = step(g, project({**g, "year": ov["year"]}, today))
-        rows.append({k: g.get(k) for k in ("id", "title", "kind", "target", "unit", "value", "percent", "state", "done")}
+        rows.append({k: g.get(k) for k in ("id", "title", "kind", "target", "unit", "value", "percent", "state", "done", "value_word", "target_word")}
                     | {"step": s["text"] if s else None})
     rows.sort(key=lambda r: (_ORDER.get(r["state"], 2), (r["percent"] or 0) * (1 if r["state"] == "behind" else -1)))
     count = {s: sum(r["state"] == s for r in rows) for s in ("behind", "on_track", "done")}
