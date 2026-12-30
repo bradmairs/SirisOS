@@ -30,7 +30,7 @@ export const register = {
   row: (id: string, kind: string | null) => api<Register>(`${R}/rows/${id}`, json({ kind })),
   notes: (q: string) => api<{ notes: NoteHit[]; reached: boolean }>(`${R}/notes?q=${encodeURIComponent(q)}`),
   drafts: () => api<Drafts>(`${R}/drafts`),
-  finish: (id: string, kind: string, fields: Fields) => api<{ entry?: string; note?: string }>(`${R}/drafts/${id}`, json({ kind, fields })),
+  finish: (id: string, kind: string, fields: Fields) => api<{ entry: string }>(`${R}/drafts/${id}`, json({ kind, fields })),
   decline: (id: string) => api<{ declined: boolean }>(`${R}/drafts/${id}`, json({ decline: true })),
 };
 

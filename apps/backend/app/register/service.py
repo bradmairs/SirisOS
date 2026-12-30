@@ -7,7 +7,7 @@
 - **Pictures** aren't matched to entries by themselves: some sit far from the one they belong to. Each waits with a
   suggestion until you say (`tray`), and so does a row that isn't an entry, such as a caption.
 - **New learnings and advice** are notes in Siris, not entries (Brad's choice, 2026-12-30): `save_note`.
-- **Drafts** (SirisAI 4.138.0, docs/work-register.md there): what SirisAI noticed, for Brad to finish or turn down. SirisAI
+- **Drafts** (decisions and reviews; SirisAI 4.138.1, docs/work-register.md there): what SirisAI noticed, for Brad to finish or turn down. SirisAI
   is told what became of each; if it's away, `answers` keeps what to tell it.
 
 Kept in register.json (SIRISOS_REGISTER_PATH), with the pictures beside it in register-pictures/.
@@ -411,7 +411,7 @@ def _clean(doc: dict[str, Any], kind: str, fields: dict[str, Any]) -> dict[str, 
 def add(kind: str, fields: dict[str, Any], now: datetime, came_from: str = "you") -> dict[str, Any]:
     doc = load()
     clean = {k: v for k, v in _clean(doc, kind, fields).items() if v}
-    if not clean.get(kinds(doc)[kind]["main"]):
+    if not (clean.get(kinds(doc)[kind]["main"]) or (kind == "review" and clean.get("topic"))):   # its outcome can come later
         raise ValueError(f"Write the {kinds(doc)[kind]['one'].lower()} first.")
     if len(doc["entries"]) >= MOST:
         raise ValueError(f"The register holds {MOST:,} entries.")
@@ -557,11 +557,15 @@ async def save_note(hub: Hub, kind: str, fields: dict[str, Any]) -> dict[str, An
 # -- drafts from SirisAI -----------------------------------------------------------------------------------------------
 
 DRAFTS = "/siris/hub/v1/register/drafts"
+# What's drafted, and the field each always has. SirisAI saves learnings and advice as notes itself (its 4.138.1); 4.138.0
+# drafted those too, and they're ignored so nothing is kept twice.
+DRAFTED = {"decision": "description", "review": "topic"}
+THEIRS = {"stage": "project_stage"}   # the names SirisAI has for fields of ours, where they differ
 
 
 def _answer(doc: dict[str, Any], draft_id: str, outcome: str, entry_id: str | None, fields: dict[str, str]) -> None:
     doc["answers"] = [a for a in doc["answers"] if a["draft"] != draft_id]
-    doc["answers"].append({"draft": draft_id, "outcome": outcome, "entry_id": entry_id, "fields": fields})
+    doc["answers"].append({"draft": draft_id, "outcome": outcome, "entry_id": entry_id, "fields": {THEIRS.get(k, k): v for k, v in fields.items()}})
 
 
 async def tell(hub: Hub) -> None:
@@ -578,6 +582,11 @@ async def tell(hub: Hub) -> None:
             save(doc)
 
 
+def _one_review(a: dict[str, str], b: dict[str, str]) -> bool:
+    """The same review: a topic comes up more than once, so it's the same job on the same day too."""
+    return all(a.get(k) and b.get(k) and _plain(a[k]) == _plain(b[k]) for k in ("project", "date"))
+
+
 async def drafts(hub: Hub) -> list[dict[str, Any]]:
     """What SirisAI noticed that isn't in the register yet. One that already is, is answered instead of asked about."""
     await tell(hub)
@@ -588,17 +597,18 @@ async def drafts(hub: Hub) -> list[dict[str, Any]]:
     known, answered = kinds(doc), {a["draft"] for a in doc["answers"]}
     out, found = [], False
     for d in got.get("drafts") or []:
-        kind, main = d.get("kind"), KINDS.get(d.get("kind"), {}).get("main")
+        kind, main = d.get("kind"), DRAFTED.get(d.get("kind"))
         if not main or not re.fullmatch(r"[\w-]{1,80}", str(d.get("id"))) or d["id"] in answered:
             continue
-        fields = {f["key"]: str(d["fields"][f["key"]]) for f in known[kind]["fields"] if (d.get("fields") or {}).get(f["key"])}
-        here = next((e for e in doc["entries"] if e["kind"] == kind and same(e["fields"].get(main, ""), fields.get(main, ""))), None)
+        said, asked = d.get("fields") or {}, d.get("missing") or []
+        fields = {f["key"]: str(said[THEIRS.get(f["key"], f["key"])]) for f in known[kind]["fields"] if said.get(THEIRS.get(f["key"], f["key"]))}
+        here = next((e for e in doc["entries"] if e["kind"] == kind and same(e["fields"].get(main, ""), fields.get(main, "")) and (kind == "decision" or _one_review(e["fields"], fields))), None)
         if here:
             _answer(doc, d["id"], "completed", here["id"], here["fields"])
             found = True
             continue
         source = d.get("source") or {}
-        out.append({"id": d["id"], "kind": kind, "fields": fields, "missing": [k for k in d.get("missing") or [] if any(f["key"] == k for f in known[kind]["fields"])],
+        out.append({"id": d["id"], "kind": kind, "fields": fields, "missing": [f["key"] for f in known[kind]["fields"] if THEIRS.get(f["key"], f["key"]) in asked],
                     "quote": str(d.get("quote") or ""), "where": str(source.get("label") or "SirisAI"), "on": source.get("date")})
     if found:
         save(doc)
@@ -607,29 +617,19 @@ async def drafts(hub: Hub) -> list[dict[str, Any]]:
 
 
 async def finish_draft(hub: Hub, draft_id: str, kind: str, fields: dict[str, Any], now: datetime) -> dict[str, Any]:
-    """Completed: a decision or review goes in the register, a learning or advice in his notes. Twice is once."""
+    """Completed: it goes in the register. Twice is once."""
+    if kind not in DRAFTED:
+        raise ValueError("SirisAI only drafts decisions and reviews.")
     there = next((e for e in load()["entries"] if e.get("draft") == draft_id), None)
     if there:
         return {"entry": there["id"]}
-    noted = f"note:{draft_id}:"
-    done = next((m for m in load()["seen"] if m.startswith(noted)), None)
-    if done:
-        return {"note": done[len(noted):]}
-    if KINDS.get(kind, {}).get("note"):
-        made = await save_note(hub, kind, fields)
-        entry_id, clean = f"note:{made['note']}"[:120], {k: v for k, v in _clean(load(), kind, fields).items() if v}
-    else:
-        e = add(kind, fields, now, "SirisAI")
-        made, entry_id, clean = {"entry": e["id"]}, e["id"], e["fields"]
+    e = add(kind, fields, now, "SirisAI")
     doc = load()
-    if "entry" in made:
-        _entry(doc, entry_id)["draft"] = draft_id
-    else:
-        doc["seen"].append(f"{noted}{made['note']}")
-    _answer(doc, draft_id, "completed", entry_id, clean)
+    _entry(doc, e["id"])["draft"] = draft_id
+    _answer(doc, draft_id, "completed", e["id"], e["fields"])
     save(doc)
     await tell(hub)
-    return made
+    return {"entry": e["id"]}
 
 
 async def decline_draft(hub: Hub, draft_id: str) -> None:

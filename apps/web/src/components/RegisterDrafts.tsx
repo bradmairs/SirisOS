@@ -36,8 +36,8 @@ export function RegisterDrafts({ home = false }: { home?: boolean }) {
       <ul className="items">
         {shown.map((x) => (
           <li key={x.id} className="register-draft">
-            <p style={{ margin: 0, overflowWrap: "anywhere" }}>{x.fields.description ?? x.fields.learning ?? x.fields.advice}</p>
-            <p className="muted" style={{ margin: "2px 0 8px", fontSize: 13 }}>{[{ decision: "A decision", learning: "Something you learned", advice: "Some advice" }[x.kind] ?? x.kind, x.where, dayText(x.on)].filter(Boolean).join(" · ")}</p>
+            <p style={{ margin: 0, overflowWrap: "anywhere" }}>{x.fields.description ?? x.fields.topic}</p>
+            <p className="muted" style={{ margin: "2px 0 8px", fontSize: 13 }}>{[{ decision: "A decision", review: "A review" }[x.kind] ?? x.kind, x.where, dayText(x.on)].filter(Boolean).join(" · ")}</p>
             <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
               <button type="button" className="button button--small button--primary" onClick={() => setOpen(x)}>Fill in the rest</button>
               <button type="button" className="button button--small" onClick={() => void decline(x)}>Not this one</button>
@@ -61,11 +61,11 @@ function DraftSheet({ draft: x, onClose, onDone }: { draft: Draft; onClose: () =
     <Sheet label="Finish the register entry" onClose={onClose}>
       <h2 className="sheet__title">{kind ? kind.one : "For your register"}</h2>
       <p className="muted" style={{ margin: "0 0 12px", fontSize: 14 }}>From: {x.where}{x.on ? `, ${dayText(x.on)}` : ""}{x.quote ? <>: “{x.quote}”</> : "."}</p>
-      {kind ? <RegisterForm kind={kind} start={start} first={[kind.main, ...x.missing]} known={knownFrom(reg.data!)} label={kind.note ? "Save the note" : "Add to the register"} hint={kind.note ? NOTE_HINT : undefined} onCancel={onClose}
+      {kind ? <RegisterForm kind={kind} start={start} first={[x.kind === "review" ? "topic" : kind.main, ...x.missing]} known={knownFrom(reg.data!)} label="Add to the register" onCancel={onClose}
         save={async (fields) => {
-          const r = await register.finish(x.id, x.kind, fields);
+          await register.finish(x.id, x.kind, fields);
           refreshResource("register");
-          say(r.note ? `Saved in Siris: ${r.note}` : "Added to the register.", true);
+          say("Added to the register.", true);
           onDone();
         }} /> : <p className="muted">{reg.error ? "Couldn't load the register. Try again in a moment." : "Loading…"}</p>}
     </Sheet>

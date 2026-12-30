@@ -40,7 +40,7 @@ export function RegisterForm({ kind, start, first = [], known = {}, save, label 
       {hint && <p className="muted" style={{ margin: 0, fontSize: 13 }}>{hint}</p>}
       {error && <p role="alert" className="tone-critical" style={{ margin: 0 }}>{error}</p>}
       <div className="row" style={{ gap: 8 }}>
-        <button type="submit" className="button button--small button--primary" disabled={busy || (!start[kind.main] && !(f[kind.main] ?? "").trim())}>{busy ? "Saving…" : label}</button>
+        <button type="submit" className="button button--small button--primary" disabled={busy || (!start[kind.main] && !(f[kind.main] ?? "").trim() && !(kind.id === "review" && f.topic?.trim()))}>{busy ? "Saving…" : label}</button>
         {onCancel && <button type="button" className="button button--small" onClick={onCancel}>Cancel</button>}
       </div>
     </form>
