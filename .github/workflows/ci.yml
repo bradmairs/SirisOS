@@ -9,7 +9,31 @@ on:
 permissions:
   contents: read
 
+# Brad's rule (2026-12-31): only light checks on Linux here (CLAUDE.md). A newer push to a pull request stops the older
+# push's checks, and main doesn't repeat checks the same files already passed in their pull request.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # On main: were these exact files tested in their pull request? If so the checks below are skipped.
+  tested:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+    outputs:
+      already: ${{ steps.look.outputs.already }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "already=$(scripts/ci_tested.sh "$GITHUB_SHA" backend web production-container)" >> "$GITHUB_OUTPUT"
+
   # Versions are given on main (docs/releases.md), so a change just needs a readable note. A branch that still brings its
   # own number (11.11) has to be newer than main's.
   version:
@@ -51,7 +75,10 @@ jobs:
         run: python3 scripts/privacy_check.py
 
   backend:
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.already != 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       PYTHONPATH: ${{ github.workspace }}/apps/backend
     defaults:
@@ -69,13 +96,18 @@ jobs:
       - run: pytest -q
 
   web:
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.already != 'true' }}
     # Pinned: ubuntu-latest moved to 26.04, where Playwright 1.56.1 can't install Chromium.
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: apps/web
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -86,8 +118,18 @@ jobs:
       - run: npm run build
       # Visual checks (6.0): main screens at phone and desktop widths, no
       # sideways scrolling, nothing past the screen edge, the dock at the bottom.
-      - run: npm install --no-save playwright@1.56.1 && npx playwright install --with-deps chromium
-      - run: npm run visual
+      # The heaviest check here, so a pull request that leaves apps/web alone goes without it.
+      - id: look
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && git diff --quiet "origin/$GITHUB_BASE_REF...HEAD" -- .; then
+            echo "Nothing in apps/web changed: no visual check."
+          else
+            echo "visual=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.look.outputs.visual == 'yes'
+        run: npm install --no-save playwright@1.56.1 && npx playwright install --with-deps chromium
+      - if: steps.look.outputs.visual == 'yes'
+        run: npm run visual
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -96,8 +138,10 @@ jobs:
           if-no-files-found: ignore
 
   production-container:
-    runs-on: ubuntu-latest
     needs: [backend, web]
+    if: ${{ !cancelled() && needs.backend.result == 'success' && needs.web.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t sirisos-ci .

@@ -17,6 +17,10 @@ Read [README.md](README.md) (the handover) and [docs/roadmap.md](docs/roadmap.md
   add before and after pictures to "SirisOS Through The Years" in Siris. How: "The picture history, in Siris" in
   [docs/releases.md](docs/releases.md).
 - **Merge to main automatically**: open the pull request, wait for CI to go green, then mark it ready and merge it (squash) without asking. Fix red CI first; never merge red.
+- **Only light Linux checks on GitHub** (Brad's rule, 2026-12-31: don't use its free limit up too fast). `ubuntu` machines only,
+  never macOS, Windows or a larger runner; Apple builds stay on Xcode Cloud. Don't repeat a check: main skips the ones the same
+  files passed in their pull request (`scripts/ci_tested.sh`), and the visual check runs only when `apps/web` changes.
+  Run everything here first (`VISUAL=1 scripts/check.sh`), so one push is enough.
 - After the merge, `.github/workflows/release.yml` numbers the change, tags `v<version>` and publishes the GitHub release by
   itself. Pull main before starting the next branch.
 

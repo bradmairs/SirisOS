@@ -17,3 +17,4 @@ kind: feature
 - Other files in a note, like PDFs, are still named only.
 - Showing them needs SirisAI 4.140.0. Before that, each picture's name shows instead.
 - New pictures, in What's new and in the picture history, are only for significant changes to how SirisOS looks.
+- **Lighter checks on GitHub:** everything there runs on Linux, and checks that already passed on a change aren't run again after it's merged.
