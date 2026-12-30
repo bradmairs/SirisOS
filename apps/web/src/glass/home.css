@@ -1,0 +1,87 @@
+/* The top of Home (12.104.0) and the Siris star.
+ *
+ * Only where things go, and the core itself. The cards here are the same dark glass as everywhere else (glass.css): a
+ * brighter one went on every surface in 12.104.0 and Brad had it all taken back out in NEXT_VERSION, Home's top included. */
+
+:root { --star-1: #ffffff; --star-2: #8fe0ff; --star-3: #2ba3dc; }
+:root[data-theme="light"] { --star-1: #a9e4fd; --star-2: #4dbdee; --star-3: #1b86bd; }
+.siris-star__1 { stop-color: var(--star-1); }
+.siris-star__2 { stop-color: var(--star-2); }
+.siris-star__3 { stop-color: var(--star-3); }
+.siris-star { flex: none; }
+
+/* -------------------------------------------------------------------- Home */
+
+
+.core-row { display: grid; grid-template-columns: 80px minmax(0, 1fr) 80px; gap: 8px; align-items: center; margin: 0 0 18px; }
+.core-side { display: grid; gap: 10px; }
+.core-stack { display: grid; justify-items: center; gap: 8px; min-width: 0; }
+.readout { display: grid; justify-items: center; gap: 2px; padding: 11px 4px 10px; text-align: center; color: var(--ink); text-decoration: none; min-width: 0; }
+.readout > * { position: relative; z-index: 2; }
+.readout__icon { height: 22px; }
+.readout__icon svg { width: 21px; height: 21px; }
+.readout__value { font-size: 16.5px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.25; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.readout__label { font-size: 11.5px; font-weight: 550; color: var(--ink-2); line-height: 1.25; }
+
+.core { position: relative; display: block; width: 100%; max-width: 330px; aspect-ratio: 1; border-radius: 50%; }
+.core:focus-visible { outline-offset: 4px; }
+.core__layer, .core__glow { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; }
+.core text { font-family: var(--font); font-variant-numeric: tabular-nums; }
+/* So the centre reads the same in light mode: its colours are see-through. */
+.core__base { fill: #020a11; fill-opacity: 0.55; }
+:root[data-theme="light"] .core__base { fill: #0b4a6b; fill-opacity: 1; }
+:root[data-theme="light"] .core { filter: saturate(1.25) brightness(0.86); }
+/* Already soft, rather than blurred as it's drawn: it only fades. */
+.core__glow { inset: 14%; width: 72%; height: 72%; background: radial-gradient(closest-side, rgba(56, 168, 232, 0.85), rgba(56, 168, 232, 0.32) 58%, transparent); animation: core-pulse 3.5s ease-in-out infinite; will-change: opacity; }
+.core__ticks { animation: core-turn 40s linear infinite; will-change: transform; }
+.core__arcs { animation: core-turn 14s linear infinite reverse; will-change: transform; }
+/* Two streaks 96 degrees long at radius 146 of the drawing's 156, 2.6 wide, each fading in to a white head. */
+.core__comets {
+  background: conic-gradient(rgba(125, 211, 252, 0) 0deg, #7dd3fc 80deg, #fff 95deg, rgba(255, 255, 255, 0) 96deg 180deg, rgba(125, 211, 252, 0) 180deg, #7dd3fc 260deg, #fff 275deg, rgba(255, 255, 255, 0) 276deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 92.4%, #000 92.9%, #000 94.2%, transparent 94.8%);
+  mask: radial-gradient(closest-side, transparent 92.4%, #000 92.9%, #000 94.2%, transparent 94.8%);
+  animation: core-turn 9s linear infinite; will-change: transform;
+}
+@keyframes core-turn { to { transform: rotate(360deg); } }
+@keyframes core-pulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+.core--still .core__glow, .core--still .core__layer { animation-play-state: paused; }
+.core__star { position: absolute; inset: 0; margin: auto; width: 27%; height: 27%; }
+.core-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; margin: 0; font-size: 12px; color: var(--ink-2); }
+.core-legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.core-legend b { color: var(--ink); font-weight: 650; }
+.core-legend i { width: 8px; height: 8px; border-radius: 50%; }
+.core-legend__strain { background: #c4ecff; }
+:root[data-theme="light"] .core-legend__strain { background: #8cc4e0; }
+.core-nosleep { height: auto; min-height: 26px; padding: 4px 10px; font-size: 12px; line-height: 1.25; text-align: center; color: var(--warning); }
+
+/* Kept inside the row, which clips what sticks out as it scrolls sideways. */
+.app-grid--strip .app-icon { box-shadow: 0 4px 9px rgba(0, 0, 0, 0.28); }
+
+.home .inbox-panel { margin-bottom: 14px; }
+.now-focus { margin: 6px 0 14px; }
+.now-card { display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 18px; margin: 6px 0 14px; }
+.now-card > * { position: relative; z-index: 2; }
+.now-card__text { flex: 1; min-width: 0; }
+.now-card__title { margin: 0 0 2px; font-size: 17px; font-weight: 650; }
+.now-card__text p { margin: 0; font-size: 13.5px; line-height: 1.35; }
+.now-card__brief { flex: none; }
+.siris__name { display: flex; align-items: center; gap: 10px; }
+
+@media (max-width: 350px) {
+  .core-row { grid-template-columns: 70px minmax(0, 1fr) 70px; gap: 6px; }
+  .readout__value { font-size: 14px; }
+  .readout__label { font-size: 10.5px; }
+  .now-card { flex-wrap: wrap; }
+}
+@media (min-width: 700px) {
+  .core-row { grid-template-columns: minmax(130px, 200px) minmax(0, 330px) minmax(130px, 200px); justify-content: center; gap: 28px; margin-bottom: 24px; }
+  .core-side { gap: 18px; }
+  .readout { padding: 18px 12px 16px; gap: 4px; }
+  .readout__value { font-size: 24px; }
+  .readout__label { font-size: 13px; }
+  .core-legend { font-size: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .core__glow, .core__layer { animation: none !important; }
+}

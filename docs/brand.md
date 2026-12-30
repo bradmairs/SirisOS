@@ -39,7 +39,7 @@ lightning takes, of which "Faceted bolt" was chosen) are on the canvas
 SirisAI has its own mark since 12.104.0: a four-point star in two halves, light (white to ice blue) and dark (mid to
 deep blue). It's `apps/web/src/components/SirisStar.tsx`, and takes a lucide icon's props. Use it wherever an icon means
 SirisAI itself: the menu, the bottom bar, the Ask bar, its app icon. Sparkles that mean something else (a scene, a
-suggestion) stay sparkles. Its colours are the `--star-1` to `--star-3` tokens in `glass/liquid.css`, deeper in light mode.
+suggestion) stay sparkles. Its colours are the `--star-1` to `--star-3` tokens in `glass/home.css`, deeper in light mode.
 
 ## The Siris brain
 
