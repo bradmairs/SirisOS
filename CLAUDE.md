@@ -12,6 +12,9 @@ Read [README.md](README.md) (the handover) and [docs/roadmap.md](docs/roadmap.md
   choice, 2026-12-23), so sessions can't clash. See [docs/releases.md](docs/releases.md).
 - **Show it in What's new** (Brad's rule, 2026-12-24): when a change is something you can see, its release note has a
   screenshot, not only words. How, and with sample data only: "Pictures in What's new" in [docs/releases.md](docs/releases.md).
+- **Keep the picture history** (Brad's rule, 2026-12-30): when a release significantly changes how any part of SirisOS looks,
+  add before and after pictures to "SirisOS Through The Years" in Siris. How: "The picture history, in Siris" in
+  [docs/releases.md](docs/releases.md).
 - **Merge to main automatically**: open the pull request, wait for CI to go green, then mark it ready and merge it (squash) without asking. Fix red CI first; never merge red.
 - After the merge, `.github/workflows/release.yml` numbers the change, tags `v<version>` and publishes the GitHub release by
   itself. Pull main before starting the next branch.

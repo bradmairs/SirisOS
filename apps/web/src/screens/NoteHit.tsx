@@ -1,5 +1,6 @@
+import { SirisBrain } from "../components/SirisBrain";
 import { useEffect, useState } from "react";
-import { Brain as BrainIcon, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { brain } from "../api/hub";
 import { useResource } from "../api/resource";
 import type { BrainDeleteResult, BrainHit, BrainNote } from "../api/types";
@@ -37,7 +38,7 @@ export function NoteHit({ hit, onOpen, onDeleted, start = false }: {
   return (
     <Glass className={`widget note-hit${open ? " note-hit--open" : ""}`} style={{ minHeight: 0 }}>
       <button type="button" className="widget__head note-hit__head" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-        <BrainIcon style={{ color: "#a78bfa" }} aria-hidden="true" />
+        <SirisBrain style={{ color: "#a78bfa" }} aria-hidden="true" />
         <span className="note-hit__title">{hit.title}</span>
         {hit.type && <span className="chip">{hit.type}</span>}
         <ChevronDown size={16} className="note-hit__chevron" aria-hidden="true" />

@@ -1,3 +1,4 @@
+import { SirisBrain } from "./SirisBrain";
 import { SirisStar } from "./SirisStar";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useRemoved } from "./FeatureTracker";
@@ -6,7 +7,7 @@ import { usage as homeUsage } from "../api/assist";
 import { inPrepFrame } from "../api/prepare";
 import { lastTab, rememberLastTab, screenHref } from "./tabMemory";
 import {
-  Brain, BriefcaseBusiness, Dumbbell, Footprints, HeartPulse, House, HousePlug, LayoutGrid, ListTodo, MoonStar, Server, Wallet, FileText,
+  BriefcaseBusiness, Dumbbell, Footprints, HeartPulse, House, HousePlug, LayoutGrid, ListTodo, MoonStar, Server, Wallet, FileText,
 } from "lucide-react";
 
 /** 10.5: the side menu's groups. Screens that belong together share one entry and a row of tabs; every screen keeps its own
@@ -40,7 +41,7 @@ export const SECTIONS: SectionGroup[] = [
   ] },
   { heading: "Siris", sections: [
     { id: "assistant", label: "SirisAI", Icon: SirisStar, tabs: [{ to: "/assistant", label: "SirisAI" }] },
-    { id: "brain", label: "Siris", Icon: Brain, tabs: [{ to: "/brain", label: "Siris" }] },
+    { id: "brain", label: "Siris", Icon: SirisBrain, tabs: [{ to: "/brain", label: "Siris" }] },
     { id: "links", label: "Links", Icon: LayoutGrid, tabs: [{ to: "/links", label: "Links" }] },
   ] },
   { heading: "Server", sections: [

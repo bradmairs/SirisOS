@@ -80,6 +80,7 @@ const carLogYear = { fy: 2027, label: "2026-27", total_km: 1000, work_km: 400, p
 const SHOTS = [
   // the whole phone screen, as it's a new look for all of it
   { name: "home-core-glass", at: "/", screen: true, now: "2026-12-29T09:10:00", api: { "/api/v1/attention": { items: [], counts: { open: 0, urgent: 0 } }, "/api/v1/inapp": { items: [] } } },
+  { name: "siris-brain", at: "/", part: ".app-grid--strip", now: "2026-12-29T09:10:00", api: { "/api/v1/attention": { items: [], counts: { open: 0, urgent: 0 } }, "/api/v1/inapp": { items: [] } } },
   { name: "car-log-receipt-buttons", at: "/tax/car", card: "Car receipts", api: { "/api/v1/tax/car": carLogYear } },
   { name: "counted-once", at: "/tax/car", card: "Might be in twice", api: { "/api/v1/tax/car": carLogYear } },
   { name: "car-fuel-receipts", at: "/car", card: "Fuel", api: { "/api/v1/car": { today: "2026-12-21", settings: { name: "", service_km: 15000, service_months: 12, rotate_km: 10000, tyre_km: 45000 },
@@ -231,7 +232,7 @@ try {
       await ctx.close();
       continue;
     }
-    const card = shot.menu ? page.locator(".sidebar") : page.getByRole("region", { name: shot.card }).or(page.getByRole("dialog", { name: shot.card })).first();
+    const card = shot.menu ? page.locator(".sidebar") : shot.part ? page.locator(shot.part) : page.getByRole("region", { name: shot.card }).or(page.getByRole("dialog", { name: shot.card })).first();
     await card.scrollIntoViewIfNeeded({ timeout: 8000 });
     await page.waitForTimeout(800);
     // These float over a tall card.

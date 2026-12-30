@@ -1,7 +1,8 @@
+import { SirisBrain } from "../../components/SirisBrain";
 import { List } from "../../components/List";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Brain, Download, FileText, Loader2, NotebookPen, Plus, RotateCcw, Save, Trash2, Upload } from "lucide-react";
+import { Download, FileText, Loader2, NotebookPen, Plus, RotateCcw, Save, Trash2, Upload } from "lucide-react";
 import { useResource } from "../../api/resource";
 import { projects } from "../../api/engineering";
 import { minutesApi, type MeetingMinutes, type MinutesAction, type MinutesBody, type MinutesMeta } from "../../api/minutes";
@@ -278,7 +279,7 @@ function LearnedCard({ doc, onAgain }: { doc: MeetingMinutes; onAgain: () => voi
   const l = doc.learning;
   return (
     <Glass as="section" className="widget" aria-label="Learned for Siris">
-      <header className="widget__head"><Brain aria-hidden="true" /><span>Technical learning, in Siris</span></header>
+      <header className="widget__head"><SirisBrain aria-hidden="true" /><span>Technical learning, in Siris</span></header>
       {!l && <p className="muted" style={{ margin: 0 }}>Not sent to SirisAI yet.</p>}
       {l?.status === "learning" && <p style={{ margin: 0 }}><Loader2 size={14} className="spin" aria-hidden="true" /> SirisAI is reading the meeting for anything worth keeping…</p>}
       {l?.status === "failed" && <p role="alert" style={{ margin: 0 }}>{l.error}</p>}

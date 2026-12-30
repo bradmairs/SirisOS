@@ -1,7 +1,8 @@
+import { SirisBrain } from "../components/SirisBrain";
 import { keep, unreachable } from "../api/outbox";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { Brain, History, PenLine } from "lucide-react";
+import { History, PenLine } from "lucide-react";
 import { brain } from "../api/hub";
 import { ago, resurface } from "../api/resurface";
 import { useResource } from "../api/resource";
@@ -15,7 +16,7 @@ export function BrainTodayWidget({ items }: { items: NonNullable<Hud["brain"]> }
   const { shown, toggle } = useShowMore(items, 5);
   return (
     <Glass as="section" className="widget" aria-label="Learned today">
-      <header className="widget__head"><Brain aria-hidden="true" /><span>Learned today</span>
+      <header className="widget__head"><SirisBrain aria-hidden="true" /><span>Learned today</span>
         <Link to="/brain" className="widget__source">Brain</Link></header>
       {items.length === 0 ? <p className="muted" style={{ margin: 0 }}>Nothing new in the brain today.</p> : (
         <ul className="items">
