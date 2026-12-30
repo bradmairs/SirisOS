@@ -4,6 +4,7 @@ import { useResource } from "../api/resource";
 import { whatsNew, type WhatsNew } from "../api/updates";
 import { Glass } from "../components/Glass";
 import { List } from "../components/List";
+import { PictureSheet } from "../components/NotePicture";
 
 export function useWhatsNew() {
   return useResource<WhatsNew>("updates:new", () => whatsNew.get(), { staleMs: 60 * 60_000 });
@@ -15,6 +16,7 @@ export const hasNews = (n: WhatsNew | undefined | null) => Array.isArray(n?.item
 function Picture({ name, alt }: { name: string; alt: string }) {
   const [src, setSrc] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
+  const [big, setBig] = useState(false);
   useEffect(() => {
     let url: string | null = null;
     let off = false;
@@ -24,8 +26,9 @@ function Picture({ name, alt }: { name: string; alt: string }) {
   if (gone) return null;
   return (
     <figure className="news-picture">
-      {src ? <img src={src} alt={alt} onError={() => setGone(true)} /> : <div className="skeleton" style={{ height: 160, borderRadius: 14 }} />}
+      {src ? <button type="button" aria-label={`Open larger: ${alt || "picture"}`} onClick={() => setBig(true)}><img src={src} alt={alt} onError={() => setGone(true)} /></button> : <div className="skeleton" style={{ height: 160, borderRadius: 14 }} />}
       {alt && <figcaption aria-hidden="true">{alt}</figcaption>}
+      {big && src && <PictureSheet src={src} name={alt || "Picture"} onClose={() => setBig(false)} />}
     </figure>
   );
 }

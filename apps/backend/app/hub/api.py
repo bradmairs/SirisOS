@@ -622,6 +622,22 @@ async def brain_note(
     return await _forward(connector, "GET", "/siris/brain/note", params={"title": title})
 
 
+PICTURE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif"}
+
+
+@router.get("/brain/picture", tags=["brain"])
+async def brain_picture(name: str = Query(min_length=1, max_length=400), hub: Hub = Depends(get_hub)) -> Response:
+    """NEXT_VERSION: a picture in a note (`![[photo.jpg]]`), by the name or path the note gives it. Needs SirisAI 4.140.0."""
+    try:
+        got = await sirisai_api.raw(hub, "GET", "/siris/brain/picture", params={"name": name}, timeout=30.0)
+    except sirisai_api.SirisAIError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
+    kind = got.headers.get("content-type", "").split(";")[0].strip().lower()
+    if got.status_code != 200 or kind not in PICTURE_TYPES:
+        raise HTTPException(status_code=404 if got.status_code < 500 else 502, detail="That picture couldn't be loaded from Siris.")
+    return Response(content=got.content, media_type=kind, headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"})
+
+
 class BrainNoteRef(BaseModel):
     title: str = Field(min_length=1, max_length=200)
 

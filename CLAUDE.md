@@ -10,8 +10,9 @@ Read [README.md](README.md) (the handover) and [docs/roadmap.md](docs/roadmap.md
   only for a significant new section, like Health or SirisGym. Fill in the `docs/releases/next/<name>.md` it starts, and
   write `NEXT_VERSION` where the change mentions its own version. The number is given on main after the merge (Brad's
   choice, 2026-12-23), so sessions can't clash. See [docs/releases.md](docs/releases.md).
-- **Show it in What's new** (Brad's rule, 2026-12-24): when a change is something you can see, its release note has a
-  screenshot, not only words. How, and with sample data only: "Pictures in What's new" in [docs/releases.md](docs/releases.md).
+- **Pictures only for significant look changes** (Brad's rule, 2026-12-31, replacing his 2026-12-24 one): a release note has a
+  screenshot when the release significantly changes how SirisOS looks (a redesigned screen, a new section, a new look), not for
+  every little change you can see. How, and with sample data only: "Pictures in What's new" in [docs/releases.md](docs/releases.md).
 - **Keep the picture history** (Brad's rule, 2026-12-30): when a release significantly changes how any part of SirisOS looks,
   add before and after pictures to "SirisOS Through The Years" in Siris. How: "The picture history, in Siris" in
   [docs/releases.md](docs/releases.md).

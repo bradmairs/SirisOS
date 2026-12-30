@@ -1,10 +1,6 @@
 kind: feature
 
-**A 2027 goal for your average mood, and how rested you feel averaged over the year**
-
-![The 2027 mood goal beside the rested goal on Your year](https://raw.githubusercontent.com/bradmairs/SirisOS/main/docs/releases/images/mood-goal.jpg)
-
-![How rested you feel, with this year's average](https://raw.githubusercontent.com/bradmairs/SirisOS/main/docs/releases/images/rested-year.jpg)
+**A 2027 goal for your average mood, how rested you feel over the year, and pictures in your notes**
 
 - **Average mood of Slightly Pleasant** is on Your year for 2027. It runs from 1 January to 31 December and keeps itself up to
   date from State of Mind in Apple Health. It shows your average in Apple's words, with the number and how many days you've logged.
@@ -15,3 +11,9 @@ kind: feature
 - You can set a mood goal of your own: type it in Add a goal, or pick Mood, on average.
 - **Fixed:** a goal that's an average reached 100% by rounding when it was just short. A sleep or rested goal that was behind could also
   show a finish far past its target ("on pace for 5,000%"). It shows the average and the goal instead.
+- **Pictures in your Siris notes** show where they are in the note, side by side when they're a pair. They used to be only a paperclip and a
+  file name. To see how SirisOS has changed, search Siris for "SirisOS Through The Years".
+- **Tap a picture** to open it larger. The pictures in What's new do the same.
+- Other files in a note, like PDFs, are still named only.
+- Showing them needs SirisAI 4.140.0. Before that, each picture's name shows instead.
+- New pictures, in What's new and in the picture history, are only for significant changes to how SirisOS looks.

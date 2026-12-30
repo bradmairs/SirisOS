@@ -81,7 +81,7 @@ describe("<NoteBody />", () => {
     expect(container.querySelector("table td")?.textContent).toBe("1");
     expect(container.querySelector("script")).toBeNull();
     expect(screen.getByText(/<script>alert\(1\)<\/script>/)).toBeInTheDocument();
-    expect(screen.getByText(/📎 photo.jpg/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open larger: photo" })).toBeInTheDocument();  // its pictures show (NotePicture.test.tsx)
     screen.getByRole("button", { name: "Dom" }).click();
     expect(opened).toEqual(["Dom Mairs"]);
   });

@@ -103,16 +103,6 @@ const SHOTS = [
   { name: "habits-unticked", at: "/health?view=habits", card: "Habits", api: { "/api/v1/mind/habits": { habits: [["h1", "Meditate", 6, 12, 73, 4], ["h2", "Read 20 pages", 2, 9, 63, 3]].map(([id, name, streak, best, rate, gap]) => ({
     id, name, created: "2026-10-01", streak, best, rate, today: false, month: Array.from({ length: 30 }, (_, i) => ({ date: new Date(Date.UTC(2026, 9, 14 + i)).toISOString().slice(0, 10), done: i < 29 && (i > 28 - streak || i % gap !== 1) && i !== 28 - streak })) })) } } },
   { name: "week-power", at: "/", card: "Your week's power" },
-  { name: "mood-goal", at: "/year", card: /goals/i, now: "2027-02-20T20:30:00", api: { "/api/v1/goals": { year: 2027, today: "2027-02-20", through_year: 14, set_them: false, measures: [], goals: [
-    { id: "mood", title: "Average mood of Slightly Pleasant", kind: "mood_avg", target: 0.143, unit: "", progress: 0, done: false, notes: "", value: 0.262, percent: 100, state: "on_track",
-      source: "Mood, average", category: "health", value_word: "Slightly pleasant", target_word: "Slightly pleasant", days_logged: 38 },
-    { id: "rested", title: "Feel 70% well rested on average", kind: "rested_avg", target: 70, unit: "%", progress: 0, done: false, notes: "", value: 66.8, percent: 95, state: "behind",
-      source: "Well rested, average", category: "health", days_logged: 45 }],
-    categories: [{ id: "health", label: "Health", goals: 2, done: 0, behind: 1 }] } } },
-  { name: "rested-year", at: "/health?view=sleep", card: "How rested you feel", now: "2027-02-20T08:30:00", api: { "/api/v1/health/rested/year": { year: 2027, available: true, average_pct: 66.8, mornings: 45, goal_pct: 70 },
-    "/api/v1/health": { ...usual, sleep_plan: { on: true, target_h: 8, wake: "06:15", wake_set: false, goal_bed: "22:00", bed: "22:30", at_goal: false, step_min: 15, made_needed: 5,
-      week: { start: "2027-02-15", made: 3, nights: 4, average_h: 7.4 }, history: [], month: { average_h: 7.1, nights: 28, at_target: 6 }, caffeine_by: "14:30", caffeine_text: "Last coffee by 2:30 pm.",
-      rested: { average_pct: 71, ratings: 27, today: 4 }, factors: { text: "", clearest: [], factors: [] }, gp: null, text: "" } } } },
   { name: "toothbrush-goal", at: "/year", card: /goals/i, now: "2027-01-12T20:30:00", api: { "/api/v1/goals": { year: 2027, today: "2027-01-12", through_year: 3, set_them: false, goals: [nights], measures: [],
     categories: [{ id: "health", label: "Health", goals: 1, done: 0, behind: 0 }] } } },
   { name: "your-week-together", at: "/health", card: "Your week, together", api: { "/api/v1/health/week": week } },

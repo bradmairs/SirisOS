@@ -218,6 +218,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/brain/note` | One note with its links and backlinks, to review or unlink its connections. |
 | `GET /api/v1/brain/note/history` |  |
 | `POST /api/v1/brain/note/restore` |  |
+| `GET /api/v1/brain/picture` | NEXT_VERSION: a picture in a note (`![[photo.jpg]]`), by the name or path the note gives it. Needs SirisAI 4.140.0. |
 | `POST /api/v1/brain/purge` | Permanently remove a note that's already deleted. |
 | `GET /api/v1/brain/recent` | The most recently updated Siris notes (titles), for Get ready for offline. |
 | `POST /api/v1/brain/restore` | Undo a delete: the note returns where it was, with its connections. |

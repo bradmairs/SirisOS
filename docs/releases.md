@@ -17,15 +17,16 @@ Where the change mentions its own version (`docs/apple-app.md`, the roadmap, a c
 
 ### Pictures in What's new
 
-Home's What's new card (on the web and in the iPhone app) is made from these notes. When a change adds or alters
-something you can see, show it (Brad's rule, 2026-12-24): add a shot to `apps/web/scripts/release-shots.mjs`, run
+Home's What's new card (on the web and in the iPhone app) is made from these notes. When a release significantly
+changes how SirisOS looks (a redesigned screen, a new section, a new look), show it. Every little change you can see
+doesn't need one (Brad's rule, 2026-12-31, replacing his 2026-12-24 one). Add a shot to `apps/web/scripts/release-shots.mjs`, run
 `npm run build && npm run shots -- <name>` in `apps/web`, look at the picture, and put it in the note on a line of its
 own, above "For the record":
 
     ![What it shows](images/<name>.jpg)
 
 The pictures live in `docs/releases/images`. This repo is public, so they only ever show sample data, never a
-screenshot of a real account. Leave it out when there's nothing to see.
+screenshot of a real account. Leave it out for anything smaller.
 
 ### The picture history, in Siris
 

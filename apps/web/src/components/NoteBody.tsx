@@ -1,10 +1,12 @@
 import { Fragment, type ReactNode } from "react";
+import { isPicture, NotePicture } from "./NotePicture";
 
 /**
  * A Second Brain note's Markdown as React elements (never raw HTML): headings, paragraphs,
  * bullet, numbered and task lists, quotes, code, simple tables, **bold**, *italic*, `code`,
  * [[wiki links]] (which open that note through `onOpen`) and [links](https://...).
- * Embedded files (![[photo.jpg]]) show as a mention: they live in the vault.
+ * Embedded pictures (![[photo.jpg|260]]) show, side by side when a line has several, and open larger with a tap. Any
+ * other embedded file is a mention: it lives in the vault.
  */
 export function NoteBody({ text, onOpen }: { text: string; onOpen?: (title: string) => void }) {
   const lines = text.replace(/\r\n/g, "\n").split("\n");
@@ -68,7 +70,11 @@ export function NoteBody({ text, onOpen }: { text: string; onOpen?: (title: stri
     }
     const para: string[] = [];
     for (; i < lines.length && lines[i].trim() && !/^(#{1,6}\s|```|\s*>|\s*\||\s*([-*+]|\d+[.)])\s+)/.test(lines[i]); i++) para.push(lines[i].trim());
-    out.push(<p key={key()} className="note__p">{inline(para.join(" "), onOpen)}</p>);
+    // Spacing between pictures would push a pair onto two lines, so a paragraph of only pictures is a row of its own.
+    const embeds = para.join(" ").match(/!\[\[[^\]]+\]\]/g) ?? [];
+    const onlyPictures = embeds.length > 0 && !para.join(" ").replace(/!\[\[[^\]]+\]\]/g, "").trim() && embeds.every((e) => isPicture(e.slice(3, -2)));
+    if (onlyPictures) out.push(<div key={key()} className="note__pictures">{embeds.map((e, n) => <NotePicture key={n} embed={e.slice(3, -2)} />)}</div>);
+    else out.push(<p key={key()} className="note__p">{inline(para.join(" "), onOpen)}</p>);
   }
   return <div className="note">{out}</div>;
 }
@@ -78,6 +84,7 @@ const TOKEN = /(!\[\[[^\]]+\]\]|\[\[[^\]]+\]\]|\[[^\]]+\]\((?:https?:\/\/|mailto
 function inline(text: string, onOpen?: (title: string) => void): ReactNode {
   return text.split(TOKEN).map((part, i) => {
     if (!part) return null;
+    if (part.startsWith("![[") && isPicture(part.slice(3, -2))) return <NotePicture key={i} embed={part.slice(3, -2)} />;
     if (part.startsWith("![[")) return <span key={i} className="muted">📎 {part.slice(3, -2).split("|")[0].split("/").pop()}</span>;
     if (part.startsWith("[[")) {
       const [target, shown] = part.slice(2, -2).split("|");
