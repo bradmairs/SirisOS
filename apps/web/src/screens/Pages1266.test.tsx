@@ -68,7 +68,42 @@ describe("the pages added in 12.66", () => {
     await user.click(screen.getByRole("button", { name: /^Receipt for Sample Garage/ }));
     expect(await within(await screen.findByRole("dialog", { name: "Receipt: Sample Garage" })).findByText("The service invoice")).toBeInTheDocument();
     expect(screen.getByText(/Typed Petrol/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Typed Petrol/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Receipt for Typed Petrol/ })).toBeNull();
+  });
+
+  it("adds km to a fuel receipt from email, and a receipt to a fill-up that was typed", async () => {
+    const emailed = { id: "f1", date: "2026-12-17", amount: 65.2, where: "Corner Petrol", litres: null, km: null, full: true, per_100: null, price: null, doc_id: 7 };
+    const typed = { id: "f2", date: "2026-12-10", amount: 70, where: "Harbour Fuel", litres: 40, km: 34000, full: true, per_100: null, price: 1.75, maybe: { id: "f3", date: "2026-12-11", vendor: "Harbour Fuel Pty", doc_id: 9 } };
+    const calls = mockFetch({ "/api/v1/tax/car/from-email": () => jsonResponse({ added: 0 }), "/api/v1/tax/twice": () => jsonResponse({ ok: true }),
+      "/api/v1/car/fills/": () => jsonResponse({ id: "x" }), "/api/v1/car": () => jsonResponse({ ...carBody, fuel: { ...carBody.fuel, fills: [emailed, typed] } }) });
+    const sent = (part: string) => calls.filter((c) => c.url.includes(part) && c.init.body).map((c) => JSON.parse(String(c.init.body)));
+    const user = show(<CarScreen />);
+    await user.click(await screen.findByRole("button", { name: /^Add km to the fill-up on .*17/ }));
+    const form = screen.getByRole("form", { name: "Change the fill-up" });
+    expect(within(form).getByText("Receipt attached")).toBeInTheDocument();
+    await user.type(within(form).getByLabelText("Odometer (km)"), "34500");
+    await user.click(within(form).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(sent("/car/fills/f1")).toEqual([{ date: "2026-12-17", litres: null, amount: 65.2, km: 34500, full: true, where: "Corner Petrol", doc_id: 7 }]));
+
+    await user.click(screen.getByRole("button", { name: /^Add its receipt: Harbour Fuel Pty/ }));
+    await waitFor(() => expect(sent("/tax/twice")).toEqual([{ keep: "f2", other: "f3", same: true }]));
+    await user.click(await screen.findByRole("button", { name: /^Change the fill-up on .*10/ }));
+    await user.selectOptions(screen.getByLabelText("Or a receipt already here"), "7");
+    await user.click(within(screen.getByRole("form", { name: "Change the fill-up" })).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(sent("/car/fills/f2")[0]).toMatchObject({ date: "2026-12-10", amount: 70, litres: 40, km: 34000, doc_id: 7 }));
+  });
+
+  it("fills in a new fill-up from a receipt already here", async () => {
+    const emailed = { id: "f1", date: "2026-12-17", amount: 65.2, where: "Corner Petrol", litres: null, km: null, full: true, per_100: null, price: null, doc_id: 7 };
+    mockFetch({ "/api/v1/tax/car/from-email": () => jsonResponse({ added: 0 }), "/api/v1/car": () => jsonResponse({ ...carBody, fuel: { ...carBody.fuel, fills: [emailed] } }) });
+    const user = show(<CarScreen />);
+    await user.click(await screen.findByRole("button", { name: "Add a fill-up" }));
+    const form = within(screen.getByRole("form", { name: "Add a fill-up" }));
+    expect(form.getByRole("button", { name: "Save" })).toBeDisabled();
+    await user.selectOptions(screen.getByLabelText("Or a receipt already here"), "7");
+    expect(form.getByLabelText("Date")).toHaveValue("2026-12-17");
+    expect(form.getByLabelText("Cost ($)")).toHaveValue("65.2");
+    expect(form.getByRole("button", { name: "Save" })).toBeEnabled();
   });
 
   it("shows the year with only what there is, and saves it to Siris", async () => {

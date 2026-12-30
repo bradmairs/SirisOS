@@ -29,7 +29,11 @@ export type DueState = "fine" | "soon" | "overdue" | "unknown";
 export interface CarDue { kind: "service" | "rotate" | "tyres"; label: string; last: string | null; last_km: number | null; on: string | null; at_km: number | null; km_left: number | null; days_left: number | null; state: DueState }
 export interface CarFill { id: string; date: string; amount: number | null; where: string; litres: number | null; km: number | null; full: boolean; per_100: number | null; price: number | null;
   /** 12.102.5: its kept receipt, when it has one. */
-  doc_id?: number }
+  doc_id?: number;
+  /** NEXT_VERSION: a receipt in the logbook that looks like it, not counted until it's put with it. */
+  maybe?: { id: string; date: string; vendor: string; doc_id: number } }
+/** A fill-up as it's typed: whatever's known. Null takes the litres, km or receipt off. */
+export interface CarFillInput { date: string; litres: number | null; amount: number | null; km: number | null; full: boolean; where: string; doc_id?: number | null }
 export interface CarSpan { total: number; km: number; cents_km: number | null; by_kind: { kind: string; label: string; amount: number }[] }
 export type CarWorkKind = "service" | "tyres" | "rotate" | "brakes" | "battery" | "repair" | "other";
 export interface CarWork { id: string; date: string; km: number | null; kind: CarWorkKind; label: string; what: string; where: string; amount: number | null; doc_id?: number }
@@ -42,7 +46,8 @@ export interface CarPage {
 }
 export const car = {
   get: () => api<CarPage>("/api/v1/car"),
-  fill: (f: { date: string; litres: number; amount: number; km?: number | null; full: boolean; where?: string }) => api("/api/v1/car/fills", json(f)),
+  fill: (f: CarFillInput) => api("/api/v1/car/fills", json(f)),
+  changeFill: (id: string, f: Partial<CarFillInput>) => api(`/api/v1/car/fills/${id}`, { ...json(f), method: "PUT" }),
   removeFill: (id: string) => api(`/api/v1/car/fills/${id}`, { method: "DELETE" }),
   work: (w: { date: string; kind: CarWorkKind; km?: number | null; what?: string; amount?: number | null; where?: string }) => api("/api/v1/car/work", json(w)),
   removeWork: (id: string) => api(`/api/v1/car/work/${id}`, { method: "DELETE" }),

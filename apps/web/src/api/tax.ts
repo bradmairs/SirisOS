@@ -36,6 +36,8 @@ export interface CarExpense {
   has_receipt: boolean; source: "email" | "auto" | "manual" | "upload" | "photo"; note?: string; check?: boolean; read_by?: string;
   /** 12.103.0: no receipt is linked, but this kept one looks like it. */
   receipt_like?: number;
+  /** NEXT_VERSION: a fuel receipt's litres and odometer, once added. */
+  fill?: { litres: number | null; km: number | null; full: boolean };
 }
 export interface CarYearSummary { fy: number; label: string; total_km: number; work_km: number; private_km: number; work_pct: number; trips: number; spent: number; deduction: number; tax_back?: number }
 export interface CarYear extends CarYearSummary {
@@ -110,6 +112,7 @@ export const carTax = {
   removeReading: (id: string) => api<{ ok: boolean }>(`${C}/readings/${id}`, { method: "DELETE" }),
   setRate: (rate: number) => api<{ ok: boolean }>(`${C}/rate`, { ...json({ rate }), method: "PUT" }),
   setOpening: (fy: number, km: number | null) => api<{ ok: boolean }>(`${C}/opening/${fy}`, { ...json({ km }), method: "PUT" }),
+  fromEmail: () => api<{ added: number }>(`${C}/from-email`, json({})),
   addExpense: (e: CarExpenseInput) => api<CarExpense>(`${C}/expenses`, json(e)),
   changeExpense: (id: string, e: CarExpenseInput) => api<CarExpense>(`${C}/expenses/${id}`, { ...json(e), method: "PUT" }),
   /** A photo or PDF of a receipt: SirisAI reads it and the expense is added, filled in, to check. */

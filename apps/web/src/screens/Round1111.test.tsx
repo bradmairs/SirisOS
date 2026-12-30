@@ -57,7 +57,7 @@ describe("SirisOS 11.11", () => {
     render(<MemoryRouter initialEntries={["/budget"]}><Sidebar apps={[]} user="brad" open onClose={() => undefined} onSignOut={() => undefined} /></MemoryRouter>);
     const nav = await screen.findByRole("navigation", { name: "Screens" });
     await waitFor(() => expect(within(nav).queryByRole("link", { name: /Household/ })).toBeNull());
-    expect(within(nav).getByRole("link", { name: /Budget/ })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: /Finances/ })).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: /SETSTRA/ })).toBeInTheDocument();
   });
 });

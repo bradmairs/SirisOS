@@ -44,6 +44,10 @@ describe("SirisOS 12.33.0: the car logbook", () => {
     expect(screen.getAllByRole("button", { name: /^Receipt for / })).toHaveLength(2);   // a button on every row with one
     await user.click(screen.getByRole("button", { name: /^Receipt for Ampol/ }));
     await user.click(within(await screen.findByRole("dialog", { name: "Receipt: Ampol" })).getByRole("button", { name: "Close" }));
+    await user.click(screen.getByRole("button", { name: /^Add litres and km: Ampol/ }));   // km on an emailed fuel receipt
+    expect(within(screen.getByRole("form", { name: "Change the fill-up" })).getByText("Receipt attached")).toBeInTheDocument();
+    await user.click(within(screen.getByRole("form", { name: "Change the fill-up" })).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("button", { name: /litres and km: Supercheap/ })).toBeNull();
     await user.click(screen.getByText("Supercheap Auto"));   // tap a receipt to see it, then its details
     await user.click(within(await screen.findByRole("dialog", { name: "Receipt: Supercheap Auto" })).getByRole("button", { name: "Edit details" }));
     expect(screen.getByRole("form", { name: "Change the car receipt" })).toBeInTheDocument();

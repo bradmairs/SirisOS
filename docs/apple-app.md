@@ -171,6 +171,10 @@ A change that's server-only (jobs, integrations, the engineering tools) doesn't 
 - [ ] (12.104.0) Home's new look: the core (readiness, battery and strain round a glass centre) with weather, tasks, sleep and
   power beside it. The app's Home is SirisOS's page, so it has it already; a native widget or Watch face could match it. `/api/v1/health/today`
   has last night's `sleep` (`date`, `hours`; null when none was recorded).
+- [ ] (NEXT_VERSION) A fuel receipt and a fill-up are one thing now: `GET /api/v1/car` lists every fuel receipt in the logbook under `fuel.fills`, with
+  `litres` and `km` null until they're added. `POST /api/v1/car/fills` no longer needs `litres`, and takes a kept receipt's `doc_id` (then `amount` isn't needed
+  either); `PUT /api/v1/car/fills/{id}` changes any of them. The app's fill-up button works as before; it could offer to add the km to the latest emailed receipt.
+- [x] (NEXT_VERSION) The Budget section is called Finances. The page sends the app its tab names, so there's nothing to build.
 - [x] (12.105.0) The brighter Liquid Glass of 12.104.0 is gone; every screen has 12.103.0's darker look, Home's new top included. All in the
   web view: nothing to build. Don't carry that glass to the app's own screens.
 - [ ] (12.104.0) The Siris star is SirisAI's logo (paths in `apps/web/src/components/SirisStar.tsx`). The app's own tab bar draws the SF Symbol

@@ -29,7 +29,7 @@ export const NAV: { to: string; label: string; Icon: typeof House; end: boolean;
   { to: "/year/review", label: "Year in review", Icon: BookOpenCheck, end: false, dock: false },
   { to: "/health", label: "Health", Icon: HeartPulse, end: false, dock: false },
   { to: "/life", label: "Life Admin", Icon: FileText, end: false, dock: false },
-  { to: "/budget", label: "Budget", Icon: Wallet, end: false, dock: false },
+  { to: "/budget", label: "Finances", Icon: Wallet, end: false, dock: false },
   { to: "/costs", label: "Running costs", Icon: PlugZap, end: false, dock: false },
   { to: "/car", label: "Car", Icon: Car, end: false, dock: false },
   { to: "/tax", label: "Tax Claims", Icon: ReceiptText, end: false, dock: false },

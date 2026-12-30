@@ -31,7 +31,7 @@ export function TaxScreen() {
     <>
       <header className="page-head">
         <div>
-          <p className="page-head__eyebrow">Budget</p>
+          <p className="page-head__eyebrow">Finances</p>
           <h1 className="page-head__title">Tax claims</h1>
         </div>
         {y && (

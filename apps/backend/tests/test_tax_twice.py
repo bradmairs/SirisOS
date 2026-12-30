@@ -177,3 +177,106 @@ def test_the_pairing_keeps_the_entry_with_more_about_it(client):
     fill = client.post("/api/v1/car/fills", json={"date": "2026-12-17", "litres": 36.2, "amount": 65.2, "where": "Corner Fuel"}).json()["id"]
     [p] = twice.pairs()
     assert (p["counted"]["id"], p["held"]["id"]) == (fill, plain)
+
+
+# -- a fill-up's receipt, its km, or both (NEXT_VERSION) ---------------------------------------------------
+
+def fuel(client):
+    return client.get("/api/v1/car").json()["fuel"]
+
+
+def put(client, id_, **k):
+    return client.put(f"/api/v1/car/fills/{id_}", json=k)
+
+
+def test_km_and_litres_go_on_a_fuel_receipt_from_email(client, emails):
+    emails += [receipt(31, "United Petroleum", "Receipt", "$65.20", "2026-12-10"), receipt(32, "Ampol", "Receipt", "$60.00")]
+    assert client.post("/api/v1/tax/car/from-email").json() == {"added": 2} and client.post("/api/v1/tax/car/from-email").json() == {"added": 0}
+    newer, older = fuel(client)["fills"]
+    assert older["doc_id"] == 31 and older["litres"] is None and older["km"] is None and older["full"] is True and older["amount"] == 65.2
+    assert put(client, older["id"], litres=36, km=30000).status_code == 200
+    assert put(client, newer["id"], km=30500).status_code == 200      # the km alone
+    assert fuel(client)["per_100"] is None                            # its litres aren't known, so nothing's made up
+    assert put(client, newer["id"], litres=35).status_code == 200
+    f = fuel(client)
+    assert f["per_100"] == 7.0 and [x["doc_id"] for x in f["fills"]] == [32, 31]
+    y = log(client)
+    assert y["spent"] == 125.2 and y["latest_km"] == 30500 and [r["km"] for r in y["readings"]] == [30500, 30000]
+    assert y["expenses"][0]["fill"] == {"litres": 35, "km": 30500, "full": True} and y["expenses"][0]["description"] == "Receipt"
+
+
+def test_changing_the_km_or_date_moves_its_reading_and_never_goes_backwards(client):
+    a = client.post("/api/v1/car/fills", json={"date": "2026-12-01", "litres": 40, "amount": 70, "km": 1000}).json()["id"]
+    b = client.post("/api/v1/car/fills", json={"date": "2026-12-10", "litres": 40, "amount": 71, "km": 1500}).json()["id"]
+    r = put(client, a, km=1600)
+    assert r.status_code == 422 and "only at 1,500" in r.json()["detail"]
+    assert put(client, a, km=900, date="2026-12-02").status_code == 200
+    readings = lambda: [(r["date"], r["km"]) for r in car.load()["readings"]]  # noqa: E731
+    assert sorted(readings()) == [("2026-12-02", 900), ("2026-12-10", 1500)]
+    client.put(f"/api/v1/tax/car/expenses/{b}", json={"date": "2026-12-11"})   # changed in the logbook instead
+    assert sorted(readings()) == [("2026-12-02", 900), ("2026-12-11", 1500)]
+    assert put(client, b, km=None).status_code == 200 and readings() == [("2026-12-02", 900)]
+    client.delete(f"/api/v1/tax/car/expenses/{a}")
+    assert readings() == [] and a not in garage.load()["fills"]
+
+
+def test_a_typed_fill_up_is_given_its_receipt(client, emails):
+    fill = client.post("/api/v1/car/fills", json={"date": "2026-12-16", "litres": 36.2, "amount": 65.2, "km": 1000, "where": "United"}).json()["id"]
+    assert put(client, fill, doc_id=90).status_code == 200            # a photo just kept
+    assert fuel(client)["fills"][0]["doc_id"] == 90 and car.load()["expenses"][0]["has_receipt"] is True
+    assert put(client, fill, doc_id=None).status_code == 200 and "doc_id" not in fuel(client)["fills"][0]
+    emails.append(receipt(31, "United Petroleum", "Receipt", "$65.20"))
+    log(client)
+    row, = fuel(client)["fills"]                                      # one row: the email is offered on it, and isn't a second cost
+    assert row["id"] == fill and row["maybe"]["doc_id"] == 31 and log(client)["spent"] == 65.2
+    assert put(client, fill, doc_id=31).status_code == 200
+    e, = log(client)["expenses"]
+    assert (e["id"], e["doc_id"], e["amount"], e["fill"]["km"]) == (fill, 31, 65.2, 1000) and car.load()["not_car"] == []
+    assert put(client, fill, doc_id=None).status_code == 200          # taken off again: the emailed one comes back
+    assert len(log(client)["expenses"]) == 2
+
+
+def test_adding_a_fill_up_with_a_receipt_already_here_is_one_cost(client, emails):
+    emails.append(receipt(31, "United Petroleum", "Receipt", "$65.20"))
+    log(client)
+    r = client.post("/api/v1/car/fills", json={"date": "2026-12-17", "km": 1000, "doc_id": 31})
+    e, = log(client)["expenses"]
+    assert r.json()["id"] == e["id"] and e["amount"] == 65.2 and e["fill"]["km"] == 1000 and e["vendor"] == "United Petroleum"
+    r = client.post("/api/v1/car/fills", json={"date": "2026-12-17", "amount": 5, "doc_id": 31})
+    assert r.status_code == 422 and "already on another" in r.json()["detail"]
+    assert client.post("/api/v1/car/fills", json={"date": "2026-12-17", "litres": 5}).status_code == 422   # no cost and no receipt
+
+
+def test_a_receipt_on_a_claim_or_a_service_isnt_taken(client):
+    claim(client, doc_id=50, vendor="Hardware", description="Gloves")
+    spend(client, kind="service", vendor="Mechanic", doc_id=51)
+    fill = client.post("/api/v1/car/fills", json={"date": "2026-12-16", "litres": 36.2, "amount": 60}).json()["id"]
+    for doc in (50, 51):
+        assert put(client, fill, doc_id=doc).status_code == 422
+    assert len(car.load()["expenses"]) == 2
+
+
+def test_removing_an_emailed_one_here_keeps_it_out(client, emails):
+    emails.append(receipt(31, "United Petroleum", "Receipt", "$65.20"))
+    log(client)
+    assert client.delete(f"/api/v1/car/fills/{fuel(client)['fills'][0]['id']}").status_code == 200
+    assert log(client)["expenses"] == [] and fuel(client)["fills"] == []
+    assert put(client, "car_0123456789", km=5).status_code == 404
+
+
+def test_km_on_a_receipt_whose_price_wasnt_read(client, emails):
+    emails.append(receipt(31, "United Petroleum", "Receipt", None))
+    log(client)
+    row, = fuel(client)["fills"]
+    r = put(client, row["id"], date=row["date"], litres=None, amount=None, km=1000, full=True, where=row["where"], doc_id=31)
+    assert r.status_code == 200, r.text
+    e, = log(client)["expenses"]
+    assert e["amount"] is None and e["fill"]["km"] == 1000 and e["doc_id"] == 31
+    assert put(client, row["id"], amount=65.2).status_code == 200
+    book = car.load()
+    book["expenses"][0]["check"] = True                               # a price to look at
+    car._save(book)
+    put(client, row["id"], amount=65.2, km=1010)
+    assert car.load()["expenses"][0]["check"] is True                 # the km doesn't say it's right
+    put(client, row["id"], amount=56.2)
+    assert not car.load()["expenses"][0].get("check")
