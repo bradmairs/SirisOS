@@ -40,7 +40,7 @@ export function AskAbout({ variant }: { variant: "sidebar" | "topbar" }) {
           <SirisStar size={16} aria-hidden="true" /><span>Ask about this page</span>
         </button>
       ) : (
-        <button type="button" className="icon-link topbar__ask" onClick={() => setOpen(true)} aria-label={`Ask Siris about ${title}`}>
+        <button type="button" data-top="ask" className="icon-link topbar__ask" onClick={() => setOpen(true)} aria-label={`Ask Siris about ${title}`}>
           <SirisStar size={19} aria-hidden="true" />
         </button>
       )}

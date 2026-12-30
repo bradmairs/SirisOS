@@ -90,7 +90,7 @@ export function nativeTabs(tabs: Pick<Tab, "to" | "label">[], badges: Record<str
 }
 
 /** Open overlays the app's bar would sit on top of: sheets and dialogs, the menu. */
-const COVERS = '[role="dialog"], [aria-modal="true"], .sidebar--open';
+export const COVERS = '[role="dialog"], [aria-modal="true"], .sidebar--open';
 
 /** The tabs, the one you're on and what's waiting, on the clock as well as on data. */
 function useDockTabs() {
@@ -126,21 +126,27 @@ export function Dock({ hidden = false }: { hidden?: boolean }) {
   return hidden ? null : <WebDock />;
 }
 
-/** 12.47: no bar on the page: the app's Liquid Glass bar shows these tabs, and a tap there comes back here. */
-function NativeDock({ hidden }: { hidden: boolean }) {
-  const { tabs, active, badges, hrefs, location, navigate } = useDockTabs();
-  const [covered, setCovered] = useState(() => !!document.querySelector(COVERS));
+/** Whether a sheet, a dialog or the menu is open over the page. */
+export function useCovered(by = COVERS): boolean {
+  const [covered, setCovered] = useState(() => !!document.querySelector(by));
   useEffect(() => {
     let frame = 0;
     const look = () => {
       if (frame) return;
-      frame = requestAnimationFrame(() => { frame = 0; setCovered(!!document.querySelector(COVERS)); });
+      frame = requestAnimationFrame(() => { frame = 0; setCovered(!!document.querySelector(by)); });
     };
     const watch = new MutationObserver(look);
     watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "role", "aria-modal"] });
     look();
     return () => { watch.disconnect(); if (frame) cancelAnimationFrame(frame); };
-  }, []);
+  }, [by]);
+  return covered;
+}
+
+/** 12.47: no bar on the page: the app's Liquid Glass bar shows these tabs, and a tap there comes back here. */
+function NativeDock({ hidden }: { hidden: boolean }) {
+  const { tabs, active, badges, hrefs, location, navigate } = useDockTabs();
+  const covered = useCovered();
   // 12.59.2: marks the page, so what sits above the bar (the chat's composer) goes by Apple's bar, not the web dock.
   useEffect(() => {
     document.documentElement.classList.add("native-tabs");
