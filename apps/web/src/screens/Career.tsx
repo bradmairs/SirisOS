@@ -1,10 +1,10 @@
+import { SirisBrain } from "../components/SirisBrain";
 import { List } from "../components/List";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
   Award,
-  Brain as BrainIcon,
   Check,
   Circle,
   CircleDashed,
@@ -266,7 +266,7 @@ function Overview({ career }: { career: Career }) {
         )}
       </Card>
 
-      <Card title="In Siris" Icon={BrainIcon}>
+      <Card title="In Siris" Icon={SirisBrain}>
         <List className="items">
           {doc.profile.brain_notes.map((n) => (
             <li key={n}>
@@ -755,7 +755,7 @@ function ClaimSheet({ elementId, onClose }: { elementId: string; onClose: () => 
           <Copy size={15} aria-hidden="true" /> Copy
         </button>
         <button type="button" className="button button--small button--primary" disabled={!!busy || !text.trim()} onClick={save}>
-          <BrainIcon size={15} aria-hidden="true" /> {busy === "save" ? "Saving…" : "Save to Siris"}
+          <SirisBrain size={15} aria-hidden="true" /> {busy === "save" ? "Saving…" : "Save to Siris"}
         </button>
       </div>
       {draft?.prose_available && draft.evidence > 0 && (

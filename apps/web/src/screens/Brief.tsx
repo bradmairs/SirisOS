@@ -1,3 +1,4 @@
+import { SirisBrain } from "../components/SirisBrain";
 import { List } from "../components/List";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { today as seenToday, useSeenPage } from "../components/Smart";
@@ -8,7 +9,6 @@ import {
   Target,
   ArrowUpRight,
   Award,
-  Brain,
   CalendarDays,
   CloudSun,
   Dumbbell,
@@ -366,7 +366,7 @@ export function BriefView({ onClose, day }: { onClose?: () => void; day?: string
               </Card>
             )}
 
-            <Card title="Siris" Icon={Brain} delay={240}>
+            <Card title="Siris" Icon={SirisBrain} delay={240}>
               <div className="metrics metrics--compact">
                 <Metric label="In the inbox" value={String(brief.brain.inbox)} />
                 <Metric label="Auto-linked" value={String(brief.brain.auto_linked)} />

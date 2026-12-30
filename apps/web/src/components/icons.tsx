@@ -1,8 +1,8 @@
+import { SirisBrain } from "./SirisBrain";
 import { SirisStar } from "./SirisStar";
 import {
   AppWindow,
   Archive,
-  Brain,
   Calculator,
   ClipboardCheck,
   Clock,
@@ -18,7 +18,7 @@ import {
 
 const ICONS: Record<string, LucideIcon> = {
   sparkles: SirisStar,
-  brain: Brain,
+  brain: SirisBrain,
   kanban: FolderKanban,
   "clipboard-check": ClipboardCheck,
   archive: Archive,

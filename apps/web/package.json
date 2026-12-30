@@ -10,7 +10,8 @@
     "test": "vitest run",
     "lint": "tsc -b --noEmit",
     "visual": "node scripts/visual-check.mjs",
-    "shots": "node scripts/release-shots.mjs"
+    "shots": "node scripts/release-shots.mjs",
+    "ui-history": "node scripts/ui-history.mjs"
   },
   "dependencies": {
     "@types/leaflet": "^1.9.12",

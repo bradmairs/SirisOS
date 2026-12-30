@@ -40,3 +40,10 @@ SirisAI has its own mark since 12.104.0: a four-point star in two halves, light 
 deep blue). It's `apps/web/src/components/SirisStar.tsx`, and takes a lucide icon's props. Use it wherever an icon means
 SirisAI itself: the menu, the bottom bar, the Ask bar, its app icon. Sparkles that mean something else (a scene, a
 suggestion) stay sparkles. Its colours are the `--star-1` to `--star-3` tokens in `glass/liquid.css`, deeper in light mode.
+
+## The Siris brain
+
+Siris, the second brain, has a solid brain seen from the side, since NEXT_VERSION: `apps/web/src/components/SirisBrain.tsx`.
+It's drawn to look like the brain in the iPhone app's bottom bar, which is Apple's own symbol, so don't copy Apple's artwork
+in here. Use it wherever a brain stands for Siris, always purple (`#a78bfa`) on its app tile. The web's bottom bar keeps the
+outlined one (Brad wants that bar left alone), and a brain that means the mind, as in Health, stays lucide's.

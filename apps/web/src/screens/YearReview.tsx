@@ -1,6 +1,7 @@
+import { SirisBrain } from "../components/SirisBrain";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Brain, BriefcaseBusiness, Dumbbell, Footprints, HeartPulse, House, ListChecks, Plane, Target, Wallet, type LucideIcon } from "lucide-react";
+import { BriefcaseBusiness, Dumbbell, Footprints, HeartPulse, House, ListChecks, Plane, Target, Wallet, type LucideIcon } from "lucide-react";
 import { useResource } from "../api/resource";
 import { yearReview, type YearReview } from "../api/pages";
 import { Glass } from "../components/Glass";
@@ -147,7 +148,7 @@ function SaveCard({ r, onSaved }: { r: YearReview; onSaved: () => void }) {
     try { const s = await yearReview.save(r.year); setNote({ text: `Saved in Siris as "${s.saved_as}".` }); onSaved(); } catch (e) { setNote({ text: e instanceof Error ? e.message : "It didn't save.", bad: true }); } finally { setBusy(false); }
   }
   return (
-    <Card title="In Siris" Icon={Brain} tool="year-review">
+    <Card title="In Siris" Icon={SirisBrain} tool="year-review">
       <Line>{r.saved_at ? `Saved ${new Date(r.saved_at).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}. Saving again adds an update to the note.` : r.so_far ? `It's saved by itself in early January, once ${r.year} is over.` : "Not saved yet."} Health figures are left out of the note.</Line>
       <button type="button" className="button button--small" style={{ alignSelf: "flex-start" }} disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : r.saved_at ? "Save again" : "Save it now"}</button>
       {note && <p role={note.bad ? "alert" : "status"} className={note.bad ? "tone-critical" : "muted"} style={{ margin: 0 }}>{note.text}</p>}

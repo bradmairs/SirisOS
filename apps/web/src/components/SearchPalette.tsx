@@ -1,10 +1,10 @@
+import { SirisBrain } from "./SirisBrain";
 import { SirisStar } from "./SirisStar";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowUpRight,
   Award,
-  Brain,
   Calculator,
   Clock3,
   CornerDownLeft,
@@ -32,7 +32,7 @@ const RECENT_KEY = "sirisos.search.recent";
 
 const GROUP_ICONS: Record<string, LucideIcon> = {
   "layout-grid": LayoutGrid,
-  brain: Brain,
+  brain: SirisBrain,
   sparkles: SirisStar,
   gauge: Gauge,
   link: Link2,

@@ -27,6 +27,23 @@ own, above "For the record":
 The pictures live in `docs/releases/images`. This repo is public, so they only ever show sample data, never a
 screenshot of a real account. Leave it out when there's nothing to see.
 
+### The picture history, in Siris
+
+Brad keeps a picture history of how SirisOS has looked, so he can see how far it's come (his ask, 2026-12-30): the note
+**"SirisOS Through The Years"** in Siris, newest first. Add to it, without being asked, whenever a release makes a
+significant change to how any part of SirisOS looks: a redesigned screen, a new section, a new look across the app. Small
+fixes, colour tweaks and wording don't need an entry.
+
+1. **Before you start,** or later from the previous release's tag (`git worktree add <folder> v<version>`, then
+   `npm ci && npm run build` in its `apps/web`), picture the screens you're changing:
+   `DIST=<that build's dist> npm run ui-history -- <folder>/before / /health …`
+2. **When it's done,** the same screens again: `npm run build && npm run ui-history -- <folder>/after / /health …`.
+   Sample data only, at the same made-up time, so only the look differs.
+3. **Once it's released,** in Siris: put the pictures in `03-Resources/Attachments/SirisOS History/`, named
+   `<version> <screen> before.jpg` and `… after.jpg` (about 100 KB each, as they stay in that repo's history), and add an
+   entry at the top of the note, under its introduction: the date, the version, a line on what changed, and the pictures.
+   Then commit, push and merge as Siris's own CLAUDE.md says.
+
 Once it's merged, the Release workflow gives the note the next number (`scripts/number_release.py`), updates `VERSION`,
 the API, the web app and the README, fills in `NEXT_VERSION`, commits that to main and publishes the release. It runs
 one at a time, so two sessions can't claim the same number, which they kept doing when each branch picked its own.

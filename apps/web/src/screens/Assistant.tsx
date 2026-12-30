@@ -1,3 +1,4 @@
+import { SirisBrain } from "../components/SirisBrain";
 import { SirisStar } from "../components/SirisStar";
 import { List } from "../components/List";
 import { memo, useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent as ReactMouseEvent } from "react";
@@ -5,7 +6,7 @@ import { keep, unreachable } from "../api/outbox";
 const OFFLINE_ASK = "You're offline, so I've kept your question. I'll ask SirisAI as soon as SirisOS can reach it, and the answer will come as a notification.";
 import { takeHandoff, withContext } from "../api/pageContext";
 import { Link, useSearchParams } from "react-router-dom";
-import { Activity, ArrowUp, Brain as BrainIcon, BookmarkPlus, Check, Cpu, History, Mic, Plus, Square, ThumbsDown, Wrench, X } from "lucide-react";
+import { Activity, ArrowUp, BookmarkPlus, Check, Cpu, History, Mic, Plus, Square, ThumbsDown, Wrench, X } from "lucide-react";
 import { assistant, brain } from "../api/hub";
 import type { ChatEvent, ChatResponse, ConversationSummary, PendingToolCall } from "../api/types";
 import { ReplyPlayer, micContext, micUnavailableReason, resetMicContext, startRecording, type Recording } from "../api/voice";
@@ -565,7 +566,7 @@ export function Assistant() {
         <div className="siris__status">
           <p className="siris__hint" role="status">{hint}</p>
           <Link to="/brain" className="brain-chip">
-            <BrainIcon size={14} aria-hidden="true" />
+            <SirisBrain size={14} aria-hidden="true" />
             {learned ? `${learned.length} learned today` : "Siris"} · grows from every chat
           </Link>
         </div>
@@ -661,7 +662,7 @@ export function Assistant() {
     <aside className="siris__rail" aria-label="SirisAI status">
       <Glass as="section" className="widget" aria-label="Siris today">
         <header className="widget__head">
-          <BrainIcon aria-hidden="true" />
+          <SirisBrain aria-hidden="true" />
           <span>Siris</span>
           <Link className="widget__source" to="/brain">Open</Link>
         </header>
