@@ -1017,6 +1017,24 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/recap` |  |
 | `POST /api/v1/recap/{month}/seen` |  |
 
+### `/api/v1/register`
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/register` |  |
+| `GET /api/v1/register/drafts` |  |
+| `POST /api/v1/register/drafts/{draft_id}` |  |
+| `POST /api/v1/register/entries` |  |
+| `DELETE /api/v1/register/entries/{entry_id}` |  |
+| `PATCH /api/v1/register/entries/{entry_id}` |  |
+| `POST /api/v1/register/entries/{entry_id}/pictures` |  |
+| `POST /api/v1/register/import` |  |
+| `GET /api/v1/register/notes` |  |
+| `DELETE /api/v1/register/pictures/{picture_id}` |  |
+| `GET /api/v1/register/pictures/{picture_id}` |  |
+| `PUT /api/v1/register/pictures/{picture_id}` |  |
+| `POST /api/v1/register/rows/{row_id}` |  |
+
 ### `/api/v1/renewals`
 
 | Route | What it does |

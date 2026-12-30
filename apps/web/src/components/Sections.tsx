@@ -37,7 +37,7 @@ export const SECTIONS: SectionGroup[] = [
     { id: "life", label: "Life Admin", Icon: FileText, tabs: [{ to: "/life", label: "Life Admin" }, { to: "/travel", label: "Trips" }, { to: "/car", label: "Car" }, { to: "/things", label: "Things & People" }, { to: "/gifts", label: "Gift ideas" }] },
   ] },
   { heading: "Work", sections: [
-    { id: "work", label: "Work", Icon: BriefcaseBusiness, tabs: [{ to: "/work", label: "Work" }, { to: "/site-visit", label: "Site visit" }, { to: "/engineering", label: "Engineering" }, { to: "/career", label: "Career" }] },
+    { id: "work", label: "Work", Icon: BriefcaseBusiness, tabs: [{ to: "/work", label: "Work" }, { to: "/register", label: "Register" }, { to: "/site-visit", label: "Site visit" }, { to: "/engineering", label: "Engineering" }, { to: "/career", label: "Career" }] },
   ] },
   { heading: "Siris", sections: [
     { id: "assistant", label: "SirisAI", Icon: SirisStar, tabs: [{ to: "/assistant", label: "SirisAI" }] },

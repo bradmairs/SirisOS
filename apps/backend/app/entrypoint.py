@@ -45,6 +45,7 @@ from app.maintenance.api import router as maintenance_router
 from app.netwatch.api import router as netwatch_router
 from app.plants.api import router as plants_router
 from app.fitness.shoes_api import router as shoes_router
+from app.register.api import router as register_router
 from app.power.api import router as power_router
 from app.standby.api import router as standby_router
 from app.gym.api import router as gym_router, voice_router as gym_voice_router
@@ -133,6 +134,7 @@ for router in (
     updates_router,
     wall_router,
     work_router,
+    register_router,
     homelab_router,
     mind_router,
     renewals_router,

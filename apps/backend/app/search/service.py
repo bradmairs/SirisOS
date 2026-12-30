@@ -279,6 +279,12 @@ def engineering_source(query: str) -> list[dict[str, Any]]:
     return out
 
 
+def _register(query: str) -> list[dict[str, Any]]:
+    from app.register import service as register
+
+    return register.search(query)
+
+
 def career_source(query: str) -> list[dict[str, Any]]:
     """Goals, competency evidence, pathway steps and CPD activities (ADR 111)."""
     from app.career import store as career_store
@@ -383,6 +389,7 @@ GROUPS: list[tuple[str, str, str]] = [
     ("memories", "SirisAI remembers", "sparkles"),
     ("widgets", "On your home screen", "gauge"),
     ("links", "Links", "link"),
+    ("register", "Work register", "file-text"),
     ("career", "Career", "award"),
     ("home", "Home", "house"),
     ("engineering", "Engineering", "ruler"),
@@ -417,6 +424,7 @@ async def search(hub: Hub, query: str) -> dict[str, Any]:
         "widgets": _run("On your home screen", lambda: widgets_source(hub, query), failed),
         "links": _run("Links", lambda: links_source(query), failed, blocking=True),
         "engineering": _run("Engineering", lambda: engineering_source(query), failed, blocking=True),
+        "register": _run("Work register", lambda: _register(query), failed, blocking=True),
         "career": _run("Career", lambda: career_source(query), failed, blocking=True),
         "home": _run("Home", lambda: home_source(query), failed, blocking=True),
         "tasks": _run("Tasks", lambda: tasks_source(query), failed, blocking=True),
