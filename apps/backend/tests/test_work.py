@@ -157,7 +157,7 @@ def test_each_days_work_hours_drive_homes_times_of_day(monkeypatch, tmp_path):  
     assert schedule.phase(sat) == schedule.phase(sat, schedule.load())       # a day off: the weekend's times
     sun = datetime(2026, 12, 13, 11, 0)
     assert schedule.phase(sun) == "work" and schedule.phase(sun.replace(hour=14, minute=30)) == "evening"  # Sunday 10 to 2
-    # Home hands its schedule in, and follows the same hours (NEXT_VERSION: it used the general weekday times).
+    # Home hands its schedule in, and follows the same hours (12.104.3: it used the general weekday times).
     plan = schedule.load()
     assert [schedule.phase(mon.replace(hour=h, minute=30), plan) for h in (6, 7, 14, 15)] == ["morning", "work", "work", "evening"]
     assert schedule.phase(sun, plan) == "work"

@@ -32,7 +32,7 @@ def test_network_is_relayed(monkeypatch):
     assert TestClient(app).get("/api/v1/assistant/network", headers=AUTH).json()["nodes"][0]["name"] == "Cloud Gateway Ultra"
 
 
-def test_the_address_is_yours_and_kept_with_the_placements(monkeypatch, tmp_path):  # NEXT_VERSION
+def test_the_address_is_yours_and_kept_with_the_placements(monkeypatch, tmp_path):  # 12.104.3
     monkeypatch.setenv("SIRISOS_HOUSE_PATH", str(tmp_path / "house.json"))
     client = TestClient(app)
     assert client.put("/api/v1/house/address", json={"address": "1 Sample St"}).status_code == 401

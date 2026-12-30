@@ -27,7 +27,7 @@ export type Placements = Record<string, { room: string; x?: number; z?: number; 
 export const house = {
   network: () => api<Network>("/api/v1/assistant/network"),
   placements: () => api<{ placements: Placements; address?: string }>("/api/v1/house/placements"),
-  /** Kept on your server only (NEXT_VERSION); empty takes it away. */
+  /** Kept on your server only (12.104.3); empty takes it away. */
   address: (address: string) => api<{ address: string }>("/api/v1/house/address", { method: "PUT", body: JSON.stringify({ address }) }),
   place: (placements: Placements) => api<{ placements: Placements }>("/api/v1/house/placements", { method: "PUT", body: JSON.stringify({ placements }) }),
 };

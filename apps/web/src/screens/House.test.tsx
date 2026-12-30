@@ -58,7 +58,7 @@ describe("<HouseScreen />", () => {
     expect(scene.setFloor).toHaveBeenLastCalledWith("roof");
   });
 
-  it("says your address once you've added it, and keeps it on the server", async () => {  // NEXT_VERSION
+  it("says your address once you've added it, and keeps it on the server", async () => {  // 12.104.3
     signIn();
     clearResources();
     localStorage.removeItem("sirisos.resource.house:placements");

@@ -34,7 +34,7 @@ function controlNodes(controls: HomeControls | null | undefined, nodes: NetNode[
   }));
 }
 
-/** The address over the title (NEXT_VERSION): yours, kept on the server. Tap it to change it. */
+/** The address over the title (12.104.3): yours, kept on the server. Tap it to change it. */
 function HouseAddress({ address, onSaved }: { address: string; onSaved: () => void }) {
   const [text, setText] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);

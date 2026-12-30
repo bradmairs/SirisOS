@@ -2,7 +2,7 @@
 
     GET /api/v1/house/placements    {placements: {device id: {room, x?, z?, hidden?}}}
     PUT /api/v1/house/placements    replace them
-    PUT /api/v1/house/address       {address}: what the Smart Home page says at the top (NEXT_VERSION)
+    PUT /api/v1/house/address       {address}: what the Smart Home page says at the top (12.104.3)
 
 The address is yours and stays in this server's data: it's never in the code, which is public. Reading the placements
 gives it too, once there is one.
