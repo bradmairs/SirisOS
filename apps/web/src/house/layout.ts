@@ -1,5 +1,5 @@
 /**
- * 13 Peck Walk, Alphington: a four-level townhouse, laid out from Brad's
+ * A four-level townhouse, laid out from Brad's
  * walk-through videos (October 2026), corrected by Brad. Metres. x runs across
  * the house (0 is the right-hand wall seen from the street, where the stairs
  * climb), z runs from the street (0) to the back.
@@ -38,7 +38,7 @@ export interface Floor {
   rooms: Room[];
 }
 
-export const HOUSE = { width: 5.4, depth: 13, address: "13 Peck Walk, Alphington" };
+export const HOUSE = { width: 5.4, depth: 13 };
 
 /** The three flights stack directly above each other, mid-way back, in a walled
  * corridor along the right-hand wall (seen from the street) on every floor. */

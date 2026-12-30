@@ -91,7 +91,7 @@ class Document(BaseModel):
     seeded: bool = False
 
 
-# A starting set for 13 Peck Walk, none due until you say when you last did them.
+# A starting set for the house, none due until you say when you last did them.
 STARTERS: list[dict[str, Any]] = [
     {"title": "Clean the split-system AC filters", "room": "office", "every_days": 90},
     {"title": "Test the smoke alarms", "room": "hall1", "every_days": 30},

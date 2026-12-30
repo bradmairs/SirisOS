@@ -109,6 +109,7 @@ export function HomeTimes({ onClose, onSaved }: { onClose: () => void; onSaved: 
                 onWeekday={(v) => setTime("weekday", key, v)} onWeekend={(v) => setTime("weekend", key, v)} />
             ))}
           </div>
+          <p className="muted" style={{ margin: "8px 0 0", fontSize: 13 }}>If you've set each day's hours in Work, those decide when work starts and finishes.</p>
           <p className="muted" style={{ margin: "8px 0 0", fontSize: 13 }}>
             Work and home time follow each day's own working hours once you set them (12.18).{" "}
             <Link to="/work?hours=edit">Set work hours for each day</Link>
