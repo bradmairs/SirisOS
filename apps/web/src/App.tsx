@@ -94,6 +94,7 @@ const SpeedScreen = lazy(() => import("./screens/Speed").then((m) => ({ default:
 const JobsScreen = lazy(() => import("./screens/Jobs").then((m) => ({ default: m.JobsScreen })));
 const TrailsScreen = lazy(() => import("./screens/Trails").then((m) => ({ default: m.TrailsScreen })));
 const ShoesScreen = lazy(() => import("./screens/Shoes").then((m) => ({ default: m.ShoesScreen })));
+const RegisterScreen = lazy(() => import("./screens/Register").then((m) => ({ default: m.RegisterScreen })));
 const PlantsScreen = lazy(() => import("./screens/Plants").then((m) => ({ default: m.PlantsScreen })));
 const WeekScreen = lazy(() => import("./screens/Routines").then((m) => ({ default: m.WeekScreen })));
 const MealsScreen = lazy(() => import("./screens/Meals").then((m) => ({ default: m.MealsScreen })));
@@ -300,6 +301,7 @@ function Shell({ user, onSignOut }: { user: string; onSignOut: () => void }) {
           <Route path="/tax" element={<TaxScreen />} />
           <Route path="/tax/car" element={<TaxCarScreen />} />
           <Route path="/meals" element={<MealsScreen />} />
+          <Route path="/register" element={<RegisterScreen />} />
           <Route path="/shoes" element={<ShoesScreen />} />
           <Route path="/plants" element={<PlantsScreen />} />
           <Route path="/week" element={<WeekScreen />} />

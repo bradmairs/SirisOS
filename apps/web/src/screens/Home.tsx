@@ -28,6 +28,7 @@ import { DebriefCard } from "./DebriefCard";
 import { ReviewCard } from "./ReviewCard";
 import { HereCard, HomeWatchCard, NotWorkingCard, TakeItEasyCard, leadFirst } from "./SmartCards";
 import { EarlyNightCard, SmartHomeCards } from "./SmartCards2";
+import { RegisterDrafts } from "../components/RegisterDrafts";
 import { WhatsNewCard, hasNews, useWhatsNew } from "./WhatsNewCard";
 import { SleepHomeCard, restedDue, useRestedToday } from "./SleepPlan";
 import { SiteVisitHomeCard } from "./SiteVisit";
@@ -473,6 +474,7 @@ export function Home() {
       {!hideMine && <TakeItEasyCard />}
       {!hideMine && <EarlyNightCard />}
       {!hideMine && <SmartHomeCards />}
+      {!hideMine && <RegisterDrafts home />}
       {adapt && !hideMine && <HereCard where={ctx?.where ?? null} />}
       {!hideMine && <ReviewCard />}
       {!hideMine && <UnusedCard />}

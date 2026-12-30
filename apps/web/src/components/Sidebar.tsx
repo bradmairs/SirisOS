@@ -6,7 +6,7 @@ import { usage as homeUsage, type Usage } from "../api/assist";
 import { SECTIONS, sectionFor, sectionHref } from "./Sections";
 import { AskAbout } from "./AskAbout";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Activity, ArrowUpRight, Award, Brain, CalendarClock, CalendarRange, ChartColumn, Dumbbell, FileText, FolderKanban, Package, Wallet, Footprints, HeartPulse, House, HousePlug, PenLine, Inbox, LayoutGrid, ListTodo, LogOut, MoonStar, Ruler, Search, ShieldCheck, SquareTerminal, Sunrise, X, BriefcaseBusiness, Network, Plane, UtensilsCrossed, CalendarHeart, CloudOff, ReceiptText, Mountain, Timer, History, HandHelping, Gift, HardHat, Gauge, PlugZap, Car, BookOpenCheck, Leaf, Settings } from "lucide-react";
+import { Activity, ArrowUpRight, Award, Brain, CalendarClock, CalendarRange, ChartColumn, Dumbbell, FileText, FolderKanban, Package, Wallet, Footprints, HeartPulse, House, HousePlug, PenLine, Inbox, LayoutGrid, ListTodo, LogOut, MoonStar, Ruler, Search, ShieldCheck, SquareTerminal, Sunrise, X, BriefcaseBusiness, Network, Plane, UtensilsCrossed, CalendarHeart, CloudOff, ReceiptText, Mountain, Timer, History, HandHelping, Gift, HardHat, NotebookPen, Gauge, PlugZap, Car, BookOpenCheck, Leaf, Settings } from "lucide-react";
 import { inNativeApp, openAppSettings } from "../api/nativeApp";
 import { openOffline } from "./SyncBar";
 import { InboxBadge } from "./Inbox";
@@ -47,6 +47,7 @@ export const NAV: { to: string; label: string; Icon: typeof House; end: boolean;
   { to: "/brain", label: "Siris", Icon: Brain, end: false },
   { to: "/links", label: "Links", Icon: LayoutGrid, end: false },
   { to: "/work", label: "Work", Icon: BriefcaseBusiness, end: false, dock: false },
+  { to: "/register", label: "Register", Icon: NotebookPen, end: false, dock: false },
   { to: "/site-visit", label: "Site visit", Icon: HardHat, end: false, dock: false },
   { to: "/engineering", label: "Engineering", Icon: Ruler, end: false, dock: false },
   { to: "/career", label: "Career", Icon: Award, end: false },

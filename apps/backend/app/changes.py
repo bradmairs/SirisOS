@@ -61,6 +61,7 @@ FILES: dict[str, tuple[str, str, str]] = {
     "returns.json": ("SIRISOS_RETURNS_PATH", "Returns", "/life"),
     "read-later.json": ("SIRISOS_READ_LATER_PATH", "Read later", "/"),
     "work.json": ("SIRISOS_WORK_PATH", "Work", "/work"),
+    "register.json": ("SIRISOS_REGISTER_PATH", "Work register", "/register"),
     "timesheet.json": ("SIRISOS_TIMESHEET_PATH", "Timesheet", "/work"),
     "tax.json": ("SIRISOS_TAX_PATH", "Tax", "/tax"),
     "tax-car.json": ("SIRISOS_TAX_CAR_PATH", "Car logbook", "/tax/car"),
@@ -76,7 +77,7 @@ FILES: dict[str, tuple[str, str, str]] = {
 # Bookkeeping on an item that isn't worth a line of its own.
 QUIET = {"reminded_for", "snoozes", "triaged", "updated_at", "updated", "seen_at", "ai_pending", "synced", "synced_at", "checked_at", "line_id", "rev", "project_by"}
 QUIET_KEYS = {"_marks", "deduped", "dupes_removed", "seeded", "pushed", "notes_seen", "running", "counts", "updated_at", "cleaned_empty", "import_times_local",
-              "import_titles", "muscles_filled", "rained_on", "made", "gps", "trip_days"}
+              "import_titles", "muscles_filled", "rained_on", "made", "gps", "trip_days", "seen", "gone", "answers"}
 PRIVATE = {"mind.json": ("journal", "sessions", "clarity")}
 _DATE = re.compile(r"^\d{4}(-\d{2}){0,2}$")
 _NAMES = ("title", "name", "what", "description", "label", "exercise", "item", "purpose", "text", "date")

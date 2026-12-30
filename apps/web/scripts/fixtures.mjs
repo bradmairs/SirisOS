@@ -2,6 +2,25 @@
 // (release-shots.mjs) answer the API from it. This repo is public, so keep it made up.
 import { readFileSync } from "node:fs";
 
+/** A made-up work register. */
+const rf = (key, label, type = "text") => ({ key, label, type });
+const register = {
+  kinds: [
+    { id: "decision", label: "Decisions", one: "Decision", main: "description", note: false, fields: [rf("date", "Date", "date"), rf("project", "Project"), rf("description", "Decision", "long"), rf("action", "Action", "long"), rf("reviewed_by", "Reviewed by"), rf("reviewed_date", "Reviewed on", "date"), rf("closed_out", "Closed out", "date")] },
+    { id: "review", label: "Reviews and checks", one: "Review", main: "outcome", note: false, fields: [rf("date", "Date", "date"), rf("project", "Project"), rf("client", "Client"), rf("stage", "Project stage"), rf("topic", "Topic"), rf("reviewer", "Reviewer"), rf("outcome", "Outcome", "long")] },
+    { id: "advice", label: "Advice", one: "Advice", main: "advice", note: true, fields: [rf("date", "Date", "date"), rf("topic", "Topic"), rf("advice", "Advice", "long"), rf("person", "Person"), rf("area", "Area")] },
+    { id: "learning", label: "Learnings", one: "Learning", main: "learning", note: true, fields: [rf("date", "Date", "date"), rf("topic", "Topic"), rf("learning", "Learning", "long"), rf("evidence", "Evidence", "long"), rf("area", "Area")] },
+  ],
+  entries: [
+    ["d1", "decision", "4", { date: "2026-11-12", project: "Example Creek crossing", description: "Use twin 450 mm pipes under the road rather than one box culvert, so the road level can stay where it is.", action: "Update the long section and tell the surveyor.", reviewed_by: "Sam Sample", reviewed_date: "2026-11-16" }],
+    ["d2", "decision", "3", { date: "2025-10-28", project: "Sample Street main", description: "Lay the new main on the north side, clear of the gas.", action: "Redraw sheet 3." }, "The entries around it are from October 2026."],
+    ["l1", "learning", "7", { date: "2026-10-19", area: "Survey", topic: "Levels", learning: "Ask which datum the levels are in before starting. Half a day went on finding a 0.2 m difference that was never there.", evidence: "Example Creek crossing, first draft." }],
+    ["a1", "advice", "2", { date: "2026-09-30", area: "Design", topic: "Checking", advice: "Check the outlet first: everything upstream hangs off it.", person: "Pat Example" }],
+    ["r1", "review", "1", { date: "2026-09-14", project: "Sample Street main", client: "Example Water", stage: "Concept", topic: "Valve spacing", reviewer: "Sam Sample", outcome: "Add a valve at the bend." }],
+  ].map(([id, kind, number, fields, odd_date = null]) => ({ id, kind, number, fields, odd_date, from: "spreadsheet", added_at: "2026-11-20T00:00:00+00:00", pictures: [] })),
+  tray: { pictures: [], rows: [{ id: "row_1", sheet: "Learnings", row: 40, text: "Figure: where the levels were taken" }] },
+};
+
 export const PICTURE = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAkADADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDGooorgPrQooooAKKKKALvkRf3f1NHkRf3f1NS0VFzxPa1P5n95F5EX939TR5EX939TUtFFw9rU/mf3kXkRf3f1NHkRf3f1NS0UXD2tT+Z/eFFFFBmFFFFABRRRQB//9k=";
 const health = JSON.parse(readFileSync("src/screens/__health_fixture.json", "utf8"));
 const hud = { weather: { temperature_c: 21.6, humidity_percent: 48, wind_speed_kmh: 12, precipitation_mm: 0, conditions: "partly cloudy" }, system: { cpu_percent: 7, memory: { percent_used: 41, used_gb: 13.1, total_gb: 32 }, disk: { "/": { percent_used: 63, used_gb: 590, total_gb: 937 } }, temperatures_celsius: {} } };
@@ -156,6 +175,10 @@ export const FIXTURES = [
     cycles: Object.fromEntries([["dry", 21, 14], ["low", 16, 8], ["medium", 9, 5], ["high", 5, 2]].map(([t, i, o]) => [t, { inside: { summer: i - 1, autumn: i, winter: i + 3, spring: i }, outside: { summer: o - 1, autumn: o, winter: o + 3, spring: o } }])),
     plants: [["a", "Swiss cheese plant by the kitchen window", "inside", 9, -1, "due", ""], ["b", "Lemon tree", "outside", 5, 0, "due", "A day early: it's 33° today."], ["c", "Rose", "outside", 5, 0, "rain", "Rain's coming (9 mm in the next two days)."], ["d", "Snake plant", "inside", 16, 11, "ok", ""]]
       .map(([id, name, place, every, days, state, why]) => ({ id, name, species: "", place, thirst: "medium", every_days: null, every, recommended: every, rain: true, light: "", notes: "", last_watered: "2026-11-12", snoozed_until: null, photo: null, due_on: "2026-11-21", days, state, why })) }],
+  // Every entry in the register here is made up.
+  ["/api/v1/register/notes", { reached: true, notes: [{ title: "Culvert Sizing Notes", snippet: "Check the headwater against the road's edge.", work: true }] }],
+  ["/api/v1/register/drafts", { ask: false, drafts: [{ id: "reg_1", kind: "decision", fields: { description: "Move the valve pit clear of the driveway" }, missing: ["project", "action"], quote: "Let's shift the pit so it's off the driveway.", where: "Your chat with SirisAI", on: "2026-11-20" }] }],
+  ["/api/v1/register", register],
   ["/api/v1/shoes", { worn_km: { run: 700, walk: 800, hike: 1000 }, shoes: [
     ["a", "Blue road shoes with the wide toe box", ["run"], 640, 700, "nearly", null], ["b", "Leather hiking boots", ["hike"], 214, 1000, "ok", null], ["c", "Everyday sneakers", ["walk"], 829, 800, "worn", null], ["d", "Old trainers", [], 903, 800, "worn", "2026-06-02"]]
       .map(([id, name, worn_for, km, limit_km, state, retired_on]) => ({ id, name, worn_for, km, limit_km, state, retired_on, since: "2026-02-01", start_km: 0, share: km / limit_km, left_km: Math.max(0, limit_km - km), workouts: 60, last_on: "2026-11-20" })),
