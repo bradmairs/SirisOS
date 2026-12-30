@@ -627,7 +627,7 @@ PICTURE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif", "image/he
 
 @router.get("/brain/picture", tags=["brain"])
 async def brain_picture(name: str = Query(min_length=1, max_length=400), hub: Hub = Depends(get_hub)) -> Response:
-    """NEXT_VERSION: a picture in a note (`![[photo.jpg]]`), by the name or path the note gives it. Needs SirisAI 4.140.0."""
+    """12.109.0: a picture in a note (`![[photo.jpg]]`), by the name or path the note gives it. Needs SirisAI 4.140.0."""
     try:
         got = await sirisai_api.raw(hub, "GET", "/siris/brain/picture", params={"name": name}, timeout=30.0)
     except sirisai_api.SirisAIError as exc:

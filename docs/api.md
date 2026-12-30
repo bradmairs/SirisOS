@@ -218,7 +218,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/brain/note` | One note with its links and backlinks, to review or unlink its connections. |
 | `GET /api/v1/brain/note/history` |  |
 | `POST /api/v1/brain/note/restore` |  |
-| `GET /api/v1/brain/picture` | NEXT_VERSION: a picture in a note (`![[photo.jpg]]`), by the name or path the note gives it. Needs SirisAI 4.140.0. |
+| `GET /api/v1/brain/picture` | 12.109.0: a picture in a note (`![[photo.jpg]]`), by the name or path the note gives it. Needs SirisAI 4.140.0. |
 | `POST /api/v1/brain/purge` | Permanently remove a note that's already deleted. |
 | `GET /api/v1/brain/recent` | The most recently updated Siris notes (titles), for Get ready for offline. |
 | `POST /api/v1/brain/restore` | Undo a delete: the note returns where it was, with its connections. |
@@ -662,7 +662,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/health/report` |  |
 | `GET /api/v1/health/rested` | 12.51: today's "how rested?" rating, or null: what Home's morning question goes on. It used to wait for the whole Health overview, the slowest thing SirisOS asks SirisAI for, and when that was slow or came back without the sleep plan the question never showed. This is one day of the daily records: a quick read. |
 | `POST /api/v1/health/rested` | This morning's "how rested do you feel?" (1-5, 20% a step). |
-| `GET /api/v1/health/rested/year` | NEXT_VERSION: How rested you feel, averaged from 1 January to today: the same figure the year's rested goal goes by. |
+| `GET /api/v1/health/rested/year` | 12.109.0: How rested you feel, averaged from 1 January to today: the same figure the year's rested goal goes by. |
 | `GET /api/v1/health/sleep-debt` | 12.59: the sleep debt settings, kept by SirisAI: target_h (the hours a night it's counted against, 7.5 unless changed), in_readiness (whether it counts against readiness) and updated_at. My SETSTRA reads them to stay in step. |
 | `PUT /api/v1/health/sleep-debt` | 12.59: change the sleep debt settings, from Settings here or from My SETSTRA (which sends when it changed them, `updated_at`): the newer change wins, and SirisAI scores every kept readiness morning again. |
 | `PUT /api/v1/health/sleep-plan` | Turn the 8-hour plan on or off, or change its target or wake-up time (SirisAI keeps it). |

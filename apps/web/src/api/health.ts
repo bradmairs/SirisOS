@@ -238,7 +238,7 @@ export const health = {
   setTags: (tags: Record<string, boolean | null>, date?: string) => api<SleepTags>("/api/v1/health/tags", { ...json({ tags, ...(date ? { date } : {}) }), method: "PUT" }),
   /** 12.51: whether this morning's "how rested?" is answered: a quick read, so Home's question doesn't wait on the overview. */
   restedToday: () => api<RestedToday>("/api/v1/health/rested"),
-  /** NEXT_VERSION: How rested you feel, averaged from 1 January: the figure the year's goal goes by. */
+  /** 12.109.0: How rested you feel, averaged from 1 January: the figure the year's goal goes by. */
   restedYear: () => api<RestedYear>("/api/v1/health/rested/year"),
   /** 12.44: this morning's "how rested do you feel?" (1-5). */
   rested: (rating: number) => api<{ date: string; rating: number; pct: number }>("/api/v1/health/rested", json({ rating })),

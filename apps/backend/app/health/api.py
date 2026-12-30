@@ -23,7 +23,7 @@
     PUT    /api/v1/health/tags/list         12.73: {"key", "action": "add" | "decline"}: add a tag, or turn one down
     PUT    /api/v1/health/readiness/app     12.62: My SETSTRA's kept mornings, which SirisOS then shows as they are
     PUT    /api/v1/health/charge/app        12.69: My SETSTRA's charge today, which Energy then shows
-    GET    /api/v1/health/rested/year       NEXT_VERSION: this year's running average of how rested, and its goal
+    GET    /api/v1/health/rested/year       12.109.0: this year's running average of how rested, and its goal
     GET    /api/v1/health/readiness/logged  12.92.0: drinks, how rested and symptoms by morning, for My SETSTRA to count too
     DELETE /api/v1/health/notes/{id}        12.92.0: take a health note back
 """
@@ -357,7 +357,7 @@ async def rested_today(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
 
 @router.get("/rested/year")
 async def rested_year(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
-    """NEXT_VERSION: How rested you feel, averaged from 1 January to today: the same figure the year's rested goal goes by."""
+    """12.109.0: How rested you feel, averaged from 1 January to today: the same figure the year's rested goal goes by."""
     from app.goals import service as goals
     from app.tasks import service as tasks
 

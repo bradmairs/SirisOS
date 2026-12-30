@@ -25,7 +25,7 @@ def project(g: dict[str, Any], today: date) -> dict[str, Any]:
     value, target = g.get("value"), g.get("target")
     from app.goals.service import AVERAGES
 
-    # An average doesn't add up through the year, so there's no finish to project (NEXT_VERSION: 70% rested isn't 5,000%).
+    # An average doesn't add up through the year, so there's no finish to project (12.109.0: 70% rested isn't 5,000%).
     if g.get("kind") in AVERAGES or g.get("kind") == "done" or value is None or not target or (g.get("kind") == "measure" and g.get("per") != "year"):
         return {"projected": None, "projected_percent": None, "weekly": None, "weeks_left": weeks_left}
     projected = value + value / elapsed * left_days

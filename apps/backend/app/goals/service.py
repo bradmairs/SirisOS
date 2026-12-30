@@ -89,7 +89,7 @@ Kind = Literal["running_km", "cpd_hours", "journal_days", "tasks_done", "charter
 MEASURED: dict[str, tuple[str, str]] = {
     "sleep_avg_h": ("h", "Sleep, average a night"),  # 12.44: from Apple Health, through SirisAI
     "rested_avg": ("%", "Well rested, average"),  # 12.44: the morning "how rested?" tap, 1-5 as 20-100%
-    "mood_avg": ("", "Mood, average"),  # NEXT_VERSION: Apple Health's State of Mind, -1 to 1, shown in Apple's words
+    "mood_avg": ("", "Mood, average"),  # 12.109.0: Apple Health's State of Mind, -1 to 1, shown in Apple's words
     "running_km": ("km", "Running"),
     "cpd_hours": ("h", "CPD hours"),
     "journal_days": ("days", "Journal days"),
@@ -287,7 +287,7 @@ async def _health_days(hub: Hub, year: int, today: date) -> list[dict[str, Any]]
 
 def year_averages(days: list[dict[str, Any]], year: int) -> dict[str, tuple[float | None, int]]:
     """Each averaged goal's figure for `year` from the health days, and how many days it's an average of. The one place
-    it's worked out, so a goal and the How rested card can't differ (NEXT_VERSION). A day with nothing logged is left out."""
+    it's worked out, so a goal and the How rested card can't differ (12.109.0). A day with nothing logged is left out."""
     this_year = [d.get("metrics") or {} for d in days if str(d.get("date"))[:4] == str(year)]
     number = lambda m, k: float(m[k]) if isinstance(m.get(k), (int, float)) else None  # noqa: E731
     slept = [v for m in this_year if (v := number(m, "sleep_hours")) is not None and v > 0]
@@ -298,7 +298,7 @@ def year_averages(days: list[dict[str, Any]], year: int) -> dict[str, tuple[floa
 
 
 async def rested_year(hub: Hub, today: date) -> dict[str, Any]:
-    """NEXT_VERSION: this year's running average of How rested you feel, from 1 January to 31 December, and its goal."""
+    """12.109.0: this year's running average of How rested you feel, from 1 January to 31 December, and its goal."""
     # This year's rested goal, or next year's when there's none this year (December 2026, before the 2027 one starts).
     years = (today.year, today.year + 1)
     for y in years:
@@ -360,7 +360,7 @@ def words(kind: str, value: float | None, target: float | None) -> dict[str, str
     """A mood goal's figures in Apple's words; nothing for the rest."""
     return {"value_word": mind.word(value), "target_word": mind.word(target)} if kind == "mood_avg" else {}
 
-RESTED_GOAL = 70  # %: Brad's, since NEXT_VERSION (80 before)
+RESTED_GOAL = 70  # %: Brad's, since 12.109.0 (80 before)
 
 # 12.44: Brad's 2027 sleep goals, added once (SIRISOS_BUILT_IN_GOALS=0 leaves them out, for tests).
 BUILT_IN: dict[int, list[dict[str, Any]]] = {
@@ -381,7 +381,7 @@ BUILT_IN_LATER: dict[int, dict[str, dict[str, Any]]] = {
                        "measure": m_.MeasureSpec(entry="day", per="share", source="brushing"),
                        "notes": "From toothbrushing in Apple Health. The electric toothbrush is for the night brush, so a brush from 5pm "
                                 "(or before 4am) counts for that night. Tick a night yourself if it didn't sync."},
-        # NEXT_VERSION: 0.143 is where Apple's Slightly Pleasant starts; anything better counts too.
+        # 12.109.0: 0.143 is where Apple's Slightly Pleasant starts; anything better counts too.
         "mood": {"title": "Average mood of Slightly Pleasant", "kind": "mood_avg", "target": 0.143, "category": "health",
                  "notes": "From State of Mind in Apple Health, 1 January to 31 December. Each day you log counts once; days you don't are left out."},
     },
@@ -389,7 +389,7 @@ BUILT_IN_LATER: dict[int, dict[str, dict[str, Any]]] = {
 
 
 def _rested_to_70() -> None:
-    """NEXT_VERSION: the 2027 rested goal saved at 80% moves to 70%, once. One Brad had set to something else stays his."""
+    """12.109.0: the 2027 rested goal saved at 80% moves to 70%, once. One Brad had set to something else stays his."""
     done = "moved:2027:rested70"
     if done in _marks():
         return
