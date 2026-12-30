@@ -172,8 +172,8 @@ A change that's server-only (jobs, integrations, the engineering tools) doesn't 
   power beside it. The app's Home is SirisOS's page, so it has it already; a native widget or Watch face could match it. `/api/v1/health/today`
   has last night's `sleep` (`date`, `hours`; null when none was recorded).
 - [ ] (12.107.0) The work register, a new tab in Work (`/register`): `GET /api/v1/register` has the entries and their fields, `POST
-      /api/v1/register/entries` adds one, and `GET /api/v1/register/drafts` is the decisions and reviews SirisAI noticed for Brad to finish or turn down (show it only when `ask`
-      is true). The page works in the app as it is; a native card for the drafts could come later.
+      /api/v1/register/entries` adds one, and `GET /api/v1/register/drafts` is the entries SirisAI found that need more from Brad
+      (NEXT_VERSION: `id` is the entry's; `PATCH /api/v1/register/entries/{id}` with `fields` and `done` finishes one, `DELETE` turns it down; show it only when `ask` is true). The page works in the app as it is; a native card for the drafts could come later.
 - [ ] (12.106.1) The top bar's buttons in Apple's Liquid Glass: an app that sets `window.sirisosApp.top = true` before the page runs gets
   `{type: "top", buttons: [{id, label, symbol, leading?}], middle, side, hidden}` and calls `window.sirisosTop(id)` on a tap. The page's own buttons stay for
   their place, unseen. Built in app 0.30.0 (tick when it's out).

@@ -123,7 +123,7 @@ TOOLS: tuple[Tool, ...] = (
     Tool("cpd", "Logging CPD", "Work", "/work", ("POST work/cpd", "POST career/cpd/import", rf"POST wrapup/cpd/{_I}"), 30, ("/work#CPD",)),
     Tool("application", "Chartership application", "Career", "/career", ("PUT career/application", rf"POST career/claims/{_I}/save"), 30, ("/career?tab=Application",)),
     Tool("site-visit", "Site visits", "Site visit", "/site-visit", ("POST site-visit/(start|save)",), 30, ("/site-visit",)),
-    Tool("register", "Work register", "Register", "/register", ("POST register/(import|entries)", rf"PATCH register/entries/{_I}", rf"POST register/drafts/{_I}"), 30, ("/register",)),
+    Tool("register", "Work register", "Register", "/register", ("POST register/(import|entries)", rf"PATCH register/entries/{_I}"), 30, ("/register",)),
     Tool("minutes", "Meeting minutes", "Engineering", "/engineering", ("POST engineering/minutes",), 30, ("/engineering/minutes",)),
     Tool("saved-calcs", "Saving a calculation", "Engineering", "/engineering", ("POST engineering/calculations",), 30),
     # SirisAI, Siris and the server

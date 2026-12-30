@@ -2159,3 +2159,4 @@ textarea.field.cron-mono { height: auto; padding: 10px 12px; resize: vertical; l
 .register-tray { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
 .register-draft { padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--ink-3) 18%, transparent); }
 .register-draft:first-child { border-top: 0; padding-top: 0; }
+.register-note { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }

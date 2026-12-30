@@ -2,8 +2,8 @@
 
     GET    /api/v1/register                     `kinds` (their fields), `entries`, and the `tray`: pictures and rows from the spreadsheet to place
     POST   /api/v1/register/import?look=true    the spreadsheet (.xlsx): what it would bring in; without `look`, bring it in
-    POST   /api/v1/register/entries             {kind, fields}: a new entry (`entry`); a learning or advice is saved as a note in Siris (`note`)
-    PATCH  /api/v1/register/entries/{id}        {fields?, date_ok?}: only the fields given change; an empty one is taken off
+    POST   /api/v1/register/entries             {kind, fields}: a new entry (`entry`); a learning is saved as a note in Siris (`note`)
+    PATCH  /api/v1/register/entries/{id}        {fields?, date_ok?, done?}: only the fields given change; an empty one is taken off. `done` finishes one that was waiting for details
     DELETE /api/v1/register/entries/{id}
     POST   /api/v1/register/entries/{id}/pictures    a picture
     GET    /api/v1/register/pictures/{id}
@@ -11,8 +11,8 @@
     DELETE /api/v1/register/pictures/{id}
     POST   /api/v1/register/rows/{id}           {kind}: make a row that wasn't an entry into one, or null to put it aside
     GET    /api/v1/register/notes?q=            your notes in Siris on the same thing
-    GET    /api/v1/register/drafts              what SirisAI noticed, to finish or turn down; `ask` is false on days off work, when Home doesn't
-    POST   /api/v1/register/drafts/{id}         {kind, fields} to finish one, or {decline: true}
+    GET    /api/v1/register/drafts              entries SirisAI found that need more from you (`id` is the entry's: PATCH it to finish, DELETE it to turn it down);
+                                                `ask` is false on days off work, when Home doesn't
 """
 
 from __future__ import annotations
@@ -60,6 +60,7 @@ class NewEntry(BaseModel):
 class Change(BaseModel):
     fields: dict[str, str | None] | None = Field(default=None, max_length=80)
     date_ok: bool | None = None
+    done: bool = False
 
 
 class Place(BaseModel):
@@ -68,12 +69,6 @@ class Place(BaseModel):
 
 class RowKind(BaseModel):
     kind: str | None = Field(default=None, max_length=60)
-
-
-class Draft(BaseModel):
-    decline: bool = False
-    kind: str = Field(default="", max_length=60)
-    fields: dict[str, str | None] = Field(default_factory=dict, max_length=80)
 
 
 @router.get("")
@@ -107,7 +102,7 @@ async def _note(work: Any) -> dict[str, Any]:
 
 @router.patch("/entries/{entry_id}")
 async def change(body: Change, entry_id: str = Path(pattern=ID), hub: Hub = Depends(get_hub)) -> dict[str, Any]:
-    _try(service.change, entry_id, body.fields, body.date_ok)
+    _try(service.change, entry_id, body.fields, body.date_ok, body.done)
     await service.tell(hub)
     return _page()
 
@@ -163,12 +158,4 @@ async def notes(q: str = Query(min_length=2, max_length=200), hub: Hub = Depends
 
 @router.get("/drafts")
 async def drafts(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
-    return {"drafts": await service.drafts(hub), "ask": not schedule.day_off(_today())}
-
-
-@router.post("/drafts/{draft_id}")
-async def settle_draft(body: Draft, draft_id: str = Path(pattern=ID), hub: Hub = Depends(get_hub)) -> dict[str, Any]:
-    if body.decline:
-        await service.decline_draft(hub, draft_id)
-        return {"declined": True}
-    return await _note(service.finish_draft(hub, draft_id, body.kind, body.fields, service.now_utc()))
+    return {"drafts": await service.drafts(hub, service.now_utc()), "ask": not schedule.day_off(_today())}
