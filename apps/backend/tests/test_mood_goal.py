@@ -68,18 +68,45 @@ def test_nothing_logged_is_no_data_not_neutral(seeded):
 
 def test_the_card_and_the_goal_show_the_same_rested_average(seeded):
     days("rested", d2026_12_31=1, d2027_01_02=4, d2027_01_03=3, d2027_01_04=5)
-    g = goal("Feel 80% well rested on average")
+    g = goal("Feel 70% well rested on average")
     with TestClient(app) as client:
         card = client.get("/api/v1/health/rested/year", headers=AUTH).json()
-    assert card == {"year": 2027, "available": True, "average_pct": 80.0, "mornings": 3, "goal_pct": 80}
+    assert card == {"year": 2027, "available": True, "average_pct": 80.0, "mornings": 3, "goal_pct": 70}
     assert (g["value"], g["days_logged"], g["state"]) == (card["average_pct"], card["mornings"], "on_track")
 
 
+def test_the_saved_rested_goal_moves_from_80_to_70_once(seeded):
+    def saved():
+        return next((g.title, g.target) for g in service.goals(2027) if g.kind == "rested_avg")
+
+    old = service.Goal(title="Feel 80% well rested on average", kind="rested_avg", target=80, notes="mine")
+    service.add(2027, old)
+    doc = service._load()
+    doc[service.MARKS] = {"seed:2027": "2026-12-18T09:00:00"}
+    service.json_store.write(service._path(), doc)
+    with TestClient(app) as client:
+        assert client.get("/api/v1/health/rested/year", headers=AUTH).json()["goal_pct"] == 70
+        assert saved() == ("Feel 70% well rested on average", 70)
+        assert next(g for g in service.goals(2027) if g.kind == "rested_avg").notes == "mine"
+        service.update(2027, old.id, {"target": 80})  # his own change afterwards stays, and the card follows it
+        assert client.get("/api/v1/health/rested/year", headers=AUTH).json()["goal_pct"] == 80
+
+
+def test_a_rested_goal_he_set_himself_is_left_alone(seeded):
+    service.add(2027, service.Goal(title="Feel 75% rested", kind="rested_avg", target=75))
+    service.seed_built_in(2027)
+    assert next(g for g in service.goals(2027) if g.kind == "rested_avg").target == 75
+
+
+def test_in_december_the_card_shows_next_years_goal(seeded):
+    assert asyncio.run(service.rested_year(hub_service.get_hub(), date(2026, 12, 31)))["goal_pct"] == 70
+
+
 def test_an_average_is_never_projected_past_its_target(seeded):
-    days("rested", d2027_01_02=4, d2027_01_03=3)
+    days("rested", d2027_01_02=3, d2027_01_03=3)
     ov = asyncio.run(goals_steer.overview(hub_service.get_hub(), date(2027, 1, 10)))
     rested = next(g for g in ov["behind"] if g["kind"] == "rested_avg")
-    assert (rested["value"], rested["projected"], rested["step"]) == (70.0, None, None)
+    assert (rested["value"], rested["projected"], rested["step"]) == (60.0, None, None)
 
 
 def test_the_phone_widget_gets_a_mood_goal_as_a_percentage(seeded, monkeypatch):

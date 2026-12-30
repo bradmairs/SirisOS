@@ -171,7 +171,7 @@ export function RestedCard({ h }: { h: Health }) {
         <div><div className="metric__value">{y?.average_pct != null ? `${Number(y.average_pct.toFixed(1))}%` : "–"}</div>
           <div className="metric__label">{y ? `${y.year} average` : "Year average"}{y?.mornings ? ` (${y.mornings} morning${y.mornings === 1 ? "" : "s"})` : ""}</div></div>
         <div><div className="metric__value">{r.average_pct != null ? `${Math.round(r.average_pct)}%` : "–"}</div><div className="metric__label">30-day average{r.ratings ? ` (${r.ratings} morning${r.ratings === 1 ? "" : "s"})` : ""}</div></div>
-        <div><div className="metric__value">{y?.goal_pct ?? 80}%</div><div className="metric__label">Your goal</div></div>
+        <div><div className="metric__value">{y ? `${y.goal_pct}%` : "–"}</div><div className="metric__label">Your goal</div></div>
       </div>
       <p className="muted" style={{ margin: 0, fontSize: 14 }}>{r.today != null ? "Today's rating (tap to change):" : "How rested do you feel this morning?"}</p>
       <RestedButtons today={r.today} />
@@ -405,13 +405,14 @@ export function SleepHomeCard({ now = new Date() }: { now?: Date }) {
   const res = useResource<Health>("health", () => health.get(), { staleMs: 60_000, persist: true });
   const rested = useRestedToday();
   const [thanks, setThanks] = useState<number | null>(null);
+  const goal = useResource("health:rested-year", () => health.restedYear(), { staleMs: 5 * 60_000, enabled: thanks != null }).data?.goal_pct;
   const p = res.data?.sleep_plan;
   const t = now.getHours() * 60 + now.getMinutes();
   if (thanks != null) {
     return (
       <Glass as="section" className="widget" style={{ ...card, marginTop: 14 }} aria-label="How rested do you feel?">
         <header className="widget__head"><Sunrise aria-hidden="true" /><span>How rested do you feel?</span></header>
-        <p style={{ margin: 0 }}>{thanks}% today. {p?.rested.average_pct != null ? `Your 30-day average is ${Math.round(p.rested.average_pct)}%, against a goal of 80%.` : ""}</p>
+        <p style={{ margin: 0 }}>{thanks}% today. {p?.rested.average_pct != null ? `Your 30-day average is ${Math.round(p.rested.average_pct)}%${goal ? `, against a goal of ${goal}%` : ""}.` : ""}</p>
         <YesterdayTags />
       </Glass>
     );

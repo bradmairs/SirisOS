@@ -108,7 +108,7 @@ export interface TaggedEvening {
   sleep_h: number | null; readiness: number | null; rested: number | null; without_sleep?: boolean;
 }
 export interface TagHistory { guest_mode?: boolean; first?: string | null; evenings?: TaggedEvening[] | null }
-export interface RestedYear { year: number; available: boolean; average_pct: number | null; mornings: number; goal_pct: number | null }
+export interface RestedYear { year: number; available: boolean; average_pct: number | null; mornings: number; goal_pct: number }
 
 /** 12.62 (SirisAI 4.63): what SirisAI learns from How rested you feel. Matches are correlations, -1 to 1. */
 export interface RestedLearning {

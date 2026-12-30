@@ -299,8 +299,11 @@ def year_averages(days: list[dict[str, Any]], year: int) -> dict[str, tuple[floa
 
 async def rested_year(hub: Hub, today: date) -> dict[str, Any]:
     """NEXT_VERSION: this year's running average of How rested you feel, from 1 January to 31 December, and its goal."""
-    seed_built_in(today.year)
-    goal = next((g.target for g in goals(today.year) if g.kind == "rested_avg" and g.target), None)
+    # This year's rested goal, or next year's when there's none this year (December 2026, before the 2027 one starts).
+    years = (today.year, today.year + 1)
+    for y in years:
+        seed_built_in(y)
+    goal = next((g.target for y in years for g in goals(y) if g.kind == "rested_avg" and g.target), RESTED_GOAL)
     days = await _health_days(hub, today.year, today)
     value, count = year_averages(days or [], today.year)["rested_avg"]
     return {"year": today.year, "available": days is not None, "average_pct": value, "mornings": count, "goal_pct": goal}
@@ -357,12 +360,14 @@ def words(kind: str, value: float | None, target: float | None) -> dict[str, str
     """A mood goal's figures in Apple's words; nothing for the rest."""
     return {"value_word": mind.word(value), "target_word": mind.word(target)} if kind == "mood_avg" else {}
 
+RESTED_GOAL = 70  # %: Brad's, since NEXT_VERSION (80 before)
+
 # 12.44: Brad's 2027 sleep goals, added once (SIRISOS_BUILT_IN_GOALS=0 leaves them out, for tests).
 BUILT_IN: dict[int, list[dict[str, Any]]] = {
     2027: [
         {"title": "Sleep 8 hours a night on average", "kind": "sleep_avg_h", "target": 8, "category": "health",
          "notes": "Tracked from Apple Health. The 8-hour plan on Health → Sleep moves lights-out earlier to get there."},
-        {"title": "Feel 80% well rested on average", "kind": "rested_avg", "target": 80, "category": "health",
+        {"title": "Feel 70% well rested on average", "kind": "rested_avg", "target": RESTED_GOAL, "category": "health",
          "notes": "From the morning \"How rested do you feel?\" tap on Home (1-5, each step 20%)."},
     ],
 }
@@ -383,9 +388,26 @@ BUILT_IN_LATER: dict[int, dict[str, dict[str, Any]]] = {
 }
 
 
+def _rested_to_70() -> None:
+    """NEXT_VERSION: the 2027 rested goal saved at 80% moves to 70%, once. One Brad had set to something else stays his."""
+    done = "moved:2027:rested70"
+    if done in _marks():
+        return
+    items = goals(2027)
+    moved = [g.model_copy(update={"target": RESTED_GOAL, "title": g.title.replace("80%", "70%")}) if g.kind == "rested_avg" and g.target == 80 else g
+             for g in items]
+    if moved != items:
+        _save(2027, moved)
+    doc = _load()
+    doc[MARKS] = {**_marks(), done: datetime.now().isoformat(timespec="seconds")}
+    json_store.write(_path(), doc)
+
+
 def seed_built_in(year: int) -> None:
     if os.environ.get("SIRISOS_BUILT_IN_GOALS", "1") == "0":
         return
+    if year == 2027:
+        _rested_to_70()
     if year in BUILT_IN:
         _seed(year, f"seed:{year}", BUILT_IN[year])
     for key, spec in BUILT_IN_LATER.get(year, {}).items():

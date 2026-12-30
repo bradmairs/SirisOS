@@ -34,11 +34,12 @@ describe("A mood goal, and the year's rested average", () => {
   });
 
   it("puts the year's average on How rested you feel, beside the 30-day one", async () => {
-    mockFetch({ "/api/v1/health/rested/year": () => jsonResponse({ year: 2027, available: true, average_pct: 72.4, mornings: 18, goal_pct: 80 }) });
+    mockFetch({ "/api/v1/health/rested/year": () => jsonResponse({ year: 2027, available: true, average_pct: 72.4, mornings: 18, goal_pct: 70 }) });
     render(<MemoryRouter><RestedCard h={{ sleep_plan: { rested: { average_pct: 64, ratings: 12, today: null } } } as unknown as Health} /></MemoryRouter>);
     expect(await screen.findByText("72.4%")).toBeTruthy();
     expect(screen.getByText("2027 average (18 mornings)")).toBeTruthy();
     expect(screen.getByText("64%")).toBeTruthy();
+    expect(screen.getByText("70%")).toBeTruthy();
     expect(screen.getByText("30-day average (12 mornings)")).toBeTruthy();
   });
 });
