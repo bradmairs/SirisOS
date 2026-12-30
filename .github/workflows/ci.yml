@@ -126,10 +126,10 @@ jobs:
           else
             echo "visual=yes" >> "$GITHUB_OUTPUT"
           fi
-      - if: steps.look.outputs.visual == 'yes'
-        run: npm install --no-save playwright@1.56.1 && npx playwright install --with-deps chromium
-      - if: steps.look.outputs.visual == 'yes'
-        run: npm run visual
+      - run: npm install --no-save playwright@1.56.1 && npx playwright install --with-deps chromium
+        if: steps.look.outputs.visual == 'yes'
+      - run: npm run visual
+        if: steps.look.outputs.visual == 'yes'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
