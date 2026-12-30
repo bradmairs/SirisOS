@@ -1,4 +1,4 @@
-"""NEXT_VERSION: the work register. Every entry here is made up."""
+"""12.107.0: the work register. Every entry here is made up."""
 
 from __future__ import annotations
 

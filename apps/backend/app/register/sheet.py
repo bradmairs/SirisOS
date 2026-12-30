@@ -1,4 +1,4 @@
-"""Reading a register spreadsheet (NEXT_VERSION): every sheet, column and picture, however it's laid out.
+"""Reading a register spreadsheet (12.107.0): every sheet, column and picture, however it's laid out.
 
 Nothing is dropped without saying so. A sheet or heading that isn't known comes through under its own name; a row that isn't
 an entry (a caption under a picture, say) and a picture are handed back to be put where they belong; and what can't be

@@ -1,4 +1,4 @@
-"""The work register (NEXT_VERSION): the decisions, reviews, advice and learnings Brad kept in a spreadsheet, now a tab in Work.
+"""The work register (12.107.0): the decisions, reviews, advice and learnings Brad kept in a spreadsheet, now a tab in Work.
 
 - **Entries** keep whatever fields they came with. The four kinds have their own; a heading the spreadsheet adds becomes a
   field of its kind, and a sheet SirisOS doesn't know becomes a kind of its own.

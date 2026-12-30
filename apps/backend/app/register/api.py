@@ -1,4 +1,4 @@
-"""The work register (NEXT_VERSION). See service.py.
+"""The work register (12.107.0). See service.py.
 
     GET    /api/v1/register                     `kinds` (their fields), `entries`, and the `tray`: pictures and rows from the spreadsheet to place
     POST   /api/v1/register/import?look=true    the spreadsheet (.xlsx): what it would bring in; without `look`, bring it in

@@ -15,7 +15,7 @@ export const useDrafts = () => useResource<Drafts>("register:drafts", async () =
 
 export const NOTE_HINT = "Saved as a note in Siris, tagged for work, and filed overnight.";
 
-/** What SirisAI noticed for the register (NEXT_VERSION): you fill in the rest, or turn it down. On Home it stays away on days off. */
+/** What SirisAI noticed for the register (12.107.0): you fill in the rest, or turn it down. On Home it stays away on days off. */
 export function RegisterDrafts({ home = false }: { home?: boolean }) {
   const res = useDrafts();
   const [open, setOpen] = useState<Draft | null>(null);

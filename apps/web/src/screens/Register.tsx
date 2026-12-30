@@ -12,7 +12,7 @@ import { Sheet } from "../components/Sheet";
 import { say, undoable } from "../components/Undo";
 import { Cards } from "../components/WidgetBoundary";
 
-/** The work register (NEXT_VERSION): decisions, reviews, advice and learnings, to find, read, change and add to. */
+/** The work register (12.107.0): decisions, reviews, advice and learnings, to find, read, change and add to. */
 
 const said = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
