@@ -36,7 +36,7 @@ export interface CarExpense {
   has_receipt: boolean; source: "email" | "auto" | "manual" | "upload" | "photo"; note?: string; check?: boolean; read_by?: string;
   /** 12.103.0: no receipt is linked, but this kept one looks like it. */
   receipt_like?: number;
-  /** NEXT_VERSION: a fuel receipt's litres and odometer, once added. */
+  /** 12.106.0: a fuel receipt's litres and odometer, once added. */
   fill?: { litres: number | null; km: number | null; full: boolean };
 }
 export interface CarYearSummary { fy: number; label: string; total_km: number; work_km: number; private_km: number; work_pct: number; trips: number; spent: number; deduction: number; tax_back?: number }

@@ -30,7 +30,7 @@ export interface CarDue { kind: "service" | "rotate" | "tyres"; label: string; l
 export interface CarFill { id: string; date: string; amount: number | null; where: string; litres: number | null; km: number | null; full: boolean; per_100: number | null; price: number | null;
   /** 12.102.5: its kept receipt, when it has one. */
   doc_id?: number;
-  /** NEXT_VERSION: a receipt in the logbook that looks like it, not counted until it's put with it. */
+  /** 12.106.0: a receipt in the logbook that looks like it, not counted until it's put with it. */
   maybe?: { id: string; date: string; vendor: string; doc_id: number } }
 /** A fill-up as it's typed: whatever's known. Null takes the litres, km or receipt off. */
 export interface CarFillInput { date: string; litres: number | null; amount: number | null; km: number | null; full: boolean; where: string; doc_id?: number | null }

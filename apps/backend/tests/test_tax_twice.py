@@ -179,7 +179,7 @@ def test_the_pairing_keeps_the_entry_with_more_about_it(client):
     assert (p["counted"]["id"], p["held"]["id"]) == (fill, plain)
 
 
-# -- a fill-up's receipt, its km, or both (NEXT_VERSION) ---------------------------------------------------
+# -- a fill-up's receipt, its km, or both (12.106.0) ---------------------------------------------------
 
 def fuel(client):
     return client.get("/api/v1/car").json()["fuel"]

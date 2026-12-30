@@ -137,7 +137,7 @@ class Fill(BaseModel):
     km: float | None = Field(default=None, gt=0, le=2_000_000)
     full: bool = True
     where: str = Field(default="", max_length=120)
-    doc_id: int | None = Field(default=None, ge=1)   # NEXT_VERSION: its receipt, kept with your documents
+    doc_id: int | None = Field(default=None, ge=1)   # 12.106.0: its receipt, kept with your documents
 
 
 class FillChange(BaseModel):

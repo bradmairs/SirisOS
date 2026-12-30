@@ -2,7 +2,7 @@
 
 It's built on the logbook Tax already keeps (tax/car.py): the odometer readings, receipts and regular costs. A fill-up
 or a service added here goes into the logbook too, as an expense and an odometer reading, so nothing is typed twice and
-the tax figures stay right. Any fuel receipt already in the logbook is a fill-up too (NEXT_VERSION), however it came in:
+the tax figures stay right. Any fuel receipt already in the logbook is a fill-up too (12.106.0), however it came in:
 its litres and km can be added to it, and a fill-up you typed can be given its receipt. What's only kept here, in car.json (SIRISOS_CAR_PATH), is what the logbook has no place for:
 the litres in each fill, what was done at each service, and how often things are due. Rego is the one in Renewals.
 

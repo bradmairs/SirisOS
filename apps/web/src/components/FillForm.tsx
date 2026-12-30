@@ -9,7 +9,7 @@ export type SpareReceipt = Pick<CarFill, "date" | "amount" | "where"> & { doc_id
 
 const day = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
-/** One fill-up: its receipt, its litres and km, or both (NEXT_VERSION). To add one, or to change any fuel receipt already here. */
+/** One fill-up: its receipt, its litres and km, or both (12.106.0). To add one, or to change any fuel receipt already here. */
 export function FillForm({ fill, start, last, spare = [], onSaved, onCancel }: {
   fill?: Pick<CarFill, "id" | "date" | "amount" | "where" | "litres" | "km" | "full" | "doc_id">; start: string; last?: number | null; spare?: SpareReceipt[]; onSaved: () => void; onCancel: () => void;
 }) {
