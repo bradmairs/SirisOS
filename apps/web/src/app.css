@@ -137,7 +137,7 @@ body.no-scroll { overflow: hidden; }
   content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 18px;
   background: linear-gradient(var(--bg), transparent); pointer-events: none;
 }
-/* NEXT_VERSION: in the iPhone app, Apple's glass buttons stand where these do. Theirs stay for their place, unseen, and the
+/* 12.106.1: in the iPhone app, Apple's glass buttons stand where these do. Theirs stay for their place, unseen, and the
    page passes under the bar, so the glass has something to bend. Solid behind the status bar, as before. */
 .native-top .topbar [data-top] { visibility: hidden; }
 @media (max-width: 359px) { .native-top .topbar__word { display: none; } }

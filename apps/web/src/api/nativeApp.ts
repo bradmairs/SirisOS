@@ -79,7 +79,7 @@ export function onNativeTab(handler: (to: string) => void): () => void {
   return () => { if (w.sirisosTab === listener) delete w.sirisosTab; };
 }
 
-/** NEXT_VERSION: the iPhone app draws the top bar's buttons itself, in Apple's Liquid Glass (app 0.30.0, on iOS 26). It says so
+/** 12.106.1: the iPhone app draws the top bar's buttons itself, in Apple's Liquid Glass (app 0.30.0, on iOS 26). It says so
  *  with `window.sirisosApp.top = true` before the page runs. Anywhere else the page keeps its own. */
 export function nativeTopBar(): boolean {
   const w = window as unknown as { sirisosApp?: { top?: unknown } };

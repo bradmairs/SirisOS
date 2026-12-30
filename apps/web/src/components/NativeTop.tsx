@@ -9,7 +9,7 @@ const SYMBOLS: Record<string, string> = { menu: "line.3.horizontal", ask: "spark
 /** What's drawn over the top of the page: as for the tab bar, and a notification, the full-screen map and the photos. */
 const OVER = `${COVERS}, .inapp__banner, .brain-map--full, .trail-viewer`;
 
-/** NEXT_VERSION: in the iPhone app the top bar's buttons are Apple's own Liquid Glass, drawn by the app over the page. The page's
+/** 12.106.1: in the iPhone app the top bar's buttons are Apple's own Liquid Glass, drawn by the app over the page. The page's
  *  buttons stay where they are, unseen, and a tap on the app's presses the page's: what they do, and which there are, stays here. */
 export function NativeTop({ bar }: { bar: RefObject<HTMLElement> }) {
   return nativeTopBar() ? <Buttons bar={bar} /> : null;
