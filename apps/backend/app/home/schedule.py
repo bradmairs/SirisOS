@@ -237,7 +237,8 @@ def _work_hours(weekday: int) -> tuple[str, str] | str | None:
 
 
 def phase(at: datetime, schedule: Schedule | None = None) -> str:
-    own = _work_hours(at.weekday()) if schedule is None else None
+    # Work's own hours count whether or not the schedule is handed in: Home handed it in and missed them until NEXT_VERSION.
+    own = _work_hours(at.weekday())
     s = schedule or load()
     if day_off(at.date(), s):
         own = "off"

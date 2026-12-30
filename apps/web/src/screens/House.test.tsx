@@ -57,4 +57,24 @@ describe("<HouseScreen />", () => {
     await user.click(screen.getByRole("button", { name: "Roof" }));
     expect(scene.setFloor).toHaveBeenLastCalledWith("roof");
   });
+
+  it("says your address once you've added it, and keeps it on the server", async () => {  // NEXT_VERSION
+    signIn();
+    clearResources();
+    localStorage.removeItem("sirisos.resource.house:placements");
+    let address = "";
+    const calls = mockFetch({
+      "/api/v1/assistant/network": () => jsonResponse(network),
+      "/api/v1/assistant/controls": () => jsonResponse(controls),
+      "/api/v1/house/address": (_u, init) => { address = JSON.parse(String(init.body)).address; return jsonResponse({ address }); },
+      "/api/v1/house/placements": () => jsonResponse({ placements: {}, ...(address ? { address } : {}) }),
+    });
+    const user = userEvent.setup();
+    render(<MemoryRouter><HouseScreen /></MemoryRouter>);
+    await user.click(await screen.findByRole("button", { name: "Add your address" }));
+    await user.type(screen.getByLabelText("Your address"), "1 Sample St");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("button", { name: "1 Sample St: change the address" })).toBeInTheDocument();
+    expect(calls.some((c) => c.url.endsWith("/api/v1/house/address") && c.init.method === "PUT")).toBe(true);
+  });
 });

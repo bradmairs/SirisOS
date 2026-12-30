@@ -718,6 +718,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 
 | Route | What it does |
 | --- | --- |
+| `PUT /api/v1/house/address` |  |
 | `GET /api/v1/house/placements` |  |
 | `PUT /api/v1/house/placements` |  |
 

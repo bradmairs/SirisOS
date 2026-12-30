@@ -5,7 +5,7 @@ import { useResource } from "../api/resource";
 import { assistant } from "../api/hub";
 import { house, rate, type NetNode, type Placements } from "../api/house";
 import type { HomeControls } from "../api/types";
-import { FLOORS, HOUSE, ROOMS, roomById, type FloorId } from "../house/layout";
+import { FLOORS, ROOMS, roomById, type FloorId } from "../house/layout";
 import { guessRoom, markers, moved, spots } from "../house/placement";
 import type { HouseScene, Pick } from "../house/scene";
 import { Glass } from "../components/Glass";
@@ -32,6 +32,33 @@ function controlNodes(controls: HomeControls | null | undefined, nodes: NetNode[
     id: c.entity_id, name: c.name, kind: "client", model: c.kind, wired: null, online: c.state !== "unavailable",
     uplink: ha?.id ?? null, rx_bps: 0, tx_bps: 0,
   }));
+}
+
+/** The address over the title (NEXT_VERSION): yours, kept on the server. Tap it to change it. */
+function HouseAddress({ address, onSaved }: { address: string; onSaved: () => void }) {
+  const [text, setText] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  if (text === null) {
+    return (
+      <p className="page-head__eyebrow">
+        <button type="button" className="link-button" style={{ color: "inherit" }} aria-label={address ? `${address}: change the address` : undefined} onClick={() => setText(address)}>
+          {address || "Add your address"}
+        </button>
+      </p>
+    );
+  }
+  return (
+    <form className="row" style={{ gap: 8, flexWrap: "wrap", marginBottom: 6 }} onSubmit={async (e) => {
+      e.preventDefault();
+      setProblem(null);
+      try { await house.address(text); setText(null); onSaved(); } catch (err) { setProblem(err instanceof Error ? err.message : "Couldn't save it."); }
+    }}>
+      <input className="field" style={{ flex: "1 1 180px" }} aria-label="Your address" autoComplete="street-address" maxLength={120} value={text} onChange={(e) => setText(e.target.value)} autoFocus />
+      <button type="submit" className="button button--primary button--small">Save</button>
+      <button type="button" className="button button--small button--quiet" onClick={() => setText(null)}>Cancel</button>
+      {problem && <p className="tone-warning" role="status" style={{ margin: 0, fontSize: 13, flexBasis: "100%" }}>{problem}</p>}
+    </form>
+  );
 }
 
 /** The house in 3D (4.5): rotate, move and zoom; look in each floor; devices
@@ -129,7 +156,7 @@ export function HouseScreen() {
     <>
       <header className="page-head">
         <div>
-          <p className="page-head__eyebrow">{HOUSE.address}</p>
+          {saved.data && <HouseAddress address={saved.data.address ?? ""} onSaved={saved.reload} />}
           <h1 className="page-head__title">Smart Home</h1>
         </div>
       </header>

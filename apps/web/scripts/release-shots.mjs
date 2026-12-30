@@ -80,6 +80,7 @@ const carLogYear = { fy: 2027, label: "2026-27", total_km: 1000, work_km: 400, p
 const SHOTS = [
   // the whole phone screen, as it's a new look for all of it
   { name: "home-core-glass", at: "/", screen: true, now: "2026-12-29T09:10:00", api: { "/api/v1/attention": { items: [], counts: { open: 0, urgent: 0 } }, "/api/v1/inapp": { items: [] } } },
+  { name: "house-address", at: "/house", part: ".page-head", now: "2026-12-29T09:10:00", api: { "/api/v1/house/placements": { placements: {}, address: "1 Sample Street" } } },
   { name: "siris-brain", at: "/", part: ".app-grid--strip", now: "2026-12-29T09:10:00", api: { "/api/v1/attention": { items: [], counts: { open: 0, urgent: 0 } }, "/api/v1/inapp": { items: [] } } },
   { name: "car-log-receipt-buttons", at: "/tax/car", card: "Car receipts", api: { "/api/v1/tax/car": carLogYear } },
   { name: "counted-once", at: "/tax/car", card: "Might be in twice", api: { "/api/v1/tax/car": carLogYear } },
