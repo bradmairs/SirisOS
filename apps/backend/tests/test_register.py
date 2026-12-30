@@ -263,17 +263,20 @@ def draft(id_: str, kind: str = "decision", **fields) -> dict:
 
 
 def test_what_sirisai_noticed_is_finished_here_and_it_hears_what_became_of_it(client, ai):
-    ai["drafts"] = [draft("reg_1", description="Move the valve", unknown="x"), draft("reg_2", "learning", learning="Check the lids"), draft("reg_3", "poem", poem="x")]
+    ai["drafts"] = [draft("reg_1", description="Move the valve", unknown="x"), draft("reg_2", "review", topic="Levels", project_stage="Concept"), draft("reg_3", "poem", poem="x"),
+                    draft("reg_4", "learning", learning="Check the lids"), draft("reg_5", "advice", advice="Ask first")]   # 4.138.0 sent these: SirisAI keeps them as notes
     one, two = client.get("/api/v1/register/drafts").json()["drafts"]
     assert one["fields"] == {"description": "Move the valve"} and one["missing"] == ["date", "action"] and one["where"] == "A chat with SirisAI"
+    assert two["fields"] == {"topic": "Levels", "stage": "Concept"} and two["missing"] == ["date"]
     assert page(client)["entries"] == []                       # not one of his until he's finished it
     r = client.post("/api/v1/register/drafts/reg_1", json={"kind": "decision", "fields": {"description": "Move the valve", "date": "2026-12-30", "action": "Tell the crew"}})
     entry = r.json()["entry"]
     assert client.post("/api/v1/register/drafts/reg_1", json={"kind": "decision", "fields": {"description": "Move the valve"}}).json()["entry"] == entry
-    assert "note" in client.post("/api/v1/register/drafts/reg_2", json={"kind": "learning", "fields": two["fields"]}).json()
-    assert "note" in client.post("/api/v1/register/drafts/reg_2", json={"kind": "learning", "fields": two["fields"]}).json() and len(ai["captured"]) == 1   # twice is once
+    assert "entry" in client.post("/api/v1/register/drafts/reg_2", json={"kind": "review", "fields": two["fields"]}).json()
+    assert client.post("/api/v1/register/drafts/reg_4", json={"kind": "learning", "fields": {"learning": "x"}}).status_code == 422 and ai["captured"] == []
     assert [(d, b["outcome"]) for d, b in ai["told"]] == [("reg_1", "completed"), ("reg_2", "completed")]
     assert ai["told"][0][1] == {"outcome": "completed", "entry_id": entry, "fields": {"description": "Move the valve", "date": "2026-12-30", "action": "Tell the crew"}}
+    assert ai["told"][1][1]["fields"] == {"topic": "Levels", "project_stage": "Concept"}      # by SirisAI's name for it
     client.patch(f"/api/v1/register/entries/{entry}", json={"fields": {"action": "Tell the crew and Pat"}})
     client.delete(f"/api/v1/register/entries/{entry}")
     assert [b["outcome"] for _, b in ai["told"][2:]] == ["changed", "declined"]
@@ -295,6 +298,12 @@ def test_a_draft_of_something_already_in_the_register_isnt_asked_about(client, a
     ai["drafts"] = [draft("reg_1", description="Use twin 450 culverts at the crossing.")]
     assert client.get("/api/v1/register/drafts").json()["drafts"] == []
     assert ai["told"] == [("reg_1", {"outcome": "completed", "entry_id": by(client, "twin 450")["id"], "fields": by(client, "twin 450")["fields"]})]
+
+
+def test_a_review_of_the_same_topic_is_the_same_one_only_on_its_job_and_day(client, ai):
+    bring(client, workbook())
+    ai["drafts"] = [draft("reg_1", "review", topic="Levels", project="Example Creek", date="2026-04-04"), draft("reg_2", "review", topic="Levels", project="Example Creek", date="2026-05-04"), draft("reg_3", "review", topic="Levels")]
+    assert [d["id"] for d in client.get("/api/v1/register/drafts").json()["drafts"]] == ["reg_2", "reg_3"]
 
 
 def test_home_doesnt_ask_on_days_off(client, monkeypatch):

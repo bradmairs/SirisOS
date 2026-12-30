@@ -101,17 +101,17 @@ describe("The work register", () => {
 describe("What SirisAI noticed", () => {
   beforeEach(signIn);
   afterEach(() => { clearResources(); localStorage.clear(); });
-  const drafts = [{ id: "reg_1", kind: "decision", fields: { description: "Move the valve" }, missing: ["project"], quote: "Let's move it.", where: "Your chat", on: "2026-12-29" }, { id: "reg_2", kind: "learning", fields: { learning: "Ask first" }, missing: [], quote: "", where: "Your chat", on: null }];
+  const drafts = [{ id: "reg_1", kind: "decision", fields: { description: "Move the valve" }, missing: ["project"], quote: "Let's move it.", where: "Your chat", on: "2026-12-29" }, { id: "reg_2", kind: "review", fields: { topic: "Pit levels" }, missing: [], quote: "", where: "Your chat", on: null }];
 
   it("asks on Home one at a time, with the date filled in, and can be turned down", async () => {
     const calls = mockFetch({ "/api/v1/register/drafts/reg_1": () => jsonResponse({ entry: "e" }), "/api/v1/register/drafts/reg_2": () => jsonResponse({ declined: true }), "/api/v1/register/drafts": () => jsonResponse({ ask: true, drafts }), "/api/v1/register": () => jsonResponse(reg()) });
     render(<MemoryRouter><RegisterDrafts home /></MemoryRouter>);
     expect(await screen.findByText("Move the valve")).toBeTruthy();
-    expect(screen.queryByText("Ask first")).toBeNull();
+    expect(screen.queryByText("Pit levels")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Fill in the rest" }));
     fireEvent.change(await screen.findByLabelText("Project"), { target: { value: "Example Creek" } });
     fireEvent.click(screen.getByRole("button", { name: "Add to the register" }));
-    expect(await screen.findByText("Ask first")).toBeTruthy();
+    expect(await screen.findByText("Pit levels")).toBeTruthy();
     expect(body(calls.find((c) => c.url.endsWith("reg_1"))!)).toMatchObject({ kind: "decision", fields: { project: "Example Creek", date: "2026-12-29", description: "Move the valve" } });
     fireEvent.click(screen.getByRole("button", { name: "Not this one" }));
     await waitFor(() => expect(screen.queryByText("For your register")).toBeNull());
