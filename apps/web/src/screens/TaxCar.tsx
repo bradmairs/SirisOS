@@ -5,6 +5,7 @@ import { CalendarClock, Car, Check, Fuel, Gauge, History, Paperclip, Pencil, Plu
 import { useResource } from "../api/resource";
 import { carTax, carYearOf, type CarReading, type CarTrip, type CarEvery, type CarExpense, type CarExpenseInput, type CarKind, type CarRegular, type CarRegularInput, type CarYear } from "../api/tax";
 import { life } from "../api/life";
+import { FillForm } from "../components/FillForm";
 import { Glass } from "../components/Glass";
 import { Priced } from "../components/Priced";
 import { ReceiptSheet } from "../components/ReceiptSheet";
@@ -282,6 +283,7 @@ function Expenses({ y, onChange }: { y: CarYear; onChange: () => void }) {
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [seen, setSeen] = useState<CarExpense | null>(null);
+  const [filling, setFilling] = useState<string | null>(null);
   const [gone, setGone] = useState<Set<string>>(new Set());
   const list = y.expenses.filter((e) => !gone.has(e.id));
   const held = new Set(y.twice?.map((p) => p.held.id));
@@ -313,20 +315,28 @@ function Expenses({ y, onChange }: { y: CarYear; onChange: () => void }) {
                 <Priced name={e.vendor || e.description} price={e.amount != null ? `${money(e.amount)} → ${money(e.amount * y.work_pct / 100)}` : "No price"} quiet={e.amount == null} />
                 <div className="item__subtitle">
                   {day(e.date)} · {label(e.kind)}{e.source === "auto" ? " · from email" : e.source === "upload" ? " · read by SirisAI" : e.source === "photo" ? " · from your photos" : ""}
-                  {!e.has_receipt ? " · no receipt" : ""}{e.note ? ` · ${e.note}` : ""}
+                  {e.fill?.litres ? ` · ${e.fill.litres} L` : ""}{e.fill?.km ? ` · ${e.fill.km.toLocaleString()} km` : ""}{!e.has_receipt ? " · no receipt" : ""}{e.note ? ` · ${e.note}` : ""}
                 </div>
                 {held.has(e.id) && <div className="item__subtitle tone-warning">Not counted: may be in twice</div>}
               </span>
               {e.check && <span className="chip" style={{ fontSize: 12 }}>Check</span>}
             </button>
-            {(e.check || doc(e)) && open !== e.id && (
+            {(e.check || doc(e) || e.kind === "fuel") && open !== e.id && filling !== e.id && (
               <div className="row" style={{ gap: 6, padding: "0 0 8px", flexWrap: "wrap" }}>
                 {doc(e) && <button type="button" className="button button--small" aria-label={`Receipt for ${e.vendor || e.description}, ${day(e.date)}`} onClick={() => setSeen(e)}>
                   <ReceiptIcon size={14} aria-hidden="true" /> {e.doc_id ? "Receipt" : "Receipt that looks like it"}</button>}
+                {e.kind === "fuel" && <button type="button" className="button button--small" aria-label={`${e.fill?.km ? "Change" : "Add"} litres and km: ${e.vendor || e.description}, ${day(e.date)}`} onClick={() => setFilling(e.id)}>
+                  <Fuel size={14} aria-hidden="true" /> {e.fill?.km ? "Litres and km" : "Add km"}</button>}
                 {e.check && <>
                 <button type="button" className="button button--small" aria-label={`${e.vendor || e.description} looks right`}
                   onClick={() => void carTax.changeExpense(e.id, { check: false }).then(onChange)}><Check size={14} aria-hidden="true" /> Looks right</button>
                 <button type="button" className="button button--small" onClick={() => setOpen(e.id)}>Fix it</button></>}
+              </div>
+            )}
+            {filling === e.id && open !== e.id && (
+              <div style={{ padding: "4px 0 12px" }}>
+                <FillForm start={e.date} last={y.latest_km} fill={{ id: e.id, date: e.date, amount: e.amount, where: e.vendor || "", litres: e.fill?.litres ?? null, km: e.fill?.km ?? null, full: e.fill?.full ?? true, doc_id: e.doc_id ?? undefined }}
+                  onSaved={() => { setFilling(null); onChange(); }} onCancel={() => setFilling(null)} />
               </div>
             )}
             {open === e.id && (

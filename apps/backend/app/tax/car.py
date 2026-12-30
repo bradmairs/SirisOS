@@ -489,6 +489,14 @@ def remove_expense(expense_id: str, not_car: bool = False) -> None:
     _save(doc)
 
 
+def linked(doc_id: int) -> None:
+    """A receipt that's on an entry now, so it isn't one of those put aside."""
+    doc = load()
+    if doc_id in doc["not_car"]:
+        doc["not_car"].remove(doc_id)
+        _save(doc)
+
+
 def take_from_email(receipts: list[dict[str, Any]]) -> int:
     """Car receipts kept from email (fuel, servicing, parts, rego, insurance) join the car's expenses by themselves,
     once each. Returns how many were added."""

@@ -50,7 +50,7 @@ describe("each section's last tab, while the app is in use (12.89.3)", () => {
     await userEvent.click(menu("Health"));
     expect(screen.getByRole("tab", { name: "Today" })).toHaveAttribute("aria-selected", "true");
     await userEvent.click(screen.getByRole("tab", { name: "Sleep" }));
-    await userEvent.click(menu("Budget"));
+    await userEvent.click(menu("Finances"));
     await userEvent.click(menu("Health"));
     expect(where()).toBe("/health?view=sleep");
     expect(screen.getByRole("tab", { name: "Sleep" })).toHaveAttribute("aria-selected", "true");

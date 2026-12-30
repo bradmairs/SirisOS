@@ -85,6 +85,12 @@ const SHOTS = [
   { name: "siris-brain", at: "/", part: ".app-grid--strip", now: "2026-12-29T09:10:00", api: { "/api/v1/attention": { items: [], counts: { open: 0, urgent: 0 } }, "/api/v1/inapp": { items: [] } } },
   { name: "car-log-receipt-buttons", at: "/tax/car", card: "Car receipts", api: { "/api/v1/tax/car": carLogYear } },
   { name: "counted-once", at: "/tax/car", card: "Might be in twice", api: { "/api/v1/tax/car": carLogYear } },
+  { name: "fuel-receipt-and-km", at: "/car", card: "Fuel", api: { "/api/v1/car": { today: "2026-12-21", settings: { name: "", service_km: 15000, service_months: 12, rotate_km: 10000, tyre_km: 45000 },
+    odometer: { km: 34500, date: "2026-12-20" }, km_a_year: 14000, due: [], rego: null, work: [], kinds: [], costs: { last_12: { total: 900, km: 12000, cents_km: 7.5, by_kind: [] }, years: [] },
+    fuel: { per_100: 7.4, recent_per_100: 7.2, tanks: 6, price: 1.8, fills: [
+      { id: "f1", date: "2026-12-17", amount: 65.2, where: "Corner Street Petroleum and Convenience", litres: null, km: null, full: true, per_100: null, price: null, doc_id: 1 },
+      { id: "f2", date: "2026-12-03", amount: 71.4, where: "Harbour Fuel", litres: 40.1, km: 33890, full: true, per_100: 7.3, price: 1.78 }] } } },
+    before: async (page) => { await page.getByRole("button", { name: /^Add km to/ }).first().click(); await page.waitForTimeout(400); } },
   { name: "car-fuel-receipts", at: "/car", card: "Fuel", api: { "/api/v1/car": { today: "2026-12-21", settings: { name: "", service_km: 15000, service_months: 12, rotate_km: 10000, tyre_km: 45000 },
     odometer: { km: 34500, date: "2026-12-20" }, km_a_year: 14000, due: [], rego: null, work: [], kinds: [], costs: { last_12: { total: 900, km: 12000, cents_km: 7.5, by_kind: [] }, years: [] },
     fuel: { per_100: 7.4, recent_per_100: 7.2, tanks: 6, price: 1.8, fills: [

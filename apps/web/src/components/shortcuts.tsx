@@ -17,7 +17,7 @@ export const JUMPS: { key: string; label: string; to: string }[] = [
   { key: "p", label: "Projects", to: "/projects" },
   { key: "w", label: "Work", to: "/work" },
   { key: "e", label: "Engineering", to: "/engineering" },
-  { key: "b", label: "Budget", to: "/budget" },
+  { key: "b", label: "Finances", to: "/budget" },
   { key: "f", label: "Fitness", to: "/fitness" },
   { key: "d", label: "Health", to: "/health" },
   { key: "g", label: "SETSTRA", to: "/gym" },

@@ -26,6 +26,7 @@ The car, logbook method (12.33.0; see car.py):
     POST   /api/v1/tax/car/regular                 12.34.0: a regular cost: `name`, `kind`, `amount`, `every`, `start`, `end`
     PUT    /api/v1/tax/car/regular/{id}  DELETE same
     PUT    /api/v1/tax/car/expenses/{id}
+    POST   /api/v1/tax/car/from-email              bring in car receipts that came by email since: `added`
     DELETE /api/v1/tax/car/expenses/{id}?not_car=  `not_car` for one from email that isn't the car's
     GET    /api/v1/tax/car/export?fy=              the logbook and expenses as a CSV
 
@@ -48,6 +49,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, Response, UploadFile
 
+from app import car as garage
 from app.auth import require_user
 from app.hub import sirisai_api
 from app.hub.service import Hub, get_hub
@@ -172,7 +174,9 @@ async def car_year(fy: int | None = Query(None, ge=2000, le=2100), hub: Hub = De
     out = car.year(fy or service.current_fy())
     out["email_problem"], out["from_email_now"] = problem, added
     found = twice.receipts_for(car.load()["expenses"], receipts)
-    out["expenses"] = [{**e, "receipt_like": found[e["id"]]} if e["id"] in found else e for e in out["expenses"]]
+    fills = garage.load()["fills"]   # litres and odometer, on a fuel entry that has them
+    out["expenses"] = [{**e, **({"receipt_like": found[e["id"]]} if e["id"] in found else {}), **({"fill": fills[e["id"]]} if e["id"] in fills else {})}
+                       for e in out["expenses"]]
     return out
 
 
@@ -234,6 +238,13 @@ def car_rate(body: dict[str, Any]) -> dict[str, bool]:
     return {"ok": True}
 
 
+@router.post("/car/from-email")
+async def car_from_email(hub: Hub = Depends(get_hub)) -> dict[str, int]:
+    """Bring in car receipts that have come by email since. The Car page asks as it opens, as this one does by itself."""
+    receipts, _ = await _receipts(hub)
+    return {"added": car.take_from_email(receipts)}
+
+
 @router.post("/car/expenses")
 def car_add_expense(body: dict[str, Any]) -> dict[str, Any]:
     return _try(car.add_expense, body)
@@ -290,12 +301,18 @@ def car_remove_regular(regular_id: str = Path(max_length=40)) -> dict[str, bool]
 
 @router.put("/car/expenses/{expense_id}")
 def car_change_expense(body: dict[str, Any], expense_id: str = Path(max_length=40)) -> dict[str, Any]:
-    return _try(car.change_expense, expense_id, body)
+    was = next((e["date"] for e in car.load()["expenses"] if e["id"] == expense_id), None)
+    e = _try(car.change_expense, expense_id, body)
+    if was:
+        garage.moved(expense_id, was, e["date"])
+    return e
 
 
 @router.delete("/car/expenses/{expense_id}")
 def car_remove_expense(expense_id: str = Path(max_length=40), not_car: bool = False) -> dict[str, bool]:
+    was = next((e["date"] for e in car.load()["expenses"] if e["id"] == expense_id), None)
     _try(car.remove_expense, expense_id, not_car)
+    garage.forget(expense_id, was)
     return {"ok": True}
 
 

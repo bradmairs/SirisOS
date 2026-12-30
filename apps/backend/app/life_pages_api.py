@@ -132,11 +132,23 @@ def set_company(body: Company) -> dict[str, bool]:
 
 class Fill(BaseModel):
     date: IsoDay = Field(pattern=DAY)
-    litres: float = Field(gt=0, le=300)
-    amount: float = Field(gt=0, le=2000)
+    litres: float | None = Field(default=None, gt=0, le=300)
+    amount: float | None = Field(default=None, gt=0, le=2000)   # needed unless there's a receipt
     km: float | None = Field(default=None, gt=0, le=2_000_000)
     full: bool = True
     where: str = Field(default="", max_length=120)
+    doc_id: int | None = Field(default=None, ge=1)   # NEXT_VERSION: its receipt, kept with your documents
+
+
+class FillChange(BaseModel):
+    """Only what's sent changes; null takes the litres, km or receipt off."""
+    date: IsoDay | None = Field(default=None, pattern=DAY)
+    litres: float | None = Field(default=None, gt=0, le=300)
+    amount: float | None = Field(default=None, gt=0, le=2000)
+    km: float | None = Field(default=None, gt=0, le=2_000_000)
+    full: bool = True
+    where: str | None = Field(default=None, max_length=120)
+    doc_id: int | None = Field(default=None, ge=1)
 
 
 class Work(BaseModel):
@@ -169,7 +181,14 @@ def get_car() -> dict[str, Any]:
 @router.post("/car/fills")
 def add_fill(body: Fill) -> dict[str, Any]:
     _not_later(body.date)
-    return _run(car.add_fill, body.date, body.litres, body.amount, body.km, body.full, body.where)
+    return _run(car.add_fill, body.date, body.litres, body.amount, body.km, body.full, body.where, body.doc_id)
+
+
+@router.put("/car/fills/{fill_id}")
+def change_fill(body: FillChange, fill_id: str = Path(pattern=ID)) -> dict[str, Any]:
+    if body.date:
+        _not_later(body.date)
+    return _run(car.change_fill, fill_id, body.model_dump(exclude_unset=True))
 
 
 @router.delete("/car/fills/{fill_id}")

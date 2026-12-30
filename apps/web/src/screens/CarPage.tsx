@@ -1,10 +1,12 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Car, Fuel, Receipt, Settings2, Trash2, Wallet, Wrench } from "lucide-react";
+import { Car, Fuel, Paperclip, Pencil, Receipt, Settings2, Trash2, Wallet, Wrench } from "lucide-react";
 import { useResource } from "../api/resource";
-import { car, type CarDue, type CarPage, type CarSettings, type CarWorkKind, type DueState } from "../api/pages";
+import { car, type CarDue, type CarFill, type CarPage, type CarSettings, type CarWorkKind, type DueState } from "../api/pages";
 import { renewals } from "../api/renewals";
+import { carTax, tax } from "../api/tax";
 import { DecimalInput } from "../components/DecimalInput";
+import { FillForm } from "../components/FillForm";
 import { Glass } from "../components/Glass";
 import { List } from "../components/List";
 import { PageHead } from "../components/PageHead";
@@ -30,6 +32,10 @@ export function CarScreen() {
   const res = useResource("car:now", () => car.get(), { staleMs: 60_000, persist: true });
   const c = res.data;
   const reload = () => void res.reload(true).catch(() => undefined);
+  // Receipts that have come by email since are put in as this opens, as the logbook does.
+  const latest = useRef(reload);
+  latest.current = reload;
+  useEffect(() => { void carTax.fromEmail().then((r) => { if (r.added) latest.current(); }).catch(() => undefined); }, []);
   return (
     <>
       <PageHead eyebrow={c?.odometer ? `${km(c.odometer.km)} on ${day(c.odometer.date)}` : "Servicing, fuel and costs"} title={c?.settings.name || "Car"} />
@@ -105,44 +111,39 @@ function RowText({ doc, name, on, open, children }: { doc?: number; name: string
 }
 
 function FuelCard({ c, onChange }: { c: CarPage; onChange: () => void }) {
-  const blank = { date: todayIso(), litres: null as number | null, amount: null as number | null, km: null as number | null, full: true, where: "" };
-  const [open, setOpen] = useState(false);
-  const [f, setF] = useState(blank);
+  const [open, setOpen] = useState<string | null>(null);   // "new", or the one being changed
   const [gone, setGone] = useState<string[]>([]);
   const [seen, setSeen] = useState<Seen | null>(null);
   const { busy, error, save } = useSave(onChange);
   const fills = c.fuel.fills.filter((x) => !gone.includes(x.id));
+  const spare = fills.filter((x) => x.doc_id && x.litres == null && x.km == null).map((x) => ({ doc_id: x.doc_id!, date: x.date, amount: x.amount, where: x.where }));
+  const done = () => { setOpen(null); onChange(); };
+  const title = (x: CarFill) => [x.litres != null && `${x.litres} L`, x.amount != null && `$${x.amount.toFixed(2)}`].filter(Boolean).join(" · ") || "Fuel receipt";
   return (
     <Glass as="section" className="widget" style={{ minHeight: 0 }} aria-label="Fuel">
       <header className="widget__head"><Fuel aria-hidden="true" /><span>Fuel</span>
-        {!open && <button type="button" className="button button--small" style={{ marginLeft: "auto" }} onClick={() => setOpen(true)}>Add a fill-up</button>}
+        {open !== "new" && <button type="button" className="button button--small" style={{ marginLeft: "auto" }} onClick={() => setOpen("new")}>Add a fill-up</button>}
       </header>
       {c.fuel.per_100 != null
         ? <div className="trend__headline"><span className="trend__value">{c.fuel.recent_per_100} L/100 km</span><span className="muted">{c.fuel.tanks > 5 ? `the last 5 tanks · ${c.fuel.per_100} over all ${c.fuel.tanks}` : `over ${c.fuel.tanks} tank${c.fuel.tanks === 1 ? "" : "s"}`}</span></div>
-        : <p className="muted" style={{ margin: 0, fontSize: 14 }}>Add two full tanks with the odometer each time, and this shows how much fuel it uses.</p>}
-      {open && (
-        <form className="stack" style={{ gap: 8 }} aria-label="Add a fill-up" onSubmit={(e) => { e.preventDefault(); void save(() => car.fill({ ...f, litres: f.litres!, amount: f.amount! }), () => { setF(blank); setOpen(false); }); }}>
-          <div className="form-grid">
-            <label className="form-field">Date<input className="field" type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
-            <label className="form-field">Litres<DecimalInput className="field" value={f.litres} onValue={(litres) => setF({ ...f, litres })} /></label>
-            <label className="form-field">Cost ($)<DecimalInput className="field" value={f.amount} onValue={(amount) => setF({ ...f, amount })} /></label>
-            <label className="form-field">Odometer (km)<DecimalInput className="field" value={f.km} placeholder={c.odometer ? `Last ${c.odometer.km.toLocaleString()}` : ""} onValue={(v) => setF({ ...f, km: v })} /></label>
-            <label className="form-field">Where<input className="field" value={f.where} maxLength={120} onChange={(e) => setF({ ...f, where: e.target.value })} /></label>
-          </div>
-          <label className="row" style={{ gap: 8 }}><input type="checkbox" checked={f.full} onChange={(e) => setF({ ...f, full: e.target.checked })} /> Filled to the top</label>
-          <p className="muted" style={{ margin: 0, fontSize: 13 }}>If the receipt also comes by email or you've put it in the logbook, remove one there so it isn't counted twice.</p>
-          {error && <p role="alert" className="tone-critical" style={{ margin: 0 }}>{error}</p>}
-          <div className="row" style={{ gap: 8 }}>
-            <button type="submit" className="button button--small button--primary" disabled={busy || !f.litres || !f.amount || !f.date}>{busy ? "Saving…" : "Save"}</button>
-            <button type="button" className="button button--small" onClick={() => setOpen(false)}>Cancel</button>
-          </div>
-        </form>
-      )}
+        : <p className="muted" style={{ margin: 0, fontSize: 14 }}>Two full tanks in a row, each with its litres and odometer, and this shows how much fuel it uses. Fuel receipts from email are here too: add the km to them.</p>}
+      {open === "new" && <FillForm start={todayIso()} last={c.odometer?.km} spare={spare} onSaved={done} onCancel={() => setOpen(null)} />}
+      {error && <p role="alert" className="tone-critical" style={{ margin: 0 }}>{error}</p>}
       <List className="items items--wrap">
-        {fills.map((x) => (
+        {fills.map((x) => open === x.id
+          ? <li key={x.id} style={{ padding: "8px 0" }}><FillForm fill={x} start={x.date} last={c.odometer?.km} spare={spare.filter((r) => r.doc_id !== x.doc_id)} onSaved={done} onCancel={() => setOpen(null)} /></li>
+          : (
           <li key={x.id} className="item">
-            <RowText doc={x.doc_id} name={x.where || "Fuel"} on={day(x.date)} open={setSeen}><span className="item__title" style={{ display: "block" }}>{x.litres} L{x.amount != null ? ` · $${x.amount.toFixed(2)}` : ""}</span>
-              <span className="item__subtitle">{day(x.date)} · {x.where}{x.price ? ` · $${x.price.toFixed(2)}/L` : ""}{x.km ? ` · ${km(x.km)}` : ""}{x.full ? "" : " · not full"}</span></RowText>
+            <span className="item__text">
+              <span className="item__title" style={{ display: "block" }}>{title(x)}</span>
+              <span className="item__subtitle">{[day(x.date), x.where, x.price && `$${x.price.toFixed(2)}/L`, x.km && km(x.km), !x.full && "not full"].filter(Boolean).join(" · ")}</span>
+              <span className="row" style={{ gap: 6, marginTop: 6, flexWrap: "wrap" }}>
+                {x.doc_id && <button type="button" className="chip chip--button" aria-label={`Receipt for ${x.where || "Fuel"}, ${day(x.date)}`} onClick={() => setSeen({ id: x.doc_id!, name: x.where || "Fuel" })}><Receipt size={13} aria-hidden="true" /> Receipt</button>}
+                <button type="button" className="chip chip--button" aria-label={`${x.km == null ? "Add km to" : "Change"} the fill-up on ${day(x.date)}`} onClick={() => setOpen(x.id)}><Pencil size={13} aria-hidden="true" /> {x.km == null ? "Add km" : "Change"}</button>
+                {x.maybe && <button type="button" className="chip chip--button tone-warning" disabled={busy} aria-label={`Add its receipt: ${x.maybe.vendor}, ${day(x.maybe.date)}`}
+                  onClick={() => void save(() => tax.settle(x.id, x.maybe!.id, true), () => undefined)}><Paperclip size={13} aria-hidden="true" /> Its receipt came in: add it</button>}
+              </span>
+            </span>
             {x.per_100 != null && <span>{x.per_100} L/100</span>}
             <button type="button" className="icon-link" aria-label={`Remove the fill-up on ${day(x.date)}`} onClick={() => { setGone((g) => [...g, x.id]); undoable({ text: "Removed the fill-up", run: async () => { await car.removeFill(x.id); onChange(); }, restore: () => setGone((g) => g.filter((i) => i !== x.id)) }); }}><Trash2 size={16} aria-hidden="true" /></button>
           </li>

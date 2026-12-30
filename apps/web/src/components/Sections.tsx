@@ -30,7 +30,7 @@ export const SECTIONS: SectionGroup[] = [
     { id: "health", label: "Health", Icon: HeartPulse, tabs: [{ to: "/health", label: "Health" }] },
     // 12.55: Fitness and SirisTrail on their own, so Health always opens on Health
     { id: "fitness", label: "Fitness", Icon: Footprints, tabs: [{ to: "/fitness", label: "Fitness" }, { to: "/trails", label: "SirisTrail" }, { to: "/shoes", label: "Shoes" }] },
-    { id: "budget", label: "Budget", Icon: Wallet, tabs: [{ to: "/budget", label: "Budget" }, { to: "/costs", label: "Running costs" }, { to: "/tax", label: "Tax" }] },
+    { id: "budget", label: "Finances", Icon: Wallet, tabs: [{ to: "/budget", label: "Budget" }, { to: "/costs", label: "Running costs" }, { to: "/tax", label: "Tax" }] },
   ] },
   { heading: "Home & life", sections: [
     { id: "household", label: "Household", Icon: HousePlug, tabs: [{ to: "/week", label: "Around the week" }, { to: "/meals", label: "Meals" }, { to: "/plants", label: "Plants" }, { to: "/house", label: "Smart Home" }] },

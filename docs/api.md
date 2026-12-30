@@ -305,6 +305,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `GET /api/v1/car` |  |
 | `POST /api/v1/car/fills` |  |
 | `DELETE /api/v1/car/fills/{fill_id}` |  |
+| `PUT /api/v1/car/fills/{fill_id}` |  |
 | `PUT /api/v1/car/settings` |  |
 | `POST /api/v1/car/work` |  |
 | `DELETE /api/v1/car/work/{work_id}` |  |
@@ -1196,6 +1197,7 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | `DELETE /api/v1/tax/car/expenses/{expense_id}` |  |
 | `PUT /api/v1/tax/car/expenses/{expense_id}` |  |
 | `GET /api/v1/tax/car/export` |  |
+| `POST /api/v1/tax/car/from-email` | Bring in car receipts that have come by email since. The Car page asks as it opens, as this one does by itself. |
 | `GET /api/v1/tax/car/odometer` |  |
 | `PUT /api/v1/tax/car/odometer/days` |  |
 | `POST /api/v1/tax/car/odometer/end` |  |

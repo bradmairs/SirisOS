@@ -125,7 +125,8 @@ def _drop_from_garage(expense_id: str, instead: str | None) -> None:
     doc = garage.load()
     fill = doc["fills"].pop(expense_id, None)
     if fill and instead:
-        doc["fills"].setdefault(instead, fill)
+        own = doc["fills"].get(instead, {})
+        doc["fills"][instead] = {**fill, **{k: v for k, v in own.items() if v is not None}}
     for w in doc["work"]:
         if w.get("expense") == expense_id:
             w["expense"] = instead

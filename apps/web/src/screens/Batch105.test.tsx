@@ -62,7 +62,7 @@ describe("SirisOS 10.5", () => {
     expect(menu.getByRole("link", { name: "Fitness" })).toHaveAttribute("aria-current", "page");
     expect(within(screen.getByRole("navigation", { name: "Fitness" })).getAllByRole("link").map((l) => l.textContent)).toEqual(["Fitness", "SirisTrail", "Shoes"]);
     const you = SECTIONS.find((g) => g.heading === "You")!;
-    expect(you.sections.map((s) => s.label)).toEqual(["Health", "Fitness", "Budget"]);
+    expect(you.sections.map((s) => s.label)).toEqual(["Health", "Fitness", "Finances"]);
   });
 
   it("leaves single screens without tabs", () => {
