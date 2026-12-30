@@ -22,7 +22,7 @@ export function NoteLink({ title }: { title: string }) {
   return <Link to={`/brain?q=${encodeURIComponent(title)}`} className="register-note"><BookOpen size={14} aria-hidden="true" /> {title}</Link>;
 }
 
-/** Entries SirisAI found, in your notes or a chat, that need more from you (12.107.0, NEXT_VERSION). They're in the register already; saving
+/** Entries SirisAI found, in your notes or a chat, that need more from you (12.107.0, 12.108.0). They're in the register already; saving
  * one finishes it, and "Not this one" takes it out. One at a time, since a first read of your notes can find a lot. On Home it
  * stays away on days off work. */
 export function RegisterDrafts({ home = false }: { home?: boolean }) {
