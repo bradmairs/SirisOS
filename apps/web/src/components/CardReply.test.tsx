@@ -45,7 +45,7 @@ describe("Replying to SirisAI on a card (12.72)", () => {
       "/api/v1/attention/stream": () => new Response(null, { status: 502 }),
       "/api/v1/attention": () => jsonResponse({ items: open, counts: { open: open.length, urgent: 0 } }),
       "/api/v1/attention/ai:41/act": () => { open = []; return jsonResponse({ item: QUESTION, result: null }); },
-      "/api/v1/assistant/chat/stream": () => new Promise<Response>((r) => window.setTimeout(() => r(sseResponse([final("Thanks. That's in Siris now.")])), 60)),
+      "/api/v1/assistant/chat/stream": () => new Promise<Response>((r) => window.setTimeout(() => r(sseResponse([final("Thanks. That's in Siris now.")])), 400)),
     });
     show();
     await userEvent.type(await screen.findByRole("textbox"), "Hostplus{Enter}");

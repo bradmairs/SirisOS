@@ -47,6 +47,7 @@ describe("SirisOS 11.3", () => {
   });
 
   it("shows the plan for the rest of today and what won't fit", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 10, 24, 22, 0) });  // it failed when run after 11:45 pm: the plan had passed
     signIn();
     const p: DayPlan = { date: "2026-11-24", readiness: 35, until: "20:00", free_minutes: 60, tasks: 3, events: [],
       blocks: [{ start: "23:30", end: "23:45", minutes: 15, kind: "quick", title: "Call Sam", task_id: "t1", area: "personal" },
