@@ -1,7 +1,7 @@
 /* The top of Home (12.104.0) and the Siris star.
  *
  * Only where things go, and the core itself. The cards here are the same dark glass as everywhere else (glass.css): a
- * brighter one went on every surface in 12.104.0 and Brad had it all taken back out in NEXT_VERSION, Home's top included. */
+ * brighter one went on every surface in 12.104.0 and Brad had it all taken back out in 12.105.0, Home's top included. */
 
 :root { --star-1: #ffffff; --star-2: #8fe0ff; --star-3: #2ba3dc; }
 :root[data-theme="light"] { --star-1: #a9e4fd; --star-2: #4dbdee; --star-3: #1b86bd; }

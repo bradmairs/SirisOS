@@ -171,7 +171,7 @@ A change that's server-only (jobs, integrations, the engineering tools) doesn't 
 - [ ] (12.104.0) Home's new look: the core (readiness, battery and strain round a glass centre) with weather, tasks, sleep and
   power beside it. The app's Home is SirisOS's page, so it has it already; a native widget or Watch face could match it. `/api/v1/health/today`
   has last night's `sleep` (`date`, `hours`; null when none was recorded).
-- [x] (NEXT_VERSION) The brighter Liquid Glass of 12.104.0 is gone; every screen has 12.103.0's darker look, Home's new top included. All in the
+- [x] (12.105.0) The brighter Liquid Glass of 12.104.0 is gone; every screen has 12.103.0's darker look, Home's new top included. All in the
   web view: nothing to build. Don't carry that glass to the app's own screens.
 - [ ] (12.104.0) The Siris star is SirisAI's logo (paths in `apps/web/src/components/SirisStar.tsx`). The app's own tab bar draws the SF Symbol
   `sparkles` for SirisAI: swap in the star as a custom symbol, and change nothing else in that bar (Brad's words).

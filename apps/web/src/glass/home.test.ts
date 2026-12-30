@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
-// Brad had 12.104.0's brighter glass taken back out everywhere, the top of Home included (NEXT_VERSION).
+// Brad had 12.104.0's brighter glass taken back out everywhere, the top of Home included (12.105.0).
 it("Home's own styles leave the look of the cards and shared pieces to glass.css", () => {
   const css = readFileSync("src/glass/home.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector.trim(), body }));
