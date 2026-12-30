@@ -6,9 +6,9 @@
   newer copy brings in new entries and changes, and leaves alone anything changed here since, or deleted here.
 - **Pictures** aren't matched to entries by themselves: some sit far from the one they belong to. Each waits with a
   suggestion until you say (`tray`), and so does a row that isn't an entry, such as a caption.
-- **New learnings and advice** are notes in Siris, not entries (Brad's choice, 2026-12-30): `save_note`.
-- **Drafts** (decisions and reviews; SirisAI 4.138.1, docs/work-register.md there): what SirisAI noticed, for Brad to finish or turn down. SirisAI
-  is told what became of each; if it's away, `answers` keeps what to tell it.
+- **New learnings** are notes in Siris, not entries (Brad's choice, 2026-12-30): `save_note`.
+- **What SirisAI notices** (docs/work-register.md there), in his notes or a chat, goes straight in as an entry with `needs`: what
+  Home asks Brad to fill in. Saving it finishes it, and deleting it turns it down. SirisAI is told what became of each; if it's away, `answers` keeps what to tell it.
 
 Kept in register.json (SIRISOS_REGISTER_PATH), with the pictures beside it in register-pictures/.
 """
@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import copy
 import difflib
+import hashlib
 import logging
 import os
 import re
@@ -48,8 +49,8 @@ KINDS: dict[str, dict[str, Any]] = {
     "review": {"label": "Reviews and checks", "one": "Review", "main": "outcome", "fields": [
         _f("date", "Date", "date"), _f("project", "Project"), _f("client", "Client"), _f("stage", "Project stage"), _f("topic", "Topic"),
         _f("reviewer", "Reviewer"), _f("outcome", "Outcome", "long")]},
-    "advice": {"label": "Advice", "one": "Advice", "main": "advice", "note": True, "fields": [
-        _f("date", "Date", "date"), _f("topic", "Topic"), _f("advice", "Advice", "long"), _f("person", "Person"), _f("company", "Company"),
+    "advice": {"label": "Advice", "one": "Advice", "main": "advice", "fields": [
+        _f("date", "Date", "date"), _f("project", "Project"), _f("topic", "Topic"), _f("advice", "Advice", "long"), _f("person", "Person"), _f("company", "Company"),
         _f("role", "Role"), _f("sector", "Sector"), _f("area", "Area"), _f("source", "Source"), _f("examples", "Examples")]},
     "learning": {"label": "Learnings", "one": "Learning", "main": "learning", "note": True, "fields": [
         _f("date", "Date", "date"), _f("topic", "Topic"), _f("specific_topic", "Specific topic"), _f("learning", "Learning", "long"),
@@ -237,11 +238,14 @@ def _entries(doc: dict[str, Any], kind: str, s: reader.Sheet, columns: dict[int,
             if any(g["kind"] == kind and (g["fields"] == new or (g["fields"].get("date") == new.get("date") and same(_whole(g["fields"]), _whole(new)))) for g in doc["gone"]):
                 line["deleted"] += 1
                 continue
-            # Typed in here as well as in the file: it's the same entry.
-            e = next((x for x in mine if x.get("imported") is None and x["fields"].get("date") == new.get("date") and new.get(main)
+            # Typed in here as well as in the file, or found in his notes (where the date can differ): it's the same entry.
+            e = next((x for x in mine if x.get("imported") is None and (x.get("draft") or x["fields"].get("date") == new.get("date")) and new.get(main)
                       and same(x["fields"].get(main, ""), new[main])), None)
             if e is not None:
-                e.update(imported=new, row=r.row, number=r.number, fields={**new, **e["fields"]})
+                waiting = e.get("needs") is not None   # not looked at yet: the file knows better, and nothing's left to ask
+                e.update(imported=new, row=r.row, number=r.number, fields={**e["fields"], **new} if waiting else {**new, **e["fields"]}, needs=None)
+                if waiting:
+                    _answer(doc, e["draft"], "completed", e["id"], e["fields"])
                 at[r.row] = e["id"]
                 line["same"] += 1
                 continue
@@ -421,8 +425,9 @@ def add(kind: str, fields: dict[str, Any], now: datetime, came_from: str = "you"
     return e
 
 
-def change(entry_id: str, fields: dict[str, Any] | None = None, date_ok: bool | None = None) -> dict[str, Any]:
-    """Only the fields given change; an empty one is taken off."""
+def change(entry_id: str, fields: dict[str, Any] | None = None, date_ok: bool | None = None, done: bool = False) -> dict[str, Any]:
+    """Only the fields given change; an empty one is taken off. Changing one that was waiting for details finishes it, and so
+    does `done`, with or without them all."""
     doc = load()
     e = _entry(doc, entry_id)
     for key, value in _clean(doc, e["kind"], fields or {}).items():
@@ -434,8 +439,11 @@ def change(entry_id: str, fields: dict[str, Any] | None = None, date_ok: bool | 
         raise ValueError("That would leave nothing in it. Delete the entry instead.")
     if date_ok is not None:
         e["date_ok"] = e["fields"].get("date") if date_ok else None
-    if e.get("draft") and fields:
-        _answer(doc, e["draft"], "changed", e["id"], e["fields"])
+    waiting = e.get("needs") is not None
+    if fields or done:
+        e["needs"] = None
+        if e.get("draft") and (fields or waiting):
+            _answer(doc, e["draft"], "completed" if waiting else "changed", e["id"], e["fields"])
     save(doc)
     return e
 
@@ -507,23 +515,24 @@ def overview(today: date) -> dict[str, Any]:
     return {
         "kinds": [{"id": k, "label": v["label"], "one": v["one"], "main": v["main"], "note": bool(v.get("note")), "fields": v["fields"]} for k, v in kinds(doc).items()],
         "entries": [{"id": e["id"], "kind": e["kind"], "number": e.get("number") or None, "fields": e["fields"], "from": e["from"], "added_at": e["added_at"],
-                     "pictures": [show(exts[p]) for p in e.get("pictures", []) if p in exts], "odd_date": odd.get(e["id"])}
+                     "pictures": [show(exts[p]) for p in e.get("pictures", []) if p in exts], "odd_date": odd.get(e["id"]),
+                     "waiting": e.get("needs") is not None, "note": (e.get("found") or {}).get("note")}
                     for e in doc["entries"]],
         "tray": {"pictures": [{**show(p), "near": p["near"] if p["near"] in ids else None} for p in doc["pictures"] if p["id"] not in placed], "rows": doc["rows"]},
     }
 
 
-# -- learnings and advice: notes in Siris ------------------------------------------------------------------------------
+# -- learnings: notes in Siris ------------------------------------------------------------------------------
 
 def note_text(kind: str, fields: dict[str, str]) -> tuple[str, str]:
-    """A learning or a piece of advice as a note: what it's about, and everything written, in his words."""
+    """A learning as a note: what it's about, and everything written, in his words."""
     k = KINDS[kind]
     said = fields[k["main"]]
     about = fields.get("specific_topic") or fields.get("topic") or ""
     first = " ".join(re.sub(r"[#*_`>\[\]|\\/:?\"<>]", "", said.split("\n")[0]).split()[:9]).rstrip(".,;:!?")
     about = re.sub(r"[#*_`>\[\]|\\/:?\"<>]", " ", about).strip()
     title = f"{about} – {first}" if about and about.lower() not in first.lower() else first
-    lines = [f"**{'Lesson' if kind == 'learning' else 'Advice'}:** {said}", ""]
+    lines = [f"**Lesson:** {said}", ""]
     lines += [f"- {f['label']}: {fields[f['key']]}" for f in k["fields"] if f["key"] != k["main"] and fields.get(f["key"])]
     return title[:110].strip(), "\n".join(lines).strip()
 
@@ -545,7 +554,7 @@ def search(query: str) -> list[dict[str, Any]]:
 
 async def save_note(hub: Hub, kind: str, fields: dict[str, Any]) -> dict[str, Any]:
     if not KINDS.get(kind, {}).get("note"):
-        raise ValueError("Only learnings and advice are saved as notes.")
+        raise ValueError("Only learnings are saved as notes.")
     clean = {k: v for k, v in _clean(load(), kind, fields).items() if v}
     if not clean.get(KINDS[kind]["main"]):
         raise ValueError(f"Write the {KINDS[kind]['one'].lower()} first.")
@@ -557,10 +566,10 @@ async def save_note(hub: Hub, kind: str, fields: dict[str, Any]) -> dict[str, An
 # -- drafts from SirisAI -----------------------------------------------------------------------------------------------
 
 DRAFTS = "/siris/hub/v1/register/drafts"
-# What's drafted, and the field each always has. SirisAI saves learnings and advice as notes itself (its 4.138.1); 4.138.0
-# drafted those too, and they're ignored so nothing is kept twice.
-DRAFTED = {"decision": "description", "review": "topic"}
+# What's drafted, and the field each always has. Learnings are notes, so a draft of one (4.138.0 sent them) is ignored.
+DRAFTED = {"decision": "description", "advice": "advice", "review": "topic"}
 THEIRS = {"stage": "project_stage"}   # the names SirisAI has for fields of ours, where they differ
+TALK = {"chat", "debrief", "meeting"}   # anything else it drafts from is something written down in Siris
 
 
 def _answer(doc: dict[str, Any], draft_id: str, outcome: str, entry_id: str | None, fields: dict[str, str]) -> None:
@@ -587,56 +596,69 @@ def _one_review(a: dict[str, str], b: dict[str, str]) -> bool:
     return all(a.get(k) and b.get(k) and _plain(a[k]) == _plain(b[k]) for k in ("project", "date"))
 
 
-async def drafts(hub: Hub) -> list[dict[str, Any]]:
-    """What SirisAI noticed that isn't in the register yet. One that already is, is answered instead of asked about."""
-    await tell(hub)
-    got = await sirisai_api.get(hub, DRAFTS, params={"status": "waiting"})
-    if not isinstance(got, dict) or not got.get("on", True) or got.get("guest_mode"):
-        return []
-    doc = load()
-    known, answered = kinds(doc), {a["draft"] for a in doc["answers"]}
-    out, found = [], False
-    for d in got.get("drafts") or []:
+def _note_of(source: dict[str, Any]) -> str | None:
+    """The note it was found in, by title, to open it."""
+    if source.get("type") in TALK or not source.get("ref"):
+        return None
+    return re.sub(r"\.md$", "", str(source["ref"]).split("/")[-1])[:200] or None
+
+
+def _take_in(doc: dict[str, Any], waiting: list[Any], now: datetime) -> bool:
+    """Put what SirisAI noticed in the register, each asking for what it couldn't tell. One already here isn't added again,
+    and one like an entry Brad deleted stays out. An entry still waiting picks up details SirisAI has found since."""
+    known, answered, changed = kinds(doc), {a["draft"] for a in doc["answers"]}, False
+    mine = {e["draft"]: e for e in doc["entries"] if e.get("draft")}
+    for d in waiting:
         kind, main = d.get("kind"), DRAFTED.get(d.get("kind"))
         if not main or not re.fullmatch(r"[\w-]{1,80}", str(d.get("id"))) or d["id"] in answered:
             continue
-        said, asked = d.get("fields") or {}, d.get("missing") or []
-        fields = {f["key"]: str(said[THEIRS.get(f["key"], f["key"])]) for f in known[kind]["fields"] if said.get(THEIRS.get(f["key"], f["key"]))}
-        here = next((e for e in doc["entries"] if e["kind"] == kind and same(e["fields"].get(main, ""), fields.get(main, "")) and (kind == "decision" or _one_review(e["fields"], fields))), None)
+        said, asked, source = d.get("fields") or {}, d.get("missing") or [], d.get("source") or {}
+        fields = {f["key"]: str(said[THEIRS.get(f["key"], f["key"])])[:LONG] for f in known[kind]["fields"] if said.get(THEIRS.get(f["key"], f["key"]))}
+        if not fields.get(main):
+            continue
+        e = mine.get(d["id"])
+        if e:
+            if e.get("needs") is None:   # finished here, and SirisAI still has it waiting: say so again
+                _answer(doc, d["id"], "completed", e["id"], e["fields"])
+                changed = True
+            elif new := {k: v for k, v in fields.items() if not e["fields"].get(k)}:
+                e["fields"].update(new)
+                changed = True
+            continue
+        changed = True
+
+        def is_it(there: dict[str, str]) -> bool:
+            return same(there.get(main, ""), fields[main]) and (kind != "review" or _one_review(there, fields))  # noqa: B023
+
+        here = next((x for x in doc["entries"] if x["kind"] == kind and is_it(x["fields"])), None)
         if here:
             _answer(doc, d["id"], "completed", here["id"], here["fields"])
-            found = True
-            continue
-        source = d.get("source") or {}
-        out.append({"id": d["id"], "kind": kind, "fields": fields, "missing": [f["key"] for f in known[kind]["fields"] if THEIRS.get(f["key"], f["key"]) in asked],
-                    "quote": str(d.get("quote") or ""), "where": str(source.get("label") or "SirisAI"), "on": source.get("date")})
-    if found:
-        save(doc)
-        await tell(hub)
-    return out
+        elif any(g["kind"] == kind and is_it(g["fields"]) for g in doc["gone"]):
+            _answer(doc, d["id"], "declined", None, {})
+        elif len(doc["entries"]) < MOST:
+            note = _note_of(source)
+            doc["entries"].append({
+                "id": f"ent_{hashlib.sha256(d['id'].encode()).hexdigest()[:10]}",   # the same if two screens ask at once
+                "kind": kind, "fields": fields, "imported": None, "pictures": [], "from": "Siris" if source.get("type") not in TALK else "SirisAI", "added_at": now.isoformat(timespec="seconds"),
+                "draft": d["id"], "needs": [f["key"] for f in known[kind]["fields"] if THEIRS.get(f["key"], f["key"]) in asked],
+                "found": {"quote": str(d.get("quote") or "")[:LONG], "where": str(source.get("label") or "SirisAI")[:200], "on": source.get("date") or None, "note": note}})
+    return changed
 
 
-async def finish_draft(hub: Hub, draft_id: str, kind: str, fields: dict[str, Any], now: datetime) -> dict[str, Any]:
-    """Completed: it goes in the register. Twice is once."""
-    if kind not in DRAFTED:
-        raise ValueError("SirisAI only drafts decisions and reviews.")
-    there = next((e for e in load()["entries"] if e.get("draft") == draft_id), None)
-    if there:
-        return {"entry": there["id"]}
-    e = add(kind, fields, now, "SirisAI")
-    doc = load()
-    _entry(doc, e["id"])["draft"] = draft_id
-    _answer(doc, draft_id, "completed", e["id"], e["fields"])
-    save(doc)
+async def drafts(hub: Hub, now: datetime) -> list[dict[str, Any]]:
+    """Take in what SirisAI has noticed, and give every entry still waiting for Brad to fill in the rest, newest first."""
     await tell(hub)
-    return {"entry": e["id"]}
-
-
-async def decline_draft(hub: Hub, draft_id: str) -> None:
-    doc = load()
-    _answer(doc, draft_id, "declined", None, {})
-    save(doc)
-    await tell(hub)
+    got = await sirisai_api.get(hub, DRAFTS, params={"status": "waiting"})
+    if isinstance(got, dict) and got.get("guest_mode"):
+        return []
+    if isinstance(got, dict) and got.get("on", True):
+        doc = load()
+        if _take_in(doc, [d for d in got.get("drafts") or [] if isinstance(d, dict)], now):
+            save(doc)
+            await tell(hub)
+    out = [{"id": e["id"], "kind": e["kind"], "fields": e["fields"], "missing": [k for k in e["needs"] if not e["fields"].get(k)], **e["found"]}
+           for e in load()["entries"] if e.get("needs") is not None]
+    return sorted(out, key=lambda x: x["on"] or "", reverse=True)
 
 
 def now_utc() -> datetime:

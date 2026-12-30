@@ -20,7 +20,7 @@ const reg = (more: Partial<Register> = {}): Register => ({ kinds, tray: { pictur
 const body = (c: { init: RequestInit }) => JSON.parse(String(c.init.body));
 const page = (at = "/register") => render(<MemoryRouter initialEntries={[at]}><RegisterScreen /></MemoryRouter>);
 const none = { "/api/v1/register/drafts": () => jsonResponse({ ask: true, drafts: [] }), "/api/v1/register/notes": () => jsonResponse({ notes: [], reached: true }) };
-const START = { q: "", kind: "", group: "", year: "", check: false };
+const START = { q: "", kind: "", group: "", year: "", check: false, waiting: false };
 
 describe("The work register", () => {
   beforeEach(signIn);
@@ -101,26 +101,40 @@ describe("The work register", () => {
 describe("What SirisAI noticed", () => {
   beforeEach(signIn);
   afterEach(() => { clearResources(); localStorage.clear(); });
-  const drafts = [{ id: "reg_1", kind: "decision", fields: { description: "Move the valve" }, missing: ["project"], quote: "Let's move it.", where: "Your chat", on: "2026-12-29" }, { id: "reg_2", kind: "review", fields: { topic: "Pit levels" }, missing: [], quote: "", where: "Your chat", on: null }];
+  const drafts = [{ id: "e1", kind: "advice", fields: { advice: "Check the outlet" }, missing: ["project"], quote: "Check the outlet.", where: "Your note Example Creek", on: "2026-12-29", note: "Example Creek" },
+    { id: "e2", kind: "review", fields: { topic: "Pit levels" }, missing: [], quote: "", where: "Your chat", on: null, note: null }];
+  const advice: Kind = { id: "advice", label: "Advice", one: "Advice", main: "advice", note: false, fields: [{ key: "date", label: "Date", type: "date" }, { key: "project", label: "Project", type: "text" }, { key: "advice", label: "Advice", type: "long" }] };
 
-  it("asks on Home one at a time, with the date filled in, and can be turned down", async () => {
-    const calls = mockFetch({ "/api/v1/register/drafts/reg_1": () => jsonResponse({ entry: "e" }), "/api/v1/register/drafts/reg_2": () => jsonResponse({ declined: true }), "/api/v1/register/drafts": () => jsonResponse({ ask: true, drafts }), "/api/v1/register": () => jsonResponse(reg()) });
+  it("asks on Home one at a time, links the note, and can be turned down", async () => {
+    const calls = mockFetch({ "/api/v1/register/entries": () => jsonResponse(reg()), "/api/v1/register/drafts": () => jsonResponse({ ask: true, drafts }), "/api/v1/register": () => jsonResponse(reg({ kinds: [...kinds, advice] })) });
     render(<MemoryRouter><RegisterDrafts home /></MemoryRouter>);
-    expect(await screen.findByText("Move the valve")).toBeTruthy();
+    expect(await screen.findByText("Check the outlet")).toBeTruthy();
     expect(screen.queryByText("Pit levels")).toBeNull();
+    expect(screen.getByText(/2 in your register need details/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Example Creek" }).getAttribute("href")).toBe("/brain?q=Example%20Creek");
     fireEvent.click(screen.getByRole("button", { name: "Fill in the rest" }));
     fireEvent.change(await screen.findByLabelText("Project"), { target: { value: "Example Creek" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add to the register" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Pit levels")).toBeTruthy();
-    expect(body(calls.find((c) => c.url.endsWith("reg_1"))!)).toMatchObject({ kind: "decision", fields: { project: "Example Creek", date: "2026-12-29", description: "Move the valve" } });
+    expect(body(calls.find((c) => c.init.method === "PATCH")!)).toEqual({ done: true, fields: { project: "Example Creek", date: "2026-12-29" } });
     fireEvent.click(screen.getByRole("button", { name: "Not this one" }));
     await waitFor(() => expect(screen.queryByText("For your register")).toBeNull());
-    expect(body(calls.find((c) => c.url.endsWith("reg_2"))!)).toEqual({ decline: true });
+    expect(calls.find((c) => c.init.method === "DELETE")!.url).toContain("/register/entries/e2");
   });
 
-  it("doesn't ask on Home on days off, but keeps it in the register", async () => {
+  it("can be left for later on Home, and isn't asked on days off, but stays in the register", async () => {
+    mockFetch({ "/api/v1/register/drafts": () => jsonResponse({ ask: true, drafts }) });
+    const { unmount } = render(<MemoryRouter><RegisterDrafts home /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole("button", { name: "Later" }));
+    fireEvent.click(screen.getByRole("button", { name: "Later" }));
+    expect(screen.queryByText("For your register")).toBeNull();
+    unmount(); clearResources();
     mockFetch({ "/api/v1/register/drafts": () => jsonResponse({ ask: false, drafts }) });
-    render(<><RegisterDrafts home /><RegisterDrafts /></>);
+    render(<MemoryRouter><RegisterDrafts home /><RegisterDrafts /></MemoryRouter>);
     expect(await screen.findAllByText("For your register")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("Pit levels")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("Check the outlet")).toBeTruthy();
   });
 });

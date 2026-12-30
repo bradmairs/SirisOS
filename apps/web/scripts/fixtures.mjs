@@ -8,7 +8,7 @@ const register = {
   kinds: [
     { id: "decision", label: "Decisions", one: "Decision", main: "description", note: false, fields: [rf("date", "Date", "date"), rf("project", "Project"), rf("description", "Decision", "long"), rf("action", "Action", "long"), rf("reviewed_by", "Reviewed by"), rf("reviewed_date", "Reviewed on", "date"), rf("closed_out", "Closed out", "date")] },
     { id: "review", label: "Reviews and checks", one: "Review", main: "outcome", note: false, fields: [rf("date", "Date", "date"), rf("project", "Project"), rf("client", "Client"), rf("stage", "Project stage"), rf("topic", "Topic"), rf("reviewer", "Reviewer"), rf("outcome", "Outcome", "long")] },
-    { id: "advice", label: "Advice", one: "Advice", main: "advice", note: true, fields: [rf("date", "Date", "date"), rf("topic", "Topic"), rf("advice", "Advice", "long"), rf("person", "Person"), rf("area", "Area")] },
+    { id: "advice", label: "Advice", one: "Advice", main: "advice", note: false, fields: [rf("date", "Date", "date"), rf("project", "Project"), rf("topic", "Topic"), rf("advice", "Advice", "long"), rf("person", "Person"), rf("area", "Area")] },
     { id: "learning", label: "Learnings", one: "Learning", main: "learning", note: true, fields: [rf("date", "Date", "date"), rf("topic", "Topic"), rf("learning", "Learning", "long"), rf("evidence", "Evidence", "long"), rf("area", "Area")] },
   ],
   entries: [
@@ -17,7 +17,9 @@ const register = {
     ["l1", "learning", "7", { date: "2026-10-19", area: "Survey", topic: "Levels", learning: "Ask which datum the levels are in before starting. Half a day went on finding a 0.2 m difference that was never there.", evidence: "Example Creek crossing, first draft." }],
     ["a1", "advice", "2", { date: "2026-09-30", area: "Design", topic: "Checking", advice: "Check the outlet first: everything upstream hangs off it.", person: "Pat Example" }],
     ["r1", "review", "1", { date: "2026-09-14", project: "Sample Street main", client: "Example Water", stage: "Concept", topic: "Valve spacing", reviewer: "Sam Sample", outcome: "Add a valve at the bend." }],
-  ].map(([id, kind, number, fields, odd_date = null]) => ({ id, kind, number, fields, odd_date, from: "spreadsheet", added_at: "2026-11-20T00:00:00+00:00", pictures: [] })),
+    ["w1", "advice", null, { project: "Example Creek crossing", advice: "Walk the outlet before drawing anything: the survey misses what the creek has moved." }],
+    ["w2", "decision", null, { description: "Move the valve pit clear of the driveway" }],
+  ].map(([id, kind, number, fields, odd_date = null]) => ({ id, kind, number, fields, odd_date, from: number ? "spreadsheet" : "Siris", waiting: !number, note: id === "w1" ? "Example Creek Site Notes" : null, added_at: "2026-11-20T00:00:00+00:00", pictures: [] })),
   tray: { pictures: [], rows: [{ id: "row_1", sheet: "Learnings", row: 40, text: "Figure: where the levels were taken" }] },
 };
 
@@ -177,7 +179,8 @@ export const FIXTURES = [
       .map(([id, name, place, every, days, state, why]) => ({ id, name, species: "", place, thirst: "medium", every_days: null, every, recommended: every, rain: true, light: "", notes: "", last_watered: "2026-11-12", snoozed_until: null, photo: null, due_on: "2026-11-21", days, state, why })) }],
   // Every entry in the register here is made up.
   ["/api/v1/register/notes", { reached: true, notes: [{ title: "Culvert Sizing Notes", snippet: "Check the headwater against the road's edge.", work: true }] }],
-  ["/api/v1/register/drafts", { ask: false, drafts: [{ id: "reg_1", kind: "decision", fields: { description: "Move the valve pit clear of the driveway" }, missing: ["project", "action"], quote: "Let's shift the pit so it's off the driveway.", where: "Your chat with SirisAI", on: "2026-11-20" }] }],
+  ["/api/v1/register/drafts", { ask: false, drafts: [{ id: "w1", kind: "advice", fields: { advice: "Walk the outlet before drawing anything: the survey misses what the creek has moved.", project: "Example Creek crossing" }, missing: ["topic", "person"], quote: "Walk the outlet before drawing anything.", where: "Your note Example Creek Site Notes", on: "2026-11-20", note: "Example Creek Site Notes" },
+    { id: "w2", kind: "decision", fields: { description: "Move the valve pit clear of the driveway" }, missing: ["project"], quote: "", where: "A chat with SirisAI", on: "2026-11-19", note: null }] }],
   ["/api/v1/register", register],
   ["/api/v1/shoes", { worn_km: { run: 700, walk: 800, hike: 1000 }, shoes: [
     ["a", "Blue road shoes with the wide toe box", ["run"], 640, 700, "nearly", null], ["b", "Leather hiking boots", ["hike"], 214, 1000, "ok", null], ["c", "Everyday sneakers", ["walk"], 829, 800, "worn", null], ["d", "Old trainers", [], 903, 800, "worn", "2026-06-02"]]

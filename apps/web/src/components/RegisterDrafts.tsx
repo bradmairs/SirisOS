@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { NotebookPen } from "lucide-react";
-import { dayText, register, saying, type Draft, type Drafts, type Kind, type Register } from "../api/register";
+import { Link } from "react-router-dom";
+import { BookOpen, NotebookPen } from "lucide-react";
+import { dayText, register, saying, type Draft, type Drafts, type Fields, type Kind, type Register } from "../api/register";
 import { refreshResource, useResource } from "../api/resource";
 import { Glass } from "./Glass";
 import { RegisterForm } from "./RegisterForm";
@@ -14,39 +15,46 @@ export const useDrafts = () => useResource<Drafts>("register:drafts", async () =
 }, { staleMs: 5 * 60_000, refreshMs: 10 * 60_000, persist: false });
 
 export const NOTE_HINT = "Saved as a note in Siris, tagged for work, and filed overnight.";
+const WHAT: Record<string, string> = { decision: "A decision", advice: "Some advice", review: "A review" };
 
-/** What SirisAI noticed for the register (12.107.0): you fill in the rest, or turn it down. On Home it stays away on days off. */
+/** The note an entry was found in. */
+export function NoteLink({ title }: { title: string }) {
+  return <Link to={`/brain?q=${encodeURIComponent(title)}`} className="register-note"><BookOpen size={14} aria-hidden="true" /> {title}</Link>;
+}
+
+/** Entries SirisAI found, in your notes or a chat, that need more from you (12.107.0, NEXT_VERSION). They're in the register already; saving
+ * one finishes it, and "Not this one" takes it out. One at a time, since a first read of your notes can find a lot. On Home it
+ * stays away on days off work. */
 export function RegisterDrafts({ home = false }: { home?: boolean }) {
   const res = useDrafts();
   const [open, setOpen] = useState<Draft | null>(null);
   const [later, setLater] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const d = res.data;
-  const list = home ? (d?.ask ? d.drafts.filter((x) => !later.includes(x.id)) : []) : d?.drafts ?? [];
-  const gone = (id: string) => res.mutate({ ask: d?.ask ?? false, drafts: (d?.drafts ?? []).filter((x) => x.id !== id) });
-  async function decline(x: Draft) {
-    setError(null);
-    try { await register.decline(x.id); gone(x.id); } catch (e) { setError(e instanceof Error ? e.message : "Couldn't turn it down."); }
+  const all = home && !d?.ask ? [] : d?.drafts ?? [];
+  const left = all.filter((x) => !later.includes(x.id));
+  const x = left[0] ?? (home ? undefined : all[0]);   // in the register, round again after the last
+  const gone = (id: string) => { res.mutate({ ask: d?.ask ?? false, drafts: (d?.drafts ?? []).filter((y) => y.id !== id) }); refreshResource("register"); };
+  async function decline(id: string) {
+    setError(null); setBusy(true);
+    try { await register.remove(id); gone(id); } catch (e) { setError(e instanceof Error ? e.message : "Couldn't take it out."); } finally { setBusy(false); }
   }
-  if (!list.length && !open) return null;
-  const shown = home ? list.slice(0, 1) : list;
+  if (!x && !open) return null;
   return (
     <Glass as="section" className="widget smart-card" style={{ minHeight: 0, ...(home ? { marginTop: 14 } : {}) }} aria-label="For your register">
       <header className="widget__head"><NotebookPen aria-hidden="true" /><span>For your register</span></header>
-      <ul className="items">
-        {shown.map((x) => (
-          <li key={x.id} className="register-draft">
-            <p style={{ margin: 0, overflowWrap: "anywhere" }}>{x.fields.description ?? x.fields.topic}</p>
-            <p className="muted" style={{ margin: "2px 0 8px", fontSize: 13 }}>{[{ decision: "A decision", review: "A review" }[x.kind] ?? x.kind, x.where, dayText(x.on)].filter(Boolean).join(" · ")}</p>
-            <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-              <button type="button" className="button button--small button--primary" onClick={() => setOpen(x)}>Fill in the rest</button>
-              <button type="button" className="button button--small" onClick={() => void decline(x)}>Not this one</button>
-              {home && <button type="button" className="button button--small button--quiet" onClick={() => setLater([...later, x.id])}>Later</button>}
-            </div>
-          </li>
-        ))}
-      </ul>
-      {home && list.length > 1 && <p className="muted" style={{ margin: "8px 0 0", fontSize: 13 }}>{list.length - 1} more after this.</p>}
+      {x && <>
+        <p className="register-row__said" style={{ margin: 0 }}>{x.fields.description ?? x.fields.advice ?? x.fields.topic}</p>
+        <p className="muted" style={{ margin: "2px 0 0", fontSize: 13 }}>{[WHAT[x.kind] ?? x.kind, x.fields.project, x.note ? null : x.where, dayText(x.fields.date ?? x.on)].filter(Boolean).join(" · ")}</p>
+        {x.note && <p style={{ margin: "4px 0 0", fontSize: 13 }}><NoteLink title={x.note} /></p>}
+        <div className="row" style={{ gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+          <button type="button" className="button button--small button--primary" onClick={() => setOpen(x)}>Fill in the rest</button>
+          <button type="button" className="button button--small" disabled={busy} onClick={() => void decline(x.id)}>Not this one</button>
+          {(home || all.length > 1) && <button type="button" className="button button--small button--quiet" onClick={() => setLater(left.length ? [...later, x.id] : [x.id])}>{home ? "Later" : "Next"}</button>}
+        </div>
+        {all.length > 1 && <p className="muted" style={{ margin: "8px 0 0", fontSize: 13 }}>{all.length} in your register need details.{home && <> <Link to="/register">See them all</Link></>}</p>}
+      </>}
       {error && <p role="alert" className="tone-critical" style={{ margin: "8px 0 0" }}>{error}</p>}
       {open && <DraftSheet draft={open} onClose={() => setOpen(null)} onDone={() => { gone(open.id); setOpen(null); }} />}
     </Glass>
@@ -61,16 +69,18 @@ function DraftSheet({ draft: x, onClose, onDone }: { draft: Draft; onClose: () =
     <Sheet label="Finish the register entry" onClose={onClose}>
       <h2 className="sheet__title">{kind ? kind.one : "For your register"}</h2>
       <p className="muted" style={{ margin: "0 0 12px", fontSize: 14 }}>From: {x.where}{x.on ? `, ${dayText(x.on)}` : ""}{x.quote ? <>: “{x.quote}”</> : "."}</p>
-      {kind ? <RegisterForm kind={kind} start={start} first={[x.kind === "review" ? "topic" : kind.main, ...x.missing]} known={knownFrom(reg.data!)} label="Add to the register" onCancel={onClose}
+      {kind ? <RegisterForm kind={kind} start={start} first={[x.kind === "review" ? "topic" : kind.main, ...x.missing]} known={knownFrom(reg.data!)} label="Save" hint="Leave out what you don't know." onCancel={onClose}
         save={async (fields) => {
-          await register.finish(x.id, x.kind, fields);
-          refreshResource("register");
-          say("Added to the register.", true);
+          await register.change(x.id, { fields: changed(fields, x.fields), done: true });
+          say("Saved in the register.", true);
           onDone();
         }} /> : <p className="muted">{reg.error ? "Couldn't load the register. Try again in a moment." : "Loading…"}</p>}
     </Sheet>
   );
 }
+
+/** Only what you changed, so the rest can still follow a newer copy of the spreadsheet. */
+export const changed = (now: Fields, was: Fields): Fields => Object.fromEntries(Object.entries(now).filter(([k, v]) => v !== (was[k] ?? "").trim()));
 
 /** What's been written before in each field, for the form to offer. */
 export function knownFrom(reg: Register): Record<string, string[]> {

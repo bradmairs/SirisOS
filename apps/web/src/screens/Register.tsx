@@ -1,12 +1,12 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { BookOpen, CalendarX2, FileSpreadsheet, ImagePlus, Images, NotebookPen, Pencil, Plus, Search, Trash2, X } from "lucide-react";
-import { context, dayText, find, groups, pictureUrl, register as api, saying, years, type Entry, type Fields, type Filter, type Kind, type NoteHit, type Picture, type Register, type Report } from "../api/register";
-import { useResource } from "../api/resource";
+import { context, dayText, find, groups, pictureUrl, register as api, saying, years, type Entry, type Filter, type Kind, type NoteHit, type Picture, type Register, type Report } from "../api/register";
+import { refreshResource, useResource } from "../api/resource";
 import { Glass } from "../components/Glass";
 import { NotLoaded } from "../components/NotLoaded";
 import { PageHead } from "../components/PageHead";
-import { NOTE_HINT, RegisterDrafts, knownFrom, sayingOf } from "../components/RegisterDrafts";
+import { NOTE_HINT, NoteLink, RegisterDrafts, changed, knownFrom, sayingOf, useDrafts } from "../components/RegisterDrafts";
 import { RegisterForm } from "../components/RegisterForm";
 import { Sheet } from "../components/Sheet";
 import { say, undoable } from "../components/Undo";
@@ -16,7 +16,7 @@ import { Cards } from "../components/WidgetBoundary";
 
 const said = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const START: Filter = { q: "", kind: "", group: "", year: "", check: false };
+const START: Filter = { q: "", kind: "", group: "", year: "", check: false, waiting: false };
 const PAGE = 60;
 
 /** Room for the entry beside the list. */
@@ -52,6 +52,10 @@ export function RegisterScreen() {
   useEffect(() => { document.title = "Register · SirisOS"; }, []);
   const res = useResource<Register>("register", () => api.get(), { staleMs: 60_000, persist: false });
   const reg = res.data && Array.isArray(res.data.entries) ? res.data : null;
+  // What SirisAI has just found is put in the register as it's asked for: show it.
+  const found = useDrafts().data?.drafts;
+  const entries = reg?.entries;
+  useEffect(() => { if (entries && found?.some((d) => !entries.some((e) => e.id === d.id))) refreshResource("register"); }, [found]);  // eslint-disable-line react-hooks/exhaustive-deps
   const [params, setParams] = useSearchParams();
   const [f, setF] = useState<Filter>(START);
   const [more, setMore] = useState(PAGE);
@@ -69,11 +73,12 @@ export function RegisterScreen() {
   const pick = (id: string | null) => setParams((p) => { const n = new URLSearchParams(p); if (id) n.set("entry", id); else n.delete("entry"); return n; }, { replace: true });
   const kindOf = (e: Entry) => live?.kinds.find((k) => k.id === e.kind);
   const odd = live?.entries.filter((e) => e.odd_date).length ?? 0;
-  const filtered = !!(f.q || f.kind || f.group || f.year || f.check);
+  const waiting = live?.entries.filter((e) => e.waiting).length ?? 0;
+  const filtered = !!(f.q || f.kind || f.group || f.year || f.check || f.waiting);
 
   const remove = (e: Entry) => {
     pick(null);
-    undoable({ text: "Deleted the entry", hide: () => setGone((x) => [...x, e.id]), restore: () => setGone((x) => x.filter((i) => i !== e.id)), run: async () => res.mutate(await api.remove(e.id)) });
+    undoable({ text: "Deleted the entry", hide: () => setGone((x) => [...x, e.id]), restore: () => setGone((x) => x.filter((i) => i !== e.id)), run: async () => { res.mutate(await api.remove(e.id)); if (e.waiting) refreshResource("register:drafts"); } });
   };
   const detail = picked && live && (
     <Detail key={picked.id} entry={picked} kind={kindOf(picked)} known={known} onPage={res.mutate} onDelete={() => remove(picked)} onClose={() => pick(null)} />
@@ -108,6 +113,7 @@ export function RegisterScreen() {
                 return (k.id && !live.entries.some((e) => e.kind === k.id)) ? null
                   : <button key={k.id} type="button" className="chip chip--button" aria-pressed={f.kind === k.id} onClick={() => set({ kind: k.id })}>{k.label} {n}</button>;
               })}
+              {waiting > 0 && <button type="button" className="chip chip--button" aria-pressed={f.waiting} onClick={() => set({ waiting: !f.waiting })}>Needs details {waiting}</button>}
               {odd > 0 && <button type="button" className="chip chip--button" aria-pressed={f.check} onClick={() => set({ check: !f.check })}><CalendarX2 size={13} aria-hidden="true" /> Check the date {odd}</button>}
             </div>
             <div className="register-filters">
@@ -134,7 +140,7 @@ export function RegisterScreen() {
                     <button type="button" className="register-row__pick" aria-current={wide && chosen === e.id ? "true" : undefined} onClick={() => pick(e.id)}>
                       <span className="register-row__top"><span className={`register-tag register-tag--${e.kind}`}>{kindOf(e)?.one}</span><span className="muted">{context(e)}</span></span>
                       <span className="register-row__said">{saying(e, kindOf(e))}</span>
-                      {(e.odd_date || e.pictures.length > 0) && <span className="register-row__more muted">{[e.odd_date && "Check the date", e.pictures.length > 0 && count(e.pictures.length, "picture")].filter(Boolean).join(" · ")}</span>}
+                      {(e.waiting || e.odd_date || e.pictures.length > 0) && <span className="register-row__more muted">{[e.waiting && "Needs details", e.odd_date && "Check the date", e.pictures.length > 0 && count(e.pictures.length, "picture")].filter(Boolean).join(" · ")}</span>}
                     </button>
                   </li>
                 ))}
@@ -167,9 +173,9 @@ function Detail({ entry: e, kind, known, onPage, onDelete, onClose }: { entry: E
     <>
       <h2 className="sheet__title">Change the {kind.one.toLowerCase()}</h2>
       <RegisterForm kind={kind} start={e.fields} known={known} onCancel={() => setEditing(false)} save={async (fields) => {
-        // Only what changed is sent, so the rest can still follow a newer copy of the spreadsheet.
-        const changed = Object.fromEntries(Object.entries(fields).filter(([k, v]) => v !== (e.fields[k] ?? "").trim())) as Fields;
-        if (Object.keys(changed).length) onPage(await api.change(e.id, { fields: changed }));
+        const change = changed(fields, e.fields);
+        if (e.waiting || Object.keys(change).length) onPage(await api.change(e.id, { fields: change, ...(e.waiting ? { done: true } : {}) }));
+        if (e.waiting) refreshResource("register:drafts");
         setEditing(false);
       }} />
     </>
@@ -177,7 +183,7 @@ function Detail({ entry: e, kind, known, onPage, onDelete, onClose }: { entry: E
   const rest = kind.fields.filter((x) => x.key !== kind.main && e.fields[x.key]);
   return (
     <>
-      <p className="register-row__top" style={{ margin: 0 }}><span className={`register-tag register-tag--${e.kind}`}>{kind.one}{e.number ? ` ${e.number}` : ""}</span><span className="muted">{e.from === "SirisAI" ? "Noticed by SirisAI" : ""}</span></p>
+      <p className="register-row__top" style={{ margin: 0 }}><span className={`register-tag register-tag--${e.kind}`}>{kind.one}{e.number ? ` ${e.number}` : ""}</span><span className="muted">{e.from === "SirisAI" ? "Noticed by SirisAI" : e.from === "Siris" ? "From your notes" : ""}{e.waiting ? " · needs details" : ""}</span></p>
       <p className="register-said">{e.fields[kind.main] || <span className="muted">No {kind.fields.find((x) => x.key === kind.main)?.label.toLowerCase()} written.</span>}</p>
       {e.odd_date && (
         <div className="register-odd">
@@ -188,6 +194,7 @@ function Detail({ entry: e, kind, known, onPage, onDelete, onClose }: { entry: E
           </span>
         </div>
       )}
+      {e.note && <p style={{ margin: "0 0 12px", fontSize: 14 }}><NoteLink title={e.note} /></p>}
       <dl className="register-facts">{rest.map((x) => <div key={x.key} className={x.type === "long" ? "register-facts__long" : undefined}><dt>{x.label}</dt><dd>{x.type === "date" ? dayText(e.fields[x.key]) : e.fields[x.key]}</dd></div>)}</dl>
       {e.pictures.map((p, i) => (
         <figure key={p.id} className="register-fig">
@@ -200,7 +207,7 @@ function Detail({ entry: e, kind, known, onPage, onDelete, onClose }: { entry: E
       ))}
       {error && <p role="alert" className="tone-critical" style={{ margin: "8px 0" }}>{error}</p>}
       <div className="row" style={{ gap: 8, flexWrap: "wrap", marginTop: 12 }}>
-        <button type="button" className="button button--small button--primary" onClick={() => setEditing(true)}><Pencil size={14} aria-hidden="true" /> Change</button>
+        <button type="button" className="button button--small button--primary" onClick={() => setEditing(true)}><Pencil size={14} aria-hidden="true" /> {e.waiting ? "Fill in the rest" : "Change"}</button>
         <button type="button" className="button button--small" onClick={() => file.current?.click()}><ImagePlus size={14} aria-hidden="true" /> Add a picture</button>
         <button type="button" className="button button--small button--quiet" onClick={onDelete}><Trash2 size={14} aria-hidden="true" /> Delete</button>
         <button type="button" className="button button--small button--quiet" onClick={onClose}>Close</button>

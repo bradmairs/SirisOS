@@ -155,6 +155,7 @@ const SHOTS = [
       problems: [{ what: "Too much water", why: "The soil is still wet and the oldest leaves went first", do: "Let the top few centimetres dry out before you water it again.", sure: "medium" }] } } : p)) };
   })() } },
   { name: "work-register", at: "/register", screen: true, now: "2026-11-21T09:00:00", api: { "/api/v1/register/drafts": { ask: true, drafts: [] }, "/api/v1/register": { ...FIXTURES.find(([p]) => p === "/api/v1/register")[1], tray: { pictures: [], rows: [] } } } },
+  { name: "register-from-notes", at: "/", card: "For your register", now: "2026-11-20T15:00:00", api: { "/api/v1/register/drafts": { ...FIXTURES.find(([p]) => p === "/api/v1/register/drafts")[1], ask: true } } },
   { name: "work-register-home", at: "/", card: "For your register", now: "2026-11-20T15:00:00", api: { "/api/v1/register/drafts": { ...FIXTURES.find(([p]) => p === "/api/v1/register/drafts")[1], ask: true } } },
   { name: "shoes", at: "/shoes", card: "Your shoes", now: "2026-11-21T09:00:00" },
   { name: "hot-day-plan", at: "/", card: "Hot day plan", now: "2026-11-21T18:00:00", api: { "/api/v1/hot-day": { settings: { on: true, hot_c: 35 }, plan: { date: "2026-11-22", tomorrow: true, high_c: 38, low_c: 17, close_by: "08:00", open_from: "21:00",

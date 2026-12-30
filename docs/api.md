@@ -1023,7 +1023,6 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 | --- | --- |
 | `GET /api/v1/register` |  |
 | `GET /api/v1/register/drafts` |  |
-| `POST /api/v1/register/drafts/{draft_id}` |  |
 | `POST /api/v1/register/entries` |  |
 | `DELETE /api/v1/register/entries/{entry_id}` |  |
 | `PATCH /api/v1/register/entries/{entry_id}` |  |
