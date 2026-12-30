@@ -598,6 +598,8 @@ def _one_review(a: dict[str, str], b: dict[str, str]) -> bool:
 
 def _note_of(source: dict[str, Any]) -> str | None:
     """The note it was found in, by title, to open it."""
+    if source.get("type") == "decision_log":
+        return "Decision Log"
     if source.get("type") in TALK or not source.get("ref"):
         return None
     return re.sub(r"\.md$", "", str(source["ref"]).split("/")[-1])[:200] or None
@@ -612,7 +614,7 @@ def _take_in(doc: dict[str, Any], waiting: list[Any], now: datetime) -> bool:
         kind, main = d.get("kind"), DRAFTED.get(d.get("kind"))
         if not main or not re.fullmatch(r"[\w-]{1,80}", str(d.get("id"))) or d["id"] in answered:
             continue
-        said, asked, source = d.get("fields") or {}, d.get("missing") or [], d.get("source") or {}
+        said, asked, source = d.get("fields") or {}, [*(d.get("missing") or []), "project"], d.get("source") or {}   # Brad wants a project with every one
         fields = {f["key"]: str(said[THEIRS.get(f["key"], f["key"])])[:LONG] for f in known[kind]["fields"] if said.get(THEIRS.get(f["key"], f["key"]))}
         if not fields.get(main):
             continue

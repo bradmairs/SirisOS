@@ -260,7 +260,7 @@ def test_new_learnings_are_notes_and_the_rest_are_entries(client, ai):
 
 
 def draft(id_: str, kind: str = "decision", source: dict | None = None, **fields) -> dict:
-    return {"id": id_, "kind": kind, "status": "waiting", "fields": fields, "missing": ["date", "project", "something new"], "optional": [], "quote": "We're going with it.",
+    return {"id": id_, "kind": kind, "status": "waiting", "fields": fields, "missing": ["date", "something new"], "optional": [], "quote": "We're going with it.",
             "source": source or {"type": "chat", "label": "A chat with SirisAI", "date": "2026-12-30", "ref": "chat-1"}}
 
 
@@ -280,6 +280,7 @@ def test_what_sirisai_finds_goes_in_at_once_and_asks_for_the_rest(client, ai):
     assert one["fields"] == {"description": "Move the valve", "project": "Example Creek"} and one["missing"] == ["date"]
     assert one["note"] == "Example Creek" and one["where"] == "Your note Example Creek" and got["review"]["note"] is None
     e = by(client, "Move the valve")
+    assert got["advice"]["missing"] == ["date", "project"] and service._note_of({"type": "decision_log", "ref": ""}) == "Decision Log"
     assert (e["id"], e["from"], e["waiting"], e["note"]) == (one["id"], "Siris", True, "Example Creek") and by(client, "Levels")["from"] == "SirisAI"
     ai["drafts"][0]["fields"].update(date="2026-05-02", project="Something else")        # it's found the day since; what's here stays
     assert next(d for d in asked(client) if d["kind"] == "decision")["fields"] == {"description": "Move the valve", "project": "Example Creek", "date": "2026-05-02"}
