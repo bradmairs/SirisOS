@@ -15,6 +15,7 @@ import { Menu, Mic, PenLine, Search } from "lucide-react";
 import { onUnauthorised, session } from "./api/client";
 import { inNativeApp, nativeSession } from "./api/nativeApp";
 import { Dock } from "./components/Dock";
+import { NativeTop } from "./components/NativeTop";
 import { LogoMark } from "./components/Logo";
 import { useMorningBrief } from "./components/MorningBrief";
 import { useEdgeSwipe } from "./components/EdgeSwipe";
@@ -207,6 +208,7 @@ function Shell({ user, onSignOut }: { user: string; onSignOut: () => void }) {
   }, []);
   const closeCapture = useCallback(() => setCapturing(false), []);
   const [talking, setTalking] = useState(false);
+  const topbar = useRef<HTMLElement>(null);
   const openTalk = useCallback(() => {
     setMenuOpen(false);
     setTalking(true);
@@ -222,8 +224,8 @@ function Shell({ user, onSignOut }: { user: string; onSignOut: () => void }) {
   return (
     <div className="frame">
       <Sidebar apps={apps} user={user} open={menuOpen} onClose={closeMenu} onSignOut={onSignOut} onSearch={openSearch} onCapture={openCapture} />
-      <header className="topbar">
-        <button type="button" className="icon-link topbar__menu" onClick={() => setMenuOpen(true)} aria-label="Open menu">
+      <header className="topbar" ref={topbar}>
+        <button type="button" data-top="menu" className="icon-link topbar__menu" onClick={() => setMenuOpen(true)} aria-label="Open menu">
           <Menu size={20} aria-hidden="true" />
         </button>
         <Link to="/" className="topbar__home" aria-label="SirisOS home">
@@ -232,13 +234,13 @@ function Shell({ user, onSignOut }: { user: string; onSignOut: () => void }) {
         </Link>
         <AskAbout variant="topbar" />
         <SecretPrompt />
-        <button type="button" data-tool="talk" className="icon-link topbar__talk" onClick={openTalk} aria-label="Talk to SirisOS">
+        <button type="button" data-tool="talk" data-top="talk" className="icon-link topbar__talk" onClick={openTalk} aria-label="Talk to SirisOS">
           <Mic size={19} aria-hidden="true" />
         </button>
-        <button type="button" data-tool="capture" className="icon-link topbar__capture" onClick={openCapture} aria-label="Quick capture">
+        <button type="button" data-tool="capture" data-top="capture" className="icon-link topbar__capture" onClick={openCapture} aria-label="Quick capture">
           <PenLine size={19} aria-hidden="true" />
         </button>
-        <button type="button" data-tool="search" className="icon-link topbar__search" onClick={openSearch} aria-label="Search everything">
+        <button type="button" data-tool="search" data-top="search" className="icon-link topbar__search" onClick={openSearch} aria-label="Search everything">
           <Search size={20} aria-hidden="true" />
         </button>
       </header>
@@ -315,6 +317,7 @@ function Shell({ user, onSignOut }: { user: string; onSignOut: () => void }) {
         </PullToRefresh>
       </main>
       <Dock hidden={inWorkout} />
+      <NativeTop bar={topbar} />
       {!inWorkout && <Shortcuts />}
       {talking && (
         <Suspense fallback={null}>

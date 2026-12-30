@@ -79,6 +79,34 @@ export function onNativeTab(handler: (to: string) => void): () => void {
   return () => { if (w.sirisosTab === listener) delete w.sirisosTab; };
 }
 
+/** NEXT_VERSION: the iPhone app draws the top bar's buttons itself, in Apple's Liquid Glass (app 0.30.0, on iOS 26). It says so
+ *  with `window.sirisosApp.top = true` before the page runs. Anywhere else the page keeps its own. */
+export function nativeTopBar(): boolean {
+  const w = window as unknown as { sirisosApp?: { top?: unknown } };
+  return inNativeApp() && w.sirisosApp?.top === true;
+}
+
+/** One of the top bar's buttons: what it's called, an SF Symbol, and whether it's on the left. */
+export type NativeButton = { id: string; label: string; symbol: string; leading?: boolean };
+
+/** The buttons, how far down the screen their middle is, how far in from the sides, and whether they're out of the way. */
+export function sendTop(buttons: NativeButton[], middle: number, side: number, hidden: boolean): void {
+  try {
+    const sent = bridge()?.postMessage({ type: "top", buttons, middle, side, hidden });
+    if (sent && typeof (sent as Promise<unknown>).catch === "function") (sent as Promise<unknown>).catch(() => undefined);
+  } catch {
+    /* the app went away */
+  }
+}
+
+/** The app calls `window.sirisosTop("search")` when one is tapped. */
+export function onNativeTop(handler: (id: string) => void): () => void {
+  const w = window as unknown as { sirisosTop?: (id: unknown) => void };
+  const listener = (id: unknown) => { if (typeof id === "string") handler(id); };
+  w.sirisosTop = listener;
+  return () => { if (w.sirisosTop === listener) delete w.sirisosTop; };
+}
+
 /** 12.91.0: tasks changed here, so the app takes it to Apple Reminders now (app 0.28; an older one ignores it). A few
  *  changes together go as one. */
 let telling: number | undefined;

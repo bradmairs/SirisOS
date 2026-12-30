@@ -137,6 +137,12 @@ body.no-scroll { overflow: hidden; }
   content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 18px;
   background: linear-gradient(var(--bg), transparent); pointer-events: none;
 }
+/* NEXT_VERSION: in the iPhone app, Apple's glass buttons stand where these do. Theirs stay for their place, unseen, and the
+   page passes under the bar, so the glass has something to bend. Solid behind the status bar, as before. */
+.native-top .topbar [data-top] { visibility: hidden; }
+@media (max-width: 359px) { .native-top .topbar__word { display: none; } }
+.native-top .topbar { background: linear-gradient(var(--bg) calc(var(--safe-top) + 6px), color-mix(in srgb, var(--bg) 62%, transparent)); }
+.native-top .topbar::after { background: linear-gradient(color-mix(in srgb, var(--bg) 62%, transparent), transparent); }
 .topbar__home { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; border-radius: 12px; }
 .topbar__home:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .topbar__menu { width: 38px; height: 38px; color: var(--ink-2); }
