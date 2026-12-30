@@ -52,6 +52,8 @@ export const brain = {
   /** 11.4: the most recently updated notes (for Get ready for offline). */
   recent: (limit = 30) => api<{ title: string }[]>(`/api/v1/brain/recent?limit=${limit}`),
   map: () => request("/api/v1/brain/map.html").then((r) => r.text()),
+  /** A picture in a note, by the name or path the note gives it (SirisAI 4.140.0). */
+  picture: async (name: string) => URL.createObjectURL(await (await request(`/api/v1/brain/picture?name=${encodeURIComponent(name)}`)).blob()),
   today: () => api<{ date: string; items: { title: string; action: string }[] }>("/api/v1/brain/today"),
   inboxCount: () => api<{ count: number }>("/api/v1/brain/inbox/count"),
   insights: (days = 30) => api<BrainInsights>(`/api/v1/brain/insights?days=${days}`),

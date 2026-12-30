@@ -878,6 +878,12 @@ h3.note__heading { font-size: 17px; }
 .note__quote { padding-left: 10px; border-left: 2px solid var(--accent); color: var(--ink-2, var(--ink)); }
 .note__code { margin: 0; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 6%, transparent); overflow-x: auto; font-size: 13px; }
 .note code { font-size: 0.9em; padding: 1px 4px; border-radius: 5px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.note__pictures { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.note__picture { display: inline-block; vertical-align: top; padding: 0; border: 0; background: none; cursor: zoom-in; width: min(var(--w, 100%), 100%); max-width: 100%; border-radius: 12px; }
+.note__pictures .note__picture:not(:only-child) { flex: 0 1 var(--w, 260px); width: auto; min-width: calc(50% - 4px); max-width: min(var(--w, 260px), calc(50% - 4px)); }
+.note__picture img, .note__picture .skeleton { display: block; width: 100%; border-radius: 12px; }
+.note__picture img { height: auto; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+.picture-view { display: block; max-width: 100%; max-height: calc(100dvh - 190px); margin: 0 auto; border-radius: 12px; object-fit: contain; }
 .note__link { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; text-align: inherit; display: inline; text-decoration: underline; text-underline-offset: 2px; }
 .note__table-wrap { overflow-x: auto; }
 .note__table { border-collapse: collapse; font-size: 14px; }
@@ -2092,6 +2098,7 @@ textarea.field.cron-mono { height: auto; padding: 10px 12px; resize: vertical; l
 
 /* 12.80.0: screenshots in What's new. */
 .news-picture { margin: 10px 0 0; max-width: 420px; }
+.news-picture button { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; color: inherit; }
 .news-picture img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
 .news-picture figcaption { margin-top: 4px; font-size: 12px; opacity: .7; }
 

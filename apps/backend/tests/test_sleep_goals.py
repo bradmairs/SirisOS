@@ -80,13 +80,14 @@ def overview(year=2027, today=date(2027, 1, 5)):
 def test_the_2027_sleep_goals_are_added_once_and_averaged(setup, monkeypatch):
     monkeypatch.setenv("SIRISOS_BUILT_IN_GOALS", "1")
     body = overview()
-    sleep, rested, _ = body["goals"]  # the third is the toothbrush goal (test_toothbrush_goal.py)
+    sleep, rested, _, _ = body["goals"]  # then the toothbrush goal (test_toothbrush_goal.py) and the mood one (test_mood_goal.py)
     assert sleep["title"] == "Sleep 8 hours a night on average" and sleep["category"] == "health" and sleep["unit"] == "h"
     assert (sleep["value"], sleep["percent"], sleep["state"]) == (7.83, 98, "behind")  # under 8 hours: behind, however early
-    assert (rested["value"], rested["percent"], rested["state"]) == (70.0, 88, "behind")
+    assert (rested["value"], rested["percent"], rested["state"]) == (70.0, 100, "on_track")  # his goal is 70% now, 80% before
     # Deleted once, it stays deleted.
     service.delete(2027, rested["id"])
-    assert [g["title"] for g in overview()["goals"]] == ["Sleep 8 hours a night on average", "Use my electric toothbrush at least 80% of nights"]
+    assert [g["title"] for g in overview()["goals"]] == ["Sleep 8 hours a night on average", "Use my electric toothbrush at least 80% of nights",
+                                                       "Average mood of Slightly Pleasant"]
 
 
 def test_an_average_at_target_is_on_track_until_the_year_is_over(setup):

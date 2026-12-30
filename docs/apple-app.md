@@ -171,6 +171,9 @@ A change that's server-only (jobs, integrations, the engineering tools) doesn't 
 - [ ] (12.104.0) Home's new look: the core (readiness, battery and strain round a glass centre) with weather, tasks, sleep and
   power beside it. The app's Home is SirisOS's page, so it has it already; a native widget or Watch face could match it. `/api/v1/health/today`
   has last night's `sleep` (`date`, `hours`; null when none was recorded).
+- [x] (NEXT_VERSION) Pictures in Siris notes show, from `GET /api/v1/brain/picture?name=`, and open larger. In the web view, so nothing to build.
+- [ ] (NEXT_VERSION) A mood goal (`kind` `mood_avg`) on Your year. In the Goals widget's feed it comes as a percentage of the way there (`value` of 100 %), so
+  the widget works as it is. `GET /api/v1/health/rested/year` is the year's running average of How rested: `year`, `average_pct`, `mornings`, `goal_pct`.
 - [ ] (12.107.0) The work register, a new tab in Work (`/register`): `GET /api/v1/register` has the entries and their fields, `POST
       /api/v1/register/entries` adds one, and `GET /api/v1/register/drafts` is the entries SirisAI found that need more from Brad
       (12.108.0: `id` is the entry's; `PATCH /api/v1/register/entries/{id}` with `fields` and `done` finishes one, `DELETE` turns it down; show it only when `ask` is true). The page works in the app as it is; a native card for the drafts could come later.

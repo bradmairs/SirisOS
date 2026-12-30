@@ -108,6 +108,8 @@ export interface TaggedEvening {
   sleep_h: number | null; readiness: number | null; rested: number | null; without_sleep?: boolean;
 }
 export interface TagHistory { guest_mode?: boolean; first?: string | null; evenings?: TaggedEvening[] | null }
+export interface RestedYear { year: number; available: boolean; average_pct: number | null; mornings: number; goal_pct: number }
+
 /** 12.62 (SirisAI 4.63): what SirisAI learns from How rested you feel. Matches are correlations, -1 to 1. */
 export interface RestedLearning {
   mornings: number; readiness_match: number | null; sleep_match: number | null; rested_sleep_h: number | null; tired_sleep_h: number | null;
@@ -236,6 +238,8 @@ export const health = {
   setTags: (tags: Record<string, boolean | null>, date?: string) => api<SleepTags>("/api/v1/health/tags", { ...json({ tags, ...(date ? { date } : {}) }), method: "PUT" }),
   /** 12.51: whether this morning's "how rested?" is answered: a quick read, so Home's question doesn't wait on the overview. */
   restedToday: () => api<RestedToday>("/api/v1/health/rested"),
+  /** NEXT_VERSION: How rested you feel, averaged from 1 January: the figure the year's goal goes by. */
+  restedYear: () => api<RestedYear>("/api/v1/health/rested/year"),
   /** 12.44: this morning's "how rested do you feel?" (1-5). */
   rested: (rating: number) => api<{ date: string; rating: number; pct: number }>("/api/v1/health/rested", json({ rating })),
   backfill: (file: File) => upload<{ source: string; days: number; readings: number; workouts: number; from: string | null }>("/api/v1/health/apple-export", file),

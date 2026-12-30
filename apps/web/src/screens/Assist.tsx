@@ -5,6 +5,7 @@ import { Compass, Lightbulb, ListChecks, Target } from "lucide-react";
 import { Glass } from "../components/Glass";
 import { useResource } from "../api/resource";
 import { away, patterns, plan, steer, type Away, type DayPlan, type Pattern, type Patterns, type SteerGoal } from "../api/assist";
+import { moodFigure } from "../api/goals";
 import { inPrepFrame } from "../api/prepare";
 
 /** 11.3: the day's plan, while you were away, patterns across sections, and goals off pace. */
@@ -139,6 +140,8 @@ export function GoalsPaceCard({ all = false }: { all?: boolean }) {
             <span className="item__text"><span className="item__title">{g.title}</span>
               <span className="item__subtitle" style={{ whiteSpace: "normal" }}>
                 {g.projected != null && g.target ? `On pace for ${fmt(g.projected)} of ${fmt(g.target)}${g.unit ? ` ${g.unit}` : ""}` : ""}
+                {g.projected == null && !g.step && g.value != null && g.target
+                  ? `Averaging ${moodFigure({ ...g, value: g.value }) ?? `${fmt(g.value)}${g.unit === "%" ? "%" : ` ${g.unit}`}, goal ${fmt(g.target)}${g.unit === "%" ? "%" : ` ${g.unit}`}`}` : ""}
                 {g.step ? `${g.projected != null ? ". " : ""}${g.step.text}` : ""}
               </span></span>
           </li>

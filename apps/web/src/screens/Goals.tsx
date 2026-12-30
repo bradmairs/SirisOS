@@ -5,7 +5,7 @@ import { undoable } from "../components/Undo";
 import { Check, ChevronLeft, ChevronRight, Minus, Pencil, Plus, Sparkles, Target, Trash2 } from "lucide-react";
 import { refreshResource, useResource } from "../api/resource";
 import { gym } from "../api/gym";
-import { CATEGORY_LABEL, FIXED_KINDS, goals, KIND_LABEL, type CategorySummary, type GoalCategory, type GoalKind, type GoalSuggestion, type Measure,
+import { CATEGORY_LABEL, FIXED_KINDS, goals, isAverage, KIND_LABEL, moodFigure, MOODS, type CategorySummary, type GoalCategory, type GoalKind, type GoalSuggestion, type Measure,
   type MeasureSpec, type NewGoalInput, type YearGoal } from "../api/goals";
 import { Glass } from "../components/Glass";
 import { GoalPace, GoalRings, useGoalsView, ViewSwitch } from "./GoalsViews";
@@ -175,16 +175,17 @@ function GoalRow({ goal: g, busy, through, today, onChange, onRemove, onLog }: {
   const [gone, setGone] = useState(false);  // 11.15: removed, waiting on Undo
   const [editing, setEditing] = useState(false);  // 12.52
   const state = STATE[g.state];
-  const amount = g.kind === "done" ? null : `${g.value == null ? "–" : num(g.value)} of ${num(g.target ?? 0)}${g.unit ? ` ${g.unit}` : ""}`;
+  const amount = g.kind === "done" ? null : moodFigure(g) ?? `${g.value == null ? "–" : num(g.value)} of ${num(g.target ?? 0)}${g.unit ? ` ${g.unit}` : ""}`;
   // 12.48: an average a week or month says what it's an average of: "23 days so far".
   // 12.79.0: a share says what it's a share of: "9 of 11 nights".
   const each = g.each ?? "day";
-  const sofar = g.kind === "measure" && g.per === "share" ? (g.total != null && g.days_gone ? `${num(g.total)} of ${g.days_gone} ${each}${g.days_gone === 1 ? "" : "s"}` : null)
+  const of = g.kind === "mood_avg" ? "day" : g.kind === "rested_avg" ? "morning" : "night";
+  const sofar = g.days_logged ? `${g.days_logged} ${of}${g.days_logged === 1 ? "" : "s"}` : g.kind === "measure" && g.per === "share" ? (g.total != null && g.days_gone ? `${num(g.total)} of ${g.days_gone} ${each}${g.days_gone === 1 ? "" : "s"}` : null)
     : g.kind === "measure" && g.per !== "year" && g.total != null ? `${num(g.total)} ${g.entry === "day" ? (g.total === 1 ? "day" : "days") : "so far"}${g.entry === "day" ? " so far" : ""}` : null;
   const logged = g.today_logged ?? 0;
   // 12.53: next year's goals record nothing until 1 January: no ticks, counts or bar, just the target.
   const waiting = Boolean(g.starts);
-  const target = g.kind === "done" || g.target == null ? null : `target ${num(g.target)}${g.unit ? ` ${g.unit}` : ""}`;
+  const target = g.kind === "done" || g.target == null ? null : g.target_word ? `target ${g.target_word}` : `target ${num(g.target)}${g.unit ? ` ${g.unit}` : ""}`;
   if (gone) return null;
   return (
     <li className="item goal">
@@ -212,7 +213,7 @@ function GoalRow({ goal: g, busy, through, today, onChange, onRemove, onLog }: {
         {!waiting && g.kind !== "done" && g.percent != null && (
           <div className="goal__bar" role="img" aria-label={`${g.percent}% there`}>
             <span className={`goal__fill goal__fill--${g.state}`} style={{ width: `${g.percent}%` }} />
-            {through < 100 && <span className="goal__mark" style={{ left: `${through}%` }} title="Where you'd be at an even pace" />}
+            {through < 100 && !isAverage(g) && <span className="goal__mark" style={{ left: `${through}%` }} title="Where you'd be at an even pace" />}
           </div>
         )}
       </span>
@@ -276,7 +277,8 @@ function EditGoal({ goal: g, busy, onSave, onCancel }: { goal: YearGoal; busy: b
         : <p className="muted" style={{ margin: 0, fontSize: 13 }}>{g.from_app === "setstra" ? "Set in My SETSTRA: change its weight or day there." : "From the gym page's lift goals: a new target changes it there too."}</p>}
       {(canTarget || (own && g.kind === "count")) && (
         <div className="row" style={{ gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-          {canTarget && <input className="field" style={{ flex: "1 1 100px", minWidth: 0 }} type="number" inputMode="decimal" min="0" step="any" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="Target" aria-label="Target" />}
+          {canTarget && g.kind === "mood_avg" ? <MoodTarget value={target} onChange={setTarget} />
+            : canTarget && <input className="field" style={{ flex: "1 1 100px", minWidth: 0 }} type="number" inputMode="decimal" min="0" step="any" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="Target" aria-label="Target" />}
           {own && g.kind === "count" ? <input className="field" style={{ flex: "1 1 100px", minWidth: 0 }} value={unit} maxLength={20} onChange={(e) => setUnit(e.target.value)} placeholder="Unit, e.g. books" aria-label="Unit" />
             : g.unit ? <span className="muted" style={{ fontSize: 14 }}>{g.unit}</span> : null}
         </div>
@@ -290,6 +292,16 @@ function EditGoal({ goal: g, busy, onSave, onCancel }: { goal: YearGoal; busy: b
         <button type="button" className="button button--small" onClick={onCancel}>Cancel</button>
       </div>
     </form>
+  );
+}
+
+/** A mood goal's target, picked in Apple's words. */
+function MoodTarget({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <select className="field" value={MOODS.some((m) => String(m.at) === value) ? value : ""} onChange={(e) => onChange(e.target.value)} aria-label="Target">
+      <option value="" disabled>Which mood, on average?</option>
+      {MOODS.map((m) => <option key={m.at} value={String(m.at)}>{m.label}{m.label === "Very pleasant" ? "" : " or better"}</option>)}
+    </select>
   );
 }
 
@@ -366,7 +378,7 @@ function NewGoal({ year, busy, measures, onAdd, onCancel }: { year: number; busy
       {suggestion && described && (
         <p className="goals__suggestion" role="status">
           {suggestion.by === "sirisai" ? <SirisStar size={13} aria-hidden="true" /> : <Sparkles size={13} aria-hidden="true" />} {suggestion.by === "sirisai" ? "SirisAI suggests" : "Suggested"}: {described}
-          {suggestion.target != null && <> · {num(suggestion.target)}{suggestion.unit ? ` ${suggestion.unit}` : ""}</>}
+          {suggestion.target != null && <> · {MOODS.find((x) => suggestion.kind === "mood_avg" && x.at === suggestion.target)?.label ?? num(suggestion.target)}{suggestion.unit ? ` ${suggestion.unit}` : ""}</>}
           {" · "}{CATEGORY_LABEL[suggestion.category]}
           {suggestion.new_measure && <span className="muted"> (a new way to track, added to the list)</span>}
           {suggestion.why && <span className="muted"> {suggestion.why}</span>}
@@ -384,7 +396,8 @@ function NewGoal({ year, busy, measures, onAdd, onCancel }: { year: number; busy
       </select>
       {needsTarget && (
         <div className="row" style={{ gap: 6, alignItems: "center" }}>
-          <input className="field" type="number" inputMode="decimal" min="0" step="any" value={target} onChange={(e) => { chosen.current = true; setTarget(e.target.value); }} placeholder="Target" aria-label="Target" />
+          {kind === "mood_avg" ? <MoodTarget value={target} onChange={(v) => { chosen.current = true; setTarget(v); }} />
+            : <input className="field" type="number" inputMode="decimal" min="0" step="any" value={target} onChange={(e) => { chosen.current = true; setTarget(e.target.value); }} placeholder="Target" aria-label="Target" />}
           {kind === "count" && <input className="field" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="Unit, e.g. books" aria-label="Unit" />}
           {measureUnit && <span className="muted" style={{ fontSize: 14, whiteSpace: "nowrap" }}>{measureUnit}</span>}
         </div>

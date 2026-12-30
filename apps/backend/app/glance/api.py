@@ -202,9 +202,11 @@ async def _goals(hub: Hub) -> list[dict[str, Any]] | None:
     rank = {"behind": 0, "on_track": 1, "open": 2}
     shown = [g for g in o.get("goals") or [] if g.get("target") and not g.get("done") and g.get("state") in rank]
     shown.sort(key=lambda g: (rank[g["state"]], g.get("percent") or 0))
+    # The widget shows "value of target unit" and has no words for a mood, so a mood goal goes as how close it is.
+    shown = [{**g, "value": g.get("percent"), "target": 100, "unit": "%"} if g.get("kind") == "mood_avg" else g for g in shown[:4]]
     return [{"id": g["id"], "title": g["title"], "value": g.get("value"), "target": g.get("target"), "unit": g.get("unit") or "",
              "percent": g.get("percent") or 0, "state": g["state"], "per": g.get("per"),
-             "today_logged": g.get("today_logged")} for g in shown[:4]]
+             "today_logged": g.get("today_logged")} for g in shown]
 
 
 async def _feed(hub: Hub, energy: bool = False) -> dict[str, Any]:

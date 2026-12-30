@@ -1,7 +1,7 @@
 import { useDoneRing } from "../components/DoneRing";
 import { useState } from "react";
 import { BarChart3, CircleDot, List } from "lucide-react";
-import type { CategorySummary, YearGoal } from "../api/goals";
+import { isAverage, moodFigure, type CategorySummary, type YearGoal } from "../api/goals";
 
 /** 12.50: the year's goals can be shown as a list (to change them), rings or a pace chart. Kept per browser. */
 export type GoalsView = "list" | "rings" | "pace";
@@ -36,9 +36,11 @@ const pct = (g: YearGoal) => Math.max(0, Math.min(100, g.percent ?? (g.done ? 10
 const num = (v: number) => (Number.isInteger(v) ? v.toLocaleString() : v.toLocaleString(undefined, { maximumFractionDigits: 1 }));
 
 /** "4.6 of 5 days a week", "Done", "Not yet". */
-export function figure(g: Pick<YearGoal, "kind" | "target" | "unit" | "value" | "state" | "done" | "starts">): string {
+export function figure(g: Pick<YearGoal, "kind" | "target" | "unit" | "value" | "state" | "done" | "starts" | "value_word" | "target_word">): string {
   if (g.starts) return `Starts ${new Date(`${g.starts}T12:00:00`).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}`;  // 12.53
   if (g.target == null || g.kind === "done") return g.done || g.state === "done" ? "Done" : "Not yet";
+  const mood = moodFigure(g);
+  if (mood) return mood;
   return `${num(g.value ?? 0)} of ${num(g.target)}${g.unit ? ` ${g.unit}` : ""}`;
 }
 
@@ -123,8 +125,7 @@ export function GoalRings({ groups, through }: { groups: { summary: CategorySumm
 
 /** What a goal is measured against: how much of the year has gone, or all of it for an average (an average is on
  *  track when it's at its target, however early in the year). */
-const aimOf = (g: YearGoal, through: number) =>
-  g.per === "week" || g.per === "month" || g.per === "share" || g.kind === "sleep_avg_h" || g.kind === "rested_avg" ? 100 : through;
+const aimOf = (g: YearGoal, through: number) => (isAverage(g) ? 100 : through);
 
 /** Pace: each goal as a bar against a line for how much of the year has gone, so ahead and behind show at a glance. */
 export function GoalPace({ list, through }: { list: YearGoal[]; through: number }) {
