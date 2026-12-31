@@ -23,7 +23,7 @@ PROMPT = (
     '{"date": "YYYY-MM-DD (the date on the receipt) or null", "vendor": "who it is from, e.g. \'Ampol Shepparton\'", '
     '"description": "a few words on what it was, e.g. \'Unleaded 52.3 L\' or \'60,000 km service\'", '
     '"total": the total paid including GST as a number, or null, '
-    '"kind": "one of fuel, service, parts, registration, insurance, roadside, loan, parking (tolls too), other", '
+    '"kind": "one of fuel, service, parts, registration, insurance, roadside, loan, other", '
     '"litres": number or null, "odometer": number or null}. '
     "Dates are Australian, day first (03/09/2026 is 3 September). Use the amount actually paid (the total), not a "
     "subtotal or the GST. Don't invent anything: null when it isn't there."
@@ -104,7 +104,6 @@ def kind_of(sender: str, title: str, text: str) -> str:
     low = (text or "").lower()
     for pattern, kind in [
         (r"unleaded|diesel|premium 9[58]|e10|\bulp\b|litres|\bpump\b", "fuel"),
-        (r"\bcar ?park\b|\bparking (fee|ticket|receipt|session|time|charge)|\bcasual parking\b|\btoll (trip|road|charge)", car.PARKING),
         (r"\bservice\b|labour|log ?book|mechanic|wheel alignment|inspection", "service"),
         (r"\btyres?\b|battery|wiper|brake pads?|filter|globe|parts?\b", "parts"),
         (r"registration|vicroads|\btac\b", "registration"),

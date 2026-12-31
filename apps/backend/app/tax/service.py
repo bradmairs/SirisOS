@@ -344,8 +344,6 @@ def _car_side(r: dict[str, Any], day: str) -> dict[str, Any]:
     from app.tax import twice
 
     kind = car_logbook.kind_of_receipt(r)
-    if kind == car_logbook.PARKING:   # in the car log by itself, and still a claim when it was for work
-        return {}
     like = twice.like(amount_of(r), day, r.get("sender") or "", r.get("title") or "", kind)
     return {**({"car_kind": kind} if kind else {}), **({"like": like} if like else {})}
 

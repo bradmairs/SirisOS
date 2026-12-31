@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import os
 from contextlib import asynccontextmanager
 
@@ -193,6 +194,12 @@ async def lifespan(application):
     """Starts the phone-notification loop (push/notifier.py) and the nightly
     backup (backup/service.py) beside the default lifespan, and stops them on shutdown."""
     async with _default_lifespan(application) as state:
+        from app.photo_receipts import service as photo_receipts
+
+        try:  # NEXT_VERSION: before anything reads the car log
+            await asyncio.to_thread(photo_receipts.undo_parking)
+        except Exception as exc:  # noqa: BLE001
+            logging.getLogger(__name__).warning("Couldn't take 12.110.0's parking out of the car log: %s", exc)
         tasks = [asyncio.create_task(push_notifier.loop())] if push_notifier.enabled() else []
         if status_history_enabled():
             tasks.append(asyncio.create_task(status_history.sampler(get_hub)))
@@ -234,8 +241,6 @@ async def lifespan(application):
 
         if trail_places.enabled():
             tasks.append(asyncio.create_task(trail_places.loop()))  # 12.1: walks named from where they went
-        from app.photo_receipts import service as photo_receipts
-
         if photo_receipts.enabled():
             tasks.append(asyncio.create_task(photo_receipts.loop()))  # 12.97.0: receipts from Apple Photos
         try:
