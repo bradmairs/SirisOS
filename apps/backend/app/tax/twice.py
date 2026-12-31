@@ -42,10 +42,15 @@ def _entries() -> list[dict[str, Any]]:
 
 
 def _alike(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    for x, y in ((a, b), (b, a)):   # parking in the car log takes nothing off your tax, so claiming it too isn't twice
+        if x.get("where") == "car" and x.get("kind") == car.PARKING and y.get("where") == "claims":
+            return False
     if a.get("doc_id") and a.get("doc_id") == b.get("doc_id"):
         return True   # one receipt, whatever was changed since
     if a["amount"] != b["amount"] or abs((date.fromisoformat(a["date"]) - date.fromisoformat(b["date"])).days) > NEAR_DAYS:
         return False
+    if car.PARKING in (a.get("kind"), b.get("kind")) and a["date"] != b["date"]:
+        return False   # the same car park charges the same each day
     return bool(a.get("kind") and a.get("kind") == b.get("kind")) or bool(_words(a) & _words(b))
 
 

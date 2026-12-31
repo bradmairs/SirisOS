@@ -177,6 +177,8 @@ A change that's server-only (jobs, integrations, the engineering tools) doesn't 
 - [ ] (12.107.0) The work register, a new tab in Work (`/register`): `GET /api/v1/register` has the entries and their fields, `POST
       /api/v1/register/entries` adds one, and `GET /api/v1/register/drafts` is the entries SirisAI found that need more from Brad
       (12.108.0: `id` is the entry's; `PATCH /api/v1/register/entries/{id}` with `fields` and `done` finishes one, `DELETE` turns it down; show it only when `ask` is true). The page works in the app as it is; a native card for the drafts could come later.
+- [ ] (NEXT_VERSION) Parking and tolls are in the car log: a `parking` kind, and `GET /api/v1/tax/car` has `parking` (`count`, `spent`, `to_come`), which isn't in
+  `spent` or the deduction. The page shows it in the app already; a native car screen should show it apart.
 - [ ] (12.106.1) The top bar's buttons in Apple's Liquid Glass: an app that sets `window.sirisosApp.top = true` before the page runs gets
   `{type: "top", buttons: [{id, label, symbol, leading?}], middle, side, hidden}` and calls `window.sirisosTop(id)` on a tap. The page's own buttons stay for
   their place, unseen. Built in app 0.30.0 (tick when it's out).

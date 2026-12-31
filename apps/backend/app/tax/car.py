@@ -40,7 +40,12 @@ KINDS: dict[str, dict[str, str]] = {
     "roadside": {"label": "Roadside assistance", "hint": "RACV (or another club's) roadside membership."},
     "loan": {"label": "Loan interest or lease", "hint": "The interest on a car loan (not the repayments of what you borrowed), or lease payments."},
     "other": {"label": "Other running costs", "hint": "Car washes, cleaning, and anything else the car costs to run."},
+    "parking": {"label": "Parking and tolls", "hint": "Kept here as a cost of the car, with no work share. A work trip's is claimed in full, in Tax claims."},
 }
+
+# Parking and tolls (NEXT_VERSION, Brad's ask) are the car's cost but never part of the logbook's deduction: the ATO has a work
+# trip's claimed in full, on its own, and private ones not at all. So they're counted apart, and the same one can be a claim too.
+PARKING = "parking"
 
 # Regular costs (12.34.0): insurance by the month, rego by the quarter or year, roadside, a loan. Each counts on its
 # own dates: up to today for this year's running figure, and every one to 30 June for the year's estimate.
@@ -131,13 +136,15 @@ def remove_regular(regular_id: str) -> None:
     _remove("regular", regular_id)
 
 # Receipts from email that are the car's, by who they're from (sender and title only, so a word in a long email doesn't
-# pull in something else). Parking, tolls and fares are not here: they're claimed in full for a work trip, in Tax claims.
+# pull in something else).
 GUESS: list[tuple[str, str]] = [
+    (r"\bparking\b(?! (sensor|brake|aid|camera|light))|\bcare park\b|\bcar ?park\b|easypark|paystay|cellopark|ubipark|\blinkt\b|citylink|eastlink|\be-?toll\b|\btolls\b"
+     r"|\btoll (road|pass|account|trip|notice|invoice)", PARKING),
     (r"\bampol\b|\bbp\b|\bshell\b|caltex|7.?eleven|united petroleum|liberty (oil|petroleum)|\bpuma energy\b|metro petroleum|coles express"
      r"|reddy express|\beg (fuel|australia)\b|\bmobil\b|costco fuel|\bunleaded\b|\bdiesel\b|\bfuel\b|\bpetrol\b|\bon the run\b|\botr\b", "fuel"),
     (r"supercheap|repco|autobarn|auto ?one|burson|sparesbox|amayama", "parts"),
     (r"tyrepower|beaurepaires|bob jane|jax tyres|tyreright|tyres? plus|kmart tyre|\btyres?\b", "parts"),
-    (r"mechanic|ultra ?tune|midas|mycar|autopro|car service|logbook service|\bservicing\b|motors\b|automotive|auto ?repairs?|smash repairs?", "service"),
+    (r"mechanic|ultra ?tune|midas|mycar|autopro|car service|logbook service|\bservicing\b|motors\b|automotive|auto ?repairs?|smash repairs?|windscreen|auto ?glass|roadworthy|wheel align", "service"),
     (r"vicroads|transport victoria|registration renewal|\brego\b|vehicle registration", "registration"),
     (r"car insurance|motor (vehicle )?insurance|vehicle insurance|comprehensive car|third.party property", "insurance"),
     (r"\bracv\b|roadside|\bnrma\b|\braa\b|\bracq\b", "roadside"),
@@ -512,9 +519,11 @@ def take_from_email(receipts: list[dict[str, Any]]) -> int:
         if rid in unpriced and (found := amount_of(r)):   # 12.102.4: read from the receipt itself since; never one you've looked at
             unpriced[rid].update(amount=found, check=True)
             filled += 1
-        if not rid or rid in have or rid in claimed:
+        if not rid or rid in have:
             continue
         kind = kind_of_receipt(r)
+        if rid in claimed and kind != PARKING:
+            continue
         if rid in book["not_tax"] and not guess_kind(r.get("sender") or "", r.get("title") or ""):
             continue   # put aside before SirisAI could say it was fuel
         day = str(r.get("added_at") or "")[:10]
@@ -545,8 +554,8 @@ def same_as(e: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def doc_ids() -> set[int]:
-    """Receipts from email the car has, so Tax claims doesn't offer them again."""
-    return {e["doc_id"] for e in load()["expenses"] if e.get("doc_id")}
+    """Receipts from email the car has, so Tax claims doesn't offer them again. Parking is still offered: a work trip's is a claim."""
+    return {e["doc_id"] for e in load()["expenses"] if e.get("doc_id") and e["kind"] != PARKING}
 
 
 # A year ---------------------------------------------------------------------------------------------------------------
@@ -588,15 +597,20 @@ def _figures(doc: dict[str, Any], fy: int, held: set[str] | None = None) -> dict
     counted = [{"kind": e["kind"], "amount": e["amount"]} for e in expenses if e.get("amount") and e["id"] not in held]
     # Regular costs: those due so far count now; the rest to 30 June make the year's estimate.
     fy_start, fy_end, today = date(fy - 1, 7, 1), date(fy, 6, 30), _today()
-    regular, to_come = [], 0.0
+    regular, to_come, parking_to_come = [], 0.0, 0.0
     for r in doc["regular"]:
         so_far = occurrences(r, fy_start, min(fy_end, today))
         later = occurrences(r, max(fy_start, today + timedelta(days=1)), fy_end) if today < fy_end else []
         counted += [{"kind": r["kind"], "amount": r["amount"]} for _ in so_far]
-        to_come += r["amount"] * len(later)
+        if r["kind"] == PARKING:
+            parking_to_come += r["amount"] * len(later)
+        else:
+            to_come += r["amount"] * len(later)
         if so_far or later:
             regular.append({**r, "times": len(so_far), "so_far": round(r["amount"] * len(so_far), 2), "to_come": len(later),
                             "year_total": round(r["amount"] * (len(so_far) + len(later)), 2)})
+    parked = [e["amount"] for e in counted if e["kind"] == PARKING]
+    counted = [e for e in counted if e["kind"] != PARKING]   # what the work share is taken of
     spent = round(sum(e["amount"] for e in counted), 2)
     by_kind = []
     for k, v in KINDS.items():
@@ -612,6 +626,7 @@ def _figures(doc: dict[str, Any], fy: int, held: set[str] | None = None) -> dict
         "total_km": total_km, "work_km": work_km, "private_km": round(total_km - work_km, 1), "work_pct": pct,
         "trips": len(trips), "work_days": len(days), "first_trip": days[0] if days else None, "last_trip": days[-1] if days else None,
         "spent": spent, "deduction": round(spent * pct / 100, 2), "by_kind": by_kind, "expenses": expenses,
+        "parking": {"count": len(parked), "spent": round(sum(parked), 2), "to_come": round(parking_to_come, 2)},
         "regular": regular, "regular_to_come": round(to_come, 2), "year_estimate": year_estimate,
         "deduction_by_june": round(year_estimate * pct / 100, 2),
         # 12.34.1: what the deduction is worth at tax time: the tax it saves at your marginal rate.
@@ -645,7 +660,7 @@ def _checks(f: dict[str, Any], fy: int, cents_km: float) -> list[dict[str, str]]
         n = len(f["no_amount"])
         checks.append({"level": "warn", "text": f"{n} receipt{'s' if n != 1 else ''} from email with no amount found: add {'them' if n != 1 else 'it'} "
                                                 "so it counts."})
-    both = sorted({r["kind"] for r in f["regular"]} & {e["kind"] for e in f["expenses"] if e.get("amount")})
+    both = sorted({r["kind"] for r in f["regular"]} & {e["kind"] for e in f["expenses"] if e.get("amount")} - {PARKING})
     if both:
         names = ", ".join(KINDS[k]["label"].lower() for k in both)
         checks.append({"level": "warn", "text": f"Both a regular cost and receipts for {names}: if the receipts are those same payments, "
@@ -680,7 +695,7 @@ def year(fy: int) -> dict[str, Any]:
     history = []
     for y in years:
         g = _figures(doc, y, held) if y != fy else f
-        if g["trips"] or g["spent"] or y == current_fy():
+        if g["trips"] or g["spent"] or g["parking"]["count"] or y == current_fy():
             history.append({k: g[k] for k in ("fy", "label", "total_km", "work_km", "private_km", "work_pct", "trips", "spent", "deduction", "tax_back")})
     return {**f, "checks": _checks(f, fy, cents_km and not tax.load()["years"].get(str(fy), {}).get("car_other")), "twice": [p for p in twins if fy in (fy_of(p["counted"]["date"]), fy_of(p["held"]["date"]))], "years": years, "history": history, "defaults": doc["defaults"],
             "kinds": [{"id": k, **v} for k, v in KINDS.items()], "opening_set": doc["opening"].get(str(fy)),
@@ -693,6 +708,10 @@ def deduction(fy: int, held: set[str] | None = None) -> dict[str, Any]:
     f = _figures(load(), fy, held)
     return {"work_pct": f["work_pct"], "spent": f["spent"], "deduction": f["deduction"], "work_km": f["work_km"], "total_km": f["total_km"],
             "tax_rate": f["tax_rate"], "tax_back": f["tax_back"]}
+
+
+def _share(kind: str, amount: float, work_pct: float) -> str:
+    return "none: see Tax claims" if kind == PARKING else f"{amount * work_pct / 100:.2f}"
 
 
 def csv_rows(fy: int) -> list[list[Any]]:
@@ -708,12 +727,14 @@ def csv_rows(fy: int) -> list[list[Any]]:
     for e in sorted(y["expenses"], key=lambda e: e["date"]):
         amt = e.get("amount") or 0
         rows.append([e["date"], e.get("vendor", ""), e.get("description", ""), KINDS[e["kind"]]["label"], f"{amt:.2f}",
-                     "not counted: looks like another entry" if e["id"] in held else f"{amt * y['work_pct'] / 100:.2f}", "yes" if e.get("has_receipt") else "no"])
+                     "not counted: looks like another entry" if e["id"] in held else _share(e["kind"], amt, y["work_pct"]), "yes" if e.get("has_receipt") else "no"])
     if y["regular"]:
         rows += [[], ["Regular costs"], ["Name", "Kind", "Each time", "How often", "Times so far", "So far", "Work share"]]
         for r in y["regular"]:
             rows.append([r["name"], KINDS[r["kind"]]["label"], f"{r['amount']:.2f}", EVERY[r["every"]], r["times"], f"{r['so_far']:.2f}",
-                         f"{r['so_far'] * y['work_pct'] / 100:.2f}"])
+                         _share(r["kind"], r["so_far"], y["work_pct"])])
+    if y["parking"]["count"]:
+        rows += [[], ["Parking and tolls", f"{y['parking']['spent']:.2f}", "Not in the total or the deduction: a work trip's is claimed in Tax claims"]]
     rows += [[], ["Total spent", f"{y['spent']:.2f}", "Deduction", f"{y['deduction']:.2f}"],
              ["Marginal rate %", f"{y['tax_rate']:g}", "Likely tax back", f"{y['tax_back']:.2f}"]]
     return rows

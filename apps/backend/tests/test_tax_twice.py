@@ -280,3 +280,35 @@ def test_km_on_a_receipt_whose_price_wasnt_read(client, emails):
     assert car.load()["expenses"][0]["check"] is True                 # the km doesn't say it's right
     put(client, row["id"], amount=56.2)
     assert not car.load()["expenses"][0].get("check")
+
+
+def test_parking_from_email_is_in_the_log_and_still_offered_to_claims(client, emails):
+    emails.append(receipt(60, "Linkt", "Toll account", "$12.00"))
+    assert [e["kind"] for e in log(client)["expenses"]] == ["parking"]
+    page = client.get("/api/v1/tax", params={"fy": 2027}).json()
+    (r,) = page["to_sort"]
+    assert r["doc_id"] == 60 and r["category"] == "travel" and "car_kind" not in r and "like" not in r
+    assert client.post("/api/v1/tax/claims", json={"date": r["date"], "vendor": "Linkt", "category": "travel", "amount": 12, "doc_id": 60}).status_code == 200
+    page = client.get("/api/v1/tax", params={"fy": 2027}).json()
+    assert page["twice"] == [] and page["total"] == 12 and page["to_sort"] == []
+
+
+def test_two_the_same_on_one_day_are_asked_about(client):
+    spend(client, kind="parking", vendor="Care Park", amount=9, date="2026-12-09")
+    spend(client, kind="parking", vendor="Care Park", amount=9, date="2026-12-10")
+    assert log(client)["twice"] == []
+    spend(client, kind="parking", vendor="Care Park", amount=9, date="2026-12-10")
+    assert len(log(client)["twice"]) == 1
+
+
+@pytest.mark.parametrize(("shop", "title", "kind"), [("Care Park P/L", "", "parking"), ("Wilson Parking", "", "parking"), ("Linkt", "Tolls", "parking"),
+                                                     ("Supercheap Auto", "Parking sensor kit", "parts"), ("Toll IPEC", "Delivery", None), ("Village Roadshow Theme Parks", "Tickets", None),
+                                                     ("National Windscreens", "", "service")])
+def test_what_counts_as_parking(shop, title, kind):
+    assert car.guess_kind(shop, title) == kind
+
+
+def test_the_export_leaves_parking_out_of_the_work_share(client):
+    spend(client, kind="parking", vendor="Care Park", amount=9, date="2026-12-09")
+    text = client.get("/api/v1/tax/car/export", params={"fy": 2027}).text
+    assert "none: see Tax claims" in text and "Total spent,0.00" in text and "Parking and tolls,9.00" in text
