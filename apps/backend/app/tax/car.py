@@ -43,7 +43,7 @@ KINDS: dict[str, dict[str, str]] = {
     "parking": {"label": "Parking and tolls", "hint": "Kept here as a cost of the car, with no work share. A work trip's is claimed in full, in Tax claims."},
 }
 
-# Parking and tolls (NEXT_VERSION, Brad's ask) are the car's cost but never part of the logbook's deduction: the ATO has a work
+# Parking and tolls (12.110.0, Brad's ask) are the car's cost but never part of the logbook's deduction: the ATO has a work
 # trip's claimed in full, on its own, and private ones not at all. So they're counted apart, and the same one can be a claim too.
 PARKING = "parking"
 

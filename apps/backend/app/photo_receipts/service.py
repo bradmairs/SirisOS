@@ -4,7 +4,7 @@ Each night the iPhone app looks through recent photos for ones that read like a 
 here. SirisAI reads each one and keeps it only if it's plainly a receipt, with the shop, date and total all read from it.
 Then it's filed where it belongs:
 
-- a cost of the car goes in the car logbook, with its litres if it's fuel; parking and tolls too (NEXT_VERSION), which Tax claims
+- a cost of the car goes in the car logbook, with its litres if it's fuel; parking and tolls too (12.110.0), which Tax claims
   still offers as well, for a work trip's;
 - anything else is kept in Receipts, what was bought goes in Things (with its warranty and return window), and Tax claims
   offers it like a receipt from email.
@@ -258,7 +258,7 @@ def file_it(got: dict[str, Any]) -> dict[str, Any]:
 
 
 def refile() -> int:
-    """Receipts filed before parking and tolls were known as the car's (NEXT_VERSION) join the car log, once each. Returns how many.
+    """Receipts filed before parking and tolls were known as the car's (12.110.0) join the car log, once each. Returns how many.
     One you took out of the log isn't put back, and one that's a claim stays a claim."""
     n = 0
     with _lock, json_store.scope():

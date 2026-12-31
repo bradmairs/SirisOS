@@ -44,7 +44,7 @@ export interface CarYear extends CarYearSummary {
   opening_km: number | null; opening_from: "set" | "last year" | "first reading" | null; opening_set: number | null; latest_km: number | null;
   work_days: number; first_trip: string | null; last_trip: string | null;
   by_kind: { kind: CarKind; label: string; count: number; spent: number; deduction: number }[];
-  /** NEXT_VERSION: parking and tolls, kept apart: not in `spent` or the deduction. */
+  /** 12.110.0: parking and tolls, kept apart: not in `spent` or the deduction. */
   parking?: { count: number; spent: number; to_come: number };
   expenses: CarExpense[]; trip_list: CarTrip[]; readings: CarReading[]; no_amount: string[];
   checks: { level: "ok" | "info" | "warn"; text: string }[]; years: number[]; history: CarYearSummary[];
