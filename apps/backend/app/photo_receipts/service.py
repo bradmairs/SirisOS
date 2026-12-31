@@ -278,7 +278,7 @@ _PARKING = re.compile(r"\bpark(ing)?\b|\bcar ?park\b|easypark|paystay|cellopark|
 
 
 def undo_parking() -> int:
-    """12.110.0 put parking and tolls in the car log by itself, and Brad had that taken back (NEXT_VERSION). Its entries come out and
+    """12.110.0 put parking and tolls in the car log by itself, and Brad had that taken back (12.110.1). Its entries come out and
     their photos are filed in Receipts again. One you typed or uploaded stays. Safe to run at every start. Returns how many came out."""
     with _lock, json_store.scope():
         gone = {e["id"] for e in car.auto_parking()}

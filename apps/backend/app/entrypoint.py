@@ -196,7 +196,7 @@ async def lifespan(application):
     async with _default_lifespan(application) as state:
         from app.photo_receipts import service as photo_receipts
 
-        try:  # NEXT_VERSION: before anything reads the car log
+        try:  # 12.110.1: before anything reads the car log
             await asyncio.to_thread(photo_receipts.undo_parking)
         except Exception as exc:  # noqa: BLE001
             logging.getLogger(__name__).warning("Couldn't take 12.110.0's parking out of the car log: %s", exc)
