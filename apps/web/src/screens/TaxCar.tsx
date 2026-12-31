@@ -307,7 +307,7 @@ function Expenses({ y, onChange }: { y: CarYear; onChange: () => void }) {
         )}
       </header>
       <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-        Fuel, servicing, parts, tyres, rego, insurance, parking and toll receipts from email and your photos come in here by themselves. Upload photos or PDFs of others (several at
+        Fuel, servicing, parts, tyres, rego and insurance receipts from email and your photos come in here by themselves. Upload photos or PDFs of others (several at
         once): SirisAI reads each one and fills it in for you to check. Tap one to see its receipt.
       </p>
       {adding && <ExpenseForm y={y} onSaved={() => { setAdding(false); onChange(); }} onCancel={() => setAdding(false)} />}

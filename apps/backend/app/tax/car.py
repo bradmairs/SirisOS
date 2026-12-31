@@ -40,11 +40,12 @@ KINDS: dict[str, dict[str, str]] = {
     "roadside": {"label": "Roadside assistance", "hint": "RACV (or another club's) roadside membership."},
     "loan": {"label": "Loan interest or lease", "hint": "The interest on a car loan (not the repayments of what you borrowed), or lease payments."},
     "other": {"label": "Other running costs", "hint": "Car washes, cleaning, and anything else the car costs to run."},
-    "parking": {"label": "Parking and tolls", "hint": "Kept here as a cost of the car, with no work share. A work trip's is claimed in full, in Tax claims."},
+    "parking": {"label": "Parking and tolls", "hint": "A cost of the car, with no work share. A work trip's is claimed in full, in Tax claims."},
 }
 
-# Parking and tolls (12.110.0, Brad's ask) are the car's cost but never part of the logbook's deduction: the ATO has a work
-# trip's claimed in full, on its own, and private ones not at all. So they're counted apart, and the same one can be a claim too.
+# Parking and tolls went in the car log by themselves in 12.110.0 only: Brad had it taken back, so their receipts stay in Receipts
+# and Tax claims, and the kind is offered only while the log has one put in by hand. Those are never part of the logbook's deduction:
+# the ATO has a work trip's claimed in full, on its own. So they're counted apart, and the same one can be a claim too.
 PARKING = "parking"
 
 # Regular costs (12.34.0): insurance by the month, rego by the quarter or year, roadside, a loan. Each counts on its
@@ -136,10 +137,8 @@ def remove_regular(regular_id: str) -> None:
     _remove("regular", regular_id)
 
 # Receipts from email that are the car's, by who they're from (sender and title only, so a word in a long email doesn't
-# pull in something else).
+# pull in something else). Parking, tolls and fares are not here: they're claimed in full for a work trip, in Tax claims.
 GUESS: list[tuple[str, str]] = [
-    (r"\bparking\b(?! (sensor|brake|aid|camera|light))|\bcare park\b|\bcar ?park\b|easypark|paystay|cellopark|ubipark|\blinkt\b|citylink|eastlink|\be-?toll\b|\btolls\b"
-     r"|\btoll (road|pass|account|trip|notice|invoice)", PARKING),
     (r"\bampol\b|\bbp\b|\bshell\b|caltex|7.?eleven|united petroleum|liberty (oil|petroleum)|\bpuma energy\b|metro petroleum|coles express"
      r"|reddy express|\beg (fuel|australia)\b|\bmobil\b|costco fuel|\bunleaded\b|\bdiesel\b|\bfuel\b|\bpetrol\b|\bon the run\b|\botr\b", "fuel"),
     (r"supercheap|repco|autobarn|auto ?one|burson|sparesbox|amayama", "parts"),
@@ -496,6 +495,29 @@ def remove_expense(expense_id: str, not_car: bool = False) -> None:
     _save(doc)
 
 
+def auto_parking() -> list[dict[str, Any]]:
+    """The parking 12.110.0 put in by itself, until undo_parking has run."""
+    doc = load()
+    return [] if doc.get("parking_undone") else [e for e in doc["expenses"] if e["kind"] == PARKING and e.get("source") in ("auto", "photo")]
+
+
+def undo_parking() -> int:
+    """Take those out, once. They're kept aside in the file, in case you'd added something to one. Returns how many."""
+    doc = load()
+    if doc.get("parking_undone") or not has_parking(doc):
+        return 0
+    out = auto_parking()
+    ids = {e["id"] for e in out}
+    doc["expenses"] = [e for e in doc["expenses"] if e["id"] not in ids]
+    doc["parking_undone"] = out or True   # so one you put under Parking yourself from here on stays
+    _save(doc)
+    return len(out)
+
+
+def has_parking(doc: dict[str, Any]) -> bool:
+    return any(e["kind"] == PARKING for e in [*doc["expenses"], *doc["regular"]])
+
+
 def linked(doc_id: int) -> None:
     """A receipt that's on an entry now, so it isn't one of those put aside."""
     doc = load()
@@ -519,11 +541,9 @@ def take_from_email(receipts: list[dict[str, Any]]) -> int:
         if rid in unpriced and (found := amount_of(r)):   # 12.102.4: read from the receipt itself since; never one you've looked at
             unpriced[rid].update(amount=found, check=True)
             filled += 1
-        if not rid or rid in have:
+        if not rid or rid in have or rid in claimed:
             continue
         kind = kind_of_receipt(r)
-        if rid in claimed and kind != PARKING:
-            continue
         if rid in book["not_tax"] and not guess_kind(r.get("sender") or "", r.get("title") or ""):
             continue   # put aside before SirisAI could say it was fuel
         day = str(r.get("added_at") or "")[:10]
@@ -698,7 +718,7 @@ def year(fy: int) -> dict[str, Any]:
         if g["trips"] or g["spent"] or g["parking"]["count"] or y == current_fy():
             history.append({k: g[k] for k in ("fy", "label", "total_km", "work_km", "private_km", "work_pct", "trips", "spent", "deduction", "tax_back")})
     return {**f, "checks": _checks(f, fy, cents_km and not tax.load()["years"].get(str(fy), {}).get("car_other")), "twice": [p for p in twins if fy in (fy_of(p["counted"]["date"]), fy_of(p["held"]["date"]))], "years": years, "history": history, "defaults": doc["defaults"],
-            "kinds": [{"id": k, **v} for k, v in KINDS.items()], "opening_set": doc["opening"].get(str(fy)),
+            "kinds": [{"id": k, **v} for k, v in KINDS.items() if k != PARKING or has_parking(doc)], "opening_set": doc["opening"].get(str(fy)),
             "every": [{"id": k, "label": v} for k, v in EVERY.items()], "all_regular": doc["regular"],
             "readings": sorted((r for r in doc["readings"] if fy_of(r["date"]) == fy), key=lambda r: r["date"], reverse=True)}
 

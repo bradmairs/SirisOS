@@ -216,68 +216,71 @@ def test_leaving_one_in_photos_and_turning_it_off(ai, monkeypatch, tmp_path) -> 
     assert asyncio.run(service.for_phone(None, False))["on"] is False
 
 
-# -- parking and tolls (the car log since 2026-12-31) --------------------------------------------------------------------------
+# -- parking and tolls: 12.110.0 put them in the car log, and Brad had that taken back ---------------------------------------------
 
-def test_parking_goes_in_the_car_log_each_day_and_never_in_the_deduction(ai) -> None:
-    for n, day in ((1, "2026-12-09"), (2, "2026-12-10"), (3, "2026-12-16")):
+def test_parking_goes_in_receipts_and_is_offered_to_claims(ai) -> None:
+    for n, day in ((1, "2026-12-09"), (2, "2026-12-10")):
         ai.expect(jpeg(n), shop="Care Park P/L", title="Care Park: parking", total=9.0, text="CARE PARK TOTAL $9.00", bought=day)
-        assert service.where(send(n)) == "Car logbook"
-    ai.expect(jpeg(4), shop="Care Park P/L", title="Care Park: parking", total=9.0, bought="2026-12-16", duplicate_of=3)   # a second photo of the last
-    assert service.where(send(4)) == "Already in Car logbook"
-    assert [(e["date"], e["kind"], e["doc_id"]) for e in car.load()["expenses"]] == [("2026-12-09", "parking", 1), ("2026-12-10", "parking", 2), ("2026-12-16", "parking", 3)]
-    car.add_trip({"date": "2026-12-09", "km": 100})
-    car.add_expense({"date": "2026-12-09", "vendor": "Ampol", "kind": "fuel", "amount": 50})
-    y = car.year(2027)
-    assert y["parking"] == {"count": 3, "spent": 27.0, "to_come": 0} and y["twice"] == []
-    assert (y["spent"], y["deduction"]) == (50, 50) and [k["kind"] for k in y["by_kind"]] == ["fuel"]
-    last = garage.costs(car.load(), datetime(2026, 12, 31).date())["last_12"]
-    assert last["total"] == 77 and {"kind": "parking", "label": "Parking and tolls", "amount": 27.0} in last["by_kind"]
-    assert len(ready()) == 4
+        assert service.where(send(n)) == "Receipts"
+    emailed = [{"id": n, "sender": "Care Park P/L", "title": "Parking", "added_at": f"2026-12-{8 + n:02}", "summary": "$9.00"} for n in (1, 2)]
+    assert car.take_from_email(emailed) == 0 and car.load()["expenses"] == []
+    assert [r["doc_id"] for r in tax.year(2027, emailed)["to_sort"]] == [2, 1]
+    assert len(ready()) == 2
 
 
-def test_a_work_trips_parking_is_claimed_in_full_and_in_the_car_log(ai) -> None:
-    claim = tax.add({"date": "2026-12-26", "vendor": "Care Park", "category": "travel", "amount": 9})
-    ai.expect(jpeg(1), shop="Care Park P/L", title="Parking", total=9.0)
-    send(1)
-    y = tax.year(2027, [{"id": 1, "sender": "Care Park P/L", "title": "Parking", "added_at": "2026-12-26", "summary": "$9.00"}])
-    (c,) = y["claims"]
-    assert (c["id"], c["doc_id"], c["claimable"]) == (claim["id"], 1, 9) and y["twice"] == [] and y["to_sort"] == []
-    assert y["total"] == 9 and len(car.load()["expenses"]) == 1
-
-
-def test_parking_typed_in_that_day_gets_the_receipt_but_not_the_day_befores(ai) -> None:
-    a = car.add_expense({"date": "2026-12-25", "vendor": "Care Park", "kind": "parking", "amount": 9})
-    b = car.add_expense({"date": "2026-12-26", "vendor": "Care Park", "kind": "parking", "amount": 9})
-    ai.expect(jpeg(1), shop="Care Park", total=9.0)
-    assert send(1)["expense_id"] == b["id"]
-    assert [(e["id"], e.get("doc_id")) for e in car.load()["expenses"]] == [(a["id"], None), (b["id"], 1)]
-
-
-def test_a_council_car_park_siris_ai_calls_another_car_cost(ai) -> None:
-    ai.expect(jpeg(1), shop="City of Melbourne", title="Receipt", total=6.0, car="other", text="CAR PARK 12 PAID $6.00")
-    send(1)
-    assert car.load()["expenses"][0]["kind"] == "parking"
-
-
-def _filed_before(ai, n: int, shop: str, total: float, day: str, state: str = "filed", title: str = "Receipt") -> None:
-    """A receipt as 12.109 filed it: in Receipts."""
+def _item(ai, n: int, shop: str, total: float, day: str, state: str = "filed", title: str = "Receipt", **more) -> None:
     ai.docs[n], ai.files[n] = {"id": n, "title": title, "text": "", "files": ["r.jpg"], "receipt_file": "r.jpg"}, jpeg(n)
     service._edit(lambda doc: doc["items"].append(  # noqa: SLF001
         {"id": f"pr_{n}", "apple": f"P{n}/L0/001", "taken": f"{day}T03:00:00+00:00", "added": f"{day}T04:00:00+00:00", "state": state, "filed": f"{day}T04:00:00+00:00",
          "sha": hashlib.sha256(jpeg(n)).hexdigest(), "tries": 0, "doc_id": n, "main_doc": n, "shop": shop, "title": title, "bought": day, "total": total,
-         "things": [], "already": False, "place": "receipts"}))
+         "things": [], "already": False, "place": "receipts", **more}))
 
 
-def test_parking_filed_before_joins_the_car_log_once_and_food_stays(ai) -> None:
-    _filed_before(ai, 1, "Care Park P/L", 9.0, "2026-12-09")
-    _filed_before(ai, 2, "Care Park P/L", 9.0, "2026-12-10", state="deleted")   # its photo's gone; its receipt isn't
-    _filed_before(ai, 3, "United Petroleum", 7.2, "2026-12-10")                 # food from a servo
-    _filed_before(ai, 4, "JB Hi-Fi", 9.0, "2026-12-10")
-    car.take_from_email([{"id": 2, "sender": "Care Park P/L", "title": "Receipt", "added_at": "2026-12-10", "summary": "$9.00"}])  # the Car page opened first
+def _parked(n: int, day: str, source: str = "photo", **more) -> str:
+    """An entry as 12.110.0 made it."""
+    return car.add_expense({"date": day, "vendor": "Care Park P/L", "description": "Parking", "kind": "parking", "amount": 9, "doc_id": n, "has_receipt": True, **more}, source=source)["id"]
+
+
+def test_parking_put_in_the_car_log_by_itself_comes_out_once_and_what_you_typed_stays(ai) -> None:
+    mine = car.add_expense({"date": "2026-12-08", "vendor": "Wilson Parking", "kind": "parking", "amount": 20})["id"]
+    fuel = car.add_expense({"date": "2026-12-08", "vendor": "Ampol", "kind": "fuel", "amount": 50, "doc_id": 9, "has_receipt": True}, source="photo")["id"]
+    claim = tax.add({"date": "2026-12-09", "vendor": "Care Park", "category": "travel", "amount": 9, "doc_id": 1})
+    _item(ai, 1, "Care Park P/L", 9.0, "2026-12-09", place="car", expense_id=_parked(1, "2026-12-09"))
+    _item(ai, 2, "Care Park P/L", 9.0, "2026-12-10", state="deleted", place="car", already=True, expense_id=_parked(2, "2026-12-10", source="auto"))
+    _item(ai, 3, "Care Park P/L", 9.0, "2026-12-16", place="car", expense_id="car_gone")   # its entry taken out by hand already
+    _item(ai, 4, "Wilson Parking", 20.0, "2026-12-08", place="car", expense_id=mine)
+    _item(ai, 9, "Ampol", 50.0, "2026-12-08", place="car", expense_id=fuel)
+    assert service.undo_parking() == 2 and service.undo_parking() == 0
+    assert {e["id"] for e in car.load()["expenses"]} == {mine, fuel}
+    assert [service.where(i) for i in service.load()["items"]] == ["Receipts", "Receipts", "Receipts", "Car logbook", "Car logbook"]
+    assert [c["id"] for c in tax.load()["claims"]] == [claim["id"]]
+    assert service.refile() == 0
+    assert set(ready()) == {f"P{n}/L0/001" for n in (1, 3, 4, 9)}   # every receipt still has its picture
+    y = car.year(2027)
+    assert y["spent"] == 50 and y["parking"]["spent"] == 20 and "parking" in [k["id"] for k in y["kinds"]]
+    car.change_expense(fuel, {"kind": "parking"})   # put there by you, after the undo
+    assert service.undo_parking() == 0 and len(car.load()["expenses"]) == 2
+
+
+def test_nothing_to_undo_changes_nothing(ai) -> None:
+    _item(ai, 1, "Care Park P/L", 9.0, "2026-12-09")
+    before = (car.load(), service.load())
+    assert service.undo_parking() == 0 and (car.load(), service.load()) == before
+    assert "parking" not in [k["id"] for k in car.year(2027)["kinds"]]
+
+
+def test_starting_up_takes_the_parking_out(ai) -> None:
+    from fastapi.testclient import TestClient
+
+    from app.entrypoint import app
+
+    _parked(1, "2026-12-09")
+    with TestClient(app):
+        assert car.load()["expenses"] == []
+
+
+def test_a_windscreen_filed_before_still_joins_the_car_log_once(ai) -> None:
+    _item(ai, 1, "National Windscreens", 300.0, "2026-12-09")
+    _item(ai, 2, "United Petroleum", 7.2, "2026-12-10")   # food from a servo
     assert service.refile() == 1 and service.refile() == 0
-    assert sorted((e["date"], e["kind"], e["doc_id"], e["amount"]) for e in car.load()["expenses"]) == [("2026-12-09", "parking", 1, 9.0), ("2026-12-10", "parking", 2, 9.0)]
-    assert [service.where(i) for i in service.load()["items"]] == ["Car logbook", "Car logbook", "Receipts", "Receipts"]
-    assert len(ready()) == 3
-    gone = next(e for e in car.load()["expenses"] if e["doc_id"] == 1)
-    car.remove_expense(gone["id"], not_car=True)
-    assert service.refile() == 0 and len(car.load()["expenses"]) == 1             # taken out by hand: stays out
+    assert [(e["kind"], e["doc_id"]) for e in car.load()["expenses"]] == [("service", 1)]

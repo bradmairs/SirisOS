@@ -282,15 +282,20 @@ def test_km_on_a_receipt_whose_price_wasnt_read(client, emails):
     assert not car.load()["expenses"][0].get("check")
 
 
-def test_parking_from_email_is_in_the_log_and_still_offered_to_claims(client, emails):
+def test_parking_from_email_stays_out_of_the_log_and_is_offered_to_claims(client, emails):
     emails.append(receipt(60, "Linkt", "Toll account", "$12.00"))
-    assert [e["kind"] for e in log(client)["expenses"]] == ["parking"]
-    page = client.get("/api/v1/tax", params={"fy": 2027}).json()
-    (r,) = page["to_sort"]
-    assert r["doc_id"] == 60 and r["category"] == "travel" and "car_kind" not in r and "like" not in r
-    assert client.post("/api/v1/tax/claims", json={"date": r["date"], "vendor": "Linkt", "category": "travel", "amount": 12, "doc_id": 60}).status_code == 200
-    page = client.get("/api/v1/tax", params={"fy": 2027}).json()
+    assert log(client)["expenses"] == []
+    (r,) = tax(client)["to_sort"]
+    assert r["doc_id"] == 60 and r["category"] == "travel" and "car_kind" not in r
+    claim(client, vendor="Linkt", description="Toll account", amount=12, doc_id=60)
+    page = tax(client)
     assert page["twice"] == [] and page["total"] == 12 and page["to_sort"] == []
+
+
+def test_parking_typed_in_the_log_doesnt_stop_a_claim_for_it(client):
+    spend(client, kind="parking", vendor="Care Park", amount=9)
+    claim(client, vendor="Care Park", description="Parking", amount=9)
+    assert tax(client)["twice"] == [] and tax(client)["total"] == 9
 
 
 def test_two_the_same_on_one_day_are_asked_about(client):
@@ -301,10 +306,10 @@ def test_two_the_same_on_one_day_are_asked_about(client):
     assert len(log(client)["twice"]) == 1
 
 
-@pytest.mark.parametrize(("shop", "title", "kind"), [("Care Park P/L", "", "parking"), ("Wilson Parking", "", "parking"), ("Linkt", "Tolls", "parking"),
+@pytest.mark.parametrize(("shop", "title", "kind"), [("Care Park P/L", "", None), ("Wilson Parking", "", None), ("Linkt", "Tolls", None),
                                                      ("Supercheap Auto", "Parking sensor kit", "parts"), ("Toll IPEC", "Delivery", None), ("Village Roadshow Theme Parks", "Tickets", None),
                                                      ("National Windscreens", "", "service")])
-def test_what_counts_as_parking(shop, title, kind):
+def test_parking_isnt_picked_up_as_the_cars(shop, title, kind):
     assert car.guess_kind(shop, title) == kind
 
 
