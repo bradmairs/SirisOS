@@ -115,6 +115,12 @@ function Summary({ y, onChange }: { y: CarYear; onChange: () => void }) {
           {y.by_kind.map((k) => <li key={k.kind}><span>{k.label} ({k.count}): {money(k.spent)} × {y.work_pct}%</span><span>{money(k.deduction)}</span></li>)}
         </List>
       )}
+      {!!y.parking?.count && (
+        <List className="budget-split__lines" aria-label="Parking and tolls">
+          <li><span>Parking and tolls ({y.parking.count}), not in the deduction</span><span>{money(y.parking.spent)}</span></li>
+        </List>
+      )}
+      {!!y.parking?.count && <p className="muted" style={{ fontSize: 12, margin: 0 }}>Parking and tolls on a work trip are claimed in full: add those in Tax claims. Private ones can't be claimed.</p>}
       {y.email_problem && <p className="muted" style={{ margin: 0, fontSize: 14 }}>Couldn't reach your email receipts just now ({y.email_problem}).</p>}
       {y.checks.map((c, i) => (
         <p key={i} role={c.level === "warn" ? "alert" : undefined} style={{ margin: 0, fontSize: 14, padding: "8px 12px", borderRadius: 12,
@@ -301,7 +307,7 @@ function Expenses({ y, onChange }: { y: CarYear; onChange: () => void }) {
         )}
       </header>
       <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-        Fuel, servicing, parts, tyres, rego and insurance receipts from email come in here by themselves. Upload photos or PDFs of others (several at
+        Fuel, servicing, parts, tyres, rego, insurance, parking and toll receipts from email and your photos come in here by themselves. Upload photos or PDFs of others (several at
         once): SirisAI reads each one and fills it in for you to check. Tap one to see its receipt.
       </p>
       {adding && <ExpenseForm y={y} onSaved={() => { setAdding(false); onChange(); }} onCancel={() => setAdding(false)} />}
@@ -312,7 +318,7 @@ function Expenses({ y, onChange }: { y: CarYear; onChange: () => void }) {
             <button type="button" className="item item--button" aria-expanded={open === e.id}
               onClick={() => (open === e.id ? setOpen(null) : doc(e) ? setSeen(e) : setOpen(e.id))}>
               <span className="item__text">
-                <Priced name={e.vendor || e.description} price={e.amount != null ? `${money(e.amount)} → ${money(e.amount * y.work_pct / 100)}` : "No price"} quiet={e.amount == null} />
+                <Priced name={e.vendor || e.description} price={e.amount == null ? "No price" : e.kind === "parking" ? money(e.amount) : `${money(e.amount)} → ${money(e.amount * y.work_pct / 100)}`} quiet={e.amount == null} />
                 <div className="item__subtitle">
                   {day(e.date)} · {label(e.kind)}{e.source === "auto" ? " · from email" : e.source === "upload" ? " · read by SirisAI" : e.source === "photo" ? " · from your photos" : ""}
                   {e.fill?.litres ? ` · ${e.fill.litres} L` : ""}{e.fill?.km ? ` · ${e.fill.km.toLocaleString()} km` : ""}{!e.has_receipt ? " · no receipt" : ""}{e.note ? ` · ${e.note}` : ""}

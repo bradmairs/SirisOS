@@ -30,7 +30,7 @@ export type TaxClaimInput = Partial<Omit<TaxClaim, "id" | "claimable" | "treatme
 /** The car at tax time, logbook method (12.33.0). */
 export interface CarTrip { id: string; date: string; start_km: number | null; end_km: number | null; km: number; source?: string; destination?: string; purpose?: string; note?: string }
 export interface CarReading { id: string; date: string; km: number; note?: string }
-export type CarKind = "fuel" | "service" | "parts" | "registration" | "insurance" | "roadside" | "loan" | "other";
+export type CarKind = "fuel" | "service" | "parts" | "registration" | "insurance" | "roadside" | "loan" | "other" | "parking";
 export interface CarExpense {
   id: string; date: string; vendor: string; description: string; kind: CarKind; amount: number | null; doc_id?: number | null;
   has_receipt: boolean; source: "email" | "auto" | "manual" | "upload" | "photo"; note?: string; check?: boolean; read_by?: string;
@@ -44,6 +44,8 @@ export interface CarYear extends CarYearSummary {
   opening_km: number | null; opening_from: "set" | "last year" | "first reading" | null; opening_set: number | null; latest_km: number | null;
   work_days: number; first_trip: string | null; last_trip: string | null;
   by_kind: { kind: CarKind; label: string; count: number; spent: number; deduction: number }[];
+  /** NEXT_VERSION: parking and tolls, kept apart: not in `spent` or the deduction. */
+  parking?: { count: number; spent: number; to_come: number };
   expenses: CarExpense[]; trip_list: CarTrip[]; readings: CarReading[]; no_amount: string[];
   checks: { level: "ok" | "info" | "warn"; text: string }[]; years: number[]; history: CarYearSummary[];
   defaults: { destination: string; purpose: string }; kinds: { id: CarKind; label: string; hint: string }[];

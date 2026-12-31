@@ -299,6 +299,7 @@ def year(fy: int, receipts: list[dict[str, Any]] | None = None) -> dict[str, Any
         checks.append({"level": "warn", "text": f"You have both ways of claiming the car. The ATO allows one per car, so only the {used} figure "
                                                 f"(${max(car, logbook['deduction']):,.2f}) is counted, not the {other} one (${min(car, logbook['deduction']):,.2f})."})
     regular = {(r["kind"], r["amount"]) for r in car_logbook.load()["regular"]}
+    regular = {r for r in regular if r[0] != car_logbook.PARKING}   # a work trip's parking is rightly in both
     again = [c for c in claims if c["treatment"] != "none" and (car_logbook.guess_kind(c.get("vendor", ""), c.get("description", "")), c["amount"]) in regular]
     if again:
         checks.append({"level": "warn", "text": f"{again[0].get('vendor') or again[0].get('description')} (${again[0]['amount']:,.2f}) is a claim here and may also be "
@@ -343,6 +344,8 @@ def _car_side(r: dict[str, Any], day: str) -> dict[str, Any]:
     from app.tax import twice
 
     kind = car_logbook.kind_of_receipt(r)
+    if kind == car_logbook.PARKING:   # in the car log by itself, and still a claim when it was for work
+        return {}
     like = twice.like(amount_of(r), day, r.get("sender") or "", r.get("title") or "", kind)
     return {**({"car_kind": kind} if kind else {}), **({"like": like} if like else {})}
 

@@ -4,7 +4,8 @@ Each night the iPhone app looks through recent photos for ones that read like a 
 here. SirisAI reads each one and keeps it only if it's plainly a receipt, with the shop, date and total all read from it.
 Then it's filed where it belongs:
 
-- a cost of running the car goes in the car logbook, with its litres if it's fuel;
+- a cost of the car goes in the car logbook, with its litres if it's fuel; parking and tolls too (NEXT_VERSION), which Tax claims
+  still offers as well, for a work trip's;
 - anything else is kept in Receipts, what was bought goes in Things (with its warranty and return window), and Tax claims
   offers it like a receipt from email.
 
@@ -180,9 +181,19 @@ def car_kind(got: dict[str, Any], text: str) -> str | None:
     guess = car.guess_kind(got["shop"], str(doc.get("title") or ""))
     said = got.get("car") if got.get("car") in car.KINDS else None
     kind = guess or said
+    if kind == "other" and re.search(r"\bparking\b|\bcar ?park\b|\btolls?\b", text, re.I):
+        return car.PARKING
     if kind == "fuel" and not (re.search(r"unleaded|diesel|premium 9[58]|\be10\b|\bulp\b|litres?\b|\bpump\b", text, re.I) or car_read.litres_in(text)):
         return None
     return kind
+
+
+def _parked(day: str, amount: float, doc_ids: set[int]) -> dict[str, Any] | None:
+    """The car log's entry for this parking. A car park charges the same day after day, so only its own receipt says it's the same
+    one, or an entry for that very day that has no receipt yet."""
+    expenses = car.load()["expenses"]
+    return (next((e for e in expenses if e.get("doc_id") in doc_ids), None)
+            or next((e for e in expenses if e["date"] == day and e.get("amount") == amount and not e.get("doc_id")), None))
 
 
 def _litres(text: str, total: float) -> float | None:
@@ -214,11 +225,13 @@ def file_it(got: dict[str, Any]) -> dict[str, Any]:
         if kind is None:
             if car.guess_kind(got["shop"], str(doc.get("title") or "")):  # a coffee from the servo: not picked up as fuel later
                 _not_car(main)
+        if kind in (None, car.PARKING):
             claims = [c for c in tax.load()["claims"] if c.get("amount") == total and c.get("date") == day]
             if len(claims) == 1 and not claims[0].get("doc_id"):  # a claim you typed for it gets its receipt
                 tax.change(claims[0]["id"], {"doc_id": main, "has_receipt": True})
+        if kind is None:
             return out
-        same, maybe = _same_purchase(day, total, ids)
+        same, maybe = (_parked(day, total, ids), None) if kind == car.PARKING else _same_purchase(day, total, ids)
         if maybe:
             _not_car(main)  # or it would join the car's costs by itself, as an emailed one does
             raise Unsure(f"Kept in Receipts, but the car logbook already has ${total:,.2f} on {date.fromisoformat(maybe['date']):%-d %b}, which may be the same purchase.")
@@ -242,6 +255,35 @@ def file_it(got: dict[str, Any]) -> dict[str, Any]:
             book["fills"][expense["id"]] = {"litres": litres, "km": None, "full": True}
             garage.save(book)
     return out
+
+
+def refile() -> int:
+    """Receipts filed before parking and tolls were known as the car's (NEXT_VERSION) join the car log, once each. Returns how many.
+    One you took out of the log isn't put back, and one that's a claim stays a claim."""
+    n = 0
+    with _lock, json_store.scope():
+        for i in load()["items"]:
+            if i.get("place") != "receipts" or i["state"] not in (FILED, DELETED, KEPT) or not (i.get("shop") and i.get("bought") and i.get("total")):
+                continue
+            kind = car.guess_kind(i["shop"], i.get("title") or "")
+            main = i.get("main_doc") or i["doc_id"]
+            ids = {i["doc_id"], main}
+            book = car.load()
+            if kind in (None, "fuel") or ids & set(book["not_car"]):  # fuel was looked for on the docket itself: a servo's snacks stay
+                continue
+            if kind != car.PARKING and any(c.get("doc_id") in ids for c in tax.load()["claims"]):
+                continue
+            e, maybe = (_parked(i["bought"], i["total"], ids), None) if kind == car.PARKING else _same_purchase(i["bought"], i["total"], ids)
+            if maybe or (e and e.get("doc_id") and e["doc_id"] not in ids):
+                continue
+            if e is None:
+                e = car.add_expense({"date": i["bought"], "vendor": i["shop"], "description": i.get("title") or "", "kind": kind, "amount": i["total"],
+                                     "doc_id": main, "has_receipt": True, "check": True, "read_by": "model"}, source="photo")
+                n += 1
+            elif not e.get("doc_id"):
+                car.change_expense(e["id"], {"doc_id": main, "has_receipt": True})
+            _set(i["id"], place="car", expense_id=e["id"])
+    return n
 
 
 async def _read(hub: Hub, item: dict[str, Any], data: bytes) -> dict[str, Any] | None:
@@ -393,6 +435,10 @@ async def loop() -> None:
     from app import jobs
     from app.hub.service import get_hub
 
+    try:
+        await asyncio.to_thread(refile)
+    except Exception as exc:  # noqa: BLE001 - the nightly job matters more
+        logger.warning("Couldn't move earlier parking receipts to the car log: %s", exc)
     while True:
         try:
             with jobs.track("photo-receipts"):

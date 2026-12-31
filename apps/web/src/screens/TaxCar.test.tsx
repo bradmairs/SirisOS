@@ -176,4 +176,17 @@ describe("SirisOS 12.42.0: changing the logbook", () => {
     await user.click(within(screen.getByRole("form", { name: "Change the reading" })).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(calls.some((c) => c.url === "/api/v1/tax/car/readings/odo_1" && String(c.init.body).includes("51100"))).toBe(true));
   });
+
+  it("shows parking in full, apart from the deduction", async () => {
+    signIn();
+    mockFetch({ "/api/v1/tax/car": () => jsonResponse({ ...YEAR, parking: { count: 1, spent: 9, to_come: 0 }, kinds: [...YEAR.kinds, { id: "parking", label: "Parking and tolls", hint: "" }],
+      expenses: [{ id: "car_9", date: "2026-12-09", vendor: "Care Park", description: "Parking", kind: "parking", amount: 9, doc_id: 40, has_receipt: true, source: "photo" }] }) });
+    render(<MemoryRouter initialEntries={["/tax/car"]}><TaxCarScreen /></MemoryRouter>);
+    expect(within(await screen.findByRole("list", { name: "Parking and tolls" })).getByText("$9.00")).toBeInTheDocument();
+    const row = screen.getByRole("button", { name: /^Care Park/ });
+    expect(row).toHaveTextContent("$9.00");
+    expect(row).not.toHaveTextContent("→");
+    expect(row).toHaveTextContent("Parking and tolls · from your photos");
+    expect(screen.getByLabelText("Deduction")).toHaveTextContent("$200.96");
+  });
 });
