@@ -507,7 +507,7 @@ def fill_from_health(health_days: list[dict[str, Any]] | None) -> int:
     return ticked
 
 
-# NEXT_VERSION: every place that shows or reminds about habits asks first, so the meditation one is ticked without the
+# 12.110.2: every place that shows or reminds about habits asks first, so the meditation one is ticked without the
 # habits page having been opened. SirisAI is asked at most every ten minutes, or at once after Apple Health sends more.
 LOOK_EVERY = 600.0
 RETRY_AFTER = 60.0
