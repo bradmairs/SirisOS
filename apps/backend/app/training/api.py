@@ -164,6 +164,9 @@ async def _import(raw: bytes, hub: Hub, exported_source: str) -> dict[str, Any]:
         health_import.note(None, str(exc))
         raise fail(exc.status if 400 <= exc.status < 500 else 502, str(exc)) from None
     health_import.note(result)
+    from app.mind import service as mind
+
+    mind.health_arrived()  # mindful minutes in it tick the meditation habit the next time habits are looked at
     days = sorted(result.get("days") or {}) if isinstance(result.get("days"), dict) else []
     n = len(days) if days else (1 if result.get("date") else 0)
     span = f" ({days[0]} to {days[-1]})" if len(days) > 1 else f" ({days[0]})" if days else ""

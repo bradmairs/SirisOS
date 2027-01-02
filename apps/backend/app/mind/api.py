@@ -249,18 +249,9 @@ class HabitChange(BaseModel):
     achieved: bool = False  # 12.45: close it out as achieved now
 
 
-_filled_at = 0.0
-
-
 @router.get("/habits")
 async def habits(hub: Hub = Depends(get_hub)) -> dict[str, Any]:
-    # 12.30: Apple Health's mindful minutes tick the meditation habit; looked up at most every ten minutes.
-    global _filled_at
-    if time.monotonic() - _filled_at > 600 and any(service.MINDFUL_HABIT.search(h["name"]) for h in service.habits()):
-        _filled_at = time.monotonic()
-        body = await sirisai_api.get(hub, "/siris/hub/v1/health/days", params={"days": 14}, timeout=4.0)
-        if body and not body.get("guest_mode"):
-            service.fill_from_health(list(body.get("days") or []))
+    await service.tick_from_health(hub)  # 12.30: Apple Health's mindful minutes tick the meditation habit
     return {"habits": service.habits(), "stopped": service.stopped_habits(), "achieved": service.achieved_habits()}
 
 

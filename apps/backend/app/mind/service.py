@@ -16,6 +16,7 @@ SirisAI, never in search, notifications or "Ask about this page".
 from __future__ import annotations
 
 import re
+import time
 import uuid
 from collections import Counter
 from datetime import date, datetime, timedelta
@@ -208,6 +209,7 @@ def add_session(tool: str, seconds: int) -> dict[str, Any]:
     s = {"id": _id(), "at": _now(), "tool": tool, "seconds": seconds}
     doc["sessions"] = (doc["sessions"] + [s])[-MAX_SESSIONS:]
     save(doc)
+    fill_from_health(None)  # a minute on a calming tool ticks the meditation habit at once
     return s
 
 
@@ -503,6 +505,37 @@ def fill_from_health(health_days: list[dict[str, Any]] | None) -> int:
         _close_out(doc, today())
         save(doc)
     return ticked
+
+
+# NEXT_VERSION: every place that shows or reminds about habits asks first, so the meditation one is ticked without the
+# habits page having been opened. SirisAI is asked at most every ten minutes, or at once after Apple Health sends more.
+LOOK_EVERY = 600.0
+RETRY_AFTER = 60.0
+_look_at = 0.0
+
+
+def health_arrived() -> None:
+    """Apple Health has just sent something: look at the next chance."""
+    global _look_at
+    _look_at = 0.0
+
+
+async def tick_from_health(hub: Any, timeout: float = 4.0) -> None:
+    """Fill the meditation habit from the last two weeks' mindful minutes, if there is one. Never raises for a caller."""
+    global _look_at
+    if time.monotonic() < _look_at or not any(
+            MINDFUL_HABIT.search(h.get("name", "")) and not h.get("archived") for h in load()["habits"]):
+        return
+    from app.hub import sirisai_api
+
+    _look_at = time.monotonic() + RETRY_AFTER  # so others don't ask as well meanwhile, and a failure is tried again soon
+    body = await sirisai_api.get(hub, "/siris/hub/v1/health/days", params={"days": 14}, timeout=timeout)
+    if body is None:
+        fill_from_health(None)  # SirisOS's own calming tools still count
+        return
+    _look_at = time.monotonic() + LOOK_EVERY
+    if not body.get("guest_mode"):
+        fill_from_health(list(body.get("days") or []))
 
 
 def change_habit(habit_id: str, name: str | None = None, archived: bool | None = None,
