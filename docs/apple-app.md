@@ -171,6 +171,7 @@ A change that's server-only (jobs, integrations, the engineering tools) doesn't 
 - [ ] (12.104.0) Home's new look: the core (readiness, battery and strain round a glass centre) with weather, tasks, sleep and
   power beside it. The app's Home is SirisOS's page, so it has it already; a native widget or Watch face could match it. `/api/v1/health/today`
   has last night's `sleep` (`date`, `hours`; null when none was recorded).
+- [ ] (NEXT_VERSION) SirisOS on the Watch, through the iPhone: `GET /api/v1/watch` (readiness, battery, strain, habits with ids, water and last night's sleep tags), `POST /api/v1/watch/log` (one tap: a habit, water or a tag, with its own id so it counts once), and `POST /api/v1/watch/ask` with `GET /api/v1/watch/ask/{id}` and `/answer` (SirisAI, with its confirmation and PIN). App 0.31.0.
 - [x] (12.110.2) The meditation habit in `GET /api/v1/glance/app` is ticked from Apple Health's mindful minutes before it's sent. Nothing to build.
 - [x] (12.109.0) Pictures in Siris notes show, from `GET /api/v1/brain/picture?name=`, and open larger. In the web view, so nothing to build.
 - [ ] (12.109.0) A mood goal (`kind` `mood_avg`) on Your year. In the Goals widget's feed it comes as a percentage of the way there (`value` of 100 %), so

@@ -1363,6 +1363,11 @@ Every route, generated from the app by `apps/backend/scripts/api_docs.py` (don't
 
 | Route | What it does |
 | --- | --- |
+| `GET /api/v1/watch` |  |
+| `POST /api/v1/watch/ask` |  |
+| `GET /api/v1/watch/ask/{ask_id}` |  |
+| `POST /api/v1/watch/ask/{ask_id}/answer` |  |
+| `POST /api/v1/watch/log` |  |
 | `GET /api/v1/watch/tonight` |  |
 
 ### `/api/v1/week`
