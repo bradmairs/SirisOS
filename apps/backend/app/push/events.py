@@ -210,6 +210,7 @@ async def habits(hub: Any, local: datetime) -> list[dict[str, Any]]:
     from app.mind import service as mind
 
     today = local.date()
+    await mind.tick_from_health(hub)  # meditation done in Apple Health isn't "left"
     items = mind.habits(today)
     out = []
     for h in items:
