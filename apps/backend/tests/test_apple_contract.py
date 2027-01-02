@@ -68,6 +68,11 @@ APP_ROUTES = [
     ("POST", "/api/v1/photo-receipts"),
     ("POST", "/api/v1/photo-receipts/gone"),
     ("POST", "/api/v1/photo-receipts/{item_id}/leave"),
+    ("GET", "/api/v1/watch"),  # app 0.31: the Watch's screens and face, through the iPhone (test_watch.py walks through it)
+    ("POST", "/api/v1/watch/log"),
+    ("POST", "/api/v1/watch/ask"),
+    ("GET", "/api/v1/watch/ask/{ask_id}"),
+    ("POST", "/api/v1/watch/ask/{ask_id}/answer"),
 ]
 
 
