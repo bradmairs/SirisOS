@@ -1,4 +1,4 @@
-"""SirisOS on the Apple Watch (NEXT_VERSION): one small answer for its screens and watch face, one way to log from it, and
+"""SirisOS on the Apple Watch (12.111.0): one small answer for its screens and watch face, one way to log from it, and
 asking SirisAI. The Watch never comes here itself: the iPhone app asks for it, signed in as its device.
 
     GET  /api/v1/watch                     readiness, battery, strain, today's habits, water so far and last night's sleep tags
